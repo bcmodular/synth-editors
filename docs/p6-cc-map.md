@@ -1,6 +1,7 @@
 # P-6 — granular CC map
 
-The source of truth for `apps/p6`'s parameter table. Taken on 2026-11-28 from Roland's P-6 owner's manual (web
+The parameter table for the P-6 editor (stopped; see [p6-design.md](p6-design.md)). Taken on 2026-11-28 from
+Roland's P-6 owner's manual (web
 version, 2024): [Control change message](https://static.roland.com/manuals/p-6/en-US/144786699145437451.html) for
 the CC numbers, and the SAMPLE EDIT [VOICE](https://static.roland.com/manuals/p-6/en-US/124729099126665227.html),
 [MIXER](https://static.roland.com/manuals/p-6/en-US/137266315138915083.html),

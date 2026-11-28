@@ -1,10 +1,60 @@
-# P-6 editor — design (draft)
+# P-6 editor — design (stopped)
 
-Status: **thin first version built** (2026-11-28): `apps/p6`, run with `npm run dev:p6`. The granular editor (every
-CC, slots, set files, audition, morph, the cloud picture), the bank grid (load, audition, rate, pitch, mono, length
-warnings, Force Mono), sample sets, Banks → P-6 and the always-on meter work against the fake P-6 in the e2e tests.
-On the real P-6 the app finds "P-6 MIDI IN" and the "P-6" audio input (2 in / 2 out at 44.1 kHz) by itself; nothing
-has been sent to it yet. Its drive mounts in import mode with the manual's layout (empty, ready to fill).
+Status: **stopped** (2026-11-28). A first version of `apps/p6` was built and then deleted the same day, untested on
+the hardware, and the P-6 is to be sold. The code is in git history: the last commit with it is `6086f1c`. This
+document, the CC map and the mockups are kept for reference.
+
+## Why it stopped
+
+The P-6 has no SysEx, so **nothing can be read back from it**: not its patterns, not the granular settings, not what
+is on its sample pads. Every feature had to be one-way (the app holds the truth and overwrites the P-6), so the
+app's copy and the P-6 drift apart as soon as anything is changed on the panel, and anything already on the P-6 is
+invisible. For the sample side, Koala already covers the workflow without that fuss.
+
+## What was found
+
+On the hardware (macOS, the P-6's own USB-C port):
+
+- It needs a data cable; with a power-only one nothing appears. Then it shows as MIDI out **"P-6 MIDI IN"**, MIDI in
+  **"P-6 MIDI OUT"** and a Core Audio device **"P-6"** (2 in / 2 out, 44.1 kHz). Idle, its input reads about −77 dBFS.
+- Storage modes are picked by the button held at power-on. **[SAMPLING]**: import mode, a drive "P-6" holding
+  `IMPORT/BANK_A`…`BANK_H/PAD_1`…`PAD_6`, all empty. **REC**: restore mode, a drive with only `RESTORE`. PyP6's README
+  says to hold Record for import; that is wrong (it's [SAMPLING], as the manual says).
+- No CC was ever sent to it, so the 0–127 mappings in the CC map are still guesses.
+
+From the owner's manual:
+
+- Import (pp. 88–89): WAV, linear PCM, 8–32-bit, up to 96 kHz; eject, press [KYBD], wait for "donE". Export
+  (pp. 86–87) writes `EXPORT/BANK_x/PAD_n` (WAV + PRM) only for the banks whose buttons are held at power-on: A–D with
+  the bank buttons, E–H with [SAMPLING] as well, so all 8 banks take two passes. Pattern backup and restore are
+  separate modes (pp. 83–85) and don't include samples.
+- Pad limits (p. 151): 5.9 s at 44.1 kHz mono, 11.8 s at 22.05, 17.8 s at 14.7, 23.7 s at 11.025; half in stereo.
+- Pads are notes 48–95 (C3–B6) on the Sampler MIDI channel, A1 to H6. Note off isn't received.
+
+From PyP6's source (v4.2.3):
+
+- A pad's settings travel in a `.PRM` beside its WAV: 62 lines of `KEY\t= <int>` (gate, loop, reverse, start, size,
+  loop size, tune, filter, both envelopes, level, pan, output, sends, mono/poly, chop, mute group). `PHRASE` = bank ×
+  6 + pad (A1 = 0). Start, size and loop size are in frames, so a PRM no longer fits once the rate or pitch changes.
+  The defaults PyP6 writes are observed from device exports, not documented. This is the only way to set chop, start,
+  size, loop and mute group from outside the P-6.
+- It always writes 16-bit, and warns above 10 MB per upload (its notes say the P-6 only takes so much at once; a full
+  pad is about 520 KB at any rate, so about three full banks).
+- Wavetables need a PRM with GATE and LOOP on and SIZE = one waveform; START 0–254 then picks a waveform (255 is past
+  the end).
+
+Ideas tried on paper and dropped:
+
+- **P-6 → bank** (reading the export folder back): dropped with the one-way decision.
+- **Probing pads** by playing each pad's note and listening on the USB audio, to find which pads hold samples: a pad
+  in gate mode with loop on may never stop (no note off), muted or silent pads read as empty, and what comes back is
+  the processed sound at 44.1 kHz, not the file or its rate.
+
+Still unknown: the CC mappings ([p6-hardware-test.md](p6-hardware-test.md) is the script for checking them by ear),
+whether a bank written by an app imports, what the P-6 does with a WAV that arrives without a PRM, and what the
+granular Sample CC's values 7 and 8 in each bank are.
+
+## The design as it was
 
 - Mockups: [p6-mockups/1-layout.html](p6-mockups/1-layout.html) (the main window) and
   [p6-mockups/2-dialogs.html](p6-mockups/2-dialogs.html) (pad editor, chop builder, wavetable builder, waveform

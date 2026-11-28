@@ -1,5 +1,8 @@
 # P-6 editor — listening test on the hardware
 
+The app this was written for was deleted before it was run (see [p6-design.md](p6-design.md)); it's kept for
+whoever picks the P-6 up again, from the code at commit `6086f1c`.
+
 A script for checking the granular controls on the real P-6 by ear (the display is contextual, so values are judged
 by sound, and where possible against something you can hear exactly: an octave, a count of seconds, the meter).
 Note what you hear under each step, or just tell Claude the step numbers that didn't behave.

@@ -4,7 +4,7 @@ Status: **thin first version built** (2026-11-28): `apps/p6`, run with `npm run 
 CC, slots, set files, audition, morph, the cloud picture), the bank grid (load, audition, rate, pitch, mono, length
 warnings, Force Mono), sample sets, Banks → P-6 and the always-on meter work against the fake P-6 in the e2e tests.
 On the real P-6 the app finds "P-6 MIDI IN" and the "P-6" audio input (2 in / 2 out at 44.1 kHz) by itself; nothing
-has been sent to it yet, and its drive hasn't been seen in storage mode.
+has been sent to it yet. Its drive mounts in import mode with the manual's layout (empty, ready to fill).
 
 - Mockups: [p6-mockups/1-layout.html](p6-mockups/1-layout.html) (the main window) and
   [p6-mockups/2-dialogs.html](p6-mockups/2-dialogs.html) (pad editor, chop builder, wavetable builder, waveform
@@ -19,11 +19,15 @@ side is new, as PyP6 has none. It follows the TB-3, SP-404 and JV-2080 apps' sta
 
 ## What it does
 
-Two halves, each reaching the P-6 its own way:
+Two halves, each reaching the P-6 its own way. **Everything goes one way, app → P-6** (decided 2026-11-28): the app
+holds the granular patch and the sample banks, sends the patch over MIDI whenever the P-6 appears (at launch, on
+reconnecting, on changing the port or channel) and writes banks through import mode. Nothing is read back from the
+P-6: not its patterns, not its samples, not edits made on its panel. Anything changed on the P-6 alone is overwritten
+the next time the app sends. (The P-6's own pattern backup and sample export are still the way to keep what's on it.)
 
 | Half | Link | Direction |
 |------|------|-----------|
-| **Samples**: 8 banks × 6 pads, edited in the app, written to the P-6 | USB storage (the P-6 in storage mode: hold SAMPLING while powering on) | Write `IMPORT/`, read `EXPORT/` |
+| **Samples**: 8 banks × 6 pads, edited in the app, written to the P-6 | USB storage (the P-6 in storage mode: hold SAMPLING while powering on) | Write `IMPORT/` only |
 | **Granular**: every granular, delay and reverb parameter | USB MIDI, the P-6's own port (not the H12) | Send only (CC); the P-6 has no SysEx |
 | **Metering**: meter, waveform, spectrum of what the P-6 plays | USB audio, the P-6's own input | Listen only |
 
@@ -35,8 +39,8 @@ Two halves, each reaching the P-6 its own way:
   and warned about. Drag to swap pads, and bank letters to swap banks. Undo/redo.
 - **Banks → P-6**: tick banks; each pad is rendered at its rate/pitch/mono and written to `IMPORT/BANK_x/PAD_n/`
   with its `.PRM` sidecar, PHRASE number rewritten for the slot it lands in. Size readout and a warning threshold.
-- **P-6 → bank**: reads the P-6's `EXPORT` folder (after its own export procedure) into the active bank. Rate, pitch
-  and mono aren't stored on the P-6, so they come back at defaults. `.PRM` sidecars are kept.
+- ~~P-6 → bank~~: dropped with the one-way decision. A sample exported from the P-6 can still be loaded onto a pad
+  like any other WAV.
 - **Sample sets**: a folder per set (`set.json` plus the WAVs and `.PRM`s), with native open/save dialogs, a recent
   list, and per-bank save/load (load one bank into the current bank).
 - **Chop builder**: several files, regions or detected hits → one WAV of 1–64 equal slices for the P-6's Chop. Rate,
@@ -134,12 +138,12 @@ Notes from building it:
 
 - Signed parameters (Head Speed, Coarse, Fine, Pan) have their zero at CC 64, each half spread over its side.
 - Pads are rendered with a windowed-sinc resampler (`core/render.ts`) and written as 16-bit PCM WAVs. No `.PRM` is
-  written yet, so pads imported from the P-6 would lose theirs (P-6 → bank isn't built).
+  written, so the P-6 keeps its own pad settings (or defaults) for imported samples.
 - The granular Sample menu lists A-1 … H-8 as the manual does (the 7 and 8 question below still stands).
 
 Still to do, roughly in order: check on the real P-6 (the CC mappings: docs/p6-hardware-test.md; that a written
 bank imports); the scope view and the live waveform by the cloud; Launchpad slots and CC learn; trim /
-normalize / fade, pad and bank swaps, the all-banks view, undo; P-6 → bank and `.PRM` sidecars; chop; stretch and
+normalize / fade, pad and bank swaps, the all-banks view, undo; writing `.PRM` pad settings (optional); chop; stretch and
 BPM; wavetables.
 
 ## Mockup notes
@@ -150,7 +154,8 @@ The main window (`1-layout.html`, 1952 px wide, zoomed to fit like the other app
   two rows), MORPH (target slot, amount; marked experimental) and the LIBRARY tree, as in the JV-2080.
 - **Top strip**: status of the four links (MIDI, AUDIO IN, DRIVE, CLOCK), with the drive saying how to mount it;
   UNDO, REDO, CC learn, SETTINGS.
-- **SAMPLES**: bank letters, ALL BANKS, FORCE MONO, the sample set (OPEN, SAVE), P-6 → BANK and BANKS → P-6. Six
+- **SAMPLES**: bank letters, ALL BANKS, FORCE MONO, the sample set (OPEN, SAVE) and BANKS → P-6 (the mockup's
+  P-6 → BANK is dropped). Six
   pad cards (name, rate, a tag for mono / chop / wavetable, waveform, length bar with the overflow in amber, LOAD ▶ ⏏
   CHOP SYNTH). Under them the selected pad's waveform with trim markers and fades, and its rate, pitch, channels
   and length.
@@ -164,12 +169,9 @@ The main window (`1-layout.html`, 1952 px wide, zoomed to fit like the other app
 
 ## Open
 
-- **The P-6 wasn't visible over USB** on 2026-11-28 although it was said to be connected: no Roland USB device, no
-  audio device, no drive. Perhaps a power-only cable or port. Its Core Audio format and storage layout are still to
-  check.
 - The granular Sample values run A-1 … h-8, eight per bank, while PyP6 has six pads per bank. Find out what slots 7
   and 8 are (or whether the manual's range is loose) before the sample picker is drawn for real.
 
-- The `.PRM` format: PyP6 reads and rewrites it (PHRASE number, filter, envelopes, level, pan, loop). Port its
-  parser from the MIT source and test it against files exported from our P-6.
+- The `.PRM` format, only if the app is to set pad settings (filter, envelopes, level, pan, loop) on import: PyP6
+  reads and rewrites it. Port its writer from the MIT source and check it against files exported from our P-6.
 - Whether the granular editor should also select the granular source pad by CC 88, or leave that to the P-6.

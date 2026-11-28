@@ -1,5 +1,5 @@
-// The granular side (docs/p6-design.md › Granular): keeps granularState, sends every value that changes to the P-6 as
-// a CC, and remembers the session (patch, slots, set file) between launches.
+// The granular side (docs/p6-design.md › Granular): keeps granularState, sends the whole patch when the P-6 appears
+// and every value that changes after that as a CC, and remembers the session (patch, slots, set file) between launches.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ccMessage, changedIds, cleanPatch, initPatch, patchMessages, type Patch } from "../core/patch";
@@ -33,6 +33,17 @@ function loadSession(): G.GranularState {
 
 const baseName = (p: string) => p.split(/[\\/]/).pop()!.replace(/\.p6set$/i, "");
 
+// The app is the P-6's only source of granular settings (nothing comes back), so the whole patch goes out whenever
+// the P-6 appears: at launch, when it's plugged in again, and when the port or channel changes.
+function useSendOnConnect(link: P6Link, sendAll: () => void) {
+  const latest = useRef(sendAll);
+  latest.current = sendAll;
+  const key = link.connected ? `${link.outName}/${link.channel}` : null;
+  useEffect(() => {
+    if (key) latest.current();
+  }, [key]);
+}
+
 export function useGranular(link: P6Link) {
   const [state, setState] = useState(loadSession);
   const [status, setStatus] = useState("");
@@ -60,6 +71,8 @@ export function useGranular(link: P6Link) {
     queue.bulk(patchMessages(state.patch, channel).map((msg, i) => ({ msg, label: PARAMS[i]!.label })));
     sent.current = state.patch;
   }, [state.patch, channel, queue]);
+
+  useSendOnConnect(link, sendAll);
 
   // Holding a slot in AUDITION plays it; letting go puts the live patch back.
   // (The held patch is kept outside the state updaters, which React may run twice.)

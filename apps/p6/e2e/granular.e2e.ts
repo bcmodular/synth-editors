@@ -1,4 +1,4 @@
-// The granular side against the fake P-6: edits go out as CCs on the granular channel, slots store and recall, SEND
+// The granular side against the fake P-6: the patch goes out at launch, edits go out as CCs on the granular channel, slots store and recall, SEND
 // ALL sends everything, and the session and set files survive.
 import { readFile } from "node:fs/promises";
 import path from "node:path";
@@ -25,6 +25,17 @@ test("an edit sends its CC on the granular channel", async () => {
   await t.page.getByLabel("Granular channel").selectOption("15");
   await wheelUp(t, "SPREAD", 2);
   await expectCc(t.page, 15, 25, 2);
+});
+
+test("the whole patch goes to the P-6 at launch, as last left", async () => {
+  t = await start();
+  const ccs = async () => new Set((await sentToP6(t!.page)).filter((m) => m[0] === 0xb3).map((m) => m[1]));
+  await expect.poll(async () => (await ccs()).size).toBe(40); // every parameter, on channel 4
+  await wheelUp(t, "SPREAD", 7);
+  await expectCc(t.page, 4, 25, 7);
+  t = await relaunch(t);
+  await expectCc(t.page, 4, 25, 7); // sent without touching anything
+  await expect.poll(async () => (await ccs()).size).toBe(40);
 });
 
 test("slots store and recall, and SEND ALL sends every parameter", async () => {

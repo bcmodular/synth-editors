@@ -1,6 +1,12 @@
 # P-6 editor — design (draft)
 
-Status: **scope agreed, mockup next** (2026-11-28). Nothing built yet.
+Status: **mockups drafted, waiting for review** (2026-11-28). Nothing built yet.
+
+- Mockups: [p6-mockups/1-layout.html](p6-mockups/1-layout.html) (the main window) and
+  [p6-mockups/2-dialogs.html](p6-mockups/2-dialogs.html) (pad editor, chop builder, wavetable builder, waveform
+  drawer, Banks → P-6, all banks).
+- CC reference, with every parameter's range: [p6-cc-map.md](p6-cc-map.md). It is the source of truth for the
+  parameter table.
 
 A sample manager and granular editor for the Roland AIRA Compact P-6, in `apps/p6`. The sample side takes
 [PyP6](https://github.com/j0kerpack/Roland-P6-sample-manager) (Python/Tkinter, MIT) as its inspiration; the granular
@@ -100,9 +106,9 @@ From Roland's [MIDI implementation chart](https://static.roland.com/manuals/p-6/
   71 Resonance, 72 T.Env Release, 73 T.Env Attack, 74 Cutoff, 75 T.Env Decay, 76 Coarse Tune, 77 T.Env Time KF,
   78 Filter Velo Sens, 79 Start Mode, 84 Output Bus, 85 Send Delay, 86 Send Reverb, 87 Lo-Fi Switch, 88 Sample.
 - Delay / reverb CCs: 89 Reverb Time, 90 Delay Time, 91 Reverb Level, 92 Delay Level.
-- **To do**: the value ranges and stepped values (Filter Type, Shape, Start Mode, T.Env Mode, Bus, Sample) aren't
-  in our copy of the table; read Roland's page in full and try each on the P-6 before building the panel. Check too
-  whether any CCs past 92 or for the pads exist.
+- Ranges and stepped values are in [p6-cc-map.md](p6-cc-map.md). The manual doesn't say how 0–127 maps onto
+  them (Grains 0.5–8.0, Head Speed −4…+4, Grain Shape OFF/1–100, the 0–255 parameters), so each is tried on the P-6
+  before the table is final. The table is complete: nothing past CC 92, and no CCs for the pads.
 
 Storage layout (from PyP6, to confirm on our P-6): `IMPORT/BANK_A`…`BANK_H/PAD_1`…`PAD_6/`, one WAV and an optional
 `.PRM` per pad. Limits per pad: 5.9 s at 44.1 kHz mono, doubling as the rate halves, halving in stereo.
@@ -117,7 +123,33 @@ Storage layout (from PyP6, to confirm on our P-6): `IMPORT/BANK_A`…`BANK_H/PAD
 Then: the scope view and the live waveform by the granular editor; morph, Launchpad, CC learn; trim / normalize / fade, swaps, undo; P-6 → bank; chop; stretch and BPM;
 wavetables.
 
+## Mockup notes
+
+The main window (`1-layout.html`, 1952 px wide, zoomed to fit like the other apps):
+
+- **Left**: the granular side's PATCH (the app's copy, SEND ALL, INIT), the 16-slot SET (also the Launchpad's top
+  two rows), MORPH (target slot, amount; marked experimental) and the LIBRARY tree, as in the JV-2080.
+- **Top strip**: status of the four links (MIDI, AUDIO IN, DRIVE, CLOCK), with the drive saying how to mount it;
+  UNDO, REDO, CC learn, SETTINGS.
+- **SAMPLES**: bank letters, ALL BANKS, FORCE MONO, the sample set (OPEN, SAVE), P-6 → BANK and BANKS → P-6. Six
+  pad cards (name, rate, a tag for mono / chop / wavetable, waveform, length bar with the overflow in amber, LOAD ▶ ⏏
+  CHOP SYNTH). Under them the selected pad's waveform with trim markers and fades, and its rate, pitch, channels
+  and length.
+- **GRANULAR**: the granular sample (CC 88), LO-FI and its amount, KEYS. A **CLOUD** view draws the sample with the
+  head, its direction and speed, the spread zone and the grains (reversed ones in orange); head, spread and size
+  can be dragged. DRAWN / LIVE swaps it for the live waveform from the USB audio, as the TB-3's VCO MIX. Then GRAIN
+  (with a picture of the grain shape and COLD / HOT), HEAD · PITCH, T.ENV (ADSR / ADR / CYCLIC, AMP switch, a drawn
+  envelope), FILTER (type, a drawn response), MIXER (level, jitter, pan, sends, auto pan, bus) and DELAY · REVERB.
+- **Right**: the always-on meter (peak, clip, LUFS-S and LUFS-I) and SCOPE.
+- A dashed amber outline marks a control learning a CC (SPREAD, in the mockup).
+
 ## Open
+
+- **The P-6 wasn't visible over USB** on 2026-11-28 although it was said to be connected: no Roland USB device, no
+  audio device, no drive. Perhaps a power-only cable or port. Its Core Audio format and storage layout are still to
+  check.
+- The granular Sample values run A-1 … h-8, eight per bank, while PyP6 has six pads per bank. Find out what slots 7
+  and 8 are (or whether the manual's range is loose) before the sample picker is drawn for real.
 
 - The `.PRM` format: PyP6 reads and rewrites it (PHRASE number, filter, envelopes, level, pan, loop). Port its
   parser from the MIT source and test it against files exported from our P-6.

@@ -5,7 +5,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
 <style>
 /* Tokens and section styles as in docs/jv2080-mockups/1-layout.html (from apps/tb3/src/styles.css). */
-:root{--body:#121214;--rule:#4a4b52;--text:#d4d5da;--dim:#8a8d96;--led:#3ddc5a;--led-off:#2f6a3a;--val:#7be890;--alt:#ffb020;--well:#222327;--edge:#34353a;--sel-bg:#10261a;--mono:#a98bff;
+:root{--body:#121214;--rule:#4a4b52;--text:#d4d5da;--dim:#8a8d96;--led:#f5c400;--led-off:#6a5a1c;--val:#ffd84a;--alt:#ff7a3d;--well:#222327;--edge:#34353a;--sel-bg:#2a2408;--mono:#a98bff;
   --text-xs:11px;--text-s:12px;--text-m:13px;--text-l:14px;--text-xl:15px;--text-3xl:20px;--text-4xl:26px;color-scheme:dark;
   font-family:"Archivo","DIN Condensed",sans-serif;font-stretch:75%;font-weight:500;font-variant-numeric:tabular-nums;word-spacing:.12em;font-size:var(--text-l)}
 *{box-sizing:border-box}
@@ -42,9 +42,9 @@ html,body{margin:0;background:var(--body);color:var(--text);overflow:hidden}
 .col{display:flex;flex-direction:column;gap:6px}
 .slots{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}
 .slot{height:30px;background:var(--well);border:1px solid var(--edge);color:#55575e;display:flex;align-items:center;justify-content:center;padding-top:2px}
-.slot.filled{color:var(--val);background:#1d2420;border:1px dotted var(--led)}
-.slot.active{background:#1f5a2c;border:1px solid var(--led);color:#fff}
-.slot.target{border:1px solid var(--alt);color:var(--alt);background:#2a2110}
+.slot.filled{color:var(--val);background:#24210f;border:1px dotted var(--led)}
+.slot.active{background:#5a4a08;border:1px solid var(--led);color:#fff}
+.slot.target{border:1px solid var(--alt);color:var(--alt);background:#2a1810}
 .big{font-size:var(--text-4xl);font-weight:600;color:var(--val)}
 .note{color:var(--dim);font-stretch:100%;word-spacing:normal;font-size:var(--text-s)}
 .tree{font-stretch:100%;word-spacing:normal;font-size:var(--text-m);line-height:26px}
@@ -76,8 +76,8 @@ svg{display:block}
 .allbanks{display:grid;grid-template-columns:30px repeat(6,1fr);gap:3px;align-items:center}
 
 /* Granular */
-.gran{--tint:#e6c27a}
-.grain{--tint:#e6c27a}.head{--tint:#f0a070}.env{--tint:#8fdcc4}.filt{--tint:#a8b8ff}.mix{--tint:#e6a3c4}.dr{--tint:#c9a3e6}.lib{--tint:#a8d08a}.morph{--tint:#ffb020}
+.gran{--tint:#a8d08a}
+.grain{--tint:#a8d08a}.head{--tint:#f0a070}.env{--tint:#8fdcc4}.filt{--tint:#a8b8ff}.mix{--tint:#e6a3c4}.dr{--tint:#c9a3e6}.lib{--tint:#d8c890}.morph{--tint:#ff7a3d}
 .gtop{display:grid;grid-template-columns:600px 1fr 1fr;gap:14px;align-items:start}
 .gbot{display:grid;grid-template-columns:1.15fr 1fr 1fr .8fr;gap:14px;align-items:start}
 

@@ -15,6 +15,7 @@ Two halves, each reaching the P-6 its own way:
 |------|------|-----------|
 | **Samples**: 8 banks × 6 pads, edited in the app, written to the P-6 | USB storage (the P-6 in storage mode: hold REC while powering on) | Write `IMPORT/`, read `EXPORT/` |
 | **Granular**: every granular, delay and reverb parameter | USB MIDI, the P-6's own port (not the H12) | Send only (CC); the P-6 has no SysEx |
+| **Metering**: meter, waveform, spectrum of what the P-6 plays | USB audio, the P-6's own input | Listen only |
 
 ### Samples
 
@@ -52,6 +53,23 @@ Two halves, each reaching the P-6 its own way:
 - **Launchpad and CC learn**: patch slots on the Launchpad Pro (`packages/launchpad`), knobs via
   `packages/cc-learn`. Learned knobs echo to the P-6 as CCs.
 
+### Metering
+
+The SP-404's scopes ([sp404-design.md › Scopes](sp404-design.md#scopes)) and the TB-3's LIVE view
+([tb3-live-waveform-design.md](tb3-live-waveform-design.md)), built from the same `packages/audio` code:
+
+- **Meter, always on**: L and R peak bars (−48 to 0 dBFS, instant rise, 24 dB/s fall, 1.5 s hold, amber above −6),
+  a latching clip light with the highest peak, and loudness (LUFS-S, with LUFS-I since the last click).
+- **Scope view**: spectrum or spectrogram over L and R waveform lanes, stereo correlation, HOLD. Span 4 s or 1, 2,
+  4 bars from the MIDI clock's tempo (the clock input chosen as in the SP-404).
+- **Next to the granular editor**: a compact live waveform, so a change to Grains, Size, Spread or the jitters shows
+  as it's heard, as the TB-3's LIVE does beside VCO MIX.
+- **AUDIO IN** in Settings, remembered by name, defaulting to the first input whose name contains "P-6". Opened at
+  launch; with no input or no permission, the meter says why and the rest of the app works.
+- **To check on the Mac**: how the P-6 shows up in Core Audio (channel count, rate) and where its USB input is
+  taken from (master out, before or after VOLUME, with or without the delay and reverb). The meter's meaning, and
+  what the user guide says about it, follow from that. The Mac → P-6 return isn't used.
+
 ## Decisions
 
 | Topic | Decision |
@@ -64,7 +82,8 @@ Two halves, each reaching the P-6 its own way:
 | Audio | Decoding (WAV, MP3 via Chromium), resampling, stretch, hit and tempo detection in TypeScript in `src/core/`, pure and unit-tested. No ffmpeg |
 | Sample sets | Folder per set (above) |
 | Waveforms | PyP6's families, ported to a JSON/binary format of ours, MIT notice kept |
-| Tests | Vitest for `core/`; Playwright against a fake P-6 (a fake MIDI port that records CCs, and a temp folder standing in for the drive) |
+| Metering | `packages/audio`, as the SP-404's scopes; the P-6's USB audio input |
+| Tests | Vitest for `core/`; Playwright against a fake P-6 (a fake MIDI port that records CCs, a temp folder standing in for the drive, and Chromium's fake audio input for the meter) |
 
 ## Protocol summary
 
@@ -93,8 +112,9 @@ Storage layout (from PyP6, to confirm on our P-6): `IMPORT/BANK_A`…`BANK_H/PAD
 1. Scaffold `apps/p6` from the JV-2080 app (Electron main, renderer, port picker, e2e harness, fake P-6).
 2. Granular: the parameter table in `core/params.ts`, the CC editor, patch library (store / recall / audition).
 3. Samples: the bank grid, load / audition / rate / pitch / mono, length warnings, sample sets, Banks → P-6.
+4. Metering: the always-on meter from the P-6's USB audio.
 
-Then: morph, Launchpad, CC learn; trim / normalize / fade, swaps, undo; P-6 → bank; chop; stretch and BPM;
+Then: the scope view and the live waveform by the granular editor; morph, Launchpad, CC learn; trim / normalize / fade, swaps, undo; P-6 → bank; chop; stretch and BPM;
 wavetables.
 
 ## Open

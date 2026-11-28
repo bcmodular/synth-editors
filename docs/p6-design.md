@@ -1,6 +1,10 @@
 # P-6 editor — design (draft)
 
-Status: **mockups drafted, waiting for review** (2026-11-28). Nothing built yet.
+Status: **thin first version built** (2026-11-28): `apps/p6`, run with `npm run dev:p6`. The granular editor (every
+CC, slots, set files, audition, morph, the cloud picture), the bank grid (load, audition, rate, pitch, mono, length
+warnings, Force Mono), sample sets, Banks → P-6 and the always-on meter work against the fake P-6 in the e2e tests.
+On the real P-6 the app finds "P-6 MIDI IN" and the "P-6" audio input (2 in / 2 out at 44.1 kHz) by itself; nothing
+has been sent to it yet, and its drive hasn't been seen in storage mode.
 
 - Mockups: [p6-mockups/1-layout.html](p6-mockups/1-layout.html) (the main window) and
   [p6-mockups/2-dialogs.html](p6-mockups/2-dialogs.html) (pad editor, chop builder, wavetable builder, waveform
@@ -113,15 +117,26 @@ From Roland's [MIDI implementation chart](https://static.roland.com/manuals/p-6/
 Storage layout (from PyP6, to confirm on our P-6): `IMPORT/BANK_A`…`BANK_H/PAD_1`…`PAD_6/`, one WAV and an optional
 `.PRM` per pad. Limits per pad: 5.9 s at 44.1 kHz mono, doubling as the rate halves, halving in stereo.
 
-## Thin first version
+## Thin first version (built 2026-11-28)
 
-1. Scaffold `apps/p6` from the JV-2080 app (Electron main, renderer, port picker, e2e harness, fake P-6).
-2. Granular: the parameter table in `core/params.ts`, the CC editor, patch library (store / recall / audition).
-3. Samples: the bank grid, load / audition / rate / pitch / mono, length warnings, sample sets, Banks → P-6.
-4. Metering: the always-on meter from the P-6's USB audio.
+1. Scaffold `apps/p6` from the JV-2080 app (Electron main, renderer, port picker, e2e harness, fake P-6). Done.
+2. Granular: the parameter table in `core/params.ts`, the CC editor, slots (store / recall / delete / audition), set
+   files (`.p6set`), morph, and the cloud, shape, envelope and filter pictures. Done.
+3. Samples: the bank grid, load / audition / rate / pitch / mono, length warnings, Force Mono, sample sets, Banks →
+   P-6. Done.
+4. Metering: the always-on meter from the P-6's USB audio. Done.
 
-Then: the scope view and the live waveform by the granular editor; morph, Launchpad, CC learn; trim / normalize / fade, swaps, undo; P-6 → bank; chop; stretch and BPM;
-wavetables.
+Notes from building it:
+
+- Signed parameters (Head Speed, Coarse, Fine, Pan) have their zero at CC 64, each half spread over its side.
+- Pads are rendered with a windowed-sinc resampler (`core/render.ts`) and written as 16-bit PCM WAVs. No `.PRM` is
+  written yet, so pads imported from the P-6 would lose theirs (P-6 → bank isn't built).
+- The granular Sample menu lists A-1 … H-8 as the manual does (the 7 and 8 question below still stands).
+
+Still to do, roughly in order: check on the real P-6 (the CC mappings, the IMPORT layout in storage mode, that a
+written bank imports); the scope view and the live waveform by the cloud; Launchpad slots and CC learn; trim /
+normalize / fade, pad and bank swaps, the all-banks view, undo; P-6 → bank and `.PRM` sidecars; chop; stretch and
+BPM; wavetables.
 
 ## Mockup notes
 

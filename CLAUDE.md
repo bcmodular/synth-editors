@@ -15,6 +15,7 @@ apps/tb3/            TB-3 editor: Electron main in electron/, React + TS rendere
 apps/jv2080/         JV-2080 editor and librarian (docs/jv2080-design.md; to do: docs/jv2080-remaining.md)
 apps/h12/            H12 target switcher: H12 check, target switching, clock forwarder (requirements: docs/h12-spec.md)
 apps/x32/            X32 Rack chat control over OSC (plan and build order: docs/x32-spec.md)
+apps/p6/             P-6 sample manager and granular editor (docs/p6-design.md; CC map: docs/p6-cc-map.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 ```
@@ -30,6 +31,8 @@ npm run typecheck
 npm run test:e2e                                  # Playwright against a fake TB-3
 npm run test:e2e:jv2080                           # Playwright against a fake JV-2080
 npm run test:e2e:x32                              # Playwright against a fake X32 (UDP, e2e/fakeX32.ts)
+npm run dev:p6                                    # the P-6 editor (DevTools port 9231)
+npm run test:e2e:p6                               # Playwright against a fake P-6 (MIDI, a temp folder as its drive)
 TB3_PORT="H12MIDI-Pro Port 4" npm run test:tb3    # Playwright against the real TB-3 (restores its sound afterwards)
 npm run test:jv2080                               # the same against the real JV-2080 (JV_PORT, default H12 Port 5)
 ```

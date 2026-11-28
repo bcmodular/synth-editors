@@ -35,7 +35,7 @@ export function TopStrip(p: { link: P6Link; audio: MeterAudio; audioName: string
           </span>
           <span className="status" data-testid="drive-status">
             <span className={`dot ${p.drive ? "" : "amber"}`} />DRIVE
-            {p.drive ? <b className="white">{p.drive.name}</b> : <><b className="warn">not mounted</b><span className="lbl">hold REC while switching on</span></>}
+            {p.drive ? <b className="white">{p.drive.name}</b> : <><b className="warn">not mounted</b><span className="lbl">hold SAMPLING while switching on</span></>}
           </span>
         </div>
       </header>

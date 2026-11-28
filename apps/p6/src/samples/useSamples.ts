@@ -118,7 +118,7 @@ export function useSamples() {
 
   const writeBanks = async (banks: number[], clearEmpty: boolean) => {
     const r = await files()?.writeBanks({ banks, files: padFiles(set, store.ref.current, banks), clearEmpty }).catch(fail);
-    if (r) setStatus(`Wrote ${r.written} pad${r.written === 1 ? "" : "s"} to the P-6. Leave storage mode, press a key and wait for “done”.`);
+    if (r) setStatus(`Wrote ${r.written} pad${r.written === 1 ? "" : "s"} to the P-6. Eject the P-6 drive, press KYBD on the P-6 and wait for “donE”.`);
   };
   const change = (f: (s: SampleSet) => SampleSet) => setSet(f);
 

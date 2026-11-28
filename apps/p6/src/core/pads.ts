@@ -6,8 +6,8 @@ export const PADS_PER_BANK = 6;
 export const RATES = [44100, 22050, 14700, 11025] as const;
 export type Rate = (typeof RATES)[number];
 
-// The longest sample a pad holds: 5.9 s at 44.1 kHz mono, doubling as the rate halves, halving in stereo (PyP6's
-// table, to confirm on the P-6).
+// The longest sample a pad holds: 5.9 s at 44.1 kHz mono, doubling as the rate halves, halving in stereo (the
+// manual's table).
 const MAX_44K_MONO_S = 5.9;
 export const maxSeconds = ({ rate, mono }: { rate: Rate; mono: boolean }) => (MAX_44K_MONO_S * 44100) / rate / (mono ? 1 : 2);
 

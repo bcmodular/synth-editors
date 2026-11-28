@@ -101,8 +101,8 @@ async function writeSet(dir, json, files) {
 }
 
 // --- The P-6's drive ------------------------------------------------------------------------
-// In storage mode the P-6 mounts as a drive holding IMPORT/BANK_A … BANK_H/PAD_1 … PAD_6 (PyP6's layout, to confirm on
-// our P-6). Only audio and .PRM files inside IMPORT's pad folders are ever replaced or deleted.
+// In storage mode the P-6 mounts as a drive holding IMPORT/BANK_A … BANK_H/PAD_1 … PAD_6 (the manual's
+// layout, seen on our P-6). Only audio and .PRM files inside IMPORT's pad folders are ever replaced or deleted.
 
 async function findDrive() {
   const roots = TEST_DRIVE ? [TEST_DRIVE] : (await fsp.readdir("/Volumes").catch(() => [])).map((v) => path.join("/Volumes", v));
@@ -137,7 +137,7 @@ function checkPadIndex(bank, pad) {
 // Write the chosen banks: each pad's folder is emptied of audio and .PRM files, then given the new file.
 async function writeBanks({ banks, files, clearEmpty }) {
   const drive = await findDrive();
-  if (!drive) throw new Error("The P-6 drive isn't mounted (hold REC while switching the P-6 on)");
+  if (!drive) throw new Error("The P-6 drive isn't mounted (hold SAMPLING while switching the P-6 on)");
   let written = 0;
   for (const bank of banks) {
     for (let pad = 0; pad < PADS; pad++) {

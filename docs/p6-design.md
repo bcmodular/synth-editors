@@ -23,7 +23,7 @@ Two halves, each reaching the P-6 its own way:
 
 | Half | Link | Direction |
 |------|------|-----------|
-| **Samples**: 8 banks × 6 pads, edited in the app, written to the P-6 | USB storage (the P-6 in storage mode: hold REC while powering on) | Write `IMPORT/`, read `EXPORT/` |
+| **Samples**: 8 banks × 6 pads, edited in the app, written to the P-6 | USB storage (the P-6 in storage mode: hold SAMPLING while powering on) | Write `IMPORT/`, read `EXPORT/` |
 | **Granular**: every granular, delay and reverb parameter | USB MIDI, the P-6's own port (not the H12) | Send only (CC); the P-6 has no SysEx |
 | **Metering**: meter, waveform, spectrum of what the P-6 plays | USB audio, the P-6's own input | Listen only |
 
@@ -114,8 +114,12 @@ From Roland's [MIDI implementation chart](https://static.roland.com/manuals/p-6/
   them (Grains 0.5–8.0, Head Speed −4…+4, Grain Shape OFF/1–100, the 0–255 parameters), so each is tried on the P-6
   before the table is final. The table is complete: nothing past CC 92, and no CCs for the pads.
 
-Storage layout (from PyP6, to confirm on our P-6): `IMPORT/BANK_A`…`BANK_H/PAD_1`…`PAD_6/`, one WAV and an optional
-`.PRM` per pad. Limits per pad: 5.9 s at 44.1 kHz mono, doubling as the rate halves, halving in stereo.
+Storage layout (owner's manual pp. 86–89, and seen on our P-6): `IMPORT/BANK_A`…`BANK_H/PAD_1`…`PAD_6/`, one WAV
+(linear PCM, 8–32-bit, up to 96 kHz) and an optional `.PRM` per pad. Import mode: hold [SAMPLING] at power-on; the
+folders are empty, ready to fill; eject, press [KYBD], wait for "donE". Export mode writes the same layout under
+`EXPORT/`, but only for the banks whose buttons are held at power-on: [A/E]–[D/H] for A–D, with [SAMPLING] as well
+for E–H, so all 8 banks take two passes. Limits per pad (p. 151): 5.9 s at 44.1 kHz mono, 11.8 s at 22.05, 17.8 s at
+14.7, 23.7 s at 11.025, half in stereo.
 
 ## Thin first version (built 2026-11-28)
 
@@ -133,8 +137,8 @@ Notes from building it:
   written yet, so pads imported from the P-6 would lose theirs (P-6 → bank isn't built).
 - The granular Sample menu lists A-1 … H-8 as the manual does (the 7 and 8 question below still stands).
 
-Still to do, roughly in order: check on the real P-6 (the CC mappings, the IMPORT layout in storage mode, that a
-written bank imports); the scope view and the live waveform by the cloud; Launchpad slots and CC learn; trim /
+Still to do, roughly in order: check on the real P-6 (the CC mappings: docs/p6-hardware-test.md; that a written
+bank imports); the scope view and the live waveform by the cloud; Launchpad slots and CC learn; trim /
 normalize / fade, pad and bank swaps, the all-banks view, undo; P-6 → bank and `.PRM` sidecars; chop; stretch and
 BPM; wavetables.
 

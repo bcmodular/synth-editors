@@ -113,7 +113,7 @@ function Transfer({ s, onClose }: { s: S; onClose: () => void }) {
     <div className="transfer" data-testid="transfer">
       <div className="row">
         <span className={`dot ${s.drive ? "" : "amber"}`} />
-        {s.drive ? <span>P-6 drive at <b className="white">{s.drive.root}</b></span> : <span className="warn">The P-6 drive isn't mounted: hold REC while switching the P-6 on.</span>}
+        {s.drive ? <span>P-6 drive at <b className="white">{s.drive.root}</b></span> : <span className="warn">The P-6 drive isn't mounted: hold SAMPLING while switching the P-6 on.</span>}
       </div>
       <div className="banks">
         {BANKS.split("").map((b, i) => {

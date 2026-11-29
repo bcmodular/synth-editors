@@ -51,7 +51,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "remove_send",
-    description: "Stop sending a source to a destination.",
+    description: "Stop sending a source to a destination: the send goes off and its level down to -inf.",
     input_schema: object({ source: name("Source name"), destination: name("Destination name") }),
   },
   {

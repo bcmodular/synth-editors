@@ -123,11 +123,14 @@ function sendOn(get: Lookup, s: Source, d: Destination, level: number): PlanChan
   ]);
 }
 
+// Off and down to -∞, the reverse of sendOn, so switching it back on later doesn't bring back an old level.
 function sendOff(get: Lookup, s: Source, d: Destination): PlanChange[] {
-  return each(s, d).flatMap(({ m, path }) => change(get, { param: m.on, value: 0, what: `${path} off`, step: OFF }));
+  return each(s, d).flatMap(({ m, path }) => [
+    ...change(get, { param: m.on, value: 0, what: `${path} off`, step: OFF }),
+    ...change(get, { param: m.level, value: 0, what: `${path} at ${formatDb(0)}`, step: OFF }),
+  ]);
 }
 
-// A shared bus to its named target: that target's outputs carry the bus, the others' are off.
 // A shared bus to its named target: that target's outputs carry the bus, the others' are off, and the bus is named
 // after the target, so the desk shows where it goes.
 function switchTarget(get: Lookup, d: Destination): PlanChange[] {

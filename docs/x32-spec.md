@@ -140,7 +140,7 @@ All take names as the desk shows them, never channel numbers. All return a plan 
 |---|---|
 | `getState(names?)` | Sends, inserts and FX settings for the named sources or destinations, in plain terms, plus the rig summary |
 | `sendTo(source, destination, mode, levelDb?)` | Switch a send on. `mode`: `replace` (switch off every other source on that bus) or `add`. Default 0 dB |
-| `removeSend(source, destination)` | Switch a send off |
+| `removeSend(source, destination)` | Switch a send off and its level down to −∞ |
 | `includeEffects(destination, on)` | Also send the effect returns and the King Rat return to a sampler's bus, for sampling with effects |
 | `insertFx(source, effectType, params?)` | Put an effect on a source as an insert, using a free slot (moving an aux input to a spare channel first if aux channels have no insert point) |
 | `removeInsert(source)` | Switch the insert off and free the slot |

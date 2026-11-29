@@ -113,7 +113,9 @@ describe("removeSend and includeEffects", () => {
   it("switches a send off, after asking", () => {
     const ctx = desk();
     const plan = removeSend(ctx, { source: "TB-3", destination: "Reverb 1" });
-    expect(plan.changes.map((c) => [c.param.address, c.value])).toContainEqual(["/ch/15/mix/01/on", 0]);
+    const changes = plan.changes.map((c) => [c.param.address, c.value]);
+    expect(changes).toContainEqual(["/ch/15/mix/01/on", 0]);
+    expect(changes).toContainEqual(["/ch/15/mix/01/level", 0]); // down to -∞ too, as sending sets it to 0 dB
     expect(plan.confirm).not.toBeNull();
   });
 

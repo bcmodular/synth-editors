@@ -337,6 +337,7 @@
     "Turn input monitoring off on the SP-404 and in the iPad app.",
     "In Reaper, keep track monitoring off, listen through the X32, and match the X32's sample rate.",
     "Use scene safes to keep preamp gains and the monitor level out of scene changes.",
-    "On the TR-8S, set assignable out 1 to the kick (ch 11) and out 2 to whatever you want on ch 12."
+    "On the TR-8S, set assignable out 1 to the kick (ch 11) and out 2 to whatever you want on ch 12.",
+    "After a factory reset, Apply this setup before turning the SP-404 on: a reset desk sends the main mix out of XLR out 7-8 (marked \"Main\" on the back), straight into the SP-404, which comes back on ch 7-8 in the main mix. With its input monitoring on, that's a feedback loop."
   ]
 }

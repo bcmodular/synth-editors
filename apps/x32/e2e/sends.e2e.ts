@@ -45,21 +45,32 @@ test("each sampler has its own feed, pre-fader", async () => {
   expect(r.fake!.get("/outputs/main/07/src")).toBe(14); // and the SP-404's feed, bus 11, stays on XLR out 7
 });
 
-test("send only this switches the others off after asking (acceptance 2)", async () => {
+test("send only this turns the others down, without asking", async () => {
   const r = await ready();
   await pick(r.page, "TR-8S", "To SP-404");
   await panel(r.page).getByRole("button", { name: "Send", exact: true }).click();
   await expect(outcome(r.page)).toContainText("Done:");
   await pick(r.page, "S-1", "To SP-404");
   await panel(r.page).getByRole("button", { name: "Send only this" }).click();
-  await expect(panel(r.page).getByRole("alertdialog")).toContainText("stop sending TR-8S to it");
-  await panel(r.page).getByRole("button", { name: "Cancel" }).click();
-  expect(r.fake!.get("/ch/09/mix/11/on")).toBe(1);
-  await panel(r.page).getByRole("button", { name: "Send only this" }).click();
-  await panel(r.page).getByRole("button", { name: "Apply" }).click();
-  await expect(outcome(r.page)).toContainText("Done:");
-  expect(r.fake!.get("/ch/09/mix/11/on")).toBe(0);
+  await expect(outcome(r.page)).toContainText("Done: Send S-1 to SP-404 at 0 dB; stop sending TR-8S to it");
+  await expect(panel(r.page).getByRole("alertdialog")).toHaveCount(0);
+  expect(r.fake!.get("/ch/09/mix/11/level")).toBe(0);
+  expect(r.fake!.get("/ch/09/mix/11/on")).toBe(1); // turned down, not switched off
   expect(r.fake!.get("/ch/17/mix/11/level")).toBeCloseTo(0.75, 2);
+});
+
+test("stop sending turns the send down to -inf, without asking, and can be undone", async () => {
+  const r = await ready();
+  await pick(r.page, "TR-8S", "To SP-404", "-6");
+  await panel(r.page).getByRole("button", { name: "Send", exact: true }).click();
+  await expect(outcome(r.page)).toContainText("Done:");
+  await panel(r.page).getByRole("button", { name: "Stop sending" }).click();
+  await expect(outcome(r.page)).toContainText("Done: Stop sending TR-8S to SP-404");
+  expect(r.fake!.get("/ch/09/mix/11/level")).toBe(0);
+  expect(r.fake!.get("/ch/09/mix/11/on")).toBe(1);
+  await panel(r.page).getByRole("button", { name: "Undo" }).click();
+  await expect(outcome(r.page)).toContainText("Done: Undo: Stop sending TR-8S");
+  expect(r.fake!.get("/ch/09/mix/11/level")).toBeCloseTo(0.6, 2);
 });
 
 test("a device's return to its own feed is refused (acceptance 4)", async () => {

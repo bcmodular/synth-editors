@@ -1,8 +1,9 @@
 // Sends without chat (docs/x32-spec.md, phase 3): pick a source and a destination by the desk's names and send, send
-// only this (switching the others off), or stop. The same planner, guards, confirmation and undo as the chat.
+// only this (turning the others down), or stop. The same planner, guards and undo as the chat, but no Apply step: the
+// button is the user's say-so, where the chat's reading of a sentence might not be.
 
 import { useState } from "react";
-import { removeSend, sendTo, type SendMode } from "../core/planner";
+import { removeSend, sendTo, type Plan, type PlanContext, type SendMode } from "../core/planner";
 import type { Rig } from "../core/rig";
 import { PlanView } from "../plans/PlanView";
 import { studioShared } from "../plans/studioShared";
@@ -27,12 +28,16 @@ function Picker({ label, value, options, set }: { label: string; value: string; 
   );
 }
 
+// A plan from a button, applied without asking (still guarded, read back and undoable).
+const asked = (make: (ctx: PlanContext) => Plan) => (ctx: PlanContext): Plan => ({ ...make(ctx), confirm: null });
+
 export function SendsPanel({ rig, plans, connected }: { rig: Rig; plans: Plans; connected: boolean }) {
   const [source, setSource] = useState("");
   const [destination, setDestination] = useState("");
   const [db, setDb] = useState("0");
   const ready = connected && !plans.busy && !!source && !!destination;
-  const send = (mode: SendMode) => void plans.run((ctx) => sendTo(ctx, { source, destination, mode, levelDb: Number(db) || 0 }));
+  const send = (mode: SendMode) => void plans.run(asked((ctx) => sendTo(ctx, { source, destination, mode, levelDb: Number(db) || 0 })));
+  const stop = () => void plans.run(asked((ctx) => removeSend(ctx, { source, destination })));
   return (
     <section className="panel sends">
       <header>
@@ -48,9 +53,7 @@ export function SendsPanel({ rig, plans, connected }: { rig: Rig; plans: Plans; 
       <div className="buttons">
         <button type="button" disabled={!ready} onClick={() => send("add")}>Send</button>
         <button type="button" disabled={!ready} onClick={() => send("replace")}>Send only this</button>
-        <button type="button" disabled={!ready} onClick={() => void plans.run((ctx) => removeSend(ctx, { source, destination }))}>
-          Stop sending
-        </button>
+        <button type="button" disabled={!ready} onClick={stop}>Stop sending</button>
       </div>
       <PlanView plans={plans} />
     </section>

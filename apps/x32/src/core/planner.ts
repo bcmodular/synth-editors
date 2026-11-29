@@ -67,7 +67,7 @@ export interface EffectsRequest {
   on: boolean;
 }
 
-// Steps: sends off first, then a shared bus switched, then sends on, so no step makes a loop on the way.
+// Steps: sends down first, then a shared bus switched, then sends up, so no step makes a loop on the way.
 const OFF = 1;
 const SWITCH = 2;
 const ON = 3;
@@ -123,12 +123,9 @@ function sendOn(get: Lookup, s: Source, d: Destination, level: number): PlanChan
   ]);
 }
 
-// Off and down to -∞, the reverse of sendOn, so switching it back on later doesn't bring back an old level.
-function sendOff(get: Lookup, s: Source, d: Destination): PlanChange[] {
-  return each(s, d).flatMap(({ m, path }) => [
-    ...change(get, { param: m.on, value: 0, what: `${path} off`, step: OFF }),
-    ...change(get, { param: m.level, value: 0, what: `${path} at ${formatDb(0)}`, step: OFF }),
-  ]);
+// Down to -∞, left switched on: a send carries nothing at -∞, and the level is all sendOn sets.
+function sendDown(get: Lookup, s: Source, d: Destination): PlanChange[] {
+  return each(s, d).flatMap(({ m, path }) => change(get, { param: m.level, value: 0, what: `${path} at ${formatDb(0)}`, step: OFF }));
 }
 
 // A shared bus to its named target: that target's outputs carry the bus, the others' are off, and the bus is named
@@ -165,7 +162,7 @@ interface SendParts {
   source: Source;
   dest: Destination;
   level: number;
-  others: Source[]; // switched off
+  others: Source[]; // turned down
   switching: boolean; // the shared bus switches to dest.target
   live: string | null; // the shared bus's target now
 }
@@ -174,7 +171,7 @@ interface SendParts {
 function sendConfirm(p: SendParts): string | null {
   const why = [
     p.switching ? `it moves the ${p.dest.shared!.name} from ${p.live ? `the ${p.live}` : "where it goes now"} to the ${p.dest.target}` : "",
-    p.others.length ? `it switches off ${names(p.others)}'s send to it` : "",
+    p.others.length ? `it turns ${names(p.others)}'s send to it down to -∞` : "",
   ].filter(Boolean);
   return why.length ? `Asks first because ${why.join(", and ")}` : null;
 }
@@ -192,7 +189,7 @@ export function sendTo(ctx: PlanContext, req: SendRequest): Plan {
   const switching = needsSwitch(ctx, dest);
   const others = req.mode === "replace" ? rig.sources.filter((s) => s !== source && sendsTo(s, dest)) : [];
   const changes = [
-    ...others.flatMap((s) => sendOff(ctx.get, s, dest)),
+    ...others.flatMap((s) => sendDown(ctx.get, s, dest)),
     ...(switching ? switchTarget(ctx.get, dest) : []),
     ...sendOn(ctx.get, source, dest, level),
   ];
@@ -204,7 +201,7 @@ export function sendTo(ctx: PlanContext, req: SendRequest): Plan {
 
 export function removeSend(ctx: PlanContext, req: SendRequest): Plan {
   const { source, dest } = resolve(ctx, req);
-  return guarded(ctx, { summary: `Stop sending ${source.name} to ${dest.label}`, changes: sendOff(ctx.get, source, dest), confirm: "It switches a send off" });
+  return guarded(ctx, { summary: `Stop sending ${source.name} to ${dest.label}`, changes: sendDown(ctx.get, source, dest), confirm: "It turns a send down to -∞" });
 }
 
 // The FX returns and the returns of outboard effects (the King Rat), for sampling with effects. An outboard effect's
@@ -221,9 +218,9 @@ export function includeEffects(ctx: PlanContext, req: EffectsRequest): Plan {
   const dest = findDestination(ctx, rig, req);
   const sources = effectSources(rig, dest);
   const level = quantizeLevel(levelFromDb(0));
-  const changes = sources.flatMap((s) => (req.on ? sendOn(ctx.get, s, dest, level) : sendOff(ctx.get, s, dest)));
+  const changes = sources.flatMap((s) => (req.on ? sendOn(ctx.get, s, dest, level) : sendDown(ctx.get, s, dest)));
   const summary = `${req.on ? "Also send" : "Stop sending"} ${names(sources)} to ${dest.label}`;
-  return guarded(ctx, { summary, changes, confirm: req.on ? null : "It switches sends off" });
+  return guarded(ctx, { summary, changes, confirm: req.on ? null : "It turns sends down to -∞" });
 }
 
 // The reverse of an applied plan, last change first. If anything it wrote has changed since (moved in X32-Edit),

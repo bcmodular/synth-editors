@@ -123,7 +123,7 @@ it refuses any address outside an allowed list, the way `switcher.ts` does on th
 - Every intent tool returns a **plan**: a list of `{address, from, to}` plus a plain-English summary. Nothing is
   written while planning.
 - **Applied straight away:** plans that only add or change sends.
-- **Confirmed first:** plans that switch any send off, change an insert or an FX type, move user routing, or touch more
+- **Confirmed first:** plans that turn any send down, change an insert or an FX type, move user routing, or touch more
   than one destination. The chat shows the summary with Apply / Cancel.
 - **Read-back:** after applying, read every written address back and compare. Report the first mismatch. Skip writes
   that already match.
@@ -139,8 +139,8 @@ All take names as the desk shows them, never channel numbers. All return a plan 
 | Tool | Does |
 |---|---|
 | `getState(names?)` | Sends, inserts and FX settings for the named sources or destinations, in plain terms, plus the rig summary |
-| `sendTo(source, destination, mode, levelDb?)` | Switch a send on. `mode`: `replace` (switch off every other source on that bus) or `add`. Default 0 dB |
-| `removeSend(source, destination)` | Switch a send off and its level down to −∞ |
+| `sendTo(source, destination, mode, levelDb?)` | Switch a send on. `mode`: `replace` (turn every other source on that bus down to −∞) or `add`. Default 0 dB |
+| `removeSend(source, destination)` | Turn a send down to −∞ (it stays switched on) |
 | `includeEffects(destination, on)` | Also send the effect returns and the King Rat return to a sampler's bus, for sampling with effects |
 | `insertFx(source, effectType, params?)` | Put an effect on a source as an insert, using a free slot (moving an aux input to a spare channel first if aux channels have no insert point) |
 | `removeInsert(source)` | Switch the insert off and free the slot |
@@ -157,7 +157,7 @@ All take names as the desk shows them, never channel numbers. All return a plan 
 3. "Route" means `replace`; "also send" means `add`. If it's unclear, ask.
 4. Plan: `/ch/17/mix/11/on` → 1, `/ch/17/mix/11/level` → 0.75 (0 dB), the same for bus 12 and ch 18; then
    `/…/mix/11/on` → 0 for every other source with a send on bus 11.
-5. Replace switches sends off, so confirm: "Send S-1 to SP-404 and stop sending TR-8S to it?"
+5. Replace turns sends down, so confirm: "Send S-1 to SP-404 and stop sending TR-8S to it?"
 
 ### Worked example: "add a synced delay as an insert on the TD-3"
 
@@ -361,7 +361,8 @@ Each phase leaves the app runnable and ends with its tests passing, like the H12
 3. **Sends without chat (done 22 Nov, against the fake):** `guards.ts` (checked on the desk as the plan would leave it;
    only new loops are refused), `planner.ts` (sendTo, removeSend, includeEffects, undoPlan; a shared bus's target
    name switches its outputs), `operator.ts` (apply or hold for Apply, chat allowed list, undo stack), and a **Sends
-   panel**. Acceptance tests 2–4 and 6 without the model (`e2e/sends.e2e.ts`).
+   panel**, whose buttons apply at once (decided 29 Nov: a button is the user's say-so). Acceptance tests 3, 4 and 6
+   without the model (`e2e/sends.e2e.ts`).
 4. **Chat (built 22 Nov, against the fake and a scripted model):** the Claude relay (Keychain key, Haiku 5.5, effort
    low, automatic prompt caching), `agent.ts`, `tools.ts` (get_state, send_to, remove_send, include_effects, undo),
    `rigSummary.ts`, the chat panel with plan summaries, Apply / Cancel and Undo (told to the model with the next
@@ -475,7 +476,7 @@ Each phase leaves the app runnable and ends with its tests passing, like the H12
 
 1. With X32-Edit connected, "route S-1 to the SP-404" changes the sends, and X32-Edit shows the
    change within a second.
-2. "Route S-1 to the SP-404" after "route TR-8S to the SP-404" asks before switching off the TR-8S send, and afterwards
+2. "Route S-1 to the SP-404" after "route TR-8S to the SP-404" asks before turning the TR-8S send down, and afterwards
    only S-1 reaches the SP-404.
 3. "Also send the TB-3 to the SP-404" keeps the S-1 send.
 4. "Send the SP-404 to the SP-404" is refused with a reason (guard 1).

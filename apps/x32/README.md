@@ -31,15 +31,16 @@ The window has six panels:
   - whether the desk still matches the rig file ("is everything still set up right?");
   - scenes and snippets: recall one by name, or save the routing as a snippet ("save this as TR-8S into SP-404").
 
-  Plans that only add a send, or save a new snippet, are applied at once. Anything that switches something off,
-  changes an insert or an effect, loads a preset, or loads a scene or snippet waits for **Apply**. **Undo** reverses
+  Plans that only add a send, or save a new snippet, are applied at once. Anything that turns a send down, switches
+  something off, changes an insert or an effect, loads a preset, or loads a scene or snippet waits for **Apply**. **Undo** reverses
   the last applied plan (not preset, scene or snippet loads).
 - **Tempo:** the tempo of MIDI clock from a chosen input (a Nome II's "Nome II Clock" port by default), the delays it
   syncs and their times now. **Set delays to … BPM** sets every Stereo, 3-Tap and Rhythm Delay's Time to the tempo:
   an eighth for the Stereo Delay, a quarter for the multi-tap delays, with their Factors setting the note values. It
   writes only when pressed, because changing a delay's time while it plays is audible. Untick a delay to let it run
   free: the button leaves it alone, and the chat can set its time.
-- **Sends:** the same send plans from drop-downs, without the model.
+- **Sends:** the same send plans from drop-downs, without the model. A button is applied at once, with no Apply step
+  (still guarded, read back and undoable). Stopping a send turns it down to -∞ and leaves it switched on.
 - **Set up from rig file:** *Check against rig file* reads the desk and lists every setting that differs from the rig
   file, by area, plus the steps only a person can do (phantom power, gain). *Apply* saves a dated backup scene, writes
   the ticked areas (routing first, names last), reads everything back, and saves a "Studio base" scene.

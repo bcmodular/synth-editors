@@ -21,10 +21,12 @@ the most useful thing to send me.
 
 - [ ] Chat: "send the TB-3 to the delay at -10". Applied at once; the TB-3's Delay send (ch 15-16) moves in X32-Edit.
 - [ ] Chat: "send the S-1 to the SP-404". Applied at once; the SP-404 hears it on its inputs (XLR out 7-8).
-- [ ] Chat: "route the TR-8S to the iPad". Applied at once (nothing else goes there); Koala hears it. Then "route S-1 to
+- [ ] Chat: "route the TR-8S to the iPad". Applied at once (nothing else goes there); the iPad hears it. Then "route S-1 to
       the iPad": waits for Apply, because it stops the TR-8S going there.
 - [ ] Chat: "send the SP-404 to the SP-404": refused (a feedback loop).
 - [ ] **Undo**: the last send comes back off.
+- [ ] Sends panel: **Send only this** and **Stop sending** apply at once, with no Apply step. Stopped sends go down to
+      -∞ in X32-Edit and stay switched on.
 - [ ] Open question to check: does writing a send to one side of a linked pair also change the other? (The app writes
       both sides, so it works either way; X32-Edit shows whether the desk mirrors it.)
 

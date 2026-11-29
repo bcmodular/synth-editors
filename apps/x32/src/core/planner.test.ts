@@ -70,7 +70,7 @@ describe("sendTo", () => {
     ctx.apply(sendTo(ctx, { source: "TR-8S", destination: "To SP-404", mode: "add" }));
     const plan = sendTo(ctx, { source: "S-1", destination: "To SP-404", mode: "replace" });
     expect(plan.summary).toBe("Send S-1 to SP-404 at 0 dB; stop sending TR-8S to it");
-    expect(plan.confirm).toBe("Asks first because it switches off TR-8S's send to it");
+    expect(plan.confirm).toBe("Asks first because it turns TR-8S's send to it down to -∞");
     ctx.apply(plan);
     expect([on(ctx, 9, 11), on(ctx, 17, 11)]).toEqual([false, true]);
   });
@@ -110,12 +110,12 @@ describe("sendTo", () => {
 });
 
 describe("removeSend and includeEffects", () => {
-  it("switches a send off, after asking", () => {
+  it("turns a send down to -∞, after asking, and leaves it switched on", () => {
     const ctx = desk();
     const plan = removeSend(ctx, { source: "TB-3", destination: "Reverb 1" });
     const changes = plan.changes.map((c) => [c.param.address, c.value]);
-    expect(changes).toContainEqual(["/ch/15/mix/01/on", 0]);
-    expect(changes).toContainEqual(["/ch/15/mix/01/level", 0]); // down to -∞ too, as sending sets it to 0 dB
+    expect(changes).toContainEqual(["/ch/15/mix/01/level", 0]);
+    expect(plan.changes.every((c) => c.param.address.endsWith("/level") && c.value === 0)).toBe(true); // no "on" writes
     expect(plan.confirm).not.toBeNull();
   });
 

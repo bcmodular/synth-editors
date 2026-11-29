@@ -41,7 +41,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "send_to",
-    description: "Send a source to a destination. mode replace also switches off every other source sending to that destination; add keeps them. A device's name finds the bus that feeds it (SP-404 is the To SP-404 bus). Sending to a target of a shared bus switches that bus to it.",
+    description: "Send a source to a destination. mode replace also turns every other source sending to that destination down to -inf; add keeps them. A device's name finds the bus that feeds it (SP-404 is the To SP-404 bus). Sending to a target of a shared bus switches that bus to it.",
     input_schema: object({
       source: name("Source name, as the desk shows it"),
       destination: name("Destination name: a bus, or a target of a shared bus"),
@@ -51,7 +51,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "remove_send",
-    description: "Stop sending a source to a destination: the send goes off and its level down to -inf.",
+    description: "Stop sending a source to a destination: the send's level goes down to -inf.",
     input_schema: object({ source: name("Source name"), destination: name("Destination name") }),
   },
   {

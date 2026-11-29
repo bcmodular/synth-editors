@@ -61,7 +61,7 @@ test("route S-1 to the iPad: the plan waits for Apply, then the TR-8S stops goin
 
   await pending.getByRole("button", { name: "Apply" }).click();
   await expect(panel(r.page).locator(".transcript")).toContainText("Done: Send S-1 to iPad");
-  expect(r.fake!.get("/ch/09/mix/13/on")).toBe(0);
+  expect(r.fake!.get("/ch/09/mix/13/level")).toBe(0); // turned down to -inf
   expect(r.fake!.get("/ch/17/mix/13/level")).toBeCloseTo(0.75, 2);
   await expect(panel(r.page).locator(".usage")).toContainText("2,520 tokens");
 

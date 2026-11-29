@@ -4,7 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { config, send, strip } from "../src/core/addresses";
 import { output } from "../src/core/routing";
 import { defaultDesk } from "./rig";
-import { finish, start, status, type X32App } from "./x32";
+import { finish, openTab, start, status, type X32App } from "./x32";
 
 let running: X32App | undefined;
 test.afterEach(async () => finish(running));
@@ -14,6 +14,7 @@ const row = (page: Page, table: string, name: string) =>
 
 async function ready(r: X32App) {
   await expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
+  await openTab(r.page, "Setup");
 }
 
 test("reads the desk and shows the rig", async () => {

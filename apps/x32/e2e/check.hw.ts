@@ -1,7 +1,7 @@
 // Against the real X32 Rack (npm run test:x32 with X32_HOST set). Read-only: the app sends /xremote, /info and reads
 // with no arguments. With X32_CAPTURE set to a folder, the traffic is kept there, for checking the fake against it.
 import { expect, test } from "@playwright/test";
-import { facts, finish, start, status, type X32App } from "./x32";
+import { facts, finish, openTab, start, status, type X32App } from "./x32";
 
 let running: X32App | undefined;
 test.afterEach(async () => finish(running));
@@ -38,6 +38,7 @@ test("checks the desk against the rig file, writing nothing", async () => {
   test.setTimeout(120_000);
   const r = (running = await start("real"));
   await expect(status(r.page)).toHaveText("Connected", { timeout: 90_000 });
+  await openTab(r.page, "Setup");
   const setup = r.page.locator(".setup");
   await setup.getByRole("button", { name: "Check against rig file" }).click();
   await expect(setup.locator(".note").first()).toContainText(/settings differ|matches/, { timeout: 60_000 });

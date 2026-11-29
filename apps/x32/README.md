@@ -17,7 +17,8 @@ addresses and value tables are in [docs/x32-osc-reference.md](../../docs/x32-osc
 
 ## What it does
 
-The window has six panels:
+The **Desk** panel is always at the top. Below it, the **Play** tab has what's used day to day (Chat, Tempo and
+Sends), and the **Setup** tab has the rest (Set up from rig file and Rig).
 
 - **Desk:** finds the X32 on the network by broadcast, connects, and shows the model, firmware and link state.
 - **Chat:** requests in plain language. The model plans each one with the same tools as the panels below:

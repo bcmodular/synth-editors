@@ -62,3 +62,6 @@ export async function facts(page: Page): Promise<Record<string, string>> {
 }
 
 export const status = (page: Page) => page.locator(".desk .facts dt:has-text('Status') + dd");
+
+// The Play or Setup tab: the Setup and Rig panels are on Setup.
+export const openTab = (page: Page, name: "Play" | "Setup") => page.getByRole("tab", { name }).click();

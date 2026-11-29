@@ -4,7 +4,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { config, strip } from "../src/core/addresses";
 import { factoryDesk } from "./factory";
-import { finish, start, status, type X32App } from "./x32";
+import { finish, openTab, start, status, type X32App } from "./x32";
 
 let running: X32App | undefined;
 test.afterEach(async () => finish(running));
@@ -14,6 +14,7 @@ const isWrite = (m: { address: string; args: unknown[] }) => m.args.length > 0 &
 
 async function checked(r: X32App) {
   await expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
+  await openTab(r.page, "Setup");
   await panel(r.page).getByRole("button", { name: "Check against rig file" }).click();
   await expect(panel(r.page).locator(".note").first()).toContainText(/settings differ|matches/, { timeout: 30_000 });
 }

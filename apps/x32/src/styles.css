@@ -35,6 +35,25 @@ main {
   gap: 16px;
 }
 
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.tabs [aria-selected="true"] {
+  border-color: var(--cap);
+  color: var(--cap);
+}
+
+.tab {
+  display: grid;
+  gap: 16px;
+}
+
+.tab[hidden] {
+  display: none;
+}
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--rule);

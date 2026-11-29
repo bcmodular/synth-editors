@@ -55,8 +55,8 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - Requirements are in `docs/h12-spec.md`. Read it before starting; it lists the only H12 settings the app may change.
 - Build order: a read-only check (done: finds the SysEx port, reads firmware and preset), a test of whether the
   Launchkey's arpeggiator follows clock sent to its USB MIDI port (done: it does), target switching (built; on test
-  on the hardware), the clock forwarder (built: always on, Nome II to the Launchkey), sync modes (built, not yet
-  tried on the hardware) and a read-only dump with a rule check.
+  on the hardware), the clock forwarder (built: always on, Nome II to the Launchkey), sync modes (built; All External
+  written on the hardware, the other modes not yet tried) and a read-only dump with a rule check (read on the hardware).
 - Only `src/core/switcher.ts` writes to the H12, and it refuses any setting outside its allowed list:
   `SWITCH_SETTINGS` (`core/targets.ts`) for targets, `SYNC_SETTINGS` (`core/sync.ts`) for sync modes, whose entries
   carry a bit mask (a write changing any other bit is refused). All H12 traffic goes through one queue

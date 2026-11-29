@@ -1,13 +1,13 @@
 # H12 target switcher: hardware test checklist
 
-What's left to test on the hardware, as of 2026-11-24. Tick items as you go and note anything odd. The MIDI monitor
+What's left to test on the hardware, as of 2026-11-29. Tick items as you go and note anything odd. The MIDI monitor
 logs each change the app makes (**App** rows) between the notes, so a screenshot of it shows what happened.
 
 ## Setup
 
 - [ ] Power on the Thru5 and every synth. **Close HxMIDI Tools.**
-- [ ] `npm run dev:h12`. The H12 panel shows **Port 1 · 4.7 · Preset 1 (Main)**, and the Target panel shows no
-      "Don't power off the H12 yet" warning.
+- [x] `npm run dev:h12`. The H12 panel shows **Port 1 · 4.7 · Preset 1 (Main)**, and the Target panel shows no
+      "Don't power off the H12 yet" warning (`npm run test:h12` passed on 2026-11-29: no mapper without 5A).
 - [ ] Tick **Copy to the Mac**. Play a key: **Launchkey** on ch 1 and **H12 → Mac** on the target's channel.
 
 ## Done already
@@ -17,30 +17,36 @@ logs each change the app makes (**App** rows) between the notes, so a screenshot
 - Volca Bass plays.
 - The app reconnects on its own after an H12 power cycle (asks again for about 25 s).
 - The pedal maps onto the JV-2080 (2026-11-24, once set right in DOREMIDI's tool).
+- Dump and rule check read from the real H12: channels 13–14 blocked on the synth outputs (3000) and the OXI's
+  filter DFFF both pass; the clock rule fails (see 1 below).
+- Sync panel at first: every output's message filter 0, so every device **Own sequencer**, and the Nome II's input
+  blocking Start/Stop. **All External** has since been written and read back.
+- After the P-6 targets were removed (2026-11-29), the H12 moved from P-6 pads to **SP-404 pads ch 1**.
 
 ## 1. Dump first (read-only)
 
 Before anything writes: a record of how the H12 is set, to compare against later.
 
-- [ ] **Dump and rule check › Read all** (a few seconds), then **Save JSON**. Keep the file: it's the H12's preset
-      as HxMIDI Tools has it.
-- [ ] Read the three rule checks. A ✗ isn't necessarily wrong: tell me which, and whether it's meant.
+- [x] **Dump and rule check › Read all**: read, with the rule checks above.
+- [ ] **Save JSON** and keep the file. It isn't a picture from before any writes any more (All External is
+      written), but it's the starting point for step 2's comparison.
+- [ ] The clock rule ✗: besides MIDI In 1, clock can pass from the OXI's USB host 4–6, MIDI In 4, and the Mac's
+      cables 3–5 and MIDI In 2. Which of these are meant? Those that are, the rule can allow; the rest want clock
+      blocked in HxMIDI Tools (the app never writes input filters other than the Nome II's).
 
-## 2. Sync modes (new: never run on the hardware)
+## 2. Sync modes
 
 Writes the output message filters, only their sync bits. The **Sync** panel reads each device's mode on start-up.
 
-- [ ] What does it show before you click anything? Expected: every device **Own sequencer** (filters pass
-      everything) and "The Nome II's input blocks Start/Stop". Screenshot it either way. If any row says **custom**,
-      stop and tell me.
-- [ ] **All External**: an **App** row "Set every device to External: wrote 6 settings". Play the Nome II: the
-      synths keep tempo-synced effects and arpeggiators, nothing starts.
+- [x] Before any click: every device **Own sequencer**, the Nome II's input blocking Start/Stop, no **custom** row.
+- [x] **All External**, read back.
+- [ ] Play the Nome II: the synths keep tempo-synced effects and arpeggiators, nothing starts.
 - [ ] **Let Start/Stop through**: the input row now says it lets Start/Stop through. Play the Nome II: still nothing
       starts (all External).
 - [ ] **TR-8S › Own sequencer**, then play the Nome II: the TR-8S starts and stops with it, nothing else does
       (spec test 7). Same for the TB-3.
 - [ ] **TR-8S › Free**: it ignores the Nome II's tempo and Start (spec test 8).
-- [ ] **Read all** again and **Save JSON**: compared with step 1's file, only bits 9 and 12–15 of the message
+- [ ] **Read all** again and **Save JSON**: compared with the file saved in step 1, only bits 9 and 12–15 of the message
       filters changed, and the channel filters (ch 13–14 blocked) are the same (spec test 9).
 - [ ] If anything goes wrong: **Block Start/Stop again**, then **Put them back** under the Sync panel.
 
@@ -57,8 +63,8 @@ Writes the output message filters, only their sync bits. The **Sync** panel read
 
 ## 4b. Off
 
-- [ ] **Off**: "The keys and the pedal are off"; no synth plays from the keys. REAPER, with the Launchkey's own USB
-      port as a track input, plays a plugin.
+- [ ] **Off**: "The keys and the pedal are off"; no synth plays from the keys. The DAW still plays a plugin with
+      the Launchkey's **MIDI Out** port as the track input (not DAW Out), which already works without Off.
 - [ ] Click a target again: the keys play it, with the same pedal CC.
 
 ## 5. Targets not yet working or not yet tried
@@ -68,7 +74,7 @@ Writes the output message filters, only their sync bits. The **Sync** panel read
 | Volca Kick | 9 | |
 | iPad | 1 | behind the Thru5: the app on the iPad listens on ch 1 |
 | SP-404 chromatic | 16 | |
-| SP-404 pads ch 1 / ch 2 | 1 / 2 | SP-404 in MIDI mode B |
+| SP-404 pads ch 1 / ch 2 | 1 / 2 | SP-404 in MIDI mode B; the H12 is on ch 1 now, not yet listened to |
 | SP-404 vocoder | 11 | not working last time: check the SP-404's vocoder setup and receive channel |
 | JV-2080 ch 7–10 | 7–10 | each channel button; each part sounds |
 | OXI | 14 | thru not working yet: which OXI USB port (host 4 = OXI ONE MKII-1) and which track listens on 14 |
@@ -87,7 +93,7 @@ volume).
       pedal move shows CC 74. Switch target: it stays 74.
 - [ ] Note the CC you'd want on each target, in case one for all isn't enough.
 
-## 7. Launchkey clock
+## 7. Launchkey clock (the always-on passthrough: not yet tried)
 
 - [ ] The **Launchkey clock** panel shows both ports and the Nome II's tempo, with no Start button to press.
 - [ ] Arpeggiator on, hold a chord, start the Nome II: the arpeggio follows its tempo and restarts on Start.

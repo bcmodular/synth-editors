@@ -60,8 +60,8 @@ describe("currentTarget", () => {
 
   it("tells apart targets on one output by their channel", () => {
     const td3: Target = { name: "TD-3-MO", output: 24, channel: 5 };
-    const m300: Target = { name: "TC M300", output: 24, channel: 1 };
-    expect(currentTarget([td3, m300], read(m300))?.target.name).toBe("TC M300");
+    const bass: Target = { name: "Volca Bass", output: 24, channel: 8 };
+    expect(currentTarget([td3, bass], read(bass))?.target.name).toBe("Volca Bass");
   });
 
   it("reads the pedal CC from mapper 23", () => {

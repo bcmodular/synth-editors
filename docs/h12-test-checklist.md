@@ -99,7 +99,7 @@ volume).
 - [ ] **Test 4:** click the current target again: "Already on …: nothing written".
 - [ ] **Test 2:** with the OXI playing, switch targets a few times: no stutter in the OXI or the clock.
 - [ ] **Held note:** hold a note and switch target before letting go. Does it hang on the old synth? Which synths?
-- [ ] **Clock:** the Nome II still drives the TC M300 and the synths behind the Thru5.
+- [ ] **Clock:** the Nome II still drives the synths behind the Thru5.
 
 ## Finish
 

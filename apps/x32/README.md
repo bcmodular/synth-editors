@@ -1,7 +1,7 @@
 # X32 chat control
 
 A desktop app for setting up and re-routing a Behringer X32 Rack in plain language, over OSC on the local network.
-Type "route the S-1 to the sampler" or "an 80s gated reverb on the drum machine" and it works out the sends, inserts
+Type "send the S-1 to the SP-404" or "an 80s gated reverb on the drum machine" and it works out the sends, inserts
 and effects, checks them for feedback loops, asks before anything risky, writes them, and reads every value back.
 Faders, mutes and live moves stay in X32-Edit on a laptop or iPad; this app is for the routing in between.
 
@@ -21,10 +21,11 @@ The window has six panels:
 
 - **Desk:** finds the X32 on the network by broadcast, connects, and shows the model, firmware and link state.
 - **Chat:** requests in plain language. The model plans each one with the same tools as the panels below:
-  - sends ("route S-1 to the P-6", "also send the TB-3 to the reverb at -6");
-  - a channel insert ("put a delay on the TD-3") and effect settings ("give the reverb a 3 second tail");
+  - sends ("route S-1 to the SP-404", "also send the TB-3 to reverb 2 at -6");
+  - a channel insert ("put a delay on the TD-3", when an FX slot is free) and effect settings ("give reverb 3 a 3 second
+    tail");
   - presets from the desk's factory FX library, chosen by sound ("a warm slapback on the TD-3");
-  - why something can't be heard, from the desk's settings ("I can't hear the S-1 on the sampler"): no input, mutes,
+  - why something can't be heard, from the desk's settings ("I can't hear the S-1 on the SP-404"): no input, mutes,
     mute groups, faders and DCAs, the send, the bus, and where the bus goes; and, while the source plays, from the
     desk's meters along the path ("trace the TB-3 to the reverb, it's playing");
   - whether the desk still matches the rig file ("is everything still set up right?");
@@ -115,20 +116,21 @@ with where it is.
 | `sources` | `strip` ("ch 7-8", "aux 3", "fxrtn 1-2"), `name` (12 characters at most), `colour` (OFF, RD, GN, YE, BL, MG, CY, WH), `icon` (a name from `ICONS` in [src/core/enums.ts](src/core/enums.ts)), `socket` ("XLR 11-12", "aux in 5", "card 1"), and optional `phantom` and `notes` |
 | `unused` | `strips` to leave unnamed (aux strips are also muted), and a `colour` for them |
 | `spare` | channels that keep a socket but no name |
+| `unused` | also `outputs` ("XLR out 1-4", "aux out 1-5") with nothing plugged in: the USB card takes what it needs of them, the rest are off |
 | `buses` | `bus` ("1-2"), `name`, `colour`, `tap` ("pre" or "post"), `level` ("0 dB"), and either `output` ("aux out 6") or `targets` for a shared bus |
-| `fx` | `slot` (1-4) and `source` ("bus 1-2"): which bus feeds each send effect |
+| `fx` | `slot` (1-4) and `source` ("bus 1-2"): which bus feeds each send effect; optional `effect` ("Rich Plate") and `params` ({"Decay": 1.8}) for its default, which setup sets |
 | `card` | `outputs`: what each USB card output carries ("ch 1-20", "fxrtn 1-8", "main") |
 | `manual` | steps only a person can do, shown with every check |
 
 Two conventions the app relies on, because it works everything else out from the desk's names:
 
-- **A bus that feeds one device has that device's name**, the same as the channel the device comes back on. The
-  example's bus 9 "King Rat" feeds a pedal that returns on ch 4 "King Rat". That is how the loop guard knows not to
-  send ch 4 to bus 9.
-- **A shared bus** feeds one of several devices at a time. The example's "Sampler" bus goes to an SP-404, Koala or
-  P-6. Its `targets` list each device and its output; the first is the default. On the desk the bus is named after
-  the device it feeds now, so the mixer shows where it goes. In the chat or the Sends panel, sending to a target's
-  name switches the bus to it and renames it; its role name ("Sampler") always finds it.
+- **A bus that feeds one device is named for it**: "To X" (or just "X"), where X is the channel the device comes back
+  on. The example's bus 9 "To King Rat" feeds a pedal that returns on ch 20 "King Rat". That is how the loop guard
+  knows not to send ch 20 to bus 9, and why "send the TB-3 to the King Rat" finds bus 9.
+- **A shared bus** feeds one of several devices at a time (the example has none since 29 Nov). Its `targets` list
+  each device and its output; the first is the default. On the desk the bus is named after the device it feeds now,
+  so the mixer shows where it goes. In the chat or the Sends panel, sending to a target's name switches the bus to it
+  and renames it; its role name ("Sampler") always finds it.
 
 Name the effect buses after their effect ("Reverb", "Delay"). A slot fed by a bus with one of those names only takes
 presets of that kind.
@@ -140,8 +142,8 @@ example's gear or are tuned to it. A Claude Code session (or you) can work throu
 
 | File | What to change |
 |---|---|
-| [src/core/systemPrompt.ts](src/core/systemPrompt.ts) | The model's instructions. They name the example's instruments (TB-3, S-1, P-6, TR-8S), the Sampler and its targets (SP-404 Mk2, Koala, P-6), and the effect buses (Reverb, Delay, FX 3, FX 4). Replace them with yours, or make them general. |
-| [src/core/tools.ts](src/core/tools.ts) | Tool descriptions use the same names as examples (P-6, Koala, SP-404 Mk2, Reverb, Delay, the King Rat). |
+| [src/core/systemPrompt.ts](src/core/systemPrompt.ts) | The model's instructions. They name the example's instruments (TB-3, S-1, TR-8S, TR-8S Kick), its device feeds (To King Rat, To SP-404, To iPad) and its effect buses (Reverb 1-3, Delay). Replace them with yours, or make them general. |
+| [src/core/tools.ts](src/core/tools.ts) | Tool descriptions use the same names as examples (SP-404, To SP-404, Reverb, Delay). |
 | [src/chat/ChatPanel.tsx](src/chat/ChatPanel.tsx) | The example requests shown in an empty chat. |
 | [src/core/promptCheck.live.test.ts](src/core/promptCheck.live.test.ts) | The prompt check: phrases and the plans they should produce, against the example rig. Rewrite them for yours before running it. |
 | [src/core/presets.ts](src/core/presets.ts) | `NAMED_KINDS`: which bus names promise a kind of effect (reverb, delay). Add yours if your buses are named differently. |
@@ -201,7 +203,8 @@ Checked on an X32 Rack, firmware 4.15, in November 2026:
   `channels`, `auxbuses`, `maingrps`) are writable and read back as written; `/save ,sis snippet 99 <name>` answers
   `/save ,si snippet 1` and the name and `hasdata` read back; `/load ,si snippet 99` answers `/load ,si snippet 1`;
   `/delete ,si snippet 99` empties the slot and clears its filters.
-- **Meters** (checked 25 Nov): `/meters ,s /meters/N` streams `/meters/N ,b` every 50 ms; the blob is a little-endian
+- **Meters** (checked 25 Nov, on the layout of the time: the TB-3 on ch 7-8, a shared Sampler bus on XLR out 1-2, and
+  the P-6, since sold; the positions hold for any channel, bus or output): `/meters ,s /meters/N` streams `/meters/N ,b` every 50 ms; the blob is a little-endian
   count then floats, with 70 values in bank 0, 49 in bank 2 and 82 in bank 4, as Maillot lists. In bank 2, values
   25-48 (gain reduction) read 1.0 when nothing is compressed. With the TB-3 sent to the Sampler: ch 7-8 at bank 0
   [6-7], **pre-fader** (they read with ch 7's fader at -∞), bus 11-12 at bank 0 [58-59] and bank 2 [10-11], and XLR

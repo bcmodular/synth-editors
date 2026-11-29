@@ -1,5 +1,5 @@
 {
-  "about": "An example rig: the desired setup of one studio's X32 Rack. Every socket feeds the channel with its number (XLR 1-16 on ch 1-16, aux in 3-6 on ch 17-20), and each outboard device's feed and return share numbers. FX buses first (1-8 feed FX 1-4: an ambience, a plate and a hall reverb, and a delay, each with its default type and settings), then a bus each to the King Rat, the SP-404 and the iPad, and 12 DAW returns from ch 21 (Reaper: 4 mono, then 4 stereo pairs). The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
+  "about": "An example rig: the desired setup of one studio's X32 Rack. Every socket feeds the channel with its number (XLR 1-16 on ch 1-16, aux in 3-6 on ch 17-20), and each outboard device's feed and return share numbers. FX buses first (1-8 feed FX 1-4: an ambience, a plate and a hall reverb, and a delay, each with its default type and settings), then a bus each to the King Rat, the SP-404 and the iPad, and 12 DAW returns from ch 21 (4 mono, then 4 stereo pairs). The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
   "sources": [
     {
       "strip": "ch 1",
@@ -330,12 +330,12 @@
         "tap": "post"
       }
     ],
-    "notes": "Each source records to the DAW (Reaper) as you hear it (post-fader), the effect returns in stereo, and the main mix as a reference. Card outs 21-22 are free."
+    "notes": "Each source records to the DAW as you hear it (post-fader), the effect returns in stereo, and the main mix as a reference. Card outs 21-22 are free."
   },
   "manual": [
     "Set each line-level synth's preamp gain low, and save it in the scenes (the app never sets gain).",
     "Turn input monitoring off on the SP-404 and in the iPad app.",
-    "In Reaper, keep track monitoring off, listen through the X32, and match the X32's sample rate.",
+    "In the DAW, keep track monitoring off, listen through the X32, and match the X32's sample rate.",
     "Use scene safes to keep preamp gains and the monitor level out of scene changes.",
     "On the TR-8S, set assignable out 1 to the kick (ch 11) and out 2 to whatever you want on ch 12.",
     "After a factory reset, Apply this setup before turning the SP-404 on: a reset desk sends the main mix out of XLR out 7-8 (marked \"Main\" on the back), straight into the SP-404, which comes back on ch 7-8 in the main mix. With its input monitoring on, that's a feedback loop."

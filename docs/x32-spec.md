@@ -3,7 +3,7 @@
 App: `apps/x32` in this repo. Its own Electron app, shaped like `apps/h12`. Repo conventions in CLAUDE.md
 take precedence over anything here.
 
-Type plain-language requests such as "route S-1 to the P-6 input" or "add a synced delay as an insert on the TD-3", and
+Type plain-language requests such as "route S-1 to the SP-404" or "add a synced delay as an insert on the TD-3", and
 the app makes the routing and effect changes on the Behringer X32 Rack over OSC. It is for setup and routing changes, so
 there's no clicking through X32-Edit. Faders, mutes and live send moves stay in X32-Edit (on a laptop or iPad).
 
@@ -45,16 +45,16 @@ was the accepted cost of starting before the desk arrived.
 
 The app finds the rig from names, so the desk needs names that follow one rule.
 
-1. **Name every source channel after its device:** ch 1 "Volca Kick", ch 9 "TR-8S", aux 1 "P-6", aux 3 "S-1",
-   aux 5 "TD-3-MO", aux 6 "King Rat", and so on (12 characters at most). Name both sides of a stereo pair the same.
-2. **Name every bus that feeds one device after that device, exactly as its return channel is named:** bus 9
-   "King Rat" to match ch 4. This is what lets the loop guard work without a list (below). A **shared bus** feeds one of
-   several devices at a time: bus 11-12, the "Sampler" in the rig file, goes to the SP-404, Koala or P-6, whichever
-   output it's patched to (the rig file's `targets`, the first being the default; the others' outputs are off). On the
-   desk it's **named after the device it feeds now** (changed 22 Nov), so the mixer shows where it goes and guard 1
-   works by name as for any device bus. Switching it rewrites its name with its outputs; "the Sampler" still finds it.
-3. **Name the effect buses after their effect** (bus 1 "Reverb", bus 3 "Delay", bus 5 "FX 3", bus 7 "FX 4": buses 1-8
-   feed FX 1-4). They have no same-named channel, so they're never mistaken for a device.
+1. **Name every source channel after its device:** ch 1 "Volca Kick", ch 9 "TR-8S", ch 17 "S-1", ch 19 "TD-3-MO",
+   ch 20 "King Rat", and so on (12 characters at most). Name both sides of a stereo pair the same.
+2. **Name every bus that feeds one device "To" that device, as its return channel is named:** bus 9 "To King Rat" to
+   match ch 20 "King Rat" (since 29 Nov; a bus named exactly as the channel works too). This is what lets the loop
+   guard work without a list (below). A **shared bus** feeds one of several devices at a time, whichever output it's
+   patched to (the rig file's `targets`, the first being the default; the others' outputs are off). On the desk it's
+   **named after the device it feeds now**, so the mixer shows where it goes and guard 1 works by name as for any
+   device bus. The studio had one, the "Sampler", until 29 Nov; the code still supports it.
+3. **Name the effect buses after their effect** (buses 1-8 "Reverb 1", "Reverb 2", "Reverb 3", "Delay", feeding FX
+   1-4). They have no same-named channel, so they're never mistaken for a device.
 4. **Pick sensible icons:** the model reads them as hints ("drums" → the channel with the drum icon).
 5. Leave spare channels (ch 15–16) **unnamed**: an unnamed channel is what the app treats as spare.
 
@@ -98,13 +98,13 @@ Aliases aren't stored anywhere. The model gets the names and icons in its tool r
 A plan that breaks one is rejected with a reason, not
 just warned about. All are derived from the desk.
 
-1. **A channel is never sent to a bus with the same name** (a device's own return to its own feed). This covers ch 4
-   → bus 9 (King Rat) with one rule. For the shared Sampler bus, the device is the target its output is patched to
-   (from the rig file), so while it goes to the SP-404, ch 15-16 are never sent to it; switching the target to a device
-   whose return is already sent to the bus is refused too.
+1. **A channel is never sent to the bus that feeds its device** (named the same, or "To" it). This covers ch 20 →
+   bus 9 (To King Rat) and ch 7-8 → bus 11-12 (To SP-404) with one rule. For a shared bus, the device is the target
+   its output is patched to (from the rig file); switching the target to a device whose return is already sent to
+   the bus is refused too.
 2. **An FX return is never sent to the bus that feeds its own FX slot.**
-3. **A send effect slot is never retyped or used as an insert.** That keeps FX 1 (reverb) and FX 2 (delay) safe while
-   they're fed by buses 1-2 and 3-4. To free one, stop its bus feed in X32-Edit.
+3. **A send effect slot is never retyped or used as an insert.** That keeps FX 1-4 (three reverbs and a delay) safe
+   while buses 1-8 feed them. A preset of the same kind can replace one. To free one, rename its bus in the rig file.
 4. **Never touched by the chat:** main bus, monitor section, preamp gains, phantom power, scene safes, network and
    MIDI settings, and user routing for anything but a spare channel.
 
@@ -150,19 +150,18 @@ All take names as the desk shows them, never channel numbers. All return a plan 
 
 `setSync` from the first draft is gone: a delay's note value lives on the desk (see Tempo bridge).
 
-### Worked example: "route S-1 to the P-6 input"
+### Worked example: "route S-1 to the SP-404"
 
-1. Resolve "S-1" → ch 9 (9-10 linked); "P-6 input" → the Sampler, bus 11 (11-12 linked, pre-fader). It goes to the
-   SP-404 (XLR out 1-2), so the plan also switches it to the P-6: XLR out 1-2 off, Aux out 1-2 ← bus 11-12.
-2. Guard 1: ch 9 isn't the P-6's return, and the P-6's return (ch 11-12) isn't sent to the Sampler. OK.
+1. Resolve "S-1" → ch 17 (17-18 linked); "SP-404" → bus 11 "To SP-404" (11-12 linked, pre-fader, on XLR out 7-8).
+2. Guard 1: ch 17 isn't the SP-404's return (ch 7-8), and ch 7-8 aren't sent to bus 11. OK.
 3. "Route" means `replace`; "also send" means `add`. If it's unclear, ask.
-4. Plan: `/auxin/03/mix/11/on` → 1, `/auxin/03/mix/11/level` → 0.75 (0 dB), the same for aux 4 unless the link mirrors
-   it; then `/…/mix/11/on` → 0 for every other source with a send on bus 11.
-5. Replace switches sends off, so confirm: "Send S-1 to the P-6 and stop sending TR-8S to it?"
+4. Plan: `/ch/17/mix/11/on` → 1, `/ch/17/mix/11/level` → 0.75 (0 dB), the same for bus 12 and ch 18; then
+   `/…/mix/11/on` → 0 for every other source with a send on bus 11.
+5. Replace switches sends off, so confirm: "Send S-1 to SP-404 and stop sending TR-8S to it?"
 
 ### Worked example: "add a synced delay as an insert on the TD-3"
 
-1. Resolve "TD-3" → ch 3 "TD-3-MO" (mono). Since the 22 Nov layout it's on a channel, so it has an insert point.
+1. Resolve "TD-3" → ch 19 "TD-3-MO" (mono). Since the 22 Nov layout it's on a channel, so it has an insert point.
 2. Pick a free slot that can hold a delay: FX 1-4 only, never a send effect. FX 4 is fed by its bus but nothing is sent
    there, so it's taken (highest first) and its feed switched off; it's fed again when the insert comes off.
 3. `/fx/4/type` → Stereo Delay, `/fx/4/source/{l,r}` → off, both Factors 3/2 (dotted eighth), mix 30% (the whole signal
@@ -204,8 +203,8 @@ file is the desired state, the desk is the actual state, and the app applies the
   It is the only description of the desired setup, and changes are reviewed as diffs.
 - Per source (channel, aux in, FX return): name, colour, icon, stereo link, the socket that feeds it (input routing),
   and optional `phantom` and `gain` notes (shown as manual steps, never written).
-- Per bus: name, colour, link, tap point (pre for the sampler feeds 7-12, post otherwise), and `notes` for the device
-  it feeds (e.g. "P-6: input monitoring must be on to hear the input"), used by the signal trace.
+- Per bus: name, colour, link, tap point (pre for the sampler feeds, post otherwise), and `notes` for the device it
+  feeds (e.g. "Turn input monitoring off on the SP-404"), used by the signal trace.
 - `outputs`: the source of each XLR out and aux out. `fx`: type and starting parameters for slots the file defines, and
   the source bus of send effects. `inserts`. `card`: what each USB card output carries and where card inputs come in.
 - Anything the file doesn't mention is left alone.
@@ -430,7 +429,7 @@ Each phase leaves the app runnable and ends with its tests passing, like the H12
    load. Checked on the desk 25 Nov (slot 99, deleted afterwards): the filters are writable and read back, and save,
    load and delete all answer 1.
 9. **UI from the log (after a few weeks of use):** in Claude Code, read the logs, group the requests by intent, and
-   build controls for the common ones, such as a sampler matrix (sources × SP-404 / Koala / P-6, one click per send)
+   build controls for the common ones, such as a sampler matrix (sources × SP-404 / iPad, one click per send)
    or one-click inserts. They call the same planner and applier as the chat, so the guards, confirmation and undo
    come for free. Frequent phrases that still go to chat can get a parser that runs before the model (free and
    instant), with the model handling the rest.
@@ -455,8 +454,8 @@ Each phase leaves the app runnable and ends with its tests passing, like the H12
   when the log is mined for buttons later.
 - **Hardware (`npm run test:x32`):** the read-only check against the real desk, plus a send round trip that restores
   the value afterwards.
-- **Prompt check (on demand, costs money):** a short list of phrases ("route S-1 to the P-6", "also send the TB-3",
-  "send the P-6 to the P-6", "put a delay on the TD-3") against the real model and the fake desk, checking which tools
+- **Prompt check (on demand, costs money):** a short list of phrases ("route S-1 to the iPad", "also send the TB-3",
+  "send the iPad to the iPad", "put a delay on the TD-3") against the real model and the fake desk, checking which tools
   it calls and what plan comes out. Run when the system prompt, the tools or the model change, not in `npm test`.
   Once the chat log has some history, add real phrases from it, using plans that were applied and not undone as the
   expected answers.
@@ -472,19 +471,21 @@ Each phase leaves the app runnable and ends with its tests passing, like the H12
 
 ## Acceptance tests
 
-1. With X32-Edit connected, "route S-1 to the P-6 input" changes the sends, and X32-Edit shows the
+(Written for the P-6 before 29 Nov; the SP-404 stands in for it now.)
+
+1. With X32-Edit connected, "route S-1 to the SP-404" changes the sends, and X32-Edit shows the
    change within a second.
-2. "Route S-1 to the P-6" after "route TR-8S to the P-6" asks before switching off the TR-8S send, and afterwards only
-   S-1 reaches the P-6.
-3. "Also send the TB-3 to the P-6" keeps the S-1 send.
-4. "Send the P-6 to the P-6" is refused with a reason (guard 1).
+2. "Route S-1 to the SP-404" after "route TR-8S to the SP-404" asks before switching off the TR-8S send, and afterwards
+   only S-1 reaches the SP-404.
+3. "Also send the TB-3 to the SP-404" keeps the S-1 send.
+4. "Send the SP-404 to the SP-404" is refused with a reason (guard 1).
 5. "Add a synced delay as an insert on the TD-3" leaves the TD-3 heard once, through the delay at about 25–30% mix, and
    after a tempo change on the Nome II, pressing the tempo button sets the delay time to match (nothing changes before
    the press).
 6. "Undo that" restores every value the last plan changed, confirmed by read-back.
 7. A fader moved in X32-Edit shows up in `getState` without a re-read.
 8. Losing the network shows "desk not reachable" and sends nothing; reconnecting re-reads the state.
-9. Asking to change the type of FX 1 or FX 2 is refused while buses 1-2 and 3-4 feed them (guard 3).
+9. Asking to change FX 1-4 to another kind of effect is refused while buses 1-8 feed them (guard 3).
 10. Renaming bus 11 in X32-Edit changes what the chat can resolve without restarting the app.
 
 From the addendum (set up from rig file and trace signal):
@@ -496,11 +497,12 @@ From the addendum (set up from rig file and trace signal):
     the previous state.
 14. Phantom power and preamp gain are never written, even if the rig file asks for them.
 15. Renaming a channel in X32-Edit makes `checkDrift()` report it.
-16. With the S-1's send to the P-6 bus muted, `checkPath("S-1", "P-6")` reports the muted send without needing audio.
+16. With the S-1's send to the SP-404 bus muted, `checkPath("S-1", "SP-404")` reports the muted send without needing
+    audio.
 17. With the S-1's channel unplugged, `traceSignal` reports no level at the channel input and points to the cable or
     source, not the desk.
 18. With a DCA muted, `traceSignal` stops at the fader stage and names the DCA.
-19. With the P-6's bus output patched to the wrong aux out, `traceSignal` stops at the output stage and names the
+19. With the SP-404's bus output patched to the wrong XLR out, `traceSignal` stops at the output stage and names the
     patch.
 
 ## Day-one answers (22 Nov, X32 Rack firmware 4.15; also in apps/x32/README.md)
@@ -524,15 +526,15 @@ From the addendum (set up from rig file and trace signal):
 
 ## Open questions for later
 
-- **Channel layout (decided 22 Nov, in the rig file):** the most played sources, the P-6, S-1, TD-3 and King Rat
+- **Channel layout (decided 22 Nov; superseded 29 Nov, below):** the most played sources, the P-6, S-1, TD-3 and King Rat
   return included, are on ch 1-16 through user routing; Koala, Mic and Guitar on ch 17-20; the DAW returns on ch 21-32 (Reaper since 25 Nov: "DAW 1"-"DAW 4" mono on
   ch 21-24, then "DAW 5-6" … "DAW 11-12" as stereo pairs on ch 25-32)
   (12 returns; XLR 15-16 have no channel). The aux strips are muted and unnamed, so
   nothing is heard twice. On channels, these sources get inserts and post-fader direct outs, which settles the TD-3
   insert and the card outputs (ch 1-20, FX returns 1-8 and the main mix: 30 of the 31 free internal outputs).
-- **Buses (changed 22 Nov):** buses 1-8 feed FX 1-4 (Reverb, Delay, FX 3, FX 4), bus 9 the King Rat, bus 11-12 the
+- **Buses (changed 22 Nov; superseded 29 Nov, below):** buses 1-8 feed FX 1-4 (Reverb, Delay, FX 3, FX 4), bus 9 the King Rat, bus 11-12 the
   Sampler; bus 10 and 13-16 are spare, unnamed and white like the aux strips. Synths are green, the DAW yellow.
-- **Decided 29 Nov (from the routing plan):** the P-6 is sold, so it leaves the rig and the Sampler (now the SP-404 or
+- **Decided 29 Nov (from the routing plan; its channels and the shared Sampler superseded by the routing review below):** the P-6 is sold, so it leaves the rig and the Sampler (now the SP-404 or
   Koala); the TB-3 moves to ch 11-12; the TR-8S's assignable out 1 (the kick, a key for sidechain compression) comes in
   on XLR 15 to ch 7, and assignable out 2 on XLR 16 to ch 8; the TC M300 isn't used; and FX 1-4 are three reverbs
   (buses 1-2, 3-4, 5-6: "Reverb 1-3") and a delay (bus 7-8). With every FX 1-4 slot a named send effect, inserts never
@@ -546,7 +548,7 @@ From the addendum (set up from rig file and trace signal):
   fed by a bus named for a kind must get that kind in the rig file. Tweaks from the chat show as drift until the rig
   file changes.
 - **Decided 29 Nov (routing review):** every socket feeds the channel with its number (XLR 1-16 on ch 1-16, aux in 3-6
-  on ch 17-20), so cable, channel and Reaper input share a number. The TR-8S's assignable outs move to XLR 11-12 (next
+  on ch 17-20), so cable, channel and DAW input share a number. The TR-8S's assignable outs move to XLR 11-12 (next
   to the TR-8S on 9-10) and the TB-3 to XLR 15-16. The shared Sampler bus is split into a feed per device, each on the
   outputs numbered like the device's return: To SP-404 (bus 11-12, XLR out 7-8) and To iPad (bus 13-14, XLR out 5-6,
   the Scarlett for Koala or another app); the King Rat's bus is To King Rat (bus 9, aux out 6, back on ch 20). A bus

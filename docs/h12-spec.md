@@ -54,7 +54,6 @@ Store as JSON, e.g. `{ "name": "TB-3", "output": 0, "channel": 2 }` (channel 1-b
 
 **Monitor:** the app can also route both inputs to USB-C virtual cable 8 (index 23), so a MIDI monitor on the Mac sees what the target gets. It's off unless turned on, and a switch keeps it as it is.
 
-The TC M300 isn't a target: it only needs clock, which reaches it through its sync mode (the Thru5 group).
 
 ## Sync mode per device
 
@@ -87,7 +86,7 @@ The value is one word. Never touch the channel filters (setting 1).
 | TB-3 | 0 (U6MIDI Pro-1) | 30 | |
 | JV-2080 | 1 (U6MIDI Pro-2) | 31 | No sequencer: offer External and Free only |
 | TR-8S | 2 (U6MIDI Pro-3) | 32 | |
-| Thru5 group: TD-3-MO, Volca Bass, Volca Kick, iPad, TC M300 | 24 (MIDI Out 1) | 54 | One setting for the whole group; the M300 ignores transport anyway |
+| Thru5 group: TD-3-MO, Volca Bass, Volca Kick, iPad | 24 (MIDI Out 1) | 54 | One setting for the whole group (the TC M300 was here until it was retired, 29 Nov) |
 | S-1 | 26 (MIDI Out 3) | 56 | |
 | SP-404 Mk2 | 28 (MIDI Out 5) | 58 | |
 

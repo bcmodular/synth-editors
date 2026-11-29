@@ -42,26 +42,27 @@ async function say(page: Page, message: string) {
   await panel(page).getByRole("button", { name: "Send" }).click();
 }
 
-test("route S-1 to the Koala: the plan waits for Apply, then the Sampler goes to the Koala (acceptance 1)", async () => {
+test("route S-1 to the iPad: the plan waits for Apply, then the TR-8S stops going there (acceptance 1)", async () => {
   const r = await ready();
+  for (const bus of ["13", "14"]) r.fake!.set({ address: `/ch/09/mix/${bus}/level`, type: "f" }, 0.75); // the TR-8S goes to the iPad
   await script(r, [
-    reply([tool("send_to", { source: "S-1", destination: "Koala", mode: "replace", level_db: null })], "tool_use"),
-    reply([text("That switches the Sampler to the Koala. Press Apply to go ahead.")], "end_turn"),
+    reply([tool("send_to", { source: "S-1", destination: "iPad", mode: "replace", level_db: null })], "tool_use"),
+    reply([text("That replaces the TR-8S on the iPad. Press Apply to go ahead.")], "end_turn"),
   ]);
-  await say(r.page, "route S-1 to the Koala");
+  await say(r.page, "route S-1 to the iPad");
   await expect(panel(r.page).locator(".transcript")).toContainText("Press Apply to go ahead.");
   const pending = panel(r.page).getByRole("alertdialog");
-  await expect(pending).toContainText("Send S-1 to the Sampler (→ Koala) at 0 dB; switch the Sampler to the Koala");
-  expect(r.fake!.get("/outputs/main/03/src")).toBe(0);
+  await expect(pending).toContainText("Send S-1 to iPad at 0 dB; stop sending TR-8S to it");
+  expect(r.fake!.get("/ch/17/mix/13/level")).toBe(0);
 
   const sent = await requests(r);
   expect(JSON.stringify(sent[0]!.messages[0])).toContain("The desk now");
   expect(JSON.stringify(sent[1]!.messages.at(-1))).toContain("Don't say it's done");
 
   await pending.getByRole("button", { name: "Apply" }).click();
-  await expect(panel(r.page).locator(".transcript")).toContainText("Done: Send S-1 to the Sampler");
-  expect(r.fake!.get("/outputs/main/03/src")).toBe(14);
-  expect(r.fake!.get("/ch/09/mix/11/level")).toBeCloseTo(0.75, 2);
+  await expect(panel(r.page).locator(".transcript")).toContainText("Done: Send S-1 to iPad");
+  expect(r.fake!.get("/ch/09/mix/13/on")).toBe(0);
+  expect(r.fake!.get("/ch/17/mix/13/level")).toBeCloseTo(0.75, 2);
   await expect(panel(r.page).locator(".usage")).toContainText("2,520 tokens");
 
   // The next message tells the model the user pressed Apply.
@@ -73,21 +74,21 @@ test("route S-1 to the Koala: the plan waits for Apply, then the Sampler goes to
   const logs = path.join(r.profile, "logs");
   const lines = (await readFile(path.join(logs, (await readdir(logs))[0]!), "utf8")).trim().split("\n").map((l) => JSON.parse(l));
   expect(lines.map((l) => l.kind)).toEqual(["request", "apply", "request"]);
-  expect(lines[0]).toMatchObject({ typed: "route S-1 to the Koala", desk: "fake", calls: [{ name: "send_to", kind: "waiting" }] });
+  expect(lines[0]).toMatchObject({ typed: "route S-1 to the iPad", desk: "fake", calls: [{ name: "send_to", kind: "waiting" }] });
   expect(JSON.stringify(lines)).not.toContain("You control the routing"); // no system prompt in the log
 });
 
-test("send the Koala to the Koala is refused with a reason (acceptance 4)", async () => {
+test("send the iPad to the iPad is refused with a reason (acceptance 4)", async () => {
   const r = await ready();
   await script(r, [
-    reply([tool("send_to", { source: "Koala", destination: "Koala", mode: "add", level_db: null })], "tool_use"),
-    reply([text("I can't: that would feed the Koala back into itself.")], "end_turn"),
+    reply([tool("send_to", { source: "iPad", destination: "iPad", mode: "add", level_db: null })], "tool_use"),
+    reply([text("I can't: that would feed the iPad back into itself.")], "end_turn"),
   ]);
-  await say(r.page, "send the Koala to the Koala");
-  await expect(panel(r.page).locator(".transcript .tool.bad")).toContainText("Koala (ch 17-18) would be sent to its own feed");
+  await say(r.page, "send the iPad to the iPad");
+  await expect(panel(r.page).locator(".transcript .tool.bad")).toContainText("iPad (ch 5-6) would be sent to its own feed");
   const result = JSON.stringify((await requests(r))[1]!.messages.at(-1));
   expect(result).toContain('"is_error":true');
-  expect(r.fake!.get("/outputs/main/03/src")).toBe(0);
+  expect(r.fake!.get("/ch/05/mix/13/level")).toBe(0);
 });
 
 test("also send applies straight away, and undo by chat restores it (acceptance 3 and 6)", async () => {
@@ -100,11 +101,11 @@ test("also send applies straight away, and undo by chat restores it (acceptance 
   ]);
   await say(r.page, "also send the TB-3 to reverb 2 at -6");
   await expect(panel(r.page).locator(".transcript")).toContainText("Done: Send TB-3 to Reverb 2 at -6 dB");
-  expect(r.fake!.get("/ch/11/mix/03/level")).toBeCloseTo(0.6, 2);
-  expect(r.fake!.get("/ch/11/mix/01/level")).toBeCloseTo(0.7, 2); // the Reverb 1 send is kept
+  expect(r.fake!.get("/ch/15/mix/03/level")).toBeCloseTo(0.6, 2);
+  expect(r.fake!.get("/ch/15/mix/01/level")).toBeCloseTo(0.7, 2); // the Reverb 1 send is kept
   await say(r.page, "undo that");
   await expect(panel(r.page).locator(".transcript")).toContainText("Undone.");
-  expect(r.fake!.get("/ch/11/mix/03/level")).toBe(0);
+  expect(r.fake!.get("/ch/15/mix/03/level")).toBe(0);
 });
 
 test("a model error leaves the conversation usable", async () => {
@@ -132,15 +133,15 @@ test("a delay goes on the TD-3 as an insert after Apply, and comes off again (ac
   await expect(panel(r.page).locator(".transcript")).toContainText("Done: Put Stereo Delay");
   expect(r.fake!.get("/fx/4/type")).toBe(10);
   expect(r.fake!.get("/fx/4/source/l")).toBe(0);
-  expect(r.fake!.get("/ch/03/insert/sel")).toBe(7);
-  expect(r.fake!.get("/ch/03/insert/on")).toBe(1);
+  expect(r.fake!.get("/ch/19/insert/sel")).toBe(7);
+  expect(r.fake!.get("/ch/19/insert/on")).toBe(1);
   expect(r.fake!.get("/fx/4/par/01")).toBeCloseTo(0.3, 3);
   await expect(r.page.locator(".rig table.fx-slots")).toContainText("insert on TD-3-MO");
 
   await say(r.page, "take it off");
   await panel(r.page).getByRole("alertdialog").getByRole("button", { name: "Apply" }).click();
   await expect(panel(r.page).locator(".transcript")).toContainText("Done: Take FX 4 off TD-3-MO");
-  expect(r.fake!.get("/ch/03/insert/on")).toBe(0);
+  expect(r.fake!.get("/ch/19/insert/on")).toBe(0);
   expect(r.fake!.get("/fx/4/source/l")).toBe(7);
 });
 
@@ -192,14 +193,14 @@ test("saves the routing as a snippet, then recalls it after a change (phase 9)",
 
   await say(r.page, "TB-3 to the reverb at -20");
   await expect(panel(r.page).locator(".transcript")).toContainText("Turned down.");
-  expect(r.fake!.get("/ch/11/mix/01/level")).toBeLessThan(0.4);
+  expect(r.fake!.get("/ch/15/mix/01/level")).toBeLessThan(0.4);
 
   await say(r.page, "go back to TB-3 verb");
   const pending = panel(r.page).getByRole("alertdialog");
   await expect(pending).toContainText('Load snippet 0 "TB-3 verb"');
   await pending.getByRole("button", { name: "Apply" }).click();
   await expect(panel(r.page).locator(".transcript")).toContainText('Done: Load snippet 0 "TB-3 verb"');
-  expect(r.fake!.get("/ch/11/mix/01/level")).toBeCloseTo(0.7, 2);
+  expect(r.fake!.get("/ch/15/mix/01/level")).toBeCloseTo(0.7, 2);
   await expect(r.page.locator(".rig table.sources")).toContainText("Reverb 1 -2 dB"); // re-read after the load
 });
 
@@ -209,29 +210,29 @@ test("finds why a source can't be heard, from the desk's settings (acceptance 16
     reply([tool("check_path", { source: "TB-3", destination: "Reverb 1" })], "tool_use"),
     reply([text("The TB-3's left channel is muted.")], "end_turn"),
   ]);
-  r.fake!.set({ address: "/ch/11/mix/on", type: "i" }, 0);
+  r.fake!.set({ address: "/ch/15/mix/on", type: "i" }, 0);
   await say(r.page, "why can't I hear reverb on the TB-3?");
   await expect(panel(r.page).locator(".transcript")).toContainText("The TB-3's left channel is muted.");
-  expect(JSON.stringify((await requests(r))[1]!.messages.at(-1))).toContain("ch 11 is muted");
+  expect(JSON.stringify((await requests(r))[1]!.messages.at(-1))).toContain("ch 15 is muted");
   expect(r.fake!.received.filter((m) => m.args.length && m.address.startsWith("/ch/"))).toEqual([]); // wrote nothing
 });
 
 test("says how the desk differs from the rig file, writing nothing", async () => {
   const r = await ready();
-  r.fake!.set({ address: "/ch/09/config/name", type: "s" }, "S1 typo");
+  r.fake!.set({ address: "/ch/17/config/name", type: "s" }, "S1 typo");
   await script(r, [reply([tool("check_rig", {})], "tool_use"), reply([text("One name differs.")], "end_turn")]);
   await say(r.page, "is everything still set up right?");
   await expect(panel(r.page).locator(".transcript")).toContainText("One name differs.");
   const result = JSON.stringify((await requests(r))[1]!.messages.at(-1));
   expect(result).toContain("1 setting differs from the rig file");
-  expect(result).toContain('ch 9 named \\"S-1\\" (now \\"S1 typo\\")');
+  expect(result).toContain('ch 17 named \\"S-1\\" (now \\"S1 typo\\")');
   expect(r.fake!.received.filter((m) => m.args.length && m.address.startsWith("/ch/"))).toEqual([]);
 });
 
 test("traces a playing source by the meters, and says where it stops (acceptance 17-18)", async () => {
   const r = await ready();
   const bank0 = Array.from({ length: 70 }, () => 0);
-  bank0[10] = 0.5; // ch 11, the TB-3, playing
+  bank0[14] = 0.5; // ch 15, the TB-3, playing
   r.fake!.setMeters(0, bank0); // nothing on bus 1
   await script(r, [
     reply([tool("trace_signal", { source: "TB-3", destination: "Reverb 1", seconds: 1 })], "tool_use"),
@@ -239,6 +240,6 @@ test("traces a playing source by the meters, and says where it stops (acceptance
   ]);
   await say(r.page, "it's playing now");
   await expect(panel(r.page).locator(".transcript")).toContainText("It stops at the Reverb bus.", { timeout: 10_000 });
-  expect(JSON.stringify((await requests(r))[1]!.messages.at(-1))).toContain("TB-3 (ch 11) has level (-6 dBFS), but bus 1 (Reverb 1) is silent");
+  expect(JSON.stringify((await requests(r))[1]!.messages.at(-1))).toContain("TB-3 (ch 15) has level (-6 dBFS), but bus 1 (Reverb 1) is silent");
   expect(r.fake!.sent("/meters").map((m) => m.args[0]?.value)).toEqual(["/meters/0"]);
 });

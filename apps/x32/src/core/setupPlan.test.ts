@@ -18,9 +18,9 @@ describe("planSetup", () => {
 
   it("leaves out what already matches", () => {
     const desk = new Map(targets.map((t) => [t.param.address, t.value]));
-    desk.set("/ch/03/config/name", "");
+    desk.set("/ch/19/config/name", "");
     const plan = planSetup(targets, (a) => desk.get(a));
-    expect(plan.changes.map((c) => [c.what, c.from, c.value])).toEqual([['ch 3 named "TD-3-MO"', "", "TD-3-MO"]]);
+    expect(plan.changes.map((c) => [c.what, c.from, c.value])).toEqual([['ch 19 named "TD-3-MO"', "", "TD-3-MO"]]);
     expect(plan.unchanged).toBe(targets.length - 1);
   });
 

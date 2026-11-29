@@ -16,7 +16,7 @@ export interface PathRequest {
 }
 
 export interface PathReport {
-  route: string; // "S-1 (ch 9-10) → Sampler (bus 11-12) → XLR out 1-2"
+  route: string; // "S-1 (ch 17-18) → SP-404 (bus 11-12) → XLR out 7-8"
   blocks: string[]; // everything that stops the signal, in path order
   notes: string[]; // what to check outside the desk (from the rig file)
 }

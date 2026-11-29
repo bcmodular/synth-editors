@@ -36,12 +36,12 @@ const name = (description: string) => ({ type: "string", description });
 export const TOOLS: Anthropic.Tool[] = [
   {
     name: "get_state",
-    description: "Read the desk now: sources and their sends, destinations, the shared Sampler bus and the FX slots. Pass names to narrow it, or an empty list for everything.",
+    description: "Read the desk now: sources and their sends, destinations (with the channel each device returns on), any shared bus and the FX slots. Pass names to narrow it, or an empty list for everything.",
     input_schema: object({ names: { type: "array", items: { type: "string" }, description: "Source or destination names as the desk shows them" } }),
   },
   {
     name: "send_to",
-    description: "Send a source to a destination. mode replace also switches off every other source sending to that destination; add keeps them. Sending to a target of a shared bus (Koala, SP-404 Mk2) switches the Sampler to it.",
+    description: "Send a source to a destination. mode replace also switches off every other source sending to that destination; add keeps them. A device's name finds the bus that feeds it (SP-404 is the To SP-404 bus). Sending to a target of a shared bus switches that bus to it.",
     input_schema: object({
       source: name("Source name, as the desk shows it"),
       destination: name("Destination name: a bus, or a target of a shared bus"),
@@ -105,7 +105,7 @@ export const TOOLS: Anthropic.Tool[] = [
     description: "Find why a source isn't reaching a destination, from the desk's settings: no input, mutes and mute groups, the fader and DCAs (for post-fader sends), the send, the bus, and where the bus goes (or, for \"main\", the main assign and main fader). Writes nothing.",
     input_schema: object({
       source: name("Source name"),
-      destination: name("A destination (bus, or a shared bus's target such as Koala), or \"main\" for the main mix"),
+      destination: name("A destination (a bus, a device it feeds such as SP-404, or a shared bus's target), or \"main\" for the main mix"),
     }),
   },
   {
@@ -129,7 +129,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "save_snippet",
-    description: "Save the desk's routing as a snippet, so it can be recalled later: every send, the output patches and the names (which bus the Sampler feeds). With effects, it also holds the inserts and FX settings. A snippet of the same name is replaced, after asking.",
+    description: "Save the desk's routing as a snippet, so it can be recalled later: every send, the output patches and the names (where a shared bus goes). With effects, it also holds the inserts and FX settings. A snippet of the same name is replaced, after asking.",
     input_schema: object({ name: name("Snippet name, 16 characters at most: \"TR-8S to SP-404\""), effects: { type: "boolean" } }),
   },
   {

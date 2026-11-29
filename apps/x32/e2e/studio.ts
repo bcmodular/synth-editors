@@ -20,6 +20,12 @@ import { put, type Values } from "./rig";
 export const studioRig = parseRigFile(studio);
 export const studioShared: SharedBus[] = sharedBuses(studioRig);
 
+// The studio with one Sampler bus switched between the SP-404 and the iPad instead of a bus each, for the shared-bus
+// tests (the studio had one until 29 Nov).
+const SAMPLER = { bus: "11-12", name: "Sampler", colour: "CY", tap: "pre", level: "0 dB", targets: [{ name: "SP-404", output: "XLR out 7-8" }, { name: "iPad", output: "XLR out 5-6", notes: "Into the Scarlett's inputs." }] };
+export const sharedRig = parseRigFile({ ...studio, buses: [...studio.buses.filter((b) => !["11-12", "13-14"].includes(b.bus)), SAMPLER] });
+export const sharedShared: SharedBus[] = sharedBuses(sharedRig);
+
 // The catalogue (rig/fx-presets.json), and the desk's FX library in the order the real one keeps it (read 22 Nov).
 export const STUDIO_PRESETS: Preset[] = parsePresets(fxPresets);
 export const DESK_LIBRARY = [
@@ -45,10 +51,10 @@ export function loadInto(args: OscArg[], get: (a: string) => DeskValue | undefin
   return get(fx(slot0 + 1).type.address) === value;
 }
 
-export function studioDesk(): Values {
+export function studioDesk(rig = studioRig): Values {
   const values = factoryDesk();
-  for (const t of desiredTargets(studioRig)) put(values, t.param, t.value);
-  for (const n of [11, 12]) for (const bus of [1, 2]) put(values, send(strip("ch", n), bus).level, 0.7); // TB-3 → Reverb 1
+  for (const t of desiredTargets(rig)) put(values, t.param, t.value);
+  for (const n of [15, 16]) for (const bus of [1, 2]) put(values, send(strip("ch", n), bus).level, 0.7); // TB-3 → Reverb 1
   for (const kind of ["ch", "fxrtn"] as const) for (let n = 1; n <= STRIP_COUNT[kind]; n++) put(values, fader(strip(kind, n)), 0.75); // faders at 0 dB
   for (let n = 1; n <= 100; n++) put(values, libFx(n).name, LIBRARY[n - 1]?.name ?? "");
   return values;
@@ -66,8 +72,8 @@ function showCommand(values: Map<string, DeskValue>, address: string, args: OscA
 }
 
 // An in-memory desk the operator can drive, library loads, saves and scene loads included.
-export function memoryDesk(connected = true): OperatorDesk & { values: Map<string, DeskValue>; writes: string[] } {
-  const values = new Map([...studioDesk()].map(([a, arg]) => [a, arg.value as DeskValue]));
+export function memoryDesk(connected = true, rig = studioRig): OperatorDesk & { values: Map<string, DeskValue>; writes: string[] } {
+  const values = new Map([...studioDesk(rig)].map(([a, arg]) => [a, arg.value as DeskValue]));
   const writes: string[] = [];
   const set = (p: Param, v: DeskValue) => {
     writes.push(p.address);

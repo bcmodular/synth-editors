@@ -25,7 +25,7 @@ test("checking lists the differences by area and writes nothing", async () => {
   await checked(r);
   await expect(area(r.page, "routing").locator("summary")).toContainText("Input routing 36 changes");
   await area(r.page, "routing").locator("summary").click();
-  await expect(area(r.page, "routing")).toContainText("ch 3 input ← aux in 5 (0 → 165)");
+  await expect(area(r.page, "routing")).toContainText("ch 19 input ← aux in 5 (0 → 165)");
   await expect(area(r.page, "fx").locator("summary")).toContainText("FX 24 changes");
   await expect(panel(r.page).locator(".manual")).toContainText("Mic: phantom power");
   expect(r.fake!.received.filter(isWrite)).toEqual([]);
@@ -43,8 +43,8 @@ test("applying backs up first, sets the desk to the rig file and saves Studio ba
   expect(writes.at(-1)?.address).toBe("/save");
   expect(writes.some((m) => /headamp|^\/(ch|auxin|fxrtn|main)\/.*\/mix\/fader|^\/main\//.test(m.address))).toBe(false);
   expect(r.fake!.get("/bus/03/mix/fader")).toBeCloseTo(0.75, 3);
-  expect(r.fake!.get("/config/userrout/in/03")).toBe(165);
-  expect(r.fake!.get("/ch/11/config/name")).toBe("TB-3");
+  expect(r.fake!.get("/config/userrout/in/19")).toBe(165);
+  expect(r.fake!.get("/ch/15/config/name")).toBe("TB-3");
   expect(r.fake!.get("/-show/showfile/scene/002/name")).toBe("Studio base");
 
   await checked(r);

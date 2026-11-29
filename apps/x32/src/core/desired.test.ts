@@ -12,25 +12,23 @@ describe("desiredTargets for the studio rig", () => {
   it("routes every channel through its own user-in slot", () => {
     expect(value("/config/routing/IN/1-8")).toBe(20);
     expect(value("/config/routing/IN/25-32")).toBe(23);
-    expect(value("/config/userrout/in/03")).toBe(165); // TD-3-MO on aux in 5
-    expect(value("/config/userrout/in/11")).toBe(11); // TB-3 on XLR 11
-    expect(value("/config/userrout/in/07")).toBe(15); // TR-8S Kick on XLR 15
-    expect(value("/config/userrout/in/08")).toBe(16); // TR-8S Out 2 on XLR 16
+    for (let n = 1; n <= 16; n++) expect(value(`/config/userrout/in/${String(n).padStart(2, "0")}`)).toBe(n); // XLR n on ch n
+    expect([17, 18, 19, 20].map((n) => value(`/config/userrout/in/${n}`))).toEqual([163, 164, 165, 166]); // aux in 3-6
     expect(value("/config/userrout/in/21")).toBe(129); // DAW 1 on card in 1
     expect(value("/config/userrout/in/32")).toBe(140); // DAW 11-12's right side on card in 12
-    expect(value("/config/userrout/in/04")).toBe(166); // King Rat on aux in 6
   });
 
   it("names, links and colours channels, and mutes and whitens the aux strips", () => {
-    expect(value("/ch/11/config/name")).toBe("TB-3");
-    expect(value("/ch/12/config/name")).toBe("TB-3");
-    expect(value("/config/chlink/11-12")).toBe(1);
-    expect(value("/config/chlink/7-8")).toBe(0); // the TR-8S kick and out 2 are mono
-    expect(value("/ch/07/config/name")).toBe("TR-8S Kick");
+    expect(value("/ch/15/config/name")).toBe("TB-3");
+    expect(value("/ch/16/config/name")).toBe("TB-3");
+    expect(value("/config/chlink/15-16")).toBe(1);
+    expect(value("/config/chlink/11-12")).toBe(0); // the TR-8S kick and out 2 are mono
+    expect(value("/ch/11/config/name")).toBe("TR-8S Kick");
+    expect(value("/ch/05/config/name")).toBe("iPad");
     expect([value("/config/chlink/21-22"), value("/config/chlink/23-24"), value("/config/chlink/25-26")]).toEqual([0, 0, 1]); // DAW: 4 mono, then pairs
     expect([value("/ch/24/config/name"), value("/ch/31/config/name"), value("/ch/32/config/name")]).toEqual(["DAW 4", "DAW 11-12", "DAW 11-12"]);
-    expect(value("/config/chlink/3-4")).toBe(0); // TD-3 and King Rat are both mono
-    expect(value("/ch/04/config/color")).toBe(4); // BL
+    expect(value("/config/chlink/19-20")).toBe(0); // TD-3 and King Rat are both mono
+    expect(value("/ch/20/config/color")).toBe(4); // BL
     expect(value("/ch/01/config/color")).toBe(2); // GN, a synth
     expect(value("/auxin/05/mix/on")).toBe(0);
     expect(value("/auxin/05/config/name")).toBe("");
@@ -38,23 +36,27 @@ describe("desiredTargets for the studio rig", () => {
     expect(value("/auxin/07/mix/on")).toBeUndefined(); // USB L/R left alone
   });
 
-  it("sets bus names, links, taps and outputs", () => {
-    expect(value("/bus/11/config/name")).toBe("SP-404 Mk2"); // the shared Sampler bus, named after its first target
+  it("sets bus names, links, taps and outputs: each device's feed has its return's numbers", () => {
+    expect(value("/bus/09/config/name")).toBe("To King Rat");
+    expect(value("/bus/11/config/name")).toBe("To SP-404");
+    expect(value("/bus/13/config/name")).toBe("To iPad");
     expect(value("/config/buslink/1-2")).toBe(1);
     expect(value("/config/buslink/9-10")).toBe(0); // King Rat is mono
     expect(value("/ch/01/mix/11/type")).toBe(3); // pre
+    expect(value("/ch/01/mix/13/type")).toBe(3); // pre
     expect(value("/fxrtn/08/mix/03/type")).toBe(4); // post
     expect(value("/ch/01/mix/12/type")).toBeUndefined();
     expect(value("/outputs/aux/06/src")).toBe(12); // bus 9, King Rat
-    expect(value("/outputs/main/01/src")).toBe(14); // bus 11, Sampler → SP-404
+    expect([value("/outputs/main/07/src"), value("/outputs/main/08/src")]).toEqual([14, 15]); // bus 11-12 → SP-404
+    expect([value("/outputs/main/05/src"), value("/outputs/main/06/src")]).toEqual([16, 17]); // bus 13-14 → iPad
   });
 
-  it("switches the Sampler's other targets off and unnames the spare buses", () => {
-    expect(value("/outputs/main/03/src")).toBe(0); // Koala
-    expect(targets.find((t) => t.param.address === "/outputs/main/04/src")?.what).toBe("XLR out 4 off (Sampler → Koala when switched)");
+  it("unnames the spare buses and switches off unused outputs the card doesn't take", () => {
     expect(value("/bus/10/config/name")).toBe("");
-    expect(value("/bus/13/config/color")).toBe(7);
-    expect(value("/bus/13/mix/on")).toBeUndefined(); // only aux strips are muted
+    expect(value("/bus/15/config/color")).toBe(7);
+    expect(value("/bus/15/mix/on")).toBeUndefined(); // only aux strips are muted
+    expect(targets.find((t) => t.param.address === "/outputs/main/02/src")?.what).toBe("XLR out 2 off (nothing plugged in)");
+    expect(value("/outputs/main/04/src")).toBe(0);
   });
 
   it("feeds FX 1-4 from buses 1-8 and sets their default effects, the type before its parameters", () => {
@@ -79,7 +81,7 @@ describe("desiredTargets for the studio rig", () => {
 
   it("sets the bus masters to 0 dB, after everything else", () => {
     const masters = targets.filter((t) => t.param.address.startsWith("/bus/") && t.param.address.endsWith("/mix/fader"));
-    expect(masters.map((t) => t.param.address.slice(5, 7))).toEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09", "11", "12"]);
+    expect(masters.map((t) => t.param.address.slice(5, 7))).toEqual(["01", "02", "03", "04", "05", "06", "07", "08", "09", "11", "12", "13", "14"]);
     expect(masters[2]).toMatchObject({ step: 6, what: "bus 3 master at 0 dB" });
   });
 
@@ -101,17 +103,19 @@ describe("cardTargets", () => {
     expect(v("/outputs/p16/01/pos")).toBe(8);
   });
 
-  it("sends card 17-32 through user-out slots and free outputs, never ones the buses use", () => {
+  it("sends card 17-32 through user-out slots, Outputs 9-16 first, then the unused outputs, never ones the buses use", () => {
     expect(v("/config/routing/CARD/17-24")).toBe(28);
     expect(v("/config/routing/CARD/25-32")).toBe(29);
     expect(v("/config/userrout/out/17")).toBe(177); // Outputs 9
     expect(v("/outputs/main/09/src")).toBe(42); // ch 17 direct
     expect(v("/config/userrout/out/21")).toBe(0); // card 21 unused
     expect(v("/outputs/main/13/src")).toBe(66); // card 23 = FX rtn 1
-    expect(v("/config/userrout/out/31")).toBe(203); // aux out 3
-    expect(v("/outputs/aux/03/src")).toBe(1); // main L
-    for (const n of [1, 2, 3, 4]) expect(v(`/outputs/main/0${n}/src`)).toBeUndefined();
-    expect(v("/outputs/aux/01/src")).toBeUndefined();
+    expect(v("/config/userrout/out/27")).toBe(201); // aux out 1
+    expect(v("/config/userrout/out/31")).toBe(205); // aux out 5
+    expect(v("/outputs/aux/05/src")).toBe(1); // main L
+    expect(v("/outputs/main/01/src")).toBe(2); // main R, on XLR out 1
+    for (const n of [5, 6, 7, 8]) expect(v(`/outputs/main/0${n}/src`)).toBeUndefined(); // the sampler feeds
+    expect(v("/outputs/aux/06/src")).toBeUndefined(); // the King Rat
   });
 
   it("says when there are too few free outputs", () => {

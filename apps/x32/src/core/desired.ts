@@ -130,9 +130,18 @@ function fxTargets(rig: RigFile): Target[] {
   });
 }
 
+// Unused outputs the card doesn't carry are off.
+function offTargets(rig: RigFile, card: Target[]): Target[] {
+  const taken = new Set(card.map((t) => t.param.address));
+  return rig.unusedOutputs
+    .filter((o) => !taken.has(output(o).address))
+    .map((o) => at("outputs", 3)(output(o), OUTPUT_SOURCE.off, `${outputLabel(o.kind, o.n)} off (nothing plugged in)`));
+}
+
 export function desiredTargets(rig: RigFile): Target[] {
+  const card = cardTargets(rig);
   return [
-    ...routingTargets(rig), ...channelTargets(rig), ...busTargets(rig), ...outputTargets(rig), ...fxTargets(rig),
-    ...cardTargets(rig),
+    ...routingTargets(rig), ...channelTargets(rig), ...busTargets(rig), ...outputTargets(rig), ...offTargets(rig, card),
+    ...fxTargets(rig), ...card,
   ];
 }

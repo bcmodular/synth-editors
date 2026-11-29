@@ -27,48 +27,45 @@ test("a send that adds is applied straight away, read back, and undone", async (
   await pick(r.page, "S-1", "Reverb 2", "-6");
   await panel(r.page).getByRole("button", { name: "Send", exact: true }).click();
   await expect(outcome(r.page)).toContainText("Done: Send S-1 to Reverb 2 at -6 dB");
-  expect(r.fake!.get("/ch/09/mix/03/level")).toBeCloseTo(0.6, 2);
+  expect(r.fake!.get("/ch/17/mix/03/level")).toBeCloseTo(0.6, 2);
   await expect(r.page.locator(".rig table.sources")).toContainText("Reverb 2 -6 dB");
 
   await panel(r.page).getByRole("button", { name: "Undo" }).click();
   await expect(outcome(r.page)).toContainText("Done: Undo: Send S-1 to Reverb 2");
-  expect(r.fake!.get("/ch/09/mix/03/level")).toBe(0);
+  expect(r.fake!.get("/ch/17/mix/03/level")).toBe(0);
 });
 
-test("switching the Sampler to the Koala asks first (acceptance 1)", async () => {
+test("each sampler has its own feed, pre-fader", async () => {
   const r = await ready();
-  await pick(r.page, "S-1", "Koala");
+  await pick(r.page, "S-1", "To iPad");
   await panel(r.page).getByRole("button", { name: "Send", exact: true }).click();
-  const pending = panel(r.page).getByRole("alertdialog");
-  await expect(pending).toContainText("switch the Sampler to the Koala");
-  expect(r.fake!.get("/outputs/main/03/src")).toBe(0);
-  await pending.getByRole("button", { name: "Apply" }).click();
-  await expect(outcome(r.page)).toContainText("Done:");
-  expect(r.fake!.get("/outputs/main/03/src")).toBe(14);
-  expect(r.fake!.get("/outputs/main/01/src")).toBe(0);
+  await expect(outcome(r.page)).toContainText("Done: Send S-1 to iPad at 0 dB");
+  expect(r.fake!.get("/ch/17/mix/13/level")).toBeCloseTo(0.75, 2);
+  expect(r.fake!.get("/outputs/main/05/src")).toBe(16); // bus 13 on XLR out 5, into the Scarlett
+  expect(r.fake!.get("/outputs/main/07/src")).toBe(14); // and the SP-404's feed, bus 11, stays on XLR out 7
 });
 
 test("send only this switches the others off after asking (acceptance 2)", async () => {
   const r = await ready();
-  await pick(r.page, "TR-8S", "Sampler");
+  await pick(r.page, "TR-8S", "To SP-404");
   await panel(r.page).getByRole("button", { name: "Send", exact: true }).click();
   await expect(outcome(r.page)).toContainText("Done:");
-  await pick(r.page, "S-1", "Sampler");
+  await pick(r.page, "S-1", "To SP-404");
   await panel(r.page).getByRole("button", { name: "Send only this" }).click();
   await expect(panel(r.page).getByRole("alertdialog")).toContainText("stop sending TR-8S to it");
   await panel(r.page).getByRole("button", { name: "Cancel" }).click();
-  expect(r.fake!.get("/ch/05/mix/11/on")).toBe(1);
+  expect(r.fake!.get("/ch/09/mix/11/on")).toBe(1);
   await panel(r.page).getByRole("button", { name: "Send only this" }).click();
   await panel(r.page).getByRole("button", { name: "Apply" }).click();
   await expect(outcome(r.page)).toContainText("Done:");
-  expect(r.fake!.get("/ch/05/mix/11/on")).toBe(0);
-  expect(r.fake!.get("/ch/09/mix/11/level")).toBeCloseTo(0.75, 2);
+  expect(r.fake!.get("/ch/09/mix/11/on")).toBe(0);
+  expect(r.fake!.get("/ch/17/mix/11/level")).toBeCloseTo(0.75, 2);
 });
 
 test("a device's return to its own feed is refused (acceptance 4)", async () => {
   const r = await ready();
-  await pick(r.page, "King Rat", "King Rat");
+  await pick(r.page, "King Rat", "To King Rat");
   await panel(r.page).getByRole("button", { name: "Send", exact: true }).click();
-  await expect(outcome(r.page)).toContainText("Refused: King Rat (ch 4) would be sent to its own feed");
+  await expect(outcome(r.page)).toContainText("Refused: King Rat (ch 20) would be sent to its own feed");
   expect(r.fake!.received.filter((m) => m.args.length && m.address.includes("/mix/09/"))).toEqual([]);
 });

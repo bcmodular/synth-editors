@@ -58,21 +58,37 @@ describe("the studio rig file", () => {
 
   it("parses", () => {
     expect(rig.sources.find((s) => s.name === "TB-3")).toMatchObject({
-      strips: [{ kind: "ch", n: 11 }, { kind: "ch", n: 12 }], sockets: [11, 12], colour: 2, icon: 31,
+      strips: [{ kind: "ch", n: 15 }, { kind: "ch", n: 16 }], sockets: [15, 16], colour: 2, icon: 31,
     });
-    expect(rig.sources.find((s) => s.name === "TR-8S Kick")).toMatchObject({ strips: [{ kind: "ch", n: 7 }], sockets: [15] });
-    expect(rig.unused.map(stripName)).toEqual(["auxin 1", "auxin 2", "auxin 3", "auxin 4", "auxin 5", "auxin 6", "bus 10", "bus 13", "bus 14", "bus 15", "bus 16"]);
+    expect(rig.sources.find((s) => s.name === "TR-8S Kick")).toMatchObject({ strips: [{ kind: "ch", n: 11 }], sockets: [11] });
+    expect(rig.unused.map(stripName)).toEqual(["auxin 1", "auxin 2", "auxin 3", "auxin 4", "auxin 5", "auxin 6", "bus 10", "bus 15", "bus 16"]);
     expect(rig.unusedColour).toBe(7);
+    expect(rig.unusedOutputs).toHaveLength(9); // aux out 1-5, XLR out 1-4
     expect(rig.spare).toEqual([]);
-    const sampler = rig.buses.find((b) => b.name === "Sampler")!;
-    expect(sampler).toMatchObject({ buses: [11, 12], tap: "pre", level: 767 / 1023, outputs: [{ kind: "main", n: 1 }, { kind: "main", n: 2 }] });
-    expect(sampler.targets.map((t) => t.name)).toEqual(["SP-404 Mk2", "Koala"]);
-    expect(busOutputs(sampler)).toHaveLength(4);
-    expect(rig.buses.map((b) => b.name)).toEqual(["Reverb 1", "Reverb 2", "Reverb 3", "Delay", "King Rat", "Sampler"]);
+    const sp = rig.buses.find((b) => b.name === "To SP-404")!;
+    expect(sp).toMatchObject({ buses: [11, 12], tap: "pre", level: 767 / 1023, outputs: [{ kind: "main", n: 7 }, { kind: "main", n: 8 }], targets: [] });
+    expect(rig.buses.map((b) => b.name)).toEqual(["Reverb 1", "Reverb 2", "Reverb 3", "Delay", "To King Rat", "To SP-404", "To iPad"]);
     expect(rig.fx.map((f) => f.sourceBuses)).toEqual([[1, 2], [3, 4], [5, 6], [7, 8]]);
     expect(rig.fx.map((f) => f.effect?.name)).toEqual(["Ambiance (AMBI)", "Rich Plate (RPLT)", "Hall Reverb (HALL)", "Stereo Delay (DLY)"]);
     expect(rig.cardOut).toHaveLength(30);
     expect(rig.cardOut.at(-1)).toEqual({ card: 32, source: { kind: "main", side: "R" }, tap: "post" });
+  });
+
+  it("gives every socket the channel with its number, and each device's feed and return the same numbers", () => {
+    for (const src of rig.sources.filter((x) => x.sockets.length && x.sockets.every((n) => n <= 16))) expect(src.sockets).toEqual(src.strips.map((x) => x.n));
+    const outs = Object.fromEntries(rig.buses.filter((b) => b.outputs.length).map((b) => [b.name, b.outputs.map((o) => o.n)]));
+    expect(outs).toEqual({ "To King Rat": [6], "To SP-404": [7, 8], "To iPad": [5, 6] });
+  });
+
+  it("reads a shared bus: one bus switched between devices, its output from the first", () => {
+    const shared = parseRigFile({
+      ...studio,
+      buses: [{ bus: "11-12", name: "Sampler", tap: "pre", targets: [{ name: "SP-404", output: "XLR out 7-8" }, { name: "iPad", output: "XLR out 5-6" }] }],
+    });
+    const sampler = shared.buses[0]!;
+    expect(sampler.outputs).toEqual([{ kind: "main", n: 7 }, { kind: "main", n: 8 }]);
+    expect(sampler.targets.map((t) => t.name)).toEqual(["SP-404", "iPad"]);
+    expect(busOutputs(sampler)).toHaveLength(4);
   });
 
   it("gives every channel at most one source", () => {

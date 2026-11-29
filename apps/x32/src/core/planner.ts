@@ -1,4 +1,4 @@
-// Intent → plan (docs/x32-spec.md, "Intent tools"): what to write for "send S-1 to the Koala", worked out from the desk
+// Intent → plan (docs/x32-spec.md, "Intent tools"): what to write for "send S-1 to the iPad", worked out from the desk
 // as it is now. Names are as the desk shows them. Nothing is written here; every plan is checked against the loop
 // guards, and says whether a person has to confirm it first.
 
@@ -7,7 +7,7 @@ import type { Write } from "./applier";
 import type { DeskValue } from "./cache";
 import { formatDb, levelFromDb, quantizeLevel } from "./faderLaw";
 import { newLoops, sendEffectsTouched } from "./guards";
-import { sameName } from "./names";
+import { deviceFed, feeds, sameName } from "./names";
 import { deriveRig, type Lookup, type Rig, type Source } from "./rig";
 import { OUTPUT_SOURCE, output } from "./routing";
 import { sameValue } from "./setupPlan";
@@ -48,7 +48,7 @@ export interface PlanContext {
 export type SendMode = "add" | "replace";
 
 interface Destination {
-  label: string; // "Reverb 1", or "the Sampler (→ Koala)"
+  label: string; // "Reverb 1", or "the Sampler (→ iPad)"
   buses: number[];
   shared: SharedBus | null;
   target: string | null; // the shared bus's target this destination names
@@ -91,8 +91,8 @@ function sharedTarget(ctx: PlanContext, req: Pick<SendRequest, "destination">): 
 }
 
 export function findDestination(ctx: PlanContext, rig: Rig, req: Pick<SendRequest, "destination">): Destination {
-  const d = rig.destinations.find((x) => sameName(x.name, req.destination));
-  if (d) return { label: d.name, buses: d.numbers, shared: sharedFor(ctx, d), target: null };
+  const d = rig.destinations.find((x) => sameName(x.name, req.destination)) ?? rig.destinations.find((x) => feeds(x.name, req.destination));
+  if (d) return { label: deviceFed(d.name), buses: d.numbers, shared: sharedFor(ctx, d), target: null }; // "To iPad" reads "iPad"
   const t = sharedTarget(ctx, req);
   if (t) return t;
   // The shared bus by its role ("the Sampler"), whatever device it's named after now.
@@ -204,10 +204,12 @@ export function removeSend(ctx: PlanContext, req: SendRequest): Plan {
   return guarded(ctx, { summary: `Stop sending ${source.name} to ${dest.label}`, changes: sendOff(ctx.get, source, dest), confirm: "It switches a send off" });
 }
 
-// The FX returns and every other device's return (the King Rat), for sampling with effects.
+// The FX returns and the returns of outboard effects (the King Rat), for sampling with effects. An outboard effect's
+// feed has the colour of the buses that feed FX 1-4 (blue in the studio); a sampler's feed doesn't.
 function effectSources(rig: Rig, dest: Destination): Source[] {
   const fxReturns = rig.sources.filter((s) => s.kind === "fxrtn");
-  const others = rig.destinations.filter((d) => d.numbers[0] !== dest.buses[0]);
+  const effectColours = new Set(rig.destinations.filter((d) => d.fxSlot !== null).map((d) => d.colour));
+  const others = rig.destinations.filter((d) => d.numbers[0] !== dest.buses[0] && d.fxSlot === null && effectColours.has(d.colour));
   return [...fxReturns, ...others.flatMap((d) => (d.deviceReturn ? [d.deviceReturn] : []))];
 }
 

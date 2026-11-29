@@ -545,5 +545,23 @@ From the addendum (set up from rig file and trace signal):
   a Stereo Delay at 100 % mix, whose Time the tempo button keeps. Parameters match within the desk's rounding. A slot
   fed by a bus named for a kind must get that kind in the rig file. Tweaks from the chat show as drift until the rig
   file changes.
+- **Decided 29 Nov (routing review):** every socket feeds the channel with its number (XLR 1-16 on ch 1-16, aux in 3-6
+  on ch 17-20), so cable, channel and Reaper input share a number. The TR-8S's assignable outs move to XLR 11-12 (next
+  to the TR-8S on 9-10) and the TB-3 to XLR 15-16. The shared Sampler bus is split into a feed per device, each on the
+  outputs numbered like the device's return: To SP-404 (bus 11-12, XLR out 7-8) and To iPad (bus 13-14, XLR out 5-6,
+  the Scarlett for Koala or another app); the King Rat's bus is To King Rat (bus 9, aux out 6, back on ch 20). A bus
+  named "To X" feeds the device that returns on the channel named X (guard 1, and the chat finds it by "X"). Koala's
+  channel is the iPad. Nothing is plugged into XLR out 1-4 or aux out 1-5: the rig file lists them as unused, the card
+  takes what it needs of them for card outs 17-32 (the Rack's card only takes signals through outputs), and the rest
+  are off. Recording stays post-fader. Shared buses still work for a rig that has one.
+
+  **Cabling, 29 Nov** (the kick and the TB-3 swap sockets, so the kick comes out first):
+  1. Unplug the TR-8S kick (assignable out 1) from XLR in 15.
+  2. TB-3 L/R: XLR in 11-12 → XLR in 15-16.
+  3. The TR-8S kick into XLR in 11.
+  4. TR-8S assignable out 2: the new cable into XLR in 12 (when it arrives).
+  5. SP-404 inputs: XLR out 1-2 → XLR out 7-8.
+  6. Scarlett inputs (the iPad): XLR out 3-4 → XLR out 5-6.
+  7. Apply in the Setup panel.
 - **Decided 24 Nov:** the chat creates snippets as well as recalling them (phase 8); a delay can opt out of the tempo
   bridge (phase 6); no Launchpad Pro pads for scene recall.

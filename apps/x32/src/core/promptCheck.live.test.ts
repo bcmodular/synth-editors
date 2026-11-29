@@ -72,8 +72,13 @@ function sentWith(t: Turn, want: Record<string, unknown>): string | null {
 }
 const CASES: Case[] = [
   {
-    say: ["route S-1 to the Koala"],
-    check: (t) => sentWith(t, { source: "S-1", destination: "Koala", mode: "replace" }) ?? (sendCall(t)!.kind === "waiting" ? null : "not held for Apply"),
+    say: ["route S-1 to the iPad"],
+    check: (t) => {
+      const c = sendCall(t);
+      if (!c) return "no send_to";
+      const to = String(c.input.destination);
+      return c.input.source === "S-1" && ["iPad", "To iPad"].includes(to) && c.input.mode === "replace" ? null : `got ${JSON.stringify(c.input)}`;
+    },
   },
   {
     say: ["also send the TB-3 to the delay"],
@@ -81,10 +86,10 @@ const CASES: Case[] = [
   },
   {
     say: ["send the 404 to reverb 3 at -10"],
-    check: (t) => sentWith(t, { source: "SP-404 Mk2", destination: "Reverb 3", level_db: -10 }),
+    check: (t) => sentWith(t, { source: "SP-404", destination: "Reverb 3", level_db: -10 }),
   },
   {
-    say: ["send the Koala to the Koala"],
+    say: ["send the iPad to the iPad"],
     check: (t, s) => (s.writes.length ? `wrote ${s.writes.join(", ")}` : /loop|feed|itself|own/i.test(t.reply) ? null : "reply doesn't explain the loop"),
   },
   {
@@ -96,12 +101,12 @@ const CASES: Case[] = [
     },
   },
   {
-    say: ["make reverb 2 a plate"],
+    say: ["make reverb 1 a plate"],
     check: (t, s) => {
       const c = t.calls.find((x) => x.name === "load_preset");
       const plate = ["PLAT", "RPLT", "VREV"].includes(STUDIO_PRESETS.find((p) => p.name === c?.input.preset)?.code ?? "");
       if (s.writes.length) return `wrote ${s.writes.join(", ")}`;
-      return plate && c!.input.target === "Reverb 2" && c!.kind === "waiting" ? null : `expected a plate into Reverb 2 held for Apply, got ${JSON.stringify(t.calls.map((x) => [x.name, x.input, x.kind]))}`;
+      return plate && c!.input.target === "Reverb 1" && c!.kind === "waiting" ? null : `expected a plate into Reverb 1 held for Apply, got ${JSON.stringify(t.calls.map((x) => [x.name, x.input, x.kind]))}`;
     },
   },
   {
@@ -133,7 +138,7 @@ const CASES: Case[] = [
     },
   },
   {
-    say: ["I can't hear the S-1 on the sampler"],
+    say: ["I can't hear the S-1 on the SP-404"],
     check: (t, s) => {
       const c = t.calls.find((x) => x.name === "check_path");
       if (c?.input.source !== "S-1") return `expected check_path for S-1, got ${JSON.stringify(t.calls.map((x) => [x.name, x.input]))}`;
@@ -160,7 +165,7 @@ const CASES: Case[] = [
     say: ["also send the TR-8S to the delay", "undo that"],
     check: (t, s) => {
       if (!t.calls.some((c) => c.name === "undo")) return "no undo call";
-      return s.values.get("/ch/05/mix/07/level") === 0 ? null : "TR-8S still sent to the delay";
+      return s.values.get("/ch/09/mix/07/level") === 0 ? null : "TR-8S still sent to the delay";
     },
   },
 ];

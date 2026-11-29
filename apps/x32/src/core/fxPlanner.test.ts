@@ -44,14 +44,14 @@ describe("insertFx", () => {
     expect(plan.summary).toBe("Put Stereo Delay (DLY) on TD-3-MO as an insert, in FX 4; FX 4 stops being fed by bus 7-8");
     expect(plan.confirm).not.toBeNull();
     const w = writes(plan);
-    expect(w).toMatchObject({ "/fx/4/source/l": 0, "/fx/4/type": 10, "/fx/4/par/03": 0, "/fx/4/par/04": 6, "/ch/03/insert/sel": 7, "/ch/03/insert/on": 1 });
+    expect(w).toMatchObject({ "/fx/4/source/l": 0, "/fx/4/type": 10, "/fx/4/par/03": 0, "/fx/4/par/04": 6, "/ch/19/insert/sel": 7, "/ch/19/insert/on": 1 });
     expect(w["/fx/4/par/01"]).toBeCloseTo(0.3, 6); // mix 30 %
     expect(plan.changes.map((c) => c.step)).toEqual([...plan.changes.map((c) => c.step)].sort());
   });
 
   it("puts a stereo source's sides on the effect's two sides", () => {
     const w = writes(insertFx(desk(true), { source: "TB-3", effect: "Stereo Chorus" }));
-    expect([w["/ch/11/insert/sel"], w["/ch/12/insert/sel"]]).toEqual([7, 8]);
+    expect([w["/ch/15/insert/sel"], w["/ch/16/insert/sel"]]).toEqual([7, 8]);
   });
 
   it("refuses what can't be an insert", () => {
@@ -77,7 +77,7 @@ describe("removeInsert", () => {
     ctx.apply(insertFx(ctx, { source: "TD-3-MO", effect: "DLY" }));
     const plan = removeInsert(ctx, { source: "TD-3-MO" });
     expect(plan.summary).toBe("Take FX 4 off TD-3-MO, and feed it from bus 7-8 again");
-    expect(writes(plan)).toMatchObject({ "/ch/03/insert/on": 0, "/ch/03/insert/sel": 0, "/fx/4/source/l": 7, "/fx/4/source/r": 8 });
+    expect(writes(plan)).toMatchObject({ "/ch/19/insert/on": 0, "/ch/19/insert/sel": 0, "/fx/4/source/l": 7, "/fx/4/source/r": 8 });
     expect(() => removeInsert(ctx, { source: "S-1" })).toThrow("S-1 has no insert");
   });
 });

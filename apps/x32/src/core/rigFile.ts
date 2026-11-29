@@ -31,7 +31,7 @@ export interface RigSource {
   notes: string | null;
 }
 
-// A device a shared bus can be switched to (the Sampler bus: the SP-404 or Koala).
+// A device a shared bus can be switched to (the Sampler bus: the SP-404 or the iPad).
 export interface RigTarget {
   name: string; // the device's return channel, as named on the desk
   outputs: Logical[]; // one per bus, in order
@@ -71,6 +71,7 @@ export interface RigFile {
   spare: { strips: Strip[]; sockets: number[] }[]; // spare channels that still get a socket
   unused: Strip[]; // strips to leave unnamed (aux inputs also muted)
   unusedColour: number | null;
+  unusedOutputs: Logical[]; // outputs with nothing plugged in: off
   buses: RigBus[];
   fx: RigFx[];
   cardOut: RigCardOut[];
@@ -270,6 +271,7 @@ export function parseRigFile(json: unknown): RigFile {
     spare: parseSpare(j.spare),
     unused: list(unused.strips).flatMap((s, i) => parseStrips({ value: s, where: `unused.strips[${i}]` })),
     unusedColour: colourOf({ value: unused.colour, where: "unused.colour" }),
+    unusedOutputs: list(unused.outputs).flatMap((o, i) => parseOutputs({ value: o, where: `unused.outputs[${i}]` })),
     buses,
     fx: checkKinds(list(j.fx).map(parseFx), buses),
     cardOut: list(card.outputs).flatMap(parseCardOut),

@@ -1,6 +1,6 @@
 # X32 chat control: desk test checklist
 
-What's left to try on the real X32 Rack, as of 2026-11-24. Everything below is built and passes against the fake
+What's left to try on the real X32 Rack, as of 2026-11-29. Everything below is built and passes against the fake
 desk and a scripted model; the real model passes the prompt check (14 phrases). None of it has written to the real
 desk yet except the setup apply (22 Nov) and one FX library load into FX 8 (22 Nov). Tick items as you go and note
 anything odd: a screenshot of the chat or the panel is enough.
@@ -12,32 +12,37 @@ the most useful thing to send me.
 
 - [ ] Power on the desk. `npm run dev:x32`. The Desk panel says **Connected** and the first read finishes.
 - [x] Every address the app reads answers (checked 25 Nov: 3,194, the new ones included).
-- [x] The Sampler bus is named "SP-404 Mk2" on the desk (seen 25 Nov).
-- [ ] Note: on 25 Nov the main fader and ch 7's (the TB-3) were at -∞. Raise them before the tests that listen.
+- [ ] Re-cable for the 29 Nov layout (every socket on the channel with its number; the cabling steps are in
+      docs/x32-spec.md, "Decided 29 Nov (routing review)"), then **Apply** everything in the Setup panel. Afterwards ch 15-16 are the TB-3, ch 11 the TR-8S
+      kick, bus 11-12 "To SP-404" on XLR out 7-8 and bus 13-14 "To iPad" on XLR out 5-6.
+- [ ] Note: on 25 Nov the main fader was at -∞, and the TB-3's channel too. Raise them before the tests that listen.
 
-## 1. Sends and the Sampler
+## 1. Sends
 
-- [ ] Chat: "send the TB-3 to the delay at -10". Applied at once; the TB-3's Delay send moves in X32-Edit.
-- [ ] Chat: "route S-1 to the P-6". The plan waits for Apply and says it moves the Sampler from the SP-404 Mk2 to the
-      P-6. Apply: aux out 1-2 carry the Sampler, XLR out 1-2 are off, and bus 11-12 are **named "P-6"** in X32-Edit.
-- [ ] **Undo**: the outputs and the name go back to the SP-404 Mk2.
+- [ ] Chat: "send the TB-3 to the delay at -10". Applied at once; the TB-3's Delay send (ch 15-16) moves in X32-Edit.
+- [ ] Chat: "send the S-1 to the SP-404". Applied at once; the SP-404 hears it on its inputs (XLR out 7-8).
+- [ ] Chat: "route the TR-8S to the iPad". Applied at once (nothing else goes there); Koala hears it. Then "route S-1 to
+      the iPad": waits for Apply, because it stops the TR-8S going there.
+- [ ] Chat: "send the SP-404 to the SP-404": refused (a feedback loop).
+- [ ] **Undo**: the last send comes back off.
 - [ ] Open question to check: does writing a send to one side of a linked pair also change the other? (The app writes
       both sides, so it works either way; X32-Edit shows whether the desk mirrors it.)
 
 ## 2. Effects
 
-- [ ] Chat: "give the reverb a 3 second tail". FX 1 (Vintage Room) Decay changes in X32-Edit.
-- [ ] Chat: "put a delay on the TD-3". Waits for Apply; FX 4 becomes a Stereo Delay, its bus feed goes off, and ch 3
-      has FX 4L as a post-EQ insert. Then "take it off": the insert goes, FX 4 is fed from bus 7-8 again.
-- [ ] Chat: "load Vocal Plate on the reverb" (or "a vocal plate on the reverb"). Waits for Apply; FX 1 becomes a
-      Plate. Put your reverb back afterwards (a preset or a scene: preset loads aren't undoable).
+- [x] FX 1-4 set to the rig file's defaults (Ambiance, Rich Plate, Hall, Stereo Delay), all read back (29 Nov; backup
+      in scene 4).
+- [ ] Chat: "give reverb 3 a 3 second tail". FX 3 (Hall) Decay changes in X32-Edit.
+- [ ] Chat: "put a delay on the TD-3". Refused: FX 1-4 are all send effects. It should suggest the Delay bus.
+- [ ] Chat: "load Vocal Plate on reverb 1". Waits for Apply; FX 1 becomes a Plate. Put it back afterwards with Apply in
+      the Setup panel (preset loads aren't undoable).
 
 ## 3. Tempo
 
-- [ ] Nome II running. The Tempo panel shows its BPM; FX 2 (Rhythm Delay) and FX 3 (Stereo Delay) are listed.
-- [ ] Press **Set delays to … BPM**: FX 2's Time is a quarter and FX 3's an eighth, in X32-Edit. Listen for any
-      artefact at the moment of the press.
-- [ ] Untick FX 3, change the tempo, press again: only FX 2 changes.
+- [ ] Nome II running. The Tempo panel shows its BPM; FX 4 (Stereo Delay) is listed.
+- [ ] Press **Set delays to … BPM**: FX 4's Time is an eighth, in X32-Edit. Listen for any artefact at the moment of
+      the press.
+- [ ] Untick FX 4, change the tempo, press again: nothing changes.
 
 ## 4. Scenes and snippets (new)
 
@@ -51,12 +56,12 @@ The OSC side is checked (25 Nov): the filters are writable, and save, load and d
 
 ## 5. Why can't I hear it (new)
 
-- [ ] Mute ch 9 in X32-Edit. Chat: "I can't hear the S-1 on the sampler". It should name the mute (and any send at
-      -∞). Unmute.
+- [ ] Mute ch 17 in X32-Edit. Chat: "I can't hear the S-1 on the SP-404". It should name any send at -∞ (the mute
+      doesn't count: the sampler feeds are pre-fader). Unmute.
 - [ ] Play the TB-3. Chat: "trace the TB-3 to the reverb, it's playing". It reports where the signal reaches.
       Every meter position the trace uses is confirmed on the desk (25 Nov), so this tests the chat end to end. (Raising the TB-3's faders and main fader first helps.)
-- [ ] Chat: "is everything still set up the way the rig file says?" It lists what differs (the Sampler name, if you
-      didn't apply it).
+- [ ] Chat: "is everything still set up the way the rig file says?" It lists what differs (nothing, if you applied
+      the setup).
 
 ## Done already
 

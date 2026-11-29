@@ -4,7 +4,7 @@
 
 import { config, fx, FX_SEND_SLOTS, FX_SLOTS, insert, link, send, strip, STRIP_COUNT, tapOf, type Param, type StripKind } from "./addresses";
 import type { DeskValue } from "./cache";
-import { pairName, sameName } from "./names";
+import { feeds, pairName, sameName } from "./names";
 import { output } from "./routing";
 import { colourName, fxSourceBus, insertSlot, LOCAL_OUTPUTS, outputBus, tapName, type Tap } from "./enums";
 
@@ -135,7 +135,7 @@ function destinationsOf(r: Reader, buses: RigStrip[], sources: Source[]): Destin
     ...b,
     outputs: outputsTo(r, b.numbers),
     fxSlot: fxFedBy(r, b.numbers[0]!),
-    deviceReturn: sources.find((s) => s.kind !== "fxrtn" && sameName(s.name, b.name)) ?? null,
+    deviceReturn: sources.find((s) => s.kind !== "fxrtn" && feeds(b.name, s.name)) ?? null,
   }));
 }
 

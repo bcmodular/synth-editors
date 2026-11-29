@@ -3,6 +3,7 @@
 import { readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { config, strip } from "../src/core/addresses";
 import { loadInto, studioDesk } from "./studio";
 import { finish, start, status, type X32App } from "./x32";
 
@@ -41,17 +42,17 @@ async function say(page: Page, message: string) {
   await panel(page).getByRole("button", { name: "Send" }).click();
 }
 
-test("route S-1 to the P-6: the plan waits for Apply, then the Sampler goes to the P-6 (acceptance 1)", async () => {
+test("route S-1 to the Koala: the plan waits for Apply, then the Sampler goes to the Koala (acceptance 1)", async () => {
   const r = await ready();
   await script(r, [
-    reply([tool("send_to", { source: "S-1", destination: "P-6", mode: "replace", level_db: null })], "tool_use"),
-    reply([text("That switches the Sampler to the P-6. Press Apply to go ahead.")], "end_turn"),
+    reply([tool("send_to", { source: "S-1", destination: "Koala", mode: "replace", level_db: null })], "tool_use"),
+    reply([text("That switches the Sampler to the Koala. Press Apply to go ahead.")], "end_turn"),
   ]);
-  await say(r.page, "route S-1 to the P-6");
+  await say(r.page, "route S-1 to the Koala");
   await expect(panel(r.page).locator(".transcript")).toContainText("Press Apply to go ahead.");
   const pending = panel(r.page).getByRole("alertdialog");
-  await expect(pending).toContainText("Send S-1 to the Sampler (→ P-6) at 0 dB; switch the Sampler to the P-6");
-  expect(r.fake!.get("/outputs/aux/01/src")).toBe(0);
+  await expect(pending).toContainText("Send S-1 to the Sampler (→ Koala) at 0 dB; switch the Sampler to the Koala");
+  expect(r.fake!.get("/outputs/main/03/src")).toBe(0);
 
   const sent = await requests(r);
   expect(JSON.stringify(sent[0]!.messages[0])).toContain("The desk now");
@@ -59,7 +60,7 @@ test("route S-1 to the P-6: the plan waits for Apply, then the Sampler goes to t
 
   await pending.getByRole("button", { name: "Apply" }).click();
   await expect(panel(r.page).locator(".transcript")).toContainText("Done: Send S-1 to the Sampler");
-  expect(r.fake!.get("/outputs/aux/01/src")).toBe(14);
+  expect(r.fake!.get("/outputs/main/03/src")).toBe(14);
   expect(r.fake!.get("/ch/09/mix/11/level")).toBeCloseTo(0.75, 2);
   await expect(panel(r.page).locator(".usage")).toContainText("2,520 tokens");
 
@@ -72,38 +73,38 @@ test("route S-1 to the P-6: the plan waits for Apply, then the Sampler goes to t
   const logs = path.join(r.profile, "logs");
   const lines = (await readFile(path.join(logs, (await readdir(logs))[0]!), "utf8")).trim().split("\n").map((l) => JSON.parse(l));
   expect(lines.map((l) => l.kind)).toEqual(["request", "apply", "request"]);
-  expect(lines[0]).toMatchObject({ typed: "route S-1 to the P-6", desk: "fake", calls: [{ name: "send_to", kind: "waiting" }] });
+  expect(lines[0]).toMatchObject({ typed: "route S-1 to the Koala", desk: "fake", calls: [{ name: "send_to", kind: "waiting" }] });
   expect(JSON.stringify(lines)).not.toContain("You control the routing"); // no system prompt in the log
 });
 
-test("send the P-6 to the P-6 is refused with a reason (acceptance 4)", async () => {
+test("send the Koala to the Koala is refused with a reason (acceptance 4)", async () => {
   const r = await ready();
   await script(r, [
-    reply([tool("send_to", { source: "P-6", destination: "P-6", mode: "add", level_db: null })], "tool_use"),
-    reply([text("I can't: that would feed the P-6 back into itself.")], "end_turn"),
+    reply([tool("send_to", { source: "Koala", destination: "Koala", mode: "add", level_db: null })], "tool_use"),
+    reply([text("I can't: that would feed the Koala back into itself.")], "end_turn"),
   ]);
-  await say(r.page, "send the P-6 to the P-6");
-  await expect(panel(r.page).locator(".transcript .tool.bad")).toContainText("P-6 (ch 11-12) would be sent to its own feed");
+  await say(r.page, "send the Koala to the Koala");
+  await expect(panel(r.page).locator(".transcript .tool.bad")).toContainText("Koala (ch 17-18) would be sent to its own feed");
   const result = JSON.stringify((await requests(r))[1]!.messages.at(-1));
   expect(result).toContain('"is_error":true');
-  expect(r.fake!.get("/outputs/aux/01/src")).toBe(0);
+  expect(r.fake!.get("/outputs/main/03/src")).toBe(0);
 });
 
 test("also send applies straight away, and undo by chat restores it (acceptance 3 and 6)", async () => {
   const r = await ready();
   await script(r, [
-    reply([tool("send_to", { source: "TB-3", destination: "Delay", mode: "add", level_db: -6 })], "tool_use"),
+    reply([tool("send_to", { source: "TB-3", destination: "Reverb 2", mode: "add", level_db: -6 })], "tool_use"),
     reply([text("Sent.")], "end_turn"),
     reply([tool("undo", {})], "tool_use"),
     reply([text("Undone.")], "end_turn"),
   ]);
-  await say(r.page, "also send the TB-3 to the delay at -6");
-  await expect(panel(r.page).locator(".transcript")).toContainText("Done: Send TB-3 to Delay at -6 dB");
-  expect(r.fake!.get("/ch/07/mix/03/level")).toBeCloseTo(0.6, 2);
-  expect(r.fake!.get("/ch/07/mix/01/level")).toBeCloseTo(0.7, 2); // the reverb send is kept
+  await say(r.page, "also send the TB-3 to reverb 2 at -6");
+  await expect(panel(r.page).locator(".transcript")).toContainText("Done: Send TB-3 to Reverb 2 at -6 dB");
+  expect(r.fake!.get("/ch/11/mix/03/level")).toBeCloseTo(0.6, 2);
+  expect(r.fake!.get("/ch/11/mix/01/level")).toBeCloseTo(0.7, 2); // the Reverb 1 send is kept
   await say(r.page, "undo that");
   await expect(panel(r.page).locator(".transcript")).toContainText("Undone.");
-  expect(r.fake!.get("/ch/07/mix/03/level")).toBe(0);
+  expect(r.fake!.get("/ch/11/mix/03/level")).toBe(0);
 });
 
 test("a model error leaves the conversation usable", async () => {
@@ -117,6 +118,7 @@ test("a model error leaves the conversation usable", async () => {
 
 test("a delay goes on the TD-3 as an insert after Apply, and comes off again (acceptance 5 without the tempo)", async () => {
   const r = await ready();
+  r.fake!.setAll([7, 8].map((n) => [config(strip("bus", n)).name, "FX 4"])); // a slot left for inserts (the studio has none)
   await script(r, [
     reply([tool("insert_fx", { source: "TD-3-MO", effect: "DLY", mix_percent: null })], "tool_use"),
     reply([text("Press Apply to put the delay on.")], "end_turn"),
@@ -145,11 +147,11 @@ test("a delay goes on the TD-3 as an insert after Apply, and comes off again (ac
 test("changing a send effect's type is refused (acceptance 9)", async () => {
   const r = await ready();
   await script(r, [
-    reply([tool("set_fx_type", { target: "Reverb", effect: "PLAT" })], "tool_use"),
+    reply([tool("set_fx_type", { target: "Reverb 1", effect: "PLAT" })], "tool_use"),
     reply([text("FX 1 is in use as the reverb send, so I can't change it.")], "end_turn"),
   ]);
   await say(r.page, "make the reverb a plate");
-  await expect(panel(r.page).locator(".transcript .tool.bad")).toContainText("FX 1 is a send effect (fed by Reverb)");
+  await expect(panel(r.page).locator(".transcript .tool.bad")).toContainText("FX 1 is a send effect (fed by Reverb 1)");
   expect(r.fake!.get("/fx/1/type")).toBe(0);
 });
 
@@ -157,7 +159,7 @@ test("a vocal plate preset goes into the reverb's slot from the desk's library, 
   const r = await ready();
   await script(r, [
     reply([tool("find_presets", { query: "vocal plate" })], "tool_use"),
-    reply([tool("load_preset", { preset: "Vocal Plate", target: "Reverb" })], "tool_use"),
+    reply([tool("load_preset", { preset: "Vocal Plate", target: "Reverb 1" })], "tool_use"),
     reply([text("Vocal Plate suits a lead. Press Apply to load it.")], "end_turn"),
   ]);
   await say(r.page, "give the reverb a vocal plate");
@@ -169,7 +171,7 @@ test("a vocal plate preset goes into the reverb's slot from the desk's library, 
   await expect(panel(r.page).locator(".transcript")).toContainText('Done: Load "Vocal Plate"');
   expect(r.fake!.sent("/load").map((m) => m.args.map((a) => a.value))).toEqual([["libfx", 1, 0]]);
   expect(r.fake!.get("/fx/1/type")).toBe(5);
-  expect(r.fake!.get("/fx/1/source/l")).toBe(1); // still fed by the Reverb bus
+  expect(r.fake!.get("/fx/1/source/l")).toBe(1); // still fed by the Reverb 1 bus
   await expect(r.page.locator(".rig table.fx-slots")).toContainText("Plate Reverb (PLAT)");
 });
 
@@ -178,7 +180,7 @@ test("saves the routing as a snippet, then recalls it after a change (phase 9)",
   await script(r, [
     reply([tool("save_snippet", { name: "TB-3 verb", effects: false })], "tool_use"),
     reply([text("Saved.")], "end_turn"),
-    reply([tool("send_to", { source: "TB-3", destination: "Reverb", mode: "add", level_db: -20 })], "tool_use"),
+    reply([tool("send_to", { source: "TB-3", destination: "Reverb 1", mode: "add", level_db: -20 })], "tool_use"),
     reply([text("Turned down.")], "end_turn"),
     reply([tool("recall", { kind: "snippet", name: "verb" })], "tool_use"),
     reply([text("Press Apply to load it.")], "end_turn"),
@@ -190,27 +192,27 @@ test("saves the routing as a snippet, then recalls it after a change (phase 9)",
 
   await say(r.page, "TB-3 to the reverb at -20");
   await expect(panel(r.page).locator(".transcript")).toContainText("Turned down.");
-  expect(r.fake!.get("/ch/07/mix/01/level")).toBeLessThan(0.4);
+  expect(r.fake!.get("/ch/11/mix/01/level")).toBeLessThan(0.4);
 
   await say(r.page, "go back to TB-3 verb");
   const pending = panel(r.page).getByRole("alertdialog");
   await expect(pending).toContainText('Load snippet 0 "TB-3 verb"');
   await pending.getByRole("button", { name: "Apply" }).click();
   await expect(panel(r.page).locator(".transcript")).toContainText('Done: Load snippet 0 "TB-3 verb"');
-  expect(r.fake!.get("/ch/07/mix/01/level")).toBeCloseTo(0.7, 2);
-  await expect(r.page.locator(".rig table.sources")).toContainText("Reverb -2 dB"); // re-read after the load
+  expect(r.fake!.get("/ch/11/mix/01/level")).toBeCloseTo(0.7, 2);
+  await expect(r.page.locator(".rig table.sources")).toContainText("Reverb 1 -2 dB"); // re-read after the load
 });
 
 test("finds why a source can't be heard, from the desk's settings (acceptance 16)", async () => {
   const r = await ready();
   await script(r, [
-    reply([tool("check_path", { source: "TB-3", destination: "Reverb" })], "tool_use"),
+    reply([tool("check_path", { source: "TB-3", destination: "Reverb 1" })], "tool_use"),
     reply([text("The TB-3's left channel is muted.")], "end_turn"),
   ]);
-  r.fake!.set({ address: "/ch/07/mix/on", type: "i" }, 0);
+  r.fake!.set({ address: "/ch/11/mix/on", type: "i" }, 0);
   await say(r.page, "why can't I hear reverb on the TB-3?");
   await expect(panel(r.page).locator(".transcript")).toContainText("The TB-3's left channel is muted.");
-  expect(JSON.stringify((await requests(r))[1]!.messages.at(-1))).toContain("ch 7 is muted");
+  expect(JSON.stringify((await requests(r))[1]!.messages.at(-1))).toContain("ch 11 is muted");
   expect(r.fake!.received.filter((m) => m.args.length && m.address.startsWith("/ch/"))).toEqual([]); // wrote nothing
 });
 
@@ -229,14 +231,14 @@ test("says how the desk differs from the rig file, writing nothing", async () =>
 test("traces a playing source by the meters, and says where it stops (acceptance 17-18)", async () => {
   const r = await ready();
   const bank0 = Array.from({ length: 70 }, () => 0);
-  bank0[6] = 0.5; // ch 7, the TB-3, playing
+  bank0[10] = 0.5; // ch 11, the TB-3, playing
   r.fake!.setMeters(0, bank0); // nothing on bus 1
   await script(r, [
-    reply([tool("trace_signal", { source: "TB-3", destination: "Reverb", seconds: 1 })], "tool_use"),
+    reply([tool("trace_signal", { source: "TB-3", destination: "Reverb 1", seconds: 1 })], "tool_use"),
     reply([text("It stops at the Reverb bus.")], "end_turn"),
   ]);
   await say(r.page, "it's playing now");
   await expect(panel(r.page).locator(".transcript")).toContainText("It stops at the Reverb bus.", { timeout: 10_000 });
-  expect(JSON.stringify((await requests(r))[1]!.messages.at(-1))).toContain("TB-3 (ch 7) has level (-6 dBFS), but bus 1 (Reverb) is silent");
+  expect(JSON.stringify((await requests(r))[1]!.messages.at(-1))).toContain("TB-3 (ch 11) has level (-6 dBFS), but bus 1 (Reverb 1) is silent");
   expect(r.fake!.sent("/meters").map((m) => m.args[0]?.value)).toEqual(["/meters/0"]);
 });

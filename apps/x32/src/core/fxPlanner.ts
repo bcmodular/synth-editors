@@ -7,6 +7,7 @@ import {
   BadValue, canInsert, effectAt, EFFECTS, findParam, fxParam, SYNCED, toDesk, typeCode, typeName, typeValue, type EffectDef,
 } from "./effects";
 import { change, findSource, guarded, Refused, type Plan, type PlanChange, type PlanContext } from "./planner";
+import { families, kindNamed, reservedSlot } from "./presets";
 import { deriveRig, type FxSlot, type Rig, type Source } from "./rig";
 
 export interface InsertRequest {
@@ -64,9 +65,9 @@ function effectNamed(slot: number, name: string): { value: number; def: EffectDe
 // Free slots that can hold the effect, best first: not fed from a bus, then fed from a bus nothing is sent to (the
 // highest first, so the reverb and delay buses are the last taken).
 function freeSlotFor(rig: Rig, name: string): FxSlot {
-  const free = rig.fx.filter((f) => f.role === "free" && f.slot <= FX_SEND_SLOTS && typeValue(f, name) !== null);
+  const free = rig.fx.filter((f) => f.role === "free" && f.slot <= FX_SEND_SLOTS && !reservedSlot(rig, f.slot) && typeValue(f, name) !== null);
   const best = [...free].sort((a, b) => a.sourceBuses.length - b.sourceBuses.length || b.slot - a.slot)[0];
-  if (!best) throw new Refused(`No free FX slot can hold ${name}: FX 1-4 are all in use as send effects or inserts`);
+  if (!best) throw new Refused(`No free FX slot can hold ${name}: FX 1-4 are the send effects (their buses are named for them) or in use as inserts. Send to the Delay bus instead, or free a slot by renaming its bus in the rig file`);
   return best;
 }
 
@@ -164,10 +165,21 @@ export function setFxParam(ctx: PlanContext, req: FxParamRequest): Plan {
   return guarded(ctx, { summary: `Set FX ${slot} (${typeName(t)}) ${d!.name} to ${req.value}${d!.unit ? ` ${d!.unit}` : ""}`, changes, confirm: null });
 }
 
+// A slot fed by a bus named for a kind ("Reverb 2", "Delay") keeps that kind.
+function checkKind(rig: Rig, t: { slot: number; value: number }): void {
+  const bus = rig.destinations.find((d) => d.fxSlot === t.slot);
+  const kind = bus ? kindNamed(bus) : null;
+  if (kind && !families({ code: typeCode(t) }).includes(kind)) {
+    throw new Refused(`FX ${t.slot} is fed by the ${bus!.name} bus, so it stays a ${kind}; ${typeName(t)} isn't one`);
+  }
+}
+
 export function setFxType(ctx: PlanContext, req: FxTypeRequest): Plan {
-  const slot = findSlot(deriveRig(ctx.get), req.target);
+  const rig = deriveRig(ctx.get);
+  const slot = findSlot(rig, req.target);
   const value = typeValue({ slot }, req.effect);
   if (value === null) throw new Refused(`FX ${slot} can't hold "${req.effect}"`);
+  checkKind(rig, { slot, value });
   const changes = change(ctx.get, { param: fx(slot).type, value, what: `FX ${slot} → ${typeName({ slot, value })}`, step: TYPE });
   return guarded(ctx, { summary: `Change FX ${slot} to ${typeName({ slot, value })}`, changes, confirm: "It changes an effect type" });
 }

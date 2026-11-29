@@ -13,7 +13,7 @@ function Transcript({ items }: { items: ChatItem[] }) {
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [items]);
-  if (!items.length) return <p className="note">Try “route S-1 to the P-6”, “also send the TB-3 to the reverb” or “what goes to the Sampler?”</p>;
+  if (!items.length) return <p className="note">Try “route S-1 to the Koala”, “also send the TB-3 to reverb 2” or “what goes to the Sampler?”</p>;
   return (
     <ol className="transcript">
       {items.map((item, i) => (

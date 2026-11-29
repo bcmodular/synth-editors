@@ -9,11 +9,11 @@ const get = (a: string) => values.get(a);
 describe("rigSummary", () => {
   it("lists sources, destinations, the shared bus and FX slots", () => {
     const text = rigSummary({ get, shared: studioShared });
-    expect(text).toContain("- TB-3: ch 7-8 (stereo), icon Synthesizer 1; sends to: Reverb -2 dB (post-fader)");
+    expect(text).toContain("- TB-3: ch 11-12 (stereo), icon Synthesizer 1; sends to: Reverb 1 -2 dB (post-fader)");
     expect(text).toContain("- King Rat: bus 9 → Aux out 6; the device returns on ch 4");
-    expect(text).toContain("- SP-404 Mk2: bus 11-12 → XLR out 1-2; the device returns on ch 15-16; this is the shared Sampler bus, named after the device it feeds: it goes to the SP-404 Mk2 now, and can go to SP-404 Mk2, Koala, P-6");
-    expect(text).toContain("- FX 1: Hall Reverb (HALL), send effect fed by Reverb (protected: its type stays); Pre Delay 100 ms, Decay 1 s");
-    expect(text).toContain("- FX 4: Hall Reverb (HALL), free (fed by FX 4, but nothing is sent there)");
+    expect(text).toContain("- SP-404 Mk2: bus 11-12 → XLR out 1-2; the device returns on ch 15-16; this is the shared Sampler bus, named after the device it feeds: it goes to the SP-404 Mk2 now, and can go to SP-404 Mk2, Koala");
+    expect(text).toContain("- FX 1: Hall Reverb (HALL), send effect fed by Reverb 1 (protected: its type stays); Pre Delay 100 ms, Decay 1 s");
+    expect(text).toContain("- FX 4: Hall Reverb (HALL), free (fed by Delay, but nothing is sent there)");
   });
 
   it("narrows to the names asked for, a shared bus's targets included", () => {

@@ -1,5 +1,5 @@
 {
-  "about": "An example rig: the desired setup of one studio's X32 Rack. FX buses first (1-8 feed FX 1-4), one Sampler bus switched between three samplers, the most played sources on ch 1-16 through user routing, and 12 DAW returns from ch 21 (Reaper: 4 mono, then 4 stereo pairs). The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
+  "about": "An example rig: the desired setup of one studio's X32 Rack. FX buses first (1-8 feed three reverbs and a delay on FX 1-4), one Sampler bus switched between the SP-404 and Koala, the most played sources on ch 1-16 through user routing (with the TR-8S kick on ch 7 for sidechain keys), and 12 DAW returns from ch 21 (Reaper: 4 mono, then 4 stereo pairs). The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
   "sources": [
     {
       "strip": "ch 1",
@@ -40,11 +40,20 @@
       "socket": "XLR 9-10"
     },
     {
-      "strip": "ch 7-8",
-      "name": "TB-3",
-      "colour": "GN",
-      "icon": "Synthesizer 1",
-      "socket": "XLR 11-12"
+      "strip": "ch 7",
+      "name": "TR-8S Kick",
+      "colour": "RD",
+      "icon": "Kick Front",
+      "socket": "XLR 15",
+      "notes": "TR-8S assignable out 1, set to the kick: a key for sidechain compression (set a compressor's key source to ch 7 in X32-Edit). If the kick leaves the TR-8S mix when assigned, this is where it's heard."
+    },
+    {
+      "strip": "ch 8",
+      "name": "TR-8S Out 2",
+      "colour": "RD",
+      "icon": "Drum Kit",
+      "socket": "XLR 16",
+      "notes": "TR-8S assignable out 2, if connected: any instrument on its own channel."
     },
     {
       "strip": "ch 9-10",
@@ -55,10 +64,10 @@
     },
     {
       "strip": "ch 11-12",
-      "name": "P-6",
-      "colour": "CY",
-      "icon": "Synthesizer 2",
-      "socket": "aux in 1-2"
+      "name": "TB-3",
+      "colour": "GN",
+      "icon": "Synthesizer 1",
+      "socket": "XLR 11-12"
     },
     {
       "strip": "ch 13-14",
@@ -100,25 +109,25 @@
     },
     {
       "strip": "fxrtn 1-2",
-      "name": "Reverb Rtn",
+      "name": "Rev 1 Rtn",
       "colour": "BL",
       "icon": "FX"
     },
     {
       "strip": "fxrtn 3-4",
-      "name": "Delay Rtn",
+      "name": "Rev 2 Rtn",
       "colour": "BL",
       "icon": "FX"
     },
     {
       "strip": "fxrtn 5-6",
-      "name": "FX3 Rtn",
+      "name": "Rev 3 Rtn",
       "colour": "BL",
       "icon": "FX"
     },
     {
       "strip": "fxrtn 7-8",
-      "name": "FX4 Rtn",
+      "name": "Delay Rtn",
       "colour": "BL",
       "icon": "FX"
     },
@@ -189,35 +198,34 @@
     "notes": "Unnamed and white. The aux strips are also muted: their sockets now feed channels through user routing, or those sources would be heard twice. The buses are spare (a mono King Rat bus leaves bus 10 over)."
   },
   "spare": {
-    "XLR 15-16": "no channel: ch 21-32 are the DAW returns",
     "bus 10": null,
     "bus 13-16": null
   },
   "buses": [
     {
       "bus": "1-2",
-      "name": "Reverb",
+      "name": "Reverb 1",
       "colour": "BL",
       "tap": "post",
       "level": "0 dB"
     },
     {
       "bus": "3-4",
-      "name": "Delay",
+      "name": "Reverb 2",
       "colour": "BL",
       "tap": "post",
       "level": "0 dB"
     },
     {
       "bus": "5-6",
-      "name": "FX 3",
+      "name": "Reverb 3",
       "colour": "BL",
       "tap": "post",
       "level": "0 dB"
     },
     {
       "bus": "7-8",
-      "name": "FX 4",
+      "name": "Delay",
       "colour": "BL",
       "tap": "post",
       "level": "0 dB"
@@ -237,7 +245,7 @@
       "colour": "CY",
       "tap": "pre",
       "level": "0 dB",
-      "notes": "One bus for all three samplers. It goes to the first target; the chat switches it by moving the output, and the other targets' outputs are off. Pre-fader, so samples include the channel's inserts, EQ and dynamics. Never send a sampler's own return to this bus while it's the target.",
+      "notes": "One bus for both samplers (the SP-404 and Koala). It goes to the first target; the chat switches it by moving the output, and the other targets' outputs are off. Pre-fader, so samples include the channel's inserts, EQ and dynamics. Never send a sampler's own return to this bus while it's the target.",
       "targets": [
         {
           "name": "SP-404 Mk2",
@@ -248,11 +256,6 @@
           "name": "Koala",
           "output": "XLR out 3-4",
           "notes": "Into the Scarlett's inputs. Turn input monitoring off in Koala."
-        },
-        {
-          "name": "P-6",
-          "output": "aux out 1-2",
-          "notes": "Into the P-6's MIX IN. Aux outs run at +4 dBu, hotter than MIX IN expects: start sends low. Turn input monitoring off on the P-6."
         }
       ]
     }
@@ -261,22 +264,22 @@
     {
       "slot": 1,
       "source": "bus 1-2",
-      "notes": "Reverb, as a send effect. The effect type is left as it is on the desk for now."
+      "notes": "Reverb 1, for example a short room. Load the reverb by preset; setup leaves the type alone."
     },
     {
       "slot": 2,
       "source": "bus 3-4",
-      "notes": "Delay, as a send effect, synced by the tempo bridge once that's built. The effect type is left as it is on the desk for now."
+      "notes": "Reverb 2, for example a plate."
     },
     {
       "slot": 3,
       "source": "bus 5-6",
-      "notes": "Second delay or modulation. The effect type is left as it is on the desk for now."
+      "notes": "Reverb 3, for example a long hall."
     },
     {
       "slot": 4,
       "source": "bus 7-8",
-      "notes": "A fourth send effect. The effect type is left as it is on the desk for now."
+      "notes": "Delay, a stereo delay whose time the tempo button sets."
     }
   ],
   "card": {
@@ -304,8 +307,9 @@
   },
   "manual": [
     "Set each line-level synth's preamp gain low, and save it in the scenes (the app never sets gain).",
-    "Turn input monitoring off on the SP-404, in Koala and on the P-6.",
+    "Turn input monitoring off on the SP-404 and in Koala.",
     "In Reaper, keep track monitoring off, listen through the X32, and match the X32's sample rate.",
-    "Use scene safes to keep preamp gains and the monitor level out of scene changes."
+    "Use scene safes to keep preamp gains and the monitor level out of scene changes.",
+    "On the TR-8S, set assignable out 1 to the kick (and out 2 to whatever you want on ch 8)."
   ]
 }

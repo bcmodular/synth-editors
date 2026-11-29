@@ -1,4 +1,4 @@
-// Intent → plan (docs/x32-spec.md, "Intent tools"): what to write for "send S-1 to the P-6", worked out from the desk
+// Intent → plan (docs/x32-spec.md, "Intent tools"): what to write for "send S-1 to the Koala", worked out from the desk
 // as it is now. Names are as the desk shows them. Nothing is written here; every plan is checked against the loop
 // guards, and says whether a person has to confirm it first.
 
@@ -48,7 +48,7 @@ export interface PlanContext {
 export type SendMode = "add" | "replace";
 
 interface Destination {
-  label: string; // "P-6", or "the Sampler (→ P-6)"
+  label: string; // "Reverb 1", or "the Sampler (→ Koala)"
   buses: number[];
   shared: SharedBus | null;
   target: string | null; // the shared bus's target this destination names

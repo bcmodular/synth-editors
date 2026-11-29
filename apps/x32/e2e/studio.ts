@@ -48,7 +48,7 @@ export function loadInto(args: OscArg[], get: (a: string) => DeskValue | undefin
 export function studioDesk(): Values {
   const values = factoryDesk();
   for (const t of desiredTargets(studioRig)) put(values, t.param, t.value);
-  for (const n of [7, 8]) for (const bus of [1, 2]) put(values, send(strip("ch", n), bus).level, 0.7); // TB-3 → Reverb
+  for (const n of [11, 12]) for (const bus of [1, 2]) put(values, send(strip("ch", n), bus).level, 0.7); // TB-3 → Reverb 1
   for (const kind of ["ch", "fxrtn"] as const) for (let n = 1; n <= STRIP_COUNT[kind]; n++) put(values, fader(strip(kind, n)), 0.75); // faders at 0 dB
   for (let n = 1; n <= 100; n++) put(values, libFx(n).name, LIBRARY[n - 1]?.name ?? "");
   return values;

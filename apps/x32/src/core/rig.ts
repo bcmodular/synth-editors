@@ -208,7 +208,7 @@ export function deriveRig(get: Lookup): Rig {
   return { sources, destinations, fx: fxSlots(r, sources), spare, oddities };
 }
 
-// A name for a bus number, for showing sends ("P-6", or "bus 2" when unnamed).
+// A name for a bus number, for showing sends ("Reverb 1", or "bus 2" when unnamed).
 export function busName(rig: Rig, bus: number): string {
   return rig.destinations.find((d) => d.numbers.includes(bus))?.name ?? `bus ${bus}`;
 }

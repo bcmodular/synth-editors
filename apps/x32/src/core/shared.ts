@@ -1,5 +1,5 @@
 // Shared buses (docs/x32-spec.md, "One-off setup"): one bus that feeds one of several devices at a time, like the
-// Sampler (SP-404, Koala or P-6). The rig file lists the targets; the desk's output patches say which one is live.
+// Sampler (the SP-404 or Koala). The rig file lists the targets; the desk's output patches say which one is live.
 
 import type { Lookup } from "./rig";
 import { config, strip } from "./addresses";

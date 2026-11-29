@@ -24,27 +24,27 @@ async function pick(page: Page, from: string, to: string, db = "0") {
 
 test("a send that adds is applied straight away, read back, and undone", async () => {
   const r = await ready();
-  await pick(r.page, "S-1", "Delay", "-6");
+  await pick(r.page, "S-1", "Reverb 2", "-6");
   await panel(r.page).getByRole("button", { name: "Send", exact: true }).click();
-  await expect(outcome(r.page)).toContainText("Done: Send S-1 to Delay at -6 dB");
+  await expect(outcome(r.page)).toContainText("Done: Send S-1 to Reverb 2 at -6 dB");
   expect(r.fake!.get("/ch/09/mix/03/level")).toBeCloseTo(0.6, 2);
-  await expect(r.page.locator(".rig table.sources")).toContainText("Delay -6 dB");
+  await expect(r.page.locator(".rig table.sources")).toContainText("Reverb 2 -6 dB");
 
   await panel(r.page).getByRole("button", { name: "Undo" }).click();
-  await expect(outcome(r.page)).toContainText("Done: Undo: Send S-1 to Delay");
+  await expect(outcome(r.page)).toContainText("Done: Undo: Send S-1 to Reverb 2");
   expect(r.fake!.get("/ch/09/mix/03/level")).toBe(0);
 });
 
-test("switching the Sampler to the P-6 asks first (acceptance 1)", async () => {
+test("switching the Sampler to the Koala asks first (acceptance 1)", async () => {
   const r = await ready();
-  await pick(r.page, "S-1", "P-6");
+  await pick(r.page, "S-1", "Koala");
   await panel(r.page).getByRole("button", { name: "Send", exact: true }).click();
   const pending = panel(r.page).getByRole("alertdialog");
-  await expect(pending).toContainText("switch the Sampler to the P-6");
-  expect(r.fake!.get("/outputs/aux/01/src")).toBe(0);
+  await expect(pending).toContainText("switch the Sampler to the Koala");
+  expect(r.fake!.get("/outputs/main/03/src")).toBe(0);
   await pending.getByRole("button", { name: "Apply" }).click();
   await expect(outcome(r.page)).toContainText("Done:");
-  expect(r.fake!.get("/outputs/aux/01/src")).toBe(14);
+  expect(r.fake!.get("/outputs/main/03/src")).toBe(14);
   expect(r.fake!.get("/outputs/main/01/src")).toBe(0);
 });
 

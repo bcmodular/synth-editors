@@ -68,9 +68,14 @@ export function families({ code }: Coded): string[] {
 
 export const sameFamily = (a: Coded, b: Coded): boolean => families(a).some((f) => families(b).includes(f));
 
-// The kind a bus's name promises ("Reverb", "Delay"), or null for a name that promises none ("FX 3").
+// The kind a bus's name promises ("Reverb 2", "Delay"), or null for a name that promises none ("FX 3").
 const NAMED_KINDS: [RegExp, string][] = [[/reverb|verb|hall|plate|room/i, "reverb"], [/delay|echo/i, "delay"]];
 export const kindNamed = (bus: { name: string }): string | null => NAMED_KINDS.find(([r]) => r.test(bus.name))?.[1] ?? null;
+
+// A slot fed by a bus named for a kind of effect ("Reverb 2", "Delay") is that send effect, even with nothing sent to
+// it yet: inserts never take it.
+export const reservedSlot = (rig: { destinations: { name: string; fxSlot: number | null }[] }, slot: number): boolean =>
+  rig.destinations.some((d) => d.fxSlot === slot && kindNamed(d) !== null);
 
 // Presets matching the words asked for, best first: name, tags and description, every word scored.
 export function searchPresets(presets: LibPreset[], query: string, limit = 8): LibPreset[] {

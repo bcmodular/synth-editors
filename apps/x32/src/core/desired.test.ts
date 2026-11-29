@@ -13,16 +13,20 @@ describe("desiredTargets for the studio rig", () => {
     expect(value("/config/routing/IN/1-8")).toBe(20);
     expect(value("/config/routing/IN/25-32")).toBe(23);
     expect(value("/config/userrout/in/03")).toBe(165); // TD-3-MO on aux in 5
-    expect(value("/config/userrout/in/11")).toBe(161); // P-6 on aux in 1
+    expect(value("/config/userrout/in/11")).toBe(11); // TB-3 on XLR 11
+    expect(value("/config/userrout/in/07")).toBe(15); // TR-8S Kick on XLR 15
+    expect(value("/config/userrout/in/08")).toBe(16); // TR-8S Out 2 on XLR 16
     expect(value("/config/userrout/in/21")).toBe(129); // DAW 1 on card in 1
     expect(value("/config/userrout/in/32")).toBe(140); // DAW 11-12's right side on card in 12
     expect(value("/config/userrout/in/04")).toBe(166); // King Rat on aux in 6
   });
 
   it("names, links and colours channels, and mutes and whitens the aux strips", () => {
-    expect(value("/ch/11/config/name")).toBe("P-6");
-    expect(value("/ch/12/config/name")).toBe("P-6");
+    expect(value("/ch/11/config/name")).toBe("TB-3");
+    expect(value("/ch/12/config/name")).toBe("TB-3");
     expect(value("/config/chlink/11-12")).toBe(1);
+    expect(value("/config/chlink/7-8")).toBe(0); // the TR-8S kick and out 2 are mono
+    expect(value("/ch/07/config/name")).toBe("TR-8S Kick");
     expect([value("/config/chlink/21-22"), value("/config/chlink/23-24"), value("/config/chlink/25-26")]).toEqual([0, 0, 1]); // DAW: 4 mono, then pairs
     expect([value("/ch/24/config/name"), value("/ch/31/config/name"), value("/ch/32/config/name")]).toEqual(["DAW 4", "DAW 11-12", "DAW 11-12"]);
     expect(value("/config/chlink/3-4")).toBe(0); // TD-3 and King Rat are both mono
@@ -47,8 +51,7 @@ describe("desiredTargets for the studio rig", () => {
 
   it("switches the Sampler's other targets off and unnames the spare buses", () => {
     expect(value("/outputs/main/03/src")).toBe(0); // Koala
-    expect(value("/outputs/aux/01/src")).toBe(0); // P-6
-    expect(targets.find((t) => t.param.address === "/outputs/aux/02/src")?.what).toBe("aux out 2 off (Sampler → P-6 when switched)");
+    expect(targets.find((t) => t.param.address === "/outputs/main/04/src")?.what).toBe("XLR out 4 off (Sampler → Koala when switched)");
     expect(value("/bus/10/config/name")).toBe("");
     expect(value("/bus/13/config/color")).toBe(7);
     expect(value("/bus/13/mix/on")).toBeUndefined(); // only aux strips are muted

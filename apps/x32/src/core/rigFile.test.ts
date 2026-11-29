@@ -42,16 +42,18 @@ describe("the studio rig file", () => {
   const rig = parseRigFile(studio);
 
   it("parses", () => {
-    expect(rig.sources.find((s) => s.name === "P-6")).toMatchObject({
-      strips: [{ kind: "ch", n: 11 }, { kind: "ch", n: 12 }], sockets: [161, 162], colour: 6, icon: 32,
+    expect(rig.sources.find((s) => s.name === "TB-3")).toMatchObject({
+      strips: [{ kind: "ch", n: 11 }, { kind: "ch", n: 12 }], sockets: [11, 12], colour: 2, icon: 31,
     });
+    expect(rig.sources.find((s) => s.name === "TR-8S Kick")).toMatchObject({ strips: [{ kind: "ch", n: 7 }], sockets: [15] });
     expect(rig.unused.map(stripName)).toEqual(["auxin 1", "auxin 2", "auxin 3", "auxin 4", "auxin 5", "auxin 6", "bus 10", "bus 13", "bus 14", "bus 15", "bus 16"]);
     expect(rig.unusedColour).toBe(7);
     expect(rig.spare).toEqual([]);
     const sampler = rig.buses.find((b) => b.name === "Sampler")!;
     expect(sampler).toMatchObject({ buses: [11, 12], tap: "pre", level: 767 / 1023, outputs: [{ kind: "main", n: 1 }, { kind: "main", n: 2 }] });
-    expect(sampler.targets.map((t) => t.name)).toEqual(["SP-404 Mk2", "Koala", "P-6"]);
-    expect(busOutputs(sampler)).toHaveLength(6);
+    expect(sampler.targets.map((t) => t.name)).toEqual(["SP-404 Mk2", "Koala"]);
+    expect(busOutputs(sampler)).toHaveLength(4);
+    expect(rig.buses.map((b) => b.name)).toEqual(["Reverb 1", "Reverb 2", "Reverb 3", "Delay", "King Rat", "Sampler"]);
     expect(rig.fx.map((f) => f.sourceBuses)).toEqual([[1, 2], [3, 4], [5, 6], [7, 8]]);
     expect(rig.cardOut).toHaveLength(30);
     expect(rig.cardOut.at(-1)).toEqual({ card: 32, source: { kind: "main", side: "R" }, tap: "post" });

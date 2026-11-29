@@ -30,7 +30,7 @@ export interface RigSource {
   notes: string | null;
 }
 
-// A device a shared bus can be switched to (the Sampler bus: SP-404, Koala or P-6).
+// A device a shared bus can be switched to (the Sampler bus: the SP-404 or Koala).
 export interface RigTarget {
   name: string; // the device's return channel, as named on the desk
   outputs: Logical[]; // one per bus, in order

@@ -30,7 +30,7 @@ describe("the preset catalogue", () => {
 
 describe("loadPresetPlan", () => {
   it("loads a reverb into the reverb's slot, keeping its feed, after asking", () => {
-    const plan = loadPresetPlan(setup().ctx, { preset: "big concert", target: "Reverb" });
+    const plan = loadPresetPlan(setup().ctx, { preset: "big concert", target: "Reverb 1" });
     expect(plan.summary).toBe('Load "Big Concert" (Hall Reverb) into FX 1, replacing Hall Reverb (HALL)');
     expect(plan.load).toEqual({ name: "Big Concert", index: 0, slot: 1, code: "HALL" });
     expect(plan.changes.map((c) => [c.param.address, c.value])).toEqual([["/fx/1/source/l", 1], ["/fx/1/source/r", 2]]);
@@ -39,10 +39,11 @@ describe("loadPresetPlan", () => {
 
   it("keeps a send effect the kind it is (guard 3), and a slot the kind its bus is named for", () => {
     expect(() => loadPresetPlan(setup().ctx, { preset: "Memory Man", target: "FX 1" })).toThrow(/only takes (a|another) reverb preset/);
-    // Nothing is sent to the Delay bus, but its name says what it's for.
+    // Nothing is sent to the Delay or Reverb 2 buses, but their names say what they're for.
     expect(() => loadPresetPlan(setup().ctx, { preset: "Phil's Drums", target: "Delay" })).toThrow("fed by the Delay bus, so it only takes a delay preset");
-    expect(loadPresetPlan(setup().ctx, { preset: "Memory Man", target: "Delay" }).load?.slot).toBe(2);
-    expect(loadPresetPlan(setup().ctx, { preset: "Phil's Drums", target: "FX 3" }).load?.slot).toBe(3);
+    expect(loadPresetPlan(setup().ctx, { preset: "Memory Man", target: "Delay" }).load?.slot).toBe(4);
+    expect(() => loadPresetPlan(setup().ctx, { preset: "Memory Man", target: "Reverb 2" })).toThrow("fed by the Reverb 2 bus, so it only takes a reverb preset");
+    expect(loadPresetPlan(setup().ctx, { preset: "Phil's Drums", target: "Reverb 3" }).load?.slot).toBe(3);
   });
 
   it("puts a preset on a channel as an insert, in FX 5-8 when it fits there", () => {
@@ -50,8 +51,8 @@ describe("loadPresetPlan", () => {
     const plan = loadPresetPlan(ctx, { preset: "Squeezer", target: "TB-3" });
     expect(plan.load?.slot).toBe(8);
     expect(plan.summary).toBe('Put "Squeezer" (Precision Limiter) on TB-3 as an insert, in FX 8');
-    const delay = loadPresetPlan(ctx, { preset: "Memory Man", target: "TD-3-MO" });
-    expect(delay.summary).toBe('Put "Memory Man" (Stereo Delay) on TD-3-MO as an insert, in FX 4; FX 4 stops being fed by bus 7-8');
+    // A delay fits only FX 1-4, all of them the studio's named send effects.
+    expect(() => loadPresetPlan(ctx, { preset: "Memory Man", target: "TD-3-MO" })).toThrow('No free FX slot can hold "Memory Man"');
   });
 
   it("refuses a send reverb as an insert, a preset not on the desk, and an unknown one", () => {
@@ -65,7 +66,7 @@ describe("loadPresetPlan", () => {
 describe("Operator with a preset load", () => {
   it("loads from the library, checks the type, and doesn't go on the undo stack", async () => {
     const { op, ctx, desk } = setup();
-    await op.propose(loadPresetPlan(ctx, { preset: "Vocal Plate", target: "Reverb" }));
+    await op.propose(loadPresetPlan(ctx, { preset: "Vocal Plate", target: "Reverb 1" }));
     const outcome = await op.confirm();
     expect(outcome?.kind).toBe("applied");
     expect(desk.writes[0]).toBe("/load libfx 1 0");
@@ -75,7 +76,7 @@ describe("Operator with a preset load", () => {
 
   it("reports a load that doesn't land as a mismatch, before any other write", async () => {
     const { op, ctx, desk } = setup();
-    const plan = loadPresetPlan(ctx, { preset: "Vocal Plate", target: "Reverb" });
+    const plan = loadPresetPlan(ctx, { preset: "Vocal Plate", target: "Reverb 1" });
     await op.propose({ ...plan, load: { ...plan.load!, index: 8 } }); // a wrong index loads Memory Man, a delay
     const outcome = await op.confirm();
     expect(outcome?.kind).toBe("mismatch");

@@ -531,5 +531,11 @@ From the addendum (set up from rig file and trace signal):
   insert and the card outputs (ch 1-20, FX returns 1-8 and the main mix: 30 of the 31 free internal outputs).
 - **Buses (changed 22 Nov):** buses 1-8 feed FX 1-4 (Reverb, Delay, FX 3, FX 4), bus 9 the King Rat, bus 11-12 the
   Sampler; bus 10 and 13-16 are spare, unnamed and white like the aux strips. Synths are green, the DAW yellow.
+- **Decided 29 Nov (from the routing plan):** the P-6 is sold, so it leaves the rig and the Sampler (now the SP-404 or
+  Koala); the TB-3 moves to ch 11-12; the TR-8S's assignable out 1 (the kick, a key for sidechain compression) comes in
+  on XLR 15 to ch 7, and assignable out 2 on XLR 16 to ch 8; the TC M300 isn't used; and FX 1-4 are three reverbs
+  (buses 1-2, 3-4, 5-6: "Reverb 1-3") and a delay (bus 7-8). With every FX 1-4 slot a named send effect, inserts never
+  take one (a slot fed by a bus named for a kind is reserved, sent to or not), so a delay or chorus insert is refused
+  until a slot is freed; FX 5-8 still take insert presets. The rig file keeps the shared Sampler bus and 12 DAW returns.
 - **Decided 24 Nov:** the chat creates snippets as well as recalling them (phase 8); a delay can opt out of the tempo
   bridge (phase 6); no Launchpad Pro pads for scene recall.

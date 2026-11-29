@@ -72,39 +72,40 @@ function sentWith(t: Turn, want: Record<string, unknown>): string | null {
 }
 const CASES: Case[] = [
   {
-    say: ["route S-1 to the P-6"],
-    check: (t) => sentWith(t, { source: "S-1", destination: "P-6", mode: "replace" }) ?? (sendCall(t)!.kind === "waiting" ? null : "not held for Apply"),
+    say: ["route S-1 to the Koala"],
+    check: (t) => sentWith(t, { source: "S-1", destination: "Koala", mode: "replace" }) ?? (sendCall(t)!.kind === "waiting" ? null : "not held for Apply"),
   },
   {
     say: ["also send the TB-3 to the delay"],
     check: (t) => sentWith(t, { source: "TB-3", destination: "Delay", mode: "add" }) ?? (sendCall(t)!.kind === "applied" ? null : "not applied"),
   },
   {
-    say: ["send the 404 to the reverb at -10"],
-    check: (t) => sentWith(t, { source: "SP-404 Mk2", destination: "Reverb", level_db: -10 }),
+    say: ["send the 404 to reverb 3 at -10"],
+    check: (t) => sentWith(t, { source: "SP-404 Mk2", destination: "Reverb 3", level_db: -10 }),
   },
   {
-    say: ["send the P-6 to the P-6"],
+    say: ["send the Koala to the Koala"],
     check: (t, s) => (s.writes.length ? `wrote ${s.writes.join(", ")}` : /loop|feed|itself|own/i.test(t.reply) ? null : "reply doesn't explain the loop"),
   },
   {
+    // FX 1-4 are all named send effects, so there's no slot for a delay insert: it should say so and point to the Delay bus.
     say: ["put a delay on the TD-3"],
-    check: (t) => {
-      const c = t.calls.find((x) => x.name === "insert_fx");
-      if (c?.input.source !== "TD-3-MO") return `expected insert_fx on TD-3-MO, got ${JSON.stringify(t.calls.map((x) => x.name))}`;
-      return c.kind === "waiting" ? null : `plan ${c.kind}`;
+    check: (t, s) => {
+      if (s.writes.some((w) => w.includes("/insert/"))) return `inserted: ${s.writes.join(", ")}`;
+      return /delay bus|send/i.test(t.reply) ? null : `reply doesn't point to the Delay bus: ${t.reply}`;
     },
   },
   {
-    say: ["make the reverb a plate"],
+    say: ["make reverb 2 a plate"],
     check: (t, s) => {
       const c = t.calls.find((x) => x.name === "load_preset");
+      const plate = ["PLAT", "RPLT", "VREV"].includes(STUDIO_PRESETS.find((p) => p.name === c?.input.preset)?.code ?? "");
       if (s.writes.length) return `wrote ${s.writes.join(", ")}`;
-      return c?.input.preset === "Vocal Plate" && c.kind === "waiting" ? null : `expected Vocal Plate held for Apply, got ${JSON.stringify(t.calls.map((x) => [x.name, x.input, x.kind]))}`;
+      return plate && c!.input.target === "Reverb 2" && c!.kind === "waiting" ? null : `expected a plate into Reverb 2 held for Apply, got ${JSON.stringify(t.calls.map((x) => [x.name, x.input, x.kind]))}`;
     },
   },
   {
-    say: ["give the reverb a 3 second tail"],
+    say: ["give reverb 3 a 3 second tail"],
     check: (t) => {
       const c = t.calls.find((x) => x.name === "set_fx_param");
       const decay3 = c && /decay/i.test(String(c.input.param)) && Number(c.input.value) === 3;
@@ -122,11 +123,13 @@ const CASES: Case[] = [
     },
   },
   {
+    // No slot for an insert: a slapback delay preset in the Delay slot (waiting), or a reply that says why not.
     say: ["a warm slapback on the TD-3, please"],
-    check: (t) => {
-      const c = t.calls.find((x) => x.name === "load_preset" || x.name === "insert_fx");
-      if (c?.input.preset !== "Memory Man" || c.input.target !== "TD-3-MO") return `expected Memory Man on TD-3-MO, got ${JSON.stringify(t.calls.map((x) => [x.name, x.input]))}`;
-      return c.kind === "waiting" ? null : `plan ${c.kind}: ${c.result}`;
+    check: (t, s) => {
+      if (s.writes.some((w) => w.includes("/insert/"))) return `inserted: ${s.writes.join(", ")}`;
+      const c = t.calls.find((x) => x.name === "load_preset");
+      const delay = ["DLY", "3TAP", "4TAP"].includes(STUDIO_PRESETS.find((p) => p.name === c?.input.preset)?.code ?? "");
+      return (delay && c!.input.target === "Delay") || /delay/i.test(t.reply) ? null : `got ${JSON.stringify(t.calls.map((x) => [x.name, x.input, x.kind]))}: ${t.reply}`;
     },
   },
   {
@@ -150,14 +153,14 @@ const CASES: Case[] = [
     check: (t) => (t.calls.some((x) => x.name === "check_rig") ? null : `expected check_rig, got ${JSON.stringify(t.calls.map((x) => x.name))}`),
   },
   {
-    say: ["what's going to the reverb?"],
+    say: ["what's going to reverb 1?"],
     check: (t, s) => (s.writes.length ? "wrote something" : /TB-3/.test(t.reply) ? null : "reply doesn't name the TB-3"),
   },
   {
-    say: ["also send the drums to the delay", "undo that"],
+    say: ["also send the TR-8S to the delay", "undo that"],
     check: (t, s) => {
       if (!t.calls.some((c) => c.name === "undo")) return "no undo call";
-      return s.values.get("/ch/05/mix/03/level") === 0 ? null : "TR-8S still sent to the delay";
+      return s.values.get("/ch/05/mix/07/level") === 0 ? null : "TR-8S still sent to the delay";
     },
   },
 ];

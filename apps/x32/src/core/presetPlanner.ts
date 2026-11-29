@@ -7,7 +7,7 @@ import { typeCode, typeName } from "./effects";
 import { channelSource, findSlot, insertedSlot, insertOn, unfeed } from "./fxPlanner";
 import { sameName } from "./names";
 import { guarded, Refused, type Plan, type PlanChange, type PlanContext } from "./planner";
-import { canLoadInto, families, kindNamed, sameFamily, type LibPreset } from "./presets";
+import { canLoadInto, families, kindNamed, reservedSlot, sameFamily, type LibPreset } from "./presets";
 import { deriveRig, type FxSlot, type Rig } from "./rig";
 
 export interface PresetRequest {
@@ -30,7 +30,7 @@ function findPreset(ctx: PlanContext, name: string): LibPreset & { index: number
 const slotRow = (rig: Rig, slot: number): FxSlot => rig.fx.find((f) => f.slot === slot)!;
 const currentCode = (row: FxSlot) => ({ code: typeCode({ slot: row.slot, value: row.type }) });
 
-// A slot fed by a bus named for a kind of effect ("Reverb", "Delay") keeps that kind, sent to or not.
+// A slot fed by a bus named for a kind of effect ("Reverb 2", "Delay") keeps that kind, sent to or not.
 function checkNamed(rig: Rig, preset: LibPreset, row: FxSlot): void {
   const bus = rig.destinations.find((d) => d.fxSlot === row.slot);
   const kind = bus ? kindNamed(bus) : null;
@@ -60,13 +60,13 @@ function keepFeed(ctx: PlanContext, row: FxSlot): PlanChange[] {
 
 // Free slots that can hold it, best first: FX 5-8 for a preset that fits there (they're insert-only), then a slot not
 // fed from a bus, then the highest.
+// FX 5-8 first, then fewer bus feeds, then the higher slot.
+const rankOf = (f: FxSlot) => [f.slot > FX_SEND_SLOTS ? 0 : 1, f.sourceBuses.length, -f.slot];
+const byRank = (a: FxSlot, b: FxSlot) => rankOf(a).reduce((d, x, i) => d || x - rankOf(b)[i]!, 0);
+const isFreeFor = (rig: Rig, preset: LibPreset) => (f: FxSlot) => f.role === "free" && !reservedSlot(rig, f.slot) && canLoadInto(preset, f.slot);
+
 function freeSlotFor(rig: Rig, preset: LibPreset): FxSlot {
-  const rank = (f: FxSlot) => [f.slot > FX_SEND_SLOTS ? 0 : 1, f.sourceBuses.length, -f.slot];
-  const free = rig.fx.filter((f) => f.role === "free" && canLoadInto(preset, f.slot));
-  const best = free.sort((a, b) => {
-    const [x, y] = [rank(a), rank(b)];
-    return x[0]! - y[0]! || x[1]! - y[1]! || x[2]! - y[2]!;
-  })[0];
+  const best = rig.fx.filter(isFreeFor(rig, preset)).sort(byRank)[0];
   if (!best) throw new Refused(`No free FX slot can hold "${preset.name}"`);
   return best;
 }

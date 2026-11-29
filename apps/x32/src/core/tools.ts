@@ -41,7 +41,7 @@ export const TOOLS: Anthropic.Tool[] = [
   },
   {
     name: "send_to",
-    description: "Send a source to a destination. mode replace also switches off every other source sending to that destination; add keeps them. Sending to a target of a shared bus (P-6, Koala, SP-404 Mk2) switches the Sampler to it.",
+    description: "Send a source to a destination. mode replace also switches off every other source sending to that destination; add keeps them. Sending to a target of a shared bus (Koala, SP-404 Mk2) switches the Sampler to it.",
     input_schema: object({
       source: name("Source name, as the desk shows it"),
       destination: name("Destination name: a bus, or a target of a shared bus"),
@@ -77,7 +77,7 @@ export const TOOLS: Anthropic.Tool[] = [
     name: "set_fx_param",
     description: "Change one parameter of an effect, in its own units (seconds, ms, Hz, %, or a choice like 3/2 or ST). get_state lists each slot's parameters. A delay's Time follows the tempo, so change its Factor for the note value.",
     input_schema: object({
-      target: name("FX slot (FX 1-8), a bus that feeds one (Reverb, Delay), or a source with an insert"),
+      target: name("FX slot (FX 1-8), a bus that feeds one (Reverb 1, Delay), or a source with an insert"),
       param: name("Parameter name as get_state shows it: Decay, Mix, Factor L"),
       value: { type: "string", description: "The new value: a number in the parameter's units, or a choice" },
     }),
@@ -97,7 +97,7 @@ export const TOOLS: Anthropic.Tool[] = [
     description: "Load a preset from the desk's FX library, by name. The target is an FX slot or a bus that feeds one (the preset replaces that effect; a send effect only takes a preset of the same kind, so the Reverb stays a reverb), or a channel source (the preset goes on it as an insert, in a free slot). Always waits for Apply; it can't be undone from here.",
     input_schema: object({
       preset: name("Preset name, as find_presets shows it"),
-      target: name("FX slot (FX 1-8), a bus that feeds one (Reverb, Delay), or a source name for an insert"),
+      target: name("FX slot (FX 1-8), a bus that feeds one (Reverb 2, Delay), or a source name for an insert"),
     }),
   },
   {
@@ -105,7 +105,7 @@ export const TOOLS: Anthropic.Tool[] = [
     description: "Find why a source isn't reaching a destination, from the desk's settings: no input, mutes and mute groups, the fader and DCAs (for post-fader sends), the send, the bus, and where the bus goes (or, for \"main\", the main assign and main fader). Writes nothing.",
     input_schema: object({
       source: name("Source name"),
-      destination: name("A destination (bus, or a shared bus's target such as P-6), or \"main\" for the main mix"),
+      destination: name("A destination (bus, or a shared bus's target such as Koala), or \"main\" for the main mix"),
     }),
   },
   {

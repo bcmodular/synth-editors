@@ -8,7 +8,7 @@ const frame = (body: number[]) => [...HEADER, HUB, ...body, checksum(body), 0xf7
 // A rig that keeps every rule: clock only from MIDI In 1, channels 13–14 blocked on synth outputs, only 14 to the OXI.
 function good(): Dump {
   const channelFilters = new Array<number>(60).fill(0);
-  for (const out of [0, 1, 2, 24, 26, 28, 29]) channelFilters[30 + out] = 0x3000;
+  for (const out of [0, 1, 2, 24, 26, 28]) channelFilters[30 + out] = 0x3000;
   channelFilters[33] = 0xdfff;
   const routing = new Array<number>(30).fill(0);
   routing[24] = 1; // the Nome II

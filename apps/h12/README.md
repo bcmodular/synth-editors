@@ -49,7 +49,7 @@ H12 is ever written: `core/switcher.ts` refuses any other setting. The backup is
 
 ![The Sync panel: TB-3 and TR-8S on their own sequencers, the rest External](docs/images/sync.png)
 
-One row per synth output (TB-3, JV-2080, TR-8S, the Thru5 group, S-1, SP-404, P-6), lit with the mode read back
+One row per synth output (TB-3, JV-2080, TR-8S, the Thru5 group, S-1, SP-404), lit with the mode read back
 from the H12:
 
 - **Own sequencer**: clock and Start/Stop, so its sequencer runs with the Nome II;

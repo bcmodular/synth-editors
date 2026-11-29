@@ -29,9 +29,13 @@ const hasWords = (v: SettingValue, count: number) => Array.isArray(v.words) && v
 const entryOk = (v: SettingValue | undefined, s: Listed) => v?.setting === s.setting && v.index === s.index
   && hasWords(v, s.words);
 
-// A backup read back from storage, or undefined if it isn't one: every setting in the list, and no other.
+const listed = (v: SettingValue, list: readonly Listed[]) => list.some((s) => s.setting === v.setting && s.index === v.index);
+
+// A backup read back from storage, or undefined if it isn't one: every setting in the list, and no other. Entries for
+// settings no longer in the list (a device since removed, e.g. the P-6's message filter) are dropped first.
 export function parseBackup(json: unknown, list: readonly Listed[] = SWITCH_SETTINGS): Backup | undefined {
-  const b = json as Partial<Backup> | null;
+  const raw = json as Partial<Backup> | null;
+  const b = raw && Array.isArray(raw.settings) ? { ...raw, settings: raw.settings.filter((v) => listed(v, list)) } : raw;
   if (!isShaped(b, list)) return undefined;
   return b.settings.every((v, i) => entryOk(v, list[i]!)) ? { savedAt: b.savedAt, settings: b.settings } : undefined;
 }

@@ -47,8 +47,6 @@ Other routes, filters and mappers must not be changed.
 | SP-404 Mk2, pads (MIDI mode B) | 28 (MIDI Out 5) | 1 |
 | SP-404 Mk2, pads (MIDI mode B) | 28 (MIDI Out 5) | 2 |
 | SP-404 Mk2, vocoder | 28 (MIDI Out 5) | 11 |
-| P-6 sample pads | 29 (MIDI Out 6) | 11 |
-| P-6 auto channel (granular play didn't work, 2026-11-22) | 29 (MIDI Out 6) | 15 |
 
 Store as JSON, e.g. `{ "name": "TB-3", "output": 0, "channel": 2 }` (channel 1-based in the file, 0-based on the wire). A multitimbral synth can list its channels, e.g. `"channels": [6, 7, 8, 9, 10]`, to choose from; `channel` is the default.
 
@@ -92,7 +90,6 @@ The value is one word. Never touch the channel filters (setting 1).
 | Thru5 group: TD-3-MO, Volca Bass, Volca Kick, iPad, TC M300 | 24 (MIDI Out 1) | 54 | One setting for the whole group; the M300 ignores transport anyway |
 | S-1 | 26 (MIDI Out 3) | 56 | |
 | SP-404 Mk2 | 28 (MIDI Out 5) | 58 | |
-| P-6 | 29 (MIDI Out 6) | 59 | |
 
 Not controlled here: the OXI (cabled straight from Nome II Output 1) and the BCR32 (analog sync from the Nome II).
 

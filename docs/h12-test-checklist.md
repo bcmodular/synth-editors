@@ -12,7 +12,7 @@ logs each change the app makes (**App** rows) between the notes, so a screenshot
 
 ## Done already
 
-- TB-3, JV-2080 (ch 6), TR-8S, S-1, P-6 pads play from the keys (2026-11-22).
+- TB-3, JV-2080 (ch 6), TR-8S, S-1 play from the keys (2026-11-22).
 - TD-3-MO plays on ch 5, with legato slides (MIDI IN channel set in SynthTribe; Multi Trigger off, Mode Slide).
 - Volca Bass plays.
 - The app reconnects on its own after an H12 power cycle (asks again for about 25 s).
@@ -33,7 +33,7 @@ Writes the output message filters, only their sync bits. The **Sync** panel read
 - [ ] What does it show before you click anything? Expected: every device **Own sequencer** (filters pass
       everything) and "The Nome II's input blocks Start/Stop". Screenshot it either way. If any row says **custom**,
       stop and tell me.
-- [ ] **All External**: an **App** row "Set every device to External: wrote 7 settings". Play the Nome II: the
+- [ ] **All External**: an **App** row "Set every device to External: wrote 6 settings". Play the Nome II: the
       synths keep tempo-synced effects and arpeggiators, nothing starts.
 - [ ] **Let Start/Stop through**: the input row now says it lets Start/Stop through. Play the Nome II: still nothing
       starts (all External).
@@ -67,7 +67,6 @@ Writes the output message filters, only their sync bits. The **Sync** panel read
 |---|---|---|
 | Volca Kick | 9 | |
 | iPad | 1 | behind the Thru5: the app on the iPad listens on ch 1 |
-| P-6 auto | 15 | replaces P-6 granular |
 | SP-404 chromatic | 16 | |
 | SP-404 pads ch 1 / ch 2 | 1 / 2 | SP-404 in MIDI mode B |
 | SP-404 vocoder | 11 | not working last time: check the SP-404's vocoder setup and receive channel |

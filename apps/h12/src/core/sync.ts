@@ -42,7 +42,6 @@ export const SYNC_DEVICES: readonly SyncDevice[] = [
   { name: "Thru5: TD-3-MO, Volca Bass, Volca Kick, iPad, TC M300", output: 24, modes: ALL_MODES },
   { name: "S-1", output: 26, modes: ALL_MODES },
   { name: "SP-404 Mk2", output: 28, modes: ALL_MODES },
-  { name: "P-6", output: 29, modes: ALL_MODES },
 ];
 
 export const NOME_IN = 24; // MIDI In 1: the Nome II

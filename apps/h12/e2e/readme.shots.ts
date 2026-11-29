@@ -34,7 +34,7 @@ async function play(page: Page) {
 
 test("README screenshots", async () => {
   // Sync: the Nome II's input lets Start/Stop through, the TR-8S and TB-3 on their own sequencers, the rest External.
-  const external = Object.fromEntries([31, 54, 56, 58, 59].map((i) => [`2:${i}`, [0xe200]]));
+  const external = Object.fromEntries([31, 54, 56, 58].map((i) => [`2:${i}`, [0xe200]]));
   const settings = { "0:26": [1 << 1], "0:25": [1 << 1], "2:24": [0], "2:30": [0], "2:32": [0], ...external };
   const r = (running = await start({ settings }));
   await r.page.setViewportSize(WINDOW);

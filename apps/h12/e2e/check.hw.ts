@@ -28,5 +28,5 @@ test("the H12 answers SysEx and runs firmware 4.7 or later", async () => {
   expect(f.Firmware).toMatch(/^\d+\.\d+$/); // no "older than" warning
   expect(problems).toEqual([]);
   expect(init).toEqual([]);
-  expect(modes).toHaveLength(7);
+  expect(modes).toHaveLength(6);
 });

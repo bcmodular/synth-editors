@@ -57,11 +57,18 @@ describe("desiredTargets for the studio rig", () => {
     expect(value("/bus/13/mix/on")).toBeUndefined(); // only aux strips are muted
   });
 
-  it("feeds FX 1-4 from buses 1-8 and leaves the effect types alone", () => {
+  it("feeds FX 1-4 from buses 1-8 and sets their default effects, the type before its parameters", () => {
     expect(value("/fx/1/source/l")).toBe(1);
     expect(value("/fx/2/source/l")).toBe(3);
     expect(value("/fx/4/source/r")).toBe(8);
-    expect(targets.some((t) => t.param.address.endsWith("/type") && t.param.address.startsWith("/fx/"))).toBe(false);
+    expect([1, 2, 3, 4].map((n) => value(`/fx/${n}/type`))).toEqual([1, 2, 0, 10]); // AMBI, RPLT, HALL, DLY
+    const decay = targets.find((t) => t.param.address === "/fx/3/par/02")!;
+    expect(decay.what).toBe("FX 3 Decay 4 s");
+    expect(decay.resetBy).toBe("/fx/3/type");
+    expect(decay.tolerance).toBeGreaterThan(0);
+    const fx = targets.filter((t) => t.area === "fx").map((t) => t.param.address);
+    expect(fx.indexOf("/fx/3/type")).toBeLessThan(fx.indexOf("/fx/3/par/02"));
+    expect(targets.some((t) => t.param.address === "/fx/4/par/02")).toBe(false); // the tempo button owns the delay's Time
   });
 
   it("never sets phantom power, gain, the main bus, sends or any fader but a bus master", () => {

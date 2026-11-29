@@ -9,6 +9,7 @@ import type { Plan, PlanContext } from "./planner";
 function desk(freeFx4 = false): PlanContext & { values: Map<string, DeskValue>; apply: (p: Plan) => void } {
   const values = new Map([...studioDesk()].map(([a, arg]) => [a, arg.value as DeskValue]));
   if (freeFx4) for (const n of ["07", "08"]) values.set(`/bus/${n}/config/name`, "FX 4");
+  if (freeFx4) values.set("/fx/4/type", 13); // CRS, as from the factory
   return {
     values, get: (a) => values.get(a), shared: studioShared, feeds: studioRig.fx,
     apply: (p) => p.changes.forEach((c) => values.set(c.param.address, c.value)),
@@ -66,7 +67,7 @@ describe("insertFx", () => {
     const ctx = desk(true);
     ctx.apply(insertFx(ctx, { source: "TD-3-MO", effect: "DLY" }));
     expect(() => insertFx(ctx, { source: "Volca Bass", effect: "DLY" })).toThrow("No free FX slot");
-    expect(ctx.values.get("/fx/1/type")).toBe(0); // FX 1 (Reverb 1) is a send effect: the TB-3 is sent to it
+    expect(ctx.values.get("/fx/1/type")).toBe(1); // FX 1 (AMBI) (Reverb 1) is a send effect: the TB-3 is sent to it
   });
 });
 
@@ -84,7 +85,7 @@ describe("removeInsert", () => {
 describe("setFxParam and setFxType", () => {
   it("sets a parameter by the bus that feeds the slot, straight away", () => {
     const plan = setFxParam(desk(), { target: "Reverb 1", param: "decay", value: 2.5 });
-    expect(plan.summary).toBe("Set FX 1 (Hall Reverb (HALL)) Decay to 2.5 s");
+    expect(plan.summary).toBe("Set FX 1 (Ambiance (AMBI)) Decay to 2.5 s");
     expect(plan.confirm).toBeNull();
     expect(plan.changes[0]!.tolerance).toBeGreaterThan(0);
   });

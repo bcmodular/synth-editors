@@ -9,7 +9,7 @@ import type { Desk } from "../desk/useDesk";
 import type { Setup, SetupState } from "./useSetup";
 
 const AREA_TITLE: Record<Area, string> = {
-  routing: "Input routing", channels: "Channels", buses: "Buses", outputs: "Outputs", fx: "FX feeds", card: "USB card",
+  routing: "Input routing", channels: "Channels", buses: "Buses", outputs: "Outputs", fx: "FX", card: "USB card",
 };
 
 function ChangeList({ changes }: { changes: Change[] }) {

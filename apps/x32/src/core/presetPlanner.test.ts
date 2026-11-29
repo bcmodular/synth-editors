@@ -31,7 +31,7 @@ describe("the preset catalogue", () => {
 describe("loadPresetPlan", () => {
   it("loads a reverb into the reverb's slot, keeping its feed, after asking", () => {
     const plan = loadPresetPlan(setup().ctx, { preset: "big concert", target: "Reverb 1" });
-    expect(plan.summary).toBe('Load "Big Concert" (Hall Reverb) into FX 1, replacing Hall Reverb (HALL)');
+    expect(plan.summary).toBe('Load "Big Concert" (Hall Reverb) into FX 1, replacing Ambiance (AMBI)');
     expect(plan.load).toEqual({ name: "Big Concert", index: 0, slot: 1, code: "HALL" });
     expect(plan.changes.map((c) => [c.param.address, c.value])).toEqual([["/fx/1/source/l", 1], ["/fx/1/source/r", 2]]);
     expect(plan.confirm).toMatch(/can't be undone/);

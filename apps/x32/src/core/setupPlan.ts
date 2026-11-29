@@ -21,9 +21,13 @@ export type Lookup = (address: string) => DeskValue | undefined;
 
 // Levels are floats the desk stores in steps (and sends back as 32-bit floats), so they match on the step.
 const isLevel = (v: DeskValue | undefined): v is number => typeof v === "number" && !Number.isInteger(v);
-export const sameValue = (got: DeskValue | undefined, want: DeskValue): boolean =>
-  isLevel(want) && typeof got === "number" ? sameLevel(got, want) : got === want;
-const differs = (from: DeskValue | undefined, to: DeskValue) => !sameValue(from, to);
+const withinTolerance = (got: number, want: DeskValue, tolerance: number) => typeof want === "number" && Math.abs(got - want) <= tolerance;
+
+export function sameValue(got: DeskValue | undefined, want: DeskValue, tolerance?: number): boolean {
+  if (typeof got !== "number") return got === want;
+  if (tolerance !== undefined) return withinTolerance(got, want, tolerance);
+  return isLevel(want) ? sameLevel(got, want) : got === (want as DeskValue);
+}
 
 function phantomSteps(rig: RigFile): string[] {
   return rig.sources
@@ -36,9 +40,10 @@ export function manualSteps(rig: RigFile): string[] {
 }
 
 export function planSetup(targets: Target[], get: Lookup, manual: string[] = []): SetupPlan {
-  const changes = targets
-    .map((t) => ({ ...t, from: get(t.param.address) }))
-    .filter((c) => differs(c.from, c.value));
+  const all = targets.map((t) => ({ ...t, from: get(t.param.address) }));
+  const moved = new Set(all.filter((c) => !sameValue(c.from, c.value, c.tolerance)).map((c) => c.param.address));
+  // A target reset by a change (parameters, when their effect's type changes) is written too, whatever it reads now.
+  const changes = all.filter((c) => moved.has(c.param.address) || (c.resetBy !== undefined && moved.has(c.resetBy)));
   const byArea = Object.fromEntries(AREAS.map((a) => [a, changes.filter((c) => c.area === a)])) as Record<Area, Change[]>;
   return { changes, byArea, unchanged: targets.length - changes.length, manual };
 }
@@ -56,7 +61,7 @@ export function show(v: DeskValue | undefined, type?: string): string {
 }
 
 const AREA_NAME: Record<Area, string> = {
-  routing: "input routing", channels: "channels", buses: "buses", outputs: "outputs", fx: "FX feeds", card: "USB card",
+  routing: "input routing", channels: "channels", buses: "buses", outputs: "outputs", fx: "FX", card: "USB card",
 };
 const EXAMPLES = 3;
 

@@ -152,7 +152,7 @@ test("changing a send effect's type is refused (acceptance 9)", async () => {
   ]);
   await say(r.page, "make the reverb a plate");
   await expect(panel(r.page).locator(".transcript .tool.bad")).toContainText("FX 1 is a send effect (fed by Reverb 1)");
-  expect(r.fake!.get("/fx/1/type")).toBe(0);
+  expect(r.fake!.get("/fx/1/type")).toBe(1); // still the rig file's Ambiance
 });
 
 test("a vocal plate preset goes into the reverb's slot from the desk's library, after Apply", async () => {
@@ -166,7 +166,7 @@ test("a vocal plate preset goes into the reverb's slot from the desk's library, 
   const sent = await requests(r);
   expect(JSON.stringify(sent[1]!.messages.at(-1))).toContain("Vocal Plate (Plate Reverb, PLAT");
   const pending = panel(r.page).getByRole("alertdialog");
-  await expect(pending).toContainText('Load "Vocal Plate" (Plate Reverb) into FX 1, replacing Hall Reverb (HALL)');
+  await expect(pending).toContainText('Load "Vocal Plate" (Plate Reverb) into FX 1, replacing Ambiance (AMBI)');
   await pending.getByRole("button", { name: "Apply" }).click();
   await expect(panel(r.page).locator(".transcript")).toContainText('Done: Load "Vocal Plate"');
   expect(r.fake!.sent("/load").map((m) => m.args.map((a) => a.value))).toEqual([["libfx", 1, 0]]);

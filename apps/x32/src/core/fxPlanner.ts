@@ -4,7 +4,7 @@
 
 import { FX_SEND_SLOTS, fx, insert, strip } from "./addresses";
 import {
-  BadValue, canInsert, effectAt, EFFECTS, findParam, fxParam, SYNCED, toDesk, typeCode, typeName, typeValue, type EffectDef,
+  BadValue, canInsert, effectAt, EFFECTS, findParam, fxParam, PARAM_TOLERANCE, SYNCED, toDesk, typeCode, typeName, typeValue, type EffectDef,
 } from "./effects";
 import { change, findSource, guarded, Refused, type Plan, type PlanChange, type PlanContext } from "./planner";
 import { families, kindNamed, reservedSlot } from "./presets";
@@ -32,7 +32,6 @@ const FEED = 1;
 const TYPE = 2;
 const PARAMS = 3;
 const INSERT = 4;
-const PARAM_TOLERANCE = 0.02; // the desk rounds parameters to its own steps
 
 const POST = 1; // /insert/pos: 0 pre, 1 post
 // /insert/sel for a slot's left side (the right side is one more).

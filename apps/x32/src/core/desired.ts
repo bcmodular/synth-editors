@@ -3,10 +3,11 @@
 
 import { config, fader, fx, link, strip, STRIP_COUNT, stripOn, tapOf, type Strip, type StripKind } from "./addresses";
 import { cardTargets } from "./cardRouting";
+import { fxParam, PARAM_TOLERANCE } from "./effects";
 import { TAPS } from "./enums";
 import { formatDb } from "./faderLaw";
 import { IN_BLOCKS, IN_USER_BLOCK, output, OUTPUT_SOURCE, routingIn, userIn, USER_IN_SLOTS } from "./routing";
-import type { RigBus, RigFile, RigSource } from "./rigFile";
+import type { RigBus, RigFile, RigFx, RigSource } from "./rigFile";
 import { at, label, outputLabel, type Area, type Target } from "./targets";
 
 function socketName(value: number): string {
@@ -107,12 +108,24 @@ function outputTargets(rig: RigFile): Target[] {
   return [...live, ...rig.buses.flatMap(idleTargets)];
 }
 
+// The type first, then its parameters: the desk resets them when the type changes, so they're written again then.
+function effectTargets({ slot, effect }: RigFx): Target[] {
+  if (!effect) return [];
+  const type = at("fx", 4)(fx(slot).type, effect.value, `FX ${slot} → ${effect.name}`);
+  const params = effect.params.map((p) => ({
+    ...at("fx", 4)(fxParam({ slot }, p.def), p.value, `FX ${slot} ${p.def.name} ${p.shown}`),
+    tolerance: PARAM_TOLERANCE, resetBy: type.param.address,
+  }));
+  return [type, ...params];
+}
+
 function fxTargets(rig: RigFile): Target[] {
   return rig.fx.flatMap((f) => {
     const [l, r = l] = f.sourceBuses as [number, number?];
     return [
       at("fx", 4)(fx(f.slot).source("l"), l, `FX ${f.slot} left fed by bus ${l}`),
       at("fx", 4)(fx(f.slot).source("r"), r!, `FX ${f.slot} right fed by bus ${r}`),
+      ...effectTargets(f),
     ];
   });
 }

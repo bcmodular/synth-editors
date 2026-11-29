@@ -197,6 +197,8 @@ export const fxParam = (s: SlotRef, d: ParamDef): Param => p(`/fx/${s.slot}/par/
 
 export class BadValue extends Error {}
 
+export const PARAM_TOLERANCE = 0.02; // the desk rounds parameters to its own steps
+
 // A value in the units people use ("2.5", "3/2", "ST") → what the desk stores.
 export function toDesk({ def: d, value }: { def: ParamDef; value: number | string }): number {
   if (d.scale === "enum") {

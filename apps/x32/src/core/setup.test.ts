@@ -124,7 +124,8 @@ describe("runSetup", () => {
     const desk = memoryDesk(factory());
     const plan = planSetup(targets, (a) => desk.values.get(a));
     await runSetup(desk, plan, { areas: ["fx"], slots: freeSlots(), now: new Date() });
-    expect(desk.log.filter((l) => l.startsWith("write"))).toHaveLength(8);
+    expect(desk.log.filter((l) => l.startsWith("write"))).toHaveLength(plan.byArea.fx.length);
+    expect(desk.log.filter((l) => l.startsWith("write") && !l.includes("/fx/"))).toEqual([]);
   });
 
   it("doesn't save Studio base when something doesn't read back", async () => {

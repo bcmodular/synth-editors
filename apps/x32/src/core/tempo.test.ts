@@ -49,28 +49,28 @@ function setup() {
 describe("tempoPlan", () => {
   it("sets a stereo delay to an eighth and a rhythm delay to a quarter", () => {
     const { ctx, set } = setup();
-    set(2, 12); // 4TAP
-    set(3, 10); // DLY
-    expect(syncedDelays(ctx).map((d) => [d.slot, d.name, d.beats])).toEqual([[2, "Rhythm Delay (4TAP)", 1], [3, "Stereo Delay (DLY)", 0.5]]);
+    set(2, 12); // 4TAP; FX 4 is the rig file's Stereo Delay
+    expect(syncedDelays(ctx).map((d) => [d.slot, d.name, d.beats])).toEqual([[2, "Rhythm Delay (4TAP)", 1], [4, "Stereo Delay (DLY)", 0.5]]);
     const plan = tempoPlan(ctx, 120);
-    expect(plan.summary).toBe("Set the delays to 120 BPM: FX 2 500 ms, FX 3 250 ms");
+    expect(plan.summary).toBe("Set the delays to 120 BPM: FX 2 500 ms, FX 4 250 ms");
     expect(plan.confirm).toBeNull();
     const w = Object.fromEntries(plan.changes.map((c) => [c.param.address, c.value as number]));
     expect(w["/fx/2/par/01"]).toBeCloseTo(499 / 2999, 6); // 4TAP Time is par 1
-    expect(w["/fx/3/par/02"]).toBeCloseTo(249 / 2999, 6); // DLY Time is par 2
+    expect(w["/fx/4/par/02"]).toBeCloseTo(249 / 2999, 6); // DLY Time is par 2
   });
 
   it("leaves a delay that runs free", () => {
     const { ctx, set } = setup();
     set(2, 12);
-    set(3, 10);
-    const free = { ...ctx, freeDelays: [3] };
+    const free = { ...ctx, freeDelays: [4] };
     expect(syncedDelays(free).map((d) => d.free)).toEqual([false, true]);
     expect(tempoPlan(free, 120).summary).toBe("Set the delays to 120 BPM: FX 2 500 ms");
   });
 
   it("does nothing without delays, and keeps Time in range", () => {
-    expect(tempoPlan(setup().ctx, 120).changes).toEqual([]);
+    const { ctx, set } = setup();
+    set(4, 13); // CRS
+    expect(tempoPlan(ctx, 120).changes).toEqual([]);
     expect([timeMs(30, 1), timeMs(10, 1), timeMs(300, 0.5)]).toEqual([2000, 3000, 100]);
   });
 

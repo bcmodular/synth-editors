@@ -5,6 +5,7 @@
 import { strip, type Strip, type StripKind } from "./addresses";
 import { COLOURS, iconNumber } from "./enums";
 import { levelFromDb, quantizeLevel } from "./faderLaw";
+import { checkEffectKind, parseEffect, type RigEffect } from "./rigEffect";
 import { USER_SOURCE, type Logical } from "./routing";
 
 export class RigFileError extends Error {
@@ -54,6 +55,7 @@ export const busOutputs = (b: RigBus): Logical[] => [...b.outputs, ...b.targets.
 export interface RigFx {
   slot: number;
   sourceBuses: number[]; // the bus pair (or one bus) that feeds it
+  effect: RigEffect | null; // its default type and parameters; null leaves them alone
 }
 
 export type CardSource = { kind: "ch" | "auxin" | "fxrtn"; n: number } | { kind: "main"; side: "L" | "R" };
@@ -222,7 +224,15 @@ function parseFx(j: Json, i: number): RigFx {
   if (![1, 2, 3, 4].includes(slot)) fail(f, "only FX 1-4 can be fed from a bus");
   const m = /^bus\s+(.+)$/i.exec(textOf(f));
   if (!m) return fail(f, `source "${textOf(f)}" isn't a bus like "bus 3-4"`);
-  return { slot, sourceBuses: parseRange(sub(f, m[1])) };
+  return { slot, sourceBuses: parseRange(sub(f, m[1])), effect: parseEffect(j, slot, f.where) };
+}
+
+function checkKinds(fx: RigFx[], buses: RigBus[]): RigFx[] {
+  for (const f of fx) {
+    const feed = buses.find((b) => b.buses.includes(f.sourceBuses[0]!))?.name;
+    if (f.effect) checkEffectKind(f.effect, f.slot, feed, `fx[${fx.indexOf(f)}]`);
+  }
+  return fx;
 }
 
 function cardSources(f: Field): CardSource[] {
@@ -254,13 +264,14 @@ export function parseRigFile(json: unknown): RigFile {
   const j = (json ?? {}) as Json;
   const unused = (j.unused ?? {}) as Json;
   const card = (j.card ?? {}) as Json;
+  const buses = list(j.buses).map(parseBus);
   return {
     sources: list(j.sources).map(parseSource),
     spare: parseSpare(j.spare),
     unused: list(unused.strips).flatMap((s, i) => parseStrips({ value: s, where: `unused.strips[${i}]` })),
     unusedColour: colourOf({ value: unused.colour, where: "unused.colour" }),
-    buses: list(j.buses).map(parseBus),
-    fx: list(j.fx).map(parseFx),
+    buses,
+    fx: checkKinds(list(j.fx).map(parseFx), buses),
     cardOut: list(card.outputs).flatMap(parseCardOut),
     manual: list(j.manual).map(String),
   };

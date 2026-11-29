@@ -1,5 +1,5 @@
 {
-  "about": "An example rig: the desired setup of one studio's X32 Rack. FX buses first (1-8 feed three reverbs and a delay on FX 1-4), one Sampler bus switched between the SP-404 and Koala, the most played sources on ch 1-16 through user routing (with the TR-8S kick on ch 7 for sidechain keys), and 12 DAW returns from ch 21 (Reaper: 4 mono, then 4 stereo pairs). The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
+  "about": "An example rig: the desired setup of one studio's X32 Rack. FX buses first (1-8 feed FX 1-4: an ambience, a plate and a hall reverb, and a delay, each with its default type and settings), one Sampler bus switched between the SP-404 and Koala, the most played sources on ch 1-16 through user routing (with the TR-8S kick on ch 7 for sidechain keys), and 12 DAW returns from ch 21 (Reaper: 4 mono, then 4 stereo pairs). The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
   "sources": [
     {
       "strip": "ch 1",
@@ -264,22 +264,47 @@
     {
       "slot": 1,
       "source": "bus 1-2",
-      "notes": "Reverb 1, for example a short room. Load the reverb by preset; setup leaves the type alone."
+      "effect": "Ambiance",
+      "params": {
+        "Pre Delay": 10,
+        "Decay": 0.6,
+        "Lo Cut": 100,
+        "Hi Cut": 6000
+      },
+      "notes": "Reverb 1, the small studio ambience: felt, not heard. Places dry, close sources in one room without sounding wet. Short decay, almost no pre-delay, highs rolled off. Vintage Room is a warmer alternative."
     },
     {
       "slot": 2,
       "source": "bus 3-4",
-      "notes": "Reverb 2, for example a plate."
+      "effect": "Rich Plate",
+      "params": {
+        "Pre Delay": 50,
+        "Decay": 1.8,
+        "Lo Cut": 200,
+        "Hi Cut": 12000
+      },
+      "notes": "Reverb 2, the textural reverb: meant to be heard, the mix's character. A bright, dense plate; pre-delay keeps transients clear of the wash, and the low cut keeps out mud. Chamber is the rounder alternative."
     },
     {
       "slot": 3,
       "source": "bus 5-6",
-      "notes": "Reverb 3, for example a long hall."
+      "effect": "Hall Reverb",
+      "params": {
+        "Pre Delay": 80,
+        "Decay": 4,
+        "Lo Cut": 350,
+        "Hi Cut": 8000
+      },
+      "notes": "Reverb 3, the big throw: used sparingly, on send throws that fill gaps between phrases. Long decay (time it to fade before the next phrase), long pre-delay so the source stays in front, a hard low cut so the tail stays airy."
     },
     {
       "slot": 4,
       "source": "bus 7-8",
-      "notes": "Delay, a stereo delay whose time the tempo button sets."
+      "effect": "Stereo Delay",
+      "params": {
+        "Mix": 100
+      },
+      "notes": "Delay, a stereo delay whose time the tempo button sets; Factor L/R pick the note value. A cleaner alternative to Reverb 3 for throws."
     }
   ],
   "card": {

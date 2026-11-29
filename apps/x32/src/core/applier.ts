@@ -14,14 +14,12 @@ export interface Write {
   tolerance?: number; // reads back within this of the value (effect parameters, which the desk rounds to its own steps)
 }
 
-const matches = (got: DeskValue | undefined, w: Write): boolean =>
-  w.tolerance !== undefined && typeof got === "number" && typeof w.value === "number"
-    ? Math.abs(got - w.value) <= w.tolerance
-    : sameValue(got, w.value);
+const matches = (got: DeskValue | undefined, w: Write): boolean => sameValue(got, w.value, w.tolerance);
 
 // Setup from the rig file may write these, and nothing else: never phantom power, preamp gain, sends, channel or main
-// faders, the main and monitor sections, network or MIDI settings, scene safes or FX types (docs/x32-spec.md, loop
-// guards). Bus masters are allowed: a bus at -inf feeds nothing to its FX slot or output (found 22 Nov).
+// faders, the main and monitor sections, network or MIDI settings or scene safes (docs/x32-spec.md, loop guards). Bus
+// masters are allowed: a bus at -inf feeds nothing to its FX slot or output (found 22 Nov). FX 1-4's types and
+// parameters are allowed for the defaults the rig file gives (29 Nov).
 export const SETUP_ALLOWED: RegExp[] = [
   /^\/config\/routing\/(IN|CARD)\/\d+-\d+$/,
   /^\/config\/userrout\/(in|out)\/\d\d$/,
@@ -30,7 +28,7 @@ export const SETUP_ALLOWED: RegExp[] = [
   /^\/(ch|auxin|fxrtn)\/\d\d\/mix\/(01|03|05|07|09|11|13|15)\/type$/,
   /^\/auxin\/\d\d\/mix\/on$/,
   /^\/outputs\/(main|aux|p16)\/\d\d\/(src|pos)$/,
-  /^\/fx\/[1-4]\/source\/[lr]$/,
+  /^\/fx\/[1-4]\/(source\/[lr]|type|par\/\d\d)$/,
   /^\/bus\/\d\d\/mix\/fader$/,
 ];
 

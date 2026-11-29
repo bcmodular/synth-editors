@@ -5,6 +5,21 @@ import { busOutputs, parseRange, parseRigFile, parseSockets, parseStrips, RigFil
 
 const stripName = (s: Strip) => `${s.kind} ${s.n}`;
 
+describe("FX defaults", () => {
+  const withFx = (fx: Record<string, unknown>) => ({ ...studio, fx: [{ slot: 2, source: "bus 3-4", ...fx }] });
+  it("refuses an effect the slot can't hold, a parameter it hasn't, or a value out of its choices", () => {
+    expect(() => parseRigFile(withFx({ effect: "Wobbler" }))).toThrow('FX 2 can\'t hold "Wobbler"');
+    expect(() => parseRigFile(withFx({ effect: "Plate Reverb", params: { Wobble: 1 } }))).toThrow("Wobble isn't a parameter");
+    expect(() => parseRigFile(withFx({ params: { Decay: 1 } }))).toThrow("params need an effect");
+    expect(() => parseRigFile(withFx({ effect: "Rotary Speaker", params: { Speed: 1 } }))).toThrow("doesn't know");
+  });
+
+  it("keeps a slot fed by a bus named for a kind that kind", () => {
+    expect(() => parseRigFile(withFx({ effect: "Stereo Delay" }))).toThrow("fed by the Reverb 2 bus, so it needs a reverb");
+    expect(parseRigFile(withFx({ effect: "Chamber" })).fx[0]!.effect!.params).toEqual([]);
+  });
+});
+
 describe("rig file parts", () => {
   it("parses ranges, strips and sockets", () => {
     expect(parseRange({ value: "5-6", where: "x" })).toEqual([5, 6]);
@@ -55,6 +70,7 @@ describe("the studio rig file", () => {
     expect(busOutputs(sampler)).toHaveLength(4);
     expect(rig.buses.map((b) => b.name)).toEqual(["Reverb 1", "Reverb 2", "Reverb 3", "Delay", "King Rat", "Sampler"]);
     expect(rig.fx.map((f) => f.sourceBuses)).toEqual([[1, 2], [3, 4], [5, 6], [7, 8]]);
+    expect(rig.fx.map((f) => f.effect?.name)).toEqual(["Ambiance (AMBI)", "Rich Plate (RPLT)", "Hall Reverb (HALL)", "Stereo Delay (DLY)"]);
     expect(rig.cardOut).toHaveLength(30);
     expect(rig.cardOut.at(-1)).toEqual({ card: 32, source: { kind: "main", side: "R" }, tap: "post" });
   });

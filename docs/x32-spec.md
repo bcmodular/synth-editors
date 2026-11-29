@@ -113,7 +113,8 @@ it refuses any address outside an allowed list, the way `switcher.ts` does on th
 
 - **Chat list:** sends, inserts, FX type/source/parameters, spare-channel routing.
 - **Setup list** (set up from rig file only): also names, colours, icons, links, tap points, output patches, input
-  and card routing, bus master faders, and scene save. Never phantom power, preamp gain, channel or main faders,
+  and card routing, bus master faders, FX 1-4 types and parameters (the defaults the rig file gives, 29 Nov), and
+  scene save. Never phantom power, preamp gain, channel or main faders,
   network, the main and monitor sections, or scene safes. Bus masters were added on 22 Nov: they came from the factory
   at −∞, and FX inputs and bus outputs are taken after the master, so the reverb and every outboard feed were silent. Guards 1–3 apply to setup plans too.
 
@@ -537,5 +538,12 @@ From the addendum (set up from rig file and trace signal):
   (buses 1-2, 3-4, 5-6: "Reverb 1-3") and a delay (bus 7-8). With every FX 1-4 slot a named send effect, inserts never
   take one (a slot fed by a bus named for a kind is reserved, sent to or not), so a delay or chorus insert is refused
   until a slot is freed; FX 5-8 still take insert presets. The rig file keeps the shared Sampler bus and 12 DAW returns.
+- **Decided 29 Nov (three standard reverbs):** the rig file gives each send effect a default type and a few
+  parameters, which setup sets (the type first; the desk resets parameters on a type change, so they're written again
+  then): Reverb 1 an Ambiance felt rather than heard (10 ms, 0.6 s, 100 Hz-6 kHz), Reverb 2 a Rich Plate for
+  character (50 ms, 1.8 s, low cut 200 Hz), Reverb 3 a Hall for big throws (80 ms, 4 s, low cut 350 Hz), and the Delay
+  a Stereo Delay at 100 % mix, whose Time the tempo button keeps. Parameters match within the desk's rounding. A slot
+  fed by a bus named for a kind must get that kind in the rig file. Tweaks from the chat show as drift until the rig
+  file changes.
 - **Decided 24 Nov:** the chat creates snippets as well as recalling them (phase 8); a delay can opt out of the tempo
   bridge (phase 6); no Launchpad Pro pads for scene recall.

@@ -12,7 +12,7 @@ describe("planSetup", () => {
     const plan = planSetup(targets, () => undefined);
     expect(plan.changes).toHaveLength(targets.length);
     expect(plan.byArea.routing.length).toBe(36);
-    expect(plan.byArea.fx.length).toBe(8);
+    expect(plan.byArea.fx.length).toBe(25); // 8 feeds, 4 types, 13 parameters
     expect(plan.unchanged).toBe(0);
   });
 
@@ -22,6 +22,15 @@ describe("planSetup", () => {
     const plan = planSetup(targets, (a) => desk.get(a));
     expect(plan.changes.map((c) => [c.what, c.from, c.value])).toEqual([['ch 3 named "TD-3-MO"', "", "TD-3-MO"]]);
     expect(plan.unchanged).toBe(targets.length - 1);
+  });
+
+  it("matches effect parameters within the desk's rounding, and writes them all again when the type changes", () => {
+    const desk = new Map(targets.map((t) => [t.param.address, t.value]));
+    desk.set("/fx/3/par/02", (desk.get("/fx/3/par/02") as number) + 0.005);
+    expect(planSetup(targets, (a) => desk.get(a)).changes).toEqual([]);
+    desk.set("/fx/3/type", 4); // CHAM
+    const changes = planSetup(targets, (a) => desk.get(a)).changes.map((c) => c.what);
+    expect(changes).toEqual(["FX 3 → Hall Reverb (HALL)", "FX 3 Pre Delay 80 ms", "FX 3 Decay 4 s", "FX 3 Lo Cut 350 Hz", "FX 3 Hi Cut 8000 Hz"]);
   });
 
   it("orders writes routing first and names last", () => {

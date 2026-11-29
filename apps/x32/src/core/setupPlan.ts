@@ -60,6 +60,10 @@ export function show(v: DeskValue | undefined, type?: string): string {
   return typeof v === "string" ? `"${v}"` : String(v);
 }
 
+// How a value of a change reads: in its own units if it has them ("1.8 s"), else as its address's type.
+export const showOf = (w: { param: { type: string }; format?: (v: DeskValue) => string }, v: DeskValue | undefined): string =>
+  v !== undefined && w.format ? w.format(v) : show(v, w.param.type);
+
 const AREA_NAME: Record<Area, string> = {
   routing: "input routing", channels: "channels", buses: "buses", outputs: "outputs", fx: "FX", card: "USB card",
 };
@@ -70,7 +74,7 @@ export function driftText(plan: SetupPlan): string {
   if (!plan.changes.length) return `The desk matches the rig file (${plan.unchanged} settings checked).`;
   const areas = AREAS.filter((a) => plan.byArea[a].length).map((a) => {
     const c = plan.byArea[a];
-    const shown = c.slice(0, EXAMPLES).map((x) => `${x.what} (now ${show(x.from, x.param.type)})`).join("; ");
+    const shown = c.slice(0, EXAMPLES).map((x) => `${x.what} (now ${showOf(x, x.from)})`).join("; ");
     return `- ${AREA_NAME[a]}: ${c.length} ${c.length === 1 ? "setting" : "settings"}, e.g. ${shown}`;
   });
   const n = plan.changes.length;

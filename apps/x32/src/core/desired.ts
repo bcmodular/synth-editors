@@ -3,7 +3,7 @@
 
 import { config, fader, fx, link, strip, STRIP_COUNT, stripOn, tapOf, type Strip, type StripKind } from "./addresses";
 import { cardTargets } from "./cardRouting";
-import { fxParam, PARAM_TOLERANCE } from "./effects";
+import { formatParam, fxParam, PARAM_TOLERANCE } from "./effects";
 import { TAPS } from "./enums";
 import { formatDb } from "./faderLaw";
 import { IN_BLOCKS, IN_USER_BLOCK, output, OUTPUT_SOURCE, routingIn, userIn, USER_IN_SLOTS } from "./routing";
@@ -114,7 +114,7 @@ function effectTargets({ slot, effect }: RigFx): Target[] {
   const type = at("fx", 4)(fx(slot).type, effect.value, `FX ${slot} → ${effect.name}`);
   const params = effect.params.map((p) => ({
     ...at("fx", 4)(fxParam({ slot }, p.def), p.value, `FX ${slot} ${p.def.name} ${p.shown}`),
-    tolerance: PARAM_TOLERANCE, resetBy: type.param.address,
+    tolerance: PARAM_TOLERANCE, resetBy: type.param.address, format: formatParam(p.def),
   }));
   return [type, ...params];
 }

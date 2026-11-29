@@ -2,7 +2,7 @@
 // plan that sets every synced delay's Time to match. Pure, so it runs under vitest; useTempoBridge feeds it Web MIDI.
 
 import { fx } from "./addresses";
-import { effectAt, findParam, fromDesk, fxParam, SYNCED_BEATS, toDesk, typeCode, typeName } from "./effects";
+import { effectAt, findParam, formatParam, fromDesk, fxParam, SYNCED_BEATS, toDesk, typeCode, typeName } from "./effects";
 import { change, guarded, type Plan, type PlanContext } from "./planner";
 
 export const CLOCK = 0xf8;
@@ -101,7 +101,7 @@ export function tempoPlan(ctx: PlanContext, bpm: number): Plan {
     const def = effectAt({ slot: d.slot, value: Number(ctx.get(fx(d.slot).type.address)) })!;
     const time = findParam(def, "Time")!;
     const ms = Math.round(timeMs(bpm, d.beats));
-    return change(ctx.get, { param: fxParam(d, time), value: toDesk({ def: time, value: ms }), what: `FX ${d.slot} Time ${ms} ms`, step: 1, tolerance: TIME_TOLERANCE });
+    return change(ctx.get, { param: fxParam(d, time), value: toDesk({ def: time, value: ms }), what: `FX ${d.slot} Time ${ms} ms`, step: 1, tolerance: TIME_TOLERANCE, format: formatParam(time) });
   });
   const list = delays.map((d) => `FX ${d.slot} ${Math.round(timeMs(bpm, d.beats))} ms`).join(", ");
   return guarded(ctx, { summary: `Set the delays to ${roundBpm(bpm)} BPM${list ? `: ${list}` : ""}`, changes, confirm: null });

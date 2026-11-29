@@ -1,6 +1,6 @@
 // The plan waiting for Apply, the latest outcome, and Undo: shown by the Sends panel and the chat.
 
-import { show } from "../core/setupPlan";
+import { showOf } from "../core/setupPlan";
 import type { Plans } from "./useOperator";
 
 function Pending({ plans }: { plans: Plans }) {
@@ -14,7 +14,7 @@ function Pending({ plans }: { plans: Plans }) {
       <ul className="changes">
         {plan.changes.map((c) => (
           <li key={c.param.address}>
-            {c.what} <span className="dim">({show(c.from, c.param.type)} → {show(c.value, c.param.type)})</span>
+            {c.what} <span className="dim">({showOf(c, c.from)} → {showOf(c, c.value)})</span>
           </li>
         ))}
       </ul>

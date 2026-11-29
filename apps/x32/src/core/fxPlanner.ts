@@ -4,7 +4,7 @@
 
 import { FX_SEND_SLOTS, fx, insert, strip } from "./addresses";
 import {
-  BadValue, canInsert, effectAt, EFFECTS, findParam, fxParam, PARAM_TOLERANCE, SYNCED, toDesk, typeCode, typeName, typeValue, type EffectDef,
+  BadValue, canInsert, effectAt, EFFECTS, findParam, formatParam, fxParam, PARAM_TOLERANCE, SYNCED, toDesk, typeCode, typeName, typeValue, type EffectDef,
 } from "./effects";
 import { change, findSource, guarded, Refused, type Plan, type PlanChange, type PlanContext } from "./planner";
 import { families, kindNamed, reservedSlot } from "./presets";
@@ -75,7 +75,7 @@ function paramChanges(ctx: PlanContext, slot: number, def: EffectDef, values: Re
     const d = findParam(def, name);
     if (!d) throw new Refused(`${name} isn't a parameter here; it has ${def.params.map((x) => x.name).join(", ")}`);
     try {
-      return change(ctx.get, { param: fxParam({ slot }, d), value: toDesk({ def: d, value: v }), what: `FX ${slot} ${d.name} ${v}${d.unit ? ` ${d.unit}` : ""}`, step: PARAMS, tolerance: PARAM_TOLERANCE });
+      return change(ctx.get, { param: fxParam({ slot }, d), value: toDesk({ def: d, value: v }), what: `FX ${slot} ${d.name} ${v}${d.unit ? ` ${d.unit}` : ""}`, step: PARAMS, tolerance: PARAM_TOLERANCE, format: formatParam(d) });
     } catch (e) {
       throw e instanceof BadValue ? new Refused(e.message) : e;
     }

@@ -20,6 +20,7 @@ export interface Target {
   what: string; // for people: "ch 3 input ← aux in 5"
   tolerance?: number; // matches within this (effect parameters, which the desk rounds to its own steps)
   resetBy?: string; // the address whose change resets this one (an effect's type resets its parameters)
+  format?: (v: DeskValue) => string; // how a value reads, if not as the address's type (effect parameters, in their units)
 }
 
 // at("routing", 1)(param, value, what): a target in an area, written at a step.

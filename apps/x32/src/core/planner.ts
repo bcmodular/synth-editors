@@ -105,7 +105,7 @@ export function findDestination(ctx: PlanContext, rig: Rig, req: Pick<SendReques
 // A change if the desk doesn't already have the value.
 export function change(get: Lookup, w: Write): PlanChange[] {
   const from = get(w.param.address);
-  return sameValue(from, w.value) ? [] : [{ ...w, from }];
+  return sameValue(from, w.value, w.tolerance) ? [] : [{ ...w, from }];
 }
 
 const strips = (s: Source) => s.numbers.map((n) => strip(s.kind, n));

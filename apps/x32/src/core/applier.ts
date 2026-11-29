@@ -12,6 +12,7 @@ export interface Write {
   what: string; // for people: "ch 3 input ← aux in 5"
   step?: number; // written in step order (setup: routing first, names last); a batch never spans two steps
   tolerance?: number; // reads back within this of the value (effect parameters, which the desk rounds to its own steps)
+  format?: (v: DeskValue) => string; // how a value reads, if not as the address's type (effect parameters, in their units)
 }
 
 const matches = (got: DeskValue | undefined, w: Write): boolean => sameValue(got, w.value, w.tolerance);

@@ -212,6 +212,9 @@ export function toDesk({ def: d, value }: { def: ParamDef; value: number | strin
   return Math.min(Math.max(f, 0), 1);
 }
 
+// A parameter's values as people read them, for plans.
+export const formatParam = (d: ParamDef) => (v: number | string): string => (typeof v === "number" ? fromDesk(d, v) : v);
+
 // What the desk stores → the units people use.
 export function fromDesk(d: ParamDef, stored: number): string {
   if (d.scale === "enum") return d.choices![stored] ?? String(stored);

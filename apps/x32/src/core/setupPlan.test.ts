@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import studio from "../../rig/studio.json";
 import { desiredTargets } from "./desired";
 import { parseRigFile } from "./rigFile";
-import { applyOrder, driftText, manualSteps, planSetup, show } from "./setupPlan";
+import { applyOrder, driftText, manualSteps, planSetup, show, showOf } from "./setupPlan";
 
 const rig = parseRigFile(studio);
 const targets = desiredTargets(rig);
@@ -30,6 +30,8 @@ describe("planSetup", () => {
     expect(planSetup(targets, (a) => desk.get(a)).changes).toEqual([]);
     desk.set("/fx/3/type", 4); // CHAM
     const changes = planSetup(targets, (a) => desk.get(a)).changes.map((c) => c.what);
+    const decay = planSetup(targets, (a) => desk.get(a)).changes.find((c) => c.what === "FX 3 Decay 4 s")!;
+    expect(showOf(decay, decay.value)).toBe("4 s"); // in its own units, not as a fader level
     expect(changes).toEqual(["FX 3 → Hall Reverb (HALL)", "FX 3 Pre Delay 80 ms", "FX 3 Decay 4 s", "FX 3 Lo Cut 350 Hz", "FX 3 Hi Cut 8000 Hz"]);
   });
 

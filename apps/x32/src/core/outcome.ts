@@ -1,7 +1,7 @@
 // What happened to a plan, in a sentence, for the Sends panel and the chat (and the model, as a tool result).
 
 import type { Outcome } from "./operator";
-import { show } from "./setupPlan";
+import { showOf } from "./setupPlan";
 
 export function describeOutcome(o: Outcome): string {
   switch (o.kind) {
@@ -13,7 +13,7 @@ export function describeOutcome(o: Outcome): string {
       return `Waiting for you to confirm: ${o.plan.summary}. ${o.plan.confirm}.`;
     case "mismatch": {
       const { change, got } = o.mismatch;
-      return `Stopped: ${change.what} reads back as ${show(got, change.param.type)}, not ${show(change.value, change.param.type)}.`;
+      return `Stopped: ${change.what} reads back as ${showOf(change, got)}, not ${showOf(change, change.value)}.`;
     }
     case "offline":
       return "The desk isn't reachable, so nothing was sent.";

@@ -5,6 +5,8 @@
 import { portName } from "../core/ports";
 import { MONITOR_PORT, type Target } from "../core/targets";
 import { DeckGrid } from "../deck/DeckGrid";
+import { DeckStatus } from "../deck/DeckStatus";
+import type { Deck } from "../deck/useDeck";
 import type { DeckModel } from "../deck/useDeckModel";
 import { BackupLine, Result } from "../settings/WriteResult";
 import { PedalCc } from "./PedalCc";
@@ -70,7 +72,7 @@ function InitWarning({ t }: { t: Targets }) {
   );
 }
 
-export function TargetsPanel({ t, deck }: { t: Targets; deck: DeckModel }) {
+export function TargetsPanel({ t, deck, hardware }: { t: Targets; deck: DeckModel; hardware: Deck }) {
   return (
     <section className="panel targets" aria-busy={!!t.busy}>
       <header>
@@ -82,6 +84,7 @@ export function TargetsPanel({ t, deck }: { t: Targets; deck: DeckModel }) {
       <InitWarning t={t} />
       <Now t={t} />
       <DeckGrid m={deck} />
+      <DeckStatus d={hardware} />
       <OffDeck t={t} deck={deck} />
       <PedalCc t={t} />
       <MonitorSwitch t={t} />

@@ -1,0 +1,119 @@
+# H12 app: the AJAZZ deck as the hardware switch
+
+The AJAZZ AKP153E (a Mirabox "Stream Dock 293S" clone: 15 LCD keys in 3 rows of 5, and a strip of three small
+screens on the right) is the H12 app's hardware switch. The app drives it directly over USB HID, both ways: a press on
+the deck switches target or sync mode, and the keys always show the H12 as read back, so a change made in the app
+window (or elsewhere, once re-read) shows on the deck too. The app window's Target panel shows the same 15 keys.
+
+Built 2026-11-30 against a fake deck; not yet tried on the real one (see **First time with the deck** below).
+
+## Layout
+
+![The deck on the JV-2080, channel 8](../apps/h12/docs/images/deck.png)
+
+- **Rows 1–2:** one key per device and **Off**, in the order of `apps/h12/src/deck.json`. The device the keys
+  and the pedal play is lit (blue), Off in white. The OXI has no key: it stays a target in the app window ("Not on
+  the deck").
+- **Row 3:** the lit device's choices.
+  - A device with variants shows them: the JV-2080's channels 6–10, the SP-404's Chromatic, Pads 1, Pads 2 and
+    Vocoder. Pressing the lit device's key again flips row 3 to its sync mode, and back.
+  - A device without variants (TB-3, TR-8S, S-1, the Thru5 synths, iPad) shows its sync mode straight away:
+    **Own seq**, **External**, **Free** (the JV-2080 has no Own seq). The lit one is amber. The Thru5 synths share
+    one sync setting (MIDI Out 1), so changing it from the TD-3-MO changes it for the Volcas and the iPad too.
+  - With Off, or the OXI, row 3 is blank.
+- Pressing a device that isn't lit switches to its first variant (JV-2080 ch 6, SP-404 chromatic). Pressing a lit
+  device without variants switches again, which writes nothing ("Already on TB-3").
+- Keys are grey until the H12 has been read. Presses during a write are ignored.
+
+Not on the deck, on purpose: the pedal CC, the copy to the Mac, letting Start/Stop through the Nome II's input, the
+backups, and All External. They're rare and some can start every sequencer at once, so they stay in the window.
+
+The layout model is pure (`src/core/deckLayout.ts`, tested): what each key shows and what a press does. The window's
+grid (`src/deck/DeckGrid.tsx`) and the deck (`src/deck/useDeck.ts`) both draw from it, through
+`src/deck/useDeckModel.ts`, which turns a press into the same calls the rest of the app makes (so the same guards:
+preset 1, firmware 4.x, read-back, backups).
+
+## How the app talks to it
+
+WebHID in the renderer, like Web MIDI for the H12: no native module to rebuild for Electron. Electron's main process
+grants HID for the known decks only (`setDevicePermissionHandler`) and picks one without a chooser
+(`select-hid-device`). The e2e tests refuse real HID and use `e2e/fakeDeck.ts`.
+
+- **Connecting:** on start-up and whenever a known deck is plugged in (`navigator.hid` connect events). The app opens
+  the collection with usage page 0xFFA0, then sends DIS (wake), LIG (brightness), CLE all and STP. When unplugged it
+  says so and reconnects when the deck comes back, redrawing every key.
+- **Keep-alive:** CONNECT every 8 s (the open-source drivers send it every 8–10 s).
+- **Key images:** 85×85 JPEGs (95×95 on rev 2), drawn on a canvas in the app's font and turned a quarter turn for the
+  deck's screen (`src/deck/keyImage.ts`). Only keys whose picture changed are sent, then one STP: switching target
+  redraws about 2–5 keys. The deck's keys don't grey out during writes, to avoid redrawing all 15 twice per switch.
+- **Presses:** input reports start "ACK", with the key id at byte 9 and 1 (press) or 0 (release) at byte 10. Rev 1
+  sends presses only, so the app acts on the press and ignores releases on both revisions.
+- **Closing:** CLE "DC" (the deck goes back to its own screen) and HAN (sleep).
+- **Brightness:** a slider under the grid, kept in local storage (70% at first).
+
+### The protocol
+
+All commands are output reports with report ID 0, zero-padded to 512 bytes (rev 1) or 1024 bytes (rev 2), starting
+`CRT\0\0` and a three-letter command:
+
+```
+DIS             43 52 54 00 00 44 49 53                       wake
+LIG             43 52 54 00 00 4C 49 47 00 00 PP              brightness, PP = 0–100
+CLE             43 52 54 00 00 43 4C 45 00 00 00 KK           clear key KK (1-based id), FF = all
+BAT             43 52 54 00 00 42 41 54 00 00 LH LL KK        image for key KK, JPEG length LH LL (big-endian),
+                                                               then the JPEG in packet-size chunks, no header
+STP             43 52 54 00 00 53 54 50                       show what was sent (once per batch)
+HAN             43 52 54 00 00 48 41 4E                       sleep
+CONNECT         43 52 54 00 00 43 4F 4E 4E 45 43 54           keep-alive
+CLE DC          43 52 54 00 00 43 4C 45 00 00 44 43           back to the deck's own screen (before HAN)
+```
+
+Key ids run down each column from the right: id = (4 − column) × 3 + row + 1.
+
+```
+row 1:  13 10  7  4  1  | 16
+row 2:  14 11  8  5  2  | 17     16–18: the side strip, display only
+row 3:  15 12  9  6  3  | 18
+```
+
+| Model | USB ID | Reports | Key image | Releases |
+|---|---|---|---|---|
+| AKP153E rev 1 | 0300:1010 | 512 bytes | 85×85 | no |
+| AKP153E rev 2 | 0300:3010 | 1024 bytes | 95×95 (one source says 96) | yes |
+| AKP153R rev 1 / rev 2 | 0300:1020 / 0300:3011 | as above | | |
+| AKP153, Mirabox HSV293S | 5548:6674, 5548:6670 | 512 bytes | 85×85 | no |
+
+Sources (facts only; the app's code is its own): the Rust crate `mirajazz` (MPL-2.0) and OpenDeck's
+`opendeck-akp153` plugin (GPL-3.0), both by 4ndv; `lukasMega/DeckBridge` (MIT), which also measured that one STP per
+batch takes 15 images from about 1 s to 0.46 s; and Mirabox's `StreamDock-Device-SDK` (MIT).
+
+## First time with the deck
+
+Rough order, about ten minutes. Note anything odd.
+
+1. **Which revision?** Apple menu › About This Mac › More Info › System Report › USB: the deck's Product ID is
+   0x1010 (rev 1) or 0x3010 (rev 2). The app's status line under the grid names it once connected.
+2. **Quit AJAZZ's Stream Dock app** if it was installed (also from the menu bar). macOS gives a HID device to one app
+   at a time; if the app can't open the deck it says so under the grid.
+3. `npm run dev:h12`. Under the grid: "Deck: AJAZZ AKP153E, showing these keys", and the deck shows the same 15 keys.
+   If it says "No deck", click **Connect deck**.
+4. **Orientation:** are the labels upright? If they're upside down or sideways, the rotation in
+   `src/deck/keyImage.ts` (`ROTATION`) needs changing: tell me which way they're turned. The sources disagree on it.
+5. **Key order:** press the top-left key: the keys should switch to TB-3. If another key lights, or another target
+   is picked, the id mapping differs on this unit: tell me which key lit.
+6. **Size:** do the pictures fill each key, or is there a border or crop (rev 2 might want 96×96)?
+7. **Row 3:** press JV-2080, then a channel; press JV-2080 again for its sync modes; TR-8S › Free and back to
+   External (this writes the TR-8S's message filter, as the Sync panel does).
+8. **Leave it for two minutes:** it should stay on the app's keys (keep-alive), not go back to AJAZZ's screen.
+9. **Unplug and replug the deck:** "No deck", then back with all keys, without restarting the app.
+10. **Quit the app:** the deck should go back to its own screen or go dark.
+11. **Brightness** slider: the deck follows.
+
+## Still to decide or check
+
+- The three small screens on the right (ids 16–18): display only on the 293S. They could show the H12's status
+  (preset, firmware), the pedal CC, or whether the Nome II's Start/Stop is let through. Not drawn yet.
+- Whether a long press (rev 2 only, which reports releases) should do anything, e.g. open the sync modes of a device
+  without switching to it. On rev 1 there are no releases, so it couldn't work there.
+- The full-screen background image (854×480) only exists through Mirabox's closed library: not used.
+- What the deck does without the keep-alive (the sources don't say): step 8 checks that the app's ping is enough.

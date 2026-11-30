@@ -31,7 +31,7 @@ export function useDeckModel(t: Targets, s: Sync) {
   useEffect(() => setRow3("variants"), [device]);
 
   const press = useCallback((index: number) => run(pressKey(slots, state, index), t, s, setRow3), [slots, state, t, s]);
-  return { keys: deckKeys(slots, state), press, offDeck: offDeck(slots, t.targets),
+  return { keys: deckKeys(slots, state), ready: state.ready, press, offDeck: offDeck(slots, t.targets),
     problems: "problems" in parsed ? parsed.problems : [] };
 }
 

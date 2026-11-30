@@ -1,12 +1,13 @@
 // Harness for the end-to-end tests: launches the built app in Electron with a throwaway profile. With a fake, the
-// main process refuses real MIDI and the page gets the fake H12 (fakeH12.ts); without one (the hardware tests), it
-// talks to the real H12, read-only.
+// main process refuses real MIDI and HID, and the page gets the fake H12 (fakeH12.ts) and a fake WebHID with the deck
+// unplugged unless asked for (fakeDeck.ts); without one (the hardware tests), it talks to the real H12, read-only.
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { _electron as electron } from "@playwright/test";
 import type { ElectronApplication, Page } from "@playwright/test";
+import { fakeDeckScript, type FakeDeckInit } from "./fakeDeck";
 import { fakeMidiScript, type FakeH12Init, type FakeSent } from "./fakeH12";
 
 const APP_DIR = fileURLToPath(new URL("..", import.meta.url));
@@ -17,7 +18,7 @@ export interface H12App {
   profile: string;
 }
 
-export async function start(fake: FakeH12Init | "real" = {}): Promise<H12App> {
+export async function start(fake: FakeH12Init | "real" = {}, deck: FakeDeckInit | false = false): Promise<H12App> {
   const profile = await mkdtemp(path.join(tmpdir(), "h12-e2e-profile-"));
   const downloads = path.join(profile, "downloads"); // where Save JSON saves, with no dialog
   await mkdir(downloads);
@@ -32,6 +33,7 @@ export async function start(fake: FakeH12Init | "real" = {}): Promise<H12App> {
   const page = await app.firstWindow();
   if (fake !== "real") {
     await page.addInitScript({ content: fakeMidiScript(fake) });
+    await page.addInitScript({ content: fakeDeckScript(deck) });
     await page.reload();
   }
   return { app, page, profile };
@@ -82,3 +84,31 @@ export const settingWrites = async (page: Page): Promise<string[]> =>
 export const playH12 = (page: Page, cable: number, ...bytes: number[]): Promise<void> =>
   page.evaluate(([c, b]) => (window as unknown as { __fakeH12: { playH12: (c: number, b: number[]) => void } })
     .__fakeH12.playH12(c as number, b as number[]), [cable, bytes] as const);
+
+interface FakeDeck {
+  commands: string[];
+  images: Map<number, number[]>;
+  sizes: number[];
+  press: (index: number, pressed?: boolean) => void;
+  plug: (on: boolean) => void;
+}
+
+// The commands the app sent the fake deck, oldest first: "DIS", "LIG 70", "BAT 13" (key id 13), "STP"…
+export const deckCommands = (page: Page): Promise<string[]> => page.evaluate(() =>
+  (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.commands.slice());
+
+// The sizes of the reports the app sent the deck.
+export const deckReportSizes = (page: Page): Promise<number[]> => page.evaluate(() =>
+  (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.sizes.slice());
+
+// The first bytes of the image last sent to each key id.
+export const deckImageStarts = (page: Page): Promise<Record<number, number[]>> => page.evaluate(() =>
+  Object.fromEntries([...(window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.images].map(([id, b]) => [id, b.slice(0, 3)])));
+
+// Presses a deck key, numbered row by row from the top left (0–14).
+export const pressDeck = (page: Page, index: number, pressed = true): Promise<void> =>
+  page.evaluate(([i, p]) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.press(i as number, p as boolean),
+    [index, pressed]);
+
+export const plugDeck = (page: Page, on: boolean): Promise<void> =>
+  page.evaluate((o) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.plug(o), on);

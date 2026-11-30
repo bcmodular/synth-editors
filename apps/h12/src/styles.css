@@ -349,3 +349,18 @@ button.on {
   color: var(--dim);
   font-weight: 500;
 }
+
+.deck-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+
+.deck-status .brightness {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--dim);
+}

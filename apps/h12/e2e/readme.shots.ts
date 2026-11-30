@@ -1,5 +1,6 @@
 // Screen grabs for the README, taken against the fake H12 (made-up serial number). Not a test: run
 // `npm run readme:shots -w @synth-editors/h12` to retake them after a UI change.
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
@@ -11,6 +12,34 @@ const WINDOW = { width: 900, height: 1100 };
 
 let running: H12App | undefined;
 test.afterAll(async () => finish(running));
+
+// What the fake deck was last sent for each key, as one picture: the 15 JPEGs turned back upright (the app turns
+// them a quarter turn for the deck's screen), on a black faceplate.
+async function deckShot(page: Page, name: string) {
+  const url = await page.evaluate(async () => {
+    const images = (window as unknown as { __fakeDeck: { images: Map<number, number[]> } }).__fakeDeck.images;
+    const KEY = 96, GAP = 18, PAD = 22;
+    const canvas = document.createElement("canvas");
+    canvas.width = PAD * 2 + 5 * KEY + 4 * GAP;
+    canvas.height = PAD * 2 + 3 * KEY + 2 * GAP;
+    const ctx = canvas.getContext("2d")!;
+    ctx.fillStyle = "#050506";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let index = 0; index < 15; index++) {
+      const id = (4 - (index % 5)) * 3 + Math.floor(index / 5) + 1;
+      const bytes = images.get(id);
+      if (!bytes) continue;
+      const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }));
+      ctx.save();
+      ctx.translate(PAD + (index % 5) * (KEY + GAP) + KEY / 2, PAD + Math.floor(index / 5) * (KEY + GAP) + KEY / 2);
+      ctx.rotate(Math.PI / 2);
+      ctx.drawImage(bitmap, -KEY / 2, -KEY / 2, KEY, KEY);
+      ctx.restore();
+    }
+    return canvas.toDataURL("image/png");
+  });
+  await writeFile(path.join(OUT, `${name}.png`), Buffer.from(url.split(",")[1]!, "base64"));
+}
 
 const shot = async (page: Page, name: string, part: Locator) => {
   await page.mouse.move(0, 0);
@@ -36,7 +65,7 @@ test("README screenshots", async () => {
   // Sync: the Nome II's input lets Start/Stop through, the TR-8S and TB-3 on their own sequencers, the rest External.
   const external = Object.fromEntries([31, 54, 56, 58].map((i) => [`2:${i}`, [0xe200]]));
   const settings = { "0:26": [1 << 1], "0:25": [1 << 1], "2:24": [0], "2:30": [0], "2:32": [0], ...external };
-  const r = (running = await start({ settings }));
+  const r = (running = await start({ settings }, {}));
   await r.page.setViewportSize(WINDOW);
   await r.page.getByRole("button", { name: /^JV-2080 / }).click();
   await r.page.getByRole("button", { name: "ch 8 for JV-2080" }).click();
@@ -49,4 +78,6 @@ test("README screenshots", async () => {
   await shot(r.page, "targets", r.page.locator(".panel.targets"));
   await shot(r.page, "monitor", r.page.locator(".panel.monitor"));
   await shot(r.page, "sync", r.page.locator(".panel.sync"));
+  await expect(r.page.locator(".deck-status")).toContainText("Deck:");
+  await deckShot(r.page, "deck");
 });

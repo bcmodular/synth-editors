@@ -107,6 +107,11 @@ volume).
 - [ ] **Held note:** hold a note and switch target before letting go. Does it hang on the old synth? Which synths?
 - [ ] **Clock:** the Nome II still drives the synths behind the Thru5.
 
+## 9. The AJAZZ deck
+
+- [ ] Follow **First time with the deck** in [h12-deck.md](h12-deck.md): revision, orientation, key order, size,
+      row 3, keep-alive, unplugging, brightness.
+
 ## Finish
 
 - [ ] Untick **Copy to the Mac**; leave the target and sync modes you want.
@@ -121,4 +126,5 @@ volume).
 - Whether notes hang when switching, and on which synths.
 - Whether one pedal CC for every target is enough.
 - Whether to put the Launchkey's drum pads on ch 1, so they follow the target like the keys.
+- What the deck's first-time checks showed (revision, which way the labels were turned, which key lit).
 - Whether the monitor's order now looks right (rows are sorted by arrival time since 2026-11-24).

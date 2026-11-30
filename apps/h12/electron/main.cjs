@@ -1,5 +1,6 @@
 // Electron main process for the H12 target switcher: one window (its position remembered), with Web MIDI and SysEx
-// granted to our own page. All H12 traffic goes through Web MIDI in the renderer (src/hub/).
+// granted to our own page. All H12 traffic goes through Web MIDI in the renderer (src/hub/). The AJAZZ deck goes
+// through WebHID in the renderer too (src/deck/): granted here, for the known decks only, with no picker.
 const { app, BrowserWindow, session } = require("electron");
 const path = require("node:path");
 const { keepWindowState, loadWindowState } = require("./windowState.cjs");
@@ -9,7 +10,13 @@ const { keepWindowState, loadWindowState } = require("./windowState.cjs");
 const NO_REAL_MIDI = process.env.H12_NO_REAL_MIDI === "1";
 // They also set this to keep the window off screen and out of the Dock, painting as if it were shown.
 const HIDDEN = process.env.E2E_HIDDEN === "1";
-const PERMISSIONS = new Set(["midi", "midiSysex"]);
+const PERMISSIONS = new Set(["midi", "midiSysex", "hid"]);
+// The decks src/core/deckProtocol.ts knows (vendor ID, product IDs). Kept in step with DECKS there.
+const DECKS = [
+  { vendorId: 0x0300, productIds: [0x1010, 0x3010, 0x1020, 0x3011] },
+  { vendorId: 0x5548, productIds: [0x6674, 0x6670] },
+];
+const isDeck = (d) => DECKS.some((k) => k.vendorId === d.vendorId && k.productIds.includes(d.productId));
 // Tests set this to save downloads (the dump's JSON) there, with no save dialog.
 const DOWNLOAD_DIR = process.env.H12_DOWNLOAD_DIR;
 
@@ -38,6 +45,13 @@ app.whenReady().then(() => {
   const allowed = (permission) => !NO_REAL_MIDI && PERMISSIONS.has(permission);
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed(permission)));
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowed(permission));
+  // WebHID: the known decks only, granted without asking (the tests never reach a real one), and requestDevice()
+  // picks the first known deck without showing a chooser.
+  session.defaultSession.setDevicePermissionHandler((d) => !NO_REAL_MIDI && d.deviceType === "hid" && isDeck(d.device));
+  session.defaultSession.on("select-hid-device", (event, details, callback) => {
+    event.preventDefault();
+    callback(NO_REAL_MIDI ? "" : (details.deviceList.find(isDeck)?.deviceId ?? ""));
+  });
   // A download (Save JSON) asks where to save, starting in Downloads.
   session.defaultSession.on("will-download", (_e, item) => {
     const name = item.getFilename();

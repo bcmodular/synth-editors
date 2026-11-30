@@ -22,11 +22,14 @@ SysEx, so when no port answers the app asks again every 2 seconds, up to 5 times
 
 ## Target switching
 
-One button per target in [src/targets.json](src/targets.json) (output port index, channel 1–16), and **Off**: the
-keys and the pedal reach nothing, for when REAPER or another app plays from the Launchkey's own USB port. Off writes
-only the two inputs' routing (to nothing) and leaves the mappers as they are, so the next target keeps the pedal CC.
-A target can list `channels` to choose from, as the JV-2080 does for its parts 6–10: small channel buttons under it.
-The lit one is the target the H12 is set to now, worked out by reading its settings back. Clicking another:
+The targets are in [src/targets.json](src/targets.json) (output port index, channel 1–16). The Target panel lays them
+out as the AJAZZ deck's 15 keys ([src/deck.json](src/deck.json), and [docs/h12-deck.md](../../docs/h12-deck.md)):
+rows 1–2 hold a key per device and **Off**; row 3 holds the lit device's choices, such as the JV-2080's parts 6–10
+(a target can list `channels`) or the SP-404's modes, or else its sync mode. Targets without a deck key (the OXI)
+follow as plain buttons. **Off**: the keys and the pedal reach nothing, for when the DAW or another app plays from the
+Launchkey's own USB port. Off writes only the two inputs' routing (to nothing) and leaves the mappers as they are, so
+the next target keeps the pedal CC. The lit key is the target the H12 is set to now, worked out by reading its
+settings back. Clicking another (or pressing it on the deck):
 
 ![The Target panel, on the JV-2080's channel 8, with the copy to the Mac on](docs/images/targets.png)
 
@@ -44,6 +47,15 @@ buttons (11, expression, at first): **Set** rewrites mapper 23 for the current t
 reads it back from mapper 23, so it survives a restart. Nothing else on the
 H12 is ever written: `core/switcher.ts` refuses any other setting. The backup is kept in the app's local storage
 (separately for `npm run dev:h12` and a packaged build).
+
+## The AJAZZ deck
+
+![The deck's keys on the JV-2080, channel 8](docs/images/deck.png)
+
+An AJAZZ AKP153E stream deck is the hardware switch: the same 15 keys as the Target panel, and a press on it does what
+a click does. The app finds it over WebHID when it's plugged in (AJAZZ's own app must be closed), draws each key, and
+redraws only the keys that change. Under the grid: whether a deck is connected, and its brightness. The layout, the
+protocol and the first-time checks are in [docs/h12-deck.md](../../docs/h12-deck.md).
 
 ## Sync modes
 

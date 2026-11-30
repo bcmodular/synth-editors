@@ -529,7 +529,7 @@ From the addendum (set up from rig file and trace signal):
 
 - **Channel layout (decided 22 Nov; superseded 29 Nov, below):** the most played sources, the P-6, S-1, TD-3 and King Rat
   return included, are on ch 1-16 through user routing; Koala, Mic and Guitar on ch 17-20; the DAW returns on ch 21-32 (Reaper since 25 Nov: "DAW 1"-"DAW 4" mono on
-  ch 21-24, then "DAW 5-6" … "DAW 11-12" as stereo pairs on ch 25-32)
+  ch 21-24, then "DAW 5-6" … "DAW 11-12" as stereo pairs on ch 25-32; flipped 30 Nov, below)
   (12 returns; XLR 15-16 have no channel). The aux strips are muted and unnamed, so
   nothing is heard twice. On channels, these sources get inserts and post-fader direct outs, which settles the TD-3
   insert and the card outputs (ch 1-20, FX returns 1-8 and the main mix: 30 of the 31 free internal outputs).
@@ -566,5 +566,8 @@ From the addendum (set up from rig file and trace signal):
   5. SP-404 inputs: XLR out 1-2 → XLR out 7-8.
   6. Scarlett inputs (the iPad): XLR out 3-4 → XLR out 5-6.
   7. Apply in the Setup panel.
+- **Decided 30 Nov (DAW returns):** the DAW returns start with the stereo pairs: "DAW 1-2" … "DAW 7-8" on ch 21-28
+  (card 1-8), then "DAW 9"-"DAW 12" mono on ch 29-32 (card 9-12). The computer's own audio (Roon and the like) plays
+  on its first two outputs, so it lands on a stereo pair.
 - **Decided 24 Nov:** the chat creates snippets as well as recalling them (phase 8); a delay can opt out of the tempo
   bridge (phase 6); no Launchpad Pro pads for scene recall.

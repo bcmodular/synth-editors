@@ -14,8 +14,8 @@ describe("desiredTargets for the studio rig", () => {
     expect(value("/config/routing/IN/25-32")).toBe(23);
     for (let n = 1; n <= 16; n++) expect(value(`/config/userrout/in/${String(n).padStart(2, "0")}`)).toBe(n); // XLR n on ch n
     expect([17, 18, 19, 20].map((n) => value(`/config/userrout/in/${n}`))).toEqual([163, 164, 165, 166]); // aux in 3-6
-    expect(value("/config/userrout/in/21")).toBe(129); // DAW 1 on card in 1
-    expect(value("/config/userrout/in/32")).toBe(140); // DAW 11-12's right side on card in 12
+    expect(value("/config/userrout/in/21")).toBe(129); // DAW 1-2's left side on card in 1
+    expect(value("/config/userrout/in/32")).toBe(140); // DAW 12 on card in 12
   });
 
   it("names, links and colours channels, and mutes and whitens the aux strips", () => {
@@ -25,8 +25,9 @@ describe("desiredTargets for the studio rig", () => {
     expect(value("/config/chlink/11-12")).toBe(0); // the TR-8S kick and out 2 are mono
     expect(value("/ch/11/config/name")).toBe("TR-8S Kick");
     expect(value("/ch/05/config/name")).toBe("iPad");
-    expect([value("/config/chlink/21-22"), value("/config/chlink/23-24"), value("/config/chlink/25-26")]).toEqual([0, 0, 1]); // DAW: 4 mono, then pairs
-    expect([value("/ch/24/config/name"), value("/ch/31/config/name"), value("/ch/32/config/name")]).toEqual(["DAW 4", "DAW 11-12", "DAW 11-12"]);
+    const links = ["21-22", "27-28", "29-30", "31-32"].map((p) => value(`/config/chlink/${p}`));
+    expect(links).toEqual([1, 1, 0, 0]); // DAW: 4 pairs (the computer's own audio on the first), then 4 mono
+    expect([value("/ch/21/config/name"), value("/ch/22/config/name"), value("/ch/29/config/name"), value("/ch/32/config/name")]).toEqual(["DAW 1-2", "DAW 1-2", "DAW 9", "DAW 12"]);
     expect(value("/config/chlink/19-20")).toBe(0); // TD-3 and King Rat are both mono
     expect(value("/ch/20/config/color")).toBe(4); // BL
     expect(value("/ch/01/config/color")).toBe(2); // GN, a synth

@@ -1,5 +1,5 @@
 {
-  "about": "An example rig: the desired setup of one studio's X32 Rack. Every socket feeds the channel with its number (XLR 1-16 on ch 1-16, aux in 3-6 on ch 17-20), and each outboard device's feed and return share numbers. FX buses first (1-8 feed FX 1-4: an ambience, a plate and a hall reverb, and a delay, each with its default type and settings), then a bus each to the King Rat, the SP-404 and the iPad, and 12 DAW returns from ch 21 (4 mono, then 4 stereo pairs). The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
+  "about": "An example rig: the desired setup of one studio's X32 Rack. Every socket feeds the channel with its number (XLR 1-16 on ch 1-16, aux in 3-6 on ch 17-20), and each outboard device's feed and return share numbers. FX buses first (1-8 feed FX 1-4: an ambience, a plate and a hall reverb, and a delay, each with its default type and settings), then a bus each to the King Rat, the SP-404 and the iPad, and 12 DAW returns from ch 21 (4 stereo pairs, the first for the computer's own audio, then 4 mono). The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
   "sources": [
     {
       "strip": "ch 1",
@@ -132,32 +132,18 @@
       "icon": "FX"
     },
     {
-      "strip": "ch 21",
-      "name": "DAW 1",
+      "strip": "ch 21-22",
+      "name": "DAW 1-2",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 1"
+      "socket": "card 1-2"
     },
     {
-      "strip": "ch 22",
-      "name": "DAW 2",
+      "strip": "ch 23-24",
+      "name": "DAW 3-4",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 2"
-    },
-    {
-      "strip": "ch 23",
-      "name": "DAW 3",
-      "colour": "YE",
-      "icon": "Computer",
-      "socket": "card 3"
-    },
-    {
-      "strip": "ch 24",
-      "name": "DAW 4",
-      "colour": "YE",
-      "icon": "Computer",
-      "socket": "card 4"
+      "socket": "card 3-4"
     },
     {
       "strip": "ch 25-26",
@@ -174,18 +160,32 @@
       "socket": "card 7-8"
     },
     {
-      "strip": "ch 29-30",
-      "name": "DAW 9-10",
+      "strip": "ch 29",
+      "name": "DAW 9",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 9-10"
+      "socket": "card 9"
     },
     {
-      "strip": "ch 31-32",
-      "name": "DAW 11-12",
+      "strip": "ch 30",
+      "name": "DAW 10",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 11-12"
+      "socket": "card 10"
+    },
+    {
+      "strip": "ch 31",
+      "name": "DAW 11",
+      "colour": "YE",
+      "icon": "Computer",
+      "socket": "card 11"
+    },
+    {
+      "strip": "ch 32",
+      "name": "DAW 12",
+      "colour": "YE",
+      "icon": "Computer",
+      "socket": "card 12"
     }
   ],
   "unused": {

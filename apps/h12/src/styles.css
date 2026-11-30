@@ -8,6 +8,7 @@
   --cap: #39b5ff;
   --good: #3ddc5a;
   --error: #ff6b6b;
+  --sync: #ffb347;
   color-scheme: dark;
   --font-panel: "Archivo Variable", "DIN Condensed", "Avenir Next Condensed", sans-serif;
   font-family: var(--font-panel);
@@ -179,13 +180,6 @@ button.on {
   margin-bottom: 6px;
 }
 
-.target-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 8px;
-  margin-top: 14px;
-}
-
 .target {
   display: flex;
   flex-direction: column;
@@ -223,20 +217,89 @@ button.on {
   color: var(--cap);
 }
 
-.channels {
+/* The deck's 15 keys: 3 rows of 5 squares, as on the AJAZZ deck. Row 3 (the lit device's choices) sits a little
+   apart. Lit: blue for the target, amber for a sync mode, white for Off. */
+.deck-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  max-width: 600px;
+}
+
+.deck-grid .key:nth-child(n + 11) {
+  margin-top: 8px;
+}
+
+.key {
+  aspect-ratio: 1;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 0 10px 8px;
+  padding: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: #1b1c20;
+  text-align: center;
 }
 
-.channels button {
-  padding: 2px 8px;
-  font-size: 12px;
+.key.blank {
+  border-style: dashed;
+  background: transparent;
+  opacity: 0.4;
 }
 
-.channels button.on {
+.key .label {
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.key .hint {
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+.key.on {
   border-color: var(--cap);
+  background: color-mix(in srgb, var(--cap) 22%, #1b1c20);
+}
+
+.key.on .label {
   color: var(--cap);
+}
+
+.key.sync.on {
+  border-color: var(--sync);
+  background: color-mix(in srgb, var(--sync) 20%, #1b1c20);
+}
+
+.key.sync.on .label {
+  color: var(--sync);
+}
+
+.key.off.on {
+  border-color: var(--txt);
+  background: color-mix(in srgb, var(--txt) 16%, #1b1c20);
+}
+
+.key.off.on .label {
+  color: var(--txt);
+}
+
+.off-deck {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.off-deck .target {
+  min-width: 170px;
 }
 
 .result p {

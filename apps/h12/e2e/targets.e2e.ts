@@ -92,7 +92,7 @@ test("stops at an error from the H12 and says so", async () => {
 
 test("puts the H12's previous settings back", async () => {
   const r = (running = await start({ settings: BEFORE }));
-  await switchTo(r.page, "SP-404 chromatic");
+  await switchTo(r.page, "SP-404"); // its first variant: chromatic
   await switchTo(r.page, "JV-2080");
   await r.page.getByRole("button", { name: "Put them back" }).click();
   await expect(r.page.getByRole("status")).toContainText("Put back the previous settings: wrote");
@@ -104,11 +104,12 @@ test("puts the H12's previous settings back", async () => {
 
 test("plays the JV-2080 on a chosen channel", async () => {
   const r = (running = await start({ settings: BEFORE }));
-  await r.page.getByRole("button", { name: "Channel 8 for JV-2080" }).click();
-  await expect(r.page.getByRole("button", { name: "Channel 8 for JV-2080" })).toHaveAttribute("aria-pressed", "true");
+  await switchTo(r.page, "JV-2080");
+  await r.page.getByRole("button", { name: "ch 8 for JV-2080" }).click();
+  await expect(r.page.getByRole("button", { name: "ch 8 for JV-2080" })).toHaveAttribute("aria-pressed", "true");
   await expect(r.page.getByText("play JV-2080 on channel 8")).toBeVisible();
   expect(((await fakeSetting(r.page, "3:18"))![2]! >>> 24) & 0x0f).toBe(7);
-  await r.page.getByRole("button", { name: "Channel 9 for JV-2080" }).click();
+  await r.page.getByRole("button", { name: "ch 9 for JV-2080" }).click();
   await expect(r.page.getByRole("status")).toHaveText("Switched to JV-2080 ch 9: wrote 6 settings, 2 already matched.");
 });
 

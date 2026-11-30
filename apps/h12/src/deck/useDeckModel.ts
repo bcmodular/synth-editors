@@ -1,0 +1,38 @@
+// The 15 keys (core/deckLayout.ts) over the app's target switching and sync modes: what each key shows now, and a
+// press that does what the key says. The on-screen grid and the AJAZZ deck (deck/useDeck.ts) both use this, so a
+// press on either does the same thing and both always show the H12 as read back.
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  activeDevice, deckKeys, offDeck, parseDeck, pressKey, type DeckAction, type DeckSlot, type DeckState, type Row3,
+} from "../core/deckLayout";
+import deckJson from "../deck.json";
+import type { Sync } from "../sync/useSync";
+import type { Targets } from "../targets/useTargets";
+
+function run(a: DeckAction, t: Targets, s: Sync, setRow3: (r: Row3) => void): void {
+  if (a.kind === "switch") void t.switchTo(a.target, a.channel);
+  else if (a.kind === "off") void t.switchOff();
+  else if (a.kind === "sync") s.setDeviceMode(a.device, a.mode);
+  else if (a.kind === "row3") setRow3(a.row3);
+}
+
+const stateOf = (t: Targets, s: Sync, row3: Row3): DeckState =>
+  ({ ready: t.ready, busy: !!t.busy || !!s.busy, active: t.active, off: t.off, sync: s.state, row3 });
+
+export function useDeckModel(t: Targets, s: Sync) {
+  const parsed = useMemo(() => parseDeck(deckJson, t.targets), [t.targets]);
+  const slots: DeckSlot[] = "slots" in parsed ? parsed.slots : [];
+  const [row3, setRow3] = useState<Row3>("variants");
+  const state = stateOf(t, s, row3);
+
+  // A new device starts on its variants.
+  const device = activeDevice(slots, state)?.label;
+  useEffect(() => setRow3("variants"), [device]);
+
+  const press = useCallback((index: number) => run(pressKey(slots, state, index), t, s, setRow3), [slots, state, t, s]);
+  return { keys: deckKeys(slots, state), press, offDeck: offDeck(slots, t.targets),
+    problems: "problems" in parsed ? parsed.problems : [] };
+}
+
+export type DeckModel = ReturnType<typeof useDeckModel>;

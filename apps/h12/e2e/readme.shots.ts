@@ -38,13 +38,14 @@ test("README screenshots", async () => {
   const settings = { "0:26": [1 << 1], "0:25": [1 << 1], "2:24": [0], "2:30": [0], "2:32": [0], ...external };
   const r = (running = await start({ settings }));
   await r.page.setViewportSize(WINDOW);
-  await r.page.getByRole("button", { name: "Channel 8 for JV-2080" }).click();
-  await expect(r.page.getByRole("button", { name: "Channel 8 for JV-2080" })).toHaveAttribute("aria-pressed", "true");
+  await r.page.getByRole("button", { name: /^JV-2080 / }).click();
+  await r.page.getByRole("button", { name: "ch 8 for JV-2080" }).click();
+  await expect(r.page.getByRole("button", { name: "ch 8 for JV-2080" })).toHaveAttribute("aria-pressed", "true");
   await r.page.getByLabel(/Copy to the Mac/).click();
   await expect(r.page.getByLabel(/Copy to the Mac/)).toBeChecked();
   await expect(r.page.locator(".monitor .note").first()).not.toContainText("not connected");
   await play(r.page);
-  await expect(r.page.locator(".monitor tbody tr")).toHaveCount(22); // 20 MIDI rows, and App rows for the switch and the copy
+  await expect(r.page.locator(".monitor tbody tr")).toHaveCount(23); // 20 MIDI rows, and App rows for the two switches (JV-2080, then ch 8) and the copy
   await shot(r.page, "targets", r.page.locator(".panel.targets"));
   await shot(r.page, "monitor", r.page.locator(".panel.monitor"));
   await shot(r.page, "sync", r.page.locator(".panel.sync"));

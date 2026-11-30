@@ -1,48 +1,34 @@
-// The target buttons: the one the H12 is set to is lit; a click switches the Launchkey and the pedal to another.
-// Under them, what the last switch wrote, and the way back to the H12's previous settings.
+// The target keys, laid out as on the AJAZZ deck (deck/DeckGrid.tsx): the one the H12 is set to is lit; a click
+// switches the Launchkey and the pedal to another. Targets without a deck key (the OXI) follow as plain buttons. Under
+// them, what the last switch wrote, and the way back to the H12's previous settings.
 
 import { portName } from "../core/ports";
 import { MONITOR_PORT, type Target } from "../core/targets";
+import { DeckGrid } from "../deck/DeckGrid";
+import type { DeckModel } from "../deck/useDeckModel";
 import { BackupLine, Result } from "../settings/WriteResult";
 import { PedalCc } from "./PedalCc";
 import type { Targets } from "./useTargets";
 
-// A multitimbral target's channels: one small button each, the one it's set to lit.
-function Channels({ target, t, active }: { target: Target; t: Targets; active?: number }) {
-  if (!target.channels) return null;
-  return (
-    <div className="channels">
-      {target.channels.map((ch) => (
-        <button key={ch} className={ch === active ? "on" : ""} aria-pressed={ch === active}
-          aria-label={`Channel ${ch} for ${target.name}`} disabled={!t.ready || !!t.busy}
-          onClick={() => t.switchTo(target, ch)}>{ch}</button>
-      ))}
-    </div>
-  );
-}
-
+// A target without a deck key: a plain button, lit when the keys play it.
 function TargetButton({ target, t }: { target: Target; t: Targets }) {
-  const active = t.active?.target.name === target.name ? t.active.channel : undefined;
-  const on = active !== undefined;
+  const on = t.active?.target.name === target.name;
   return (
     <div className={`target${on ? " on" : ""}`}>
       <button aria-pressed={on} disabled={!t.ready || !!t.busy} onClick={() => t.switchTo(target)}>
         <span className="name">{target.name}</span>
-        <span className="where">{portName(target.output)} · ch {active ?? target.channel}</span>
+        <span className="where">{portName(target.output)} · ch {target.channel}</span>
       </button>
-      <Channels target={target} t={t} active={active} />
     </div>
   );
 }
 
-// Off: the keys and the pedal reach no synth, for when an app on the Mac takes the Launchkey's own USB port.
-function OffButton({ t }: { t: Targets }) {
+function OffDeck({ t, deck }: { t: Targets; deck: DeckModel }) {
+  if (deck.offDeck.length === 0) return null;
   return (
-    <div className={`target${t.off ? " on" : ""}`}>
-      <button aria-pressed={t.off} disabled={!t.ready || !!t.busy} onClick={() => void t.switchOff()}>
-        <span className="name">Off</span>
-        <span className="where">no synth: REAPER etc. over USB</span>
-      </button>
+    <div className="off-deck">
+      <span className="note">Not on the deck:</span>
+      {deck.offDeck.map((target) => <TargetButton key={target.name} target={target} t={t} />)}
     </div>
   );
 }
@@ -84,18 +70,19 @@ function InitWarning({ t }: { t: Targets }) {
   );
 }
 
-export function TargetsPanel({ t }: { t: Targets }) {
+export function TargetsPanel({ t, deck }: { t: Targets; deck: DeckModel }) {
   return (
     <section className="panel targets" aria-busy={!!t.busy}>
       <header>
         <h1>Target</h1>
       </header>
-      {t.listProblems.length > 0 && (
-        <ul className="problems" role="alert">{t.listProblems.map((p) => <li key={p}>{p}</li>)}</ul>
+      {[...t.listProblems, ...deck.problems].length > 0 && (
+        <ul className="problems" role="alert">{[...t.listProblems, ...deck.problems].map((p) => <li key={p}>{p}</li>)}</ul>
       )}
       <InitWarning t={t} />
       <Now t={t} />
-      <div className="target-grid">{t.targets.map((target) => <TargetButton key={target.name} target={target} t={t} />)}<OffButton t={t} /></div>
+      <DeckGrid m={deck} />
+      <OffDeck t={t} deck={deck} />
       <PedalCc t={t} />
       <MonitorSwitch t={t} />
       <Result outcome={t.outcome} />

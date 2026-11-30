@@ -3,6 +3,7 @@
 
 import { ClockPanel } from "./clock/ClockPanel";
 import { useClockForward } from "./clock/useClockForward";
+import { useDeckModel } from "./deck/useDeckModel";
 import { DumpPanel } from "./dump/DumpPanel";
 import { useDump } from "./dump/useDump";
 import { HubStatus } from "./hub/HubStatus";
@@ -21,12 +22,13 @@ export function App() {
   const monitor = useMonitor(midi);
   const targets = useTargets(state, monitor.note);
   const sync = useSync(state, monitor.note);
+  const deck = useDeckModel(targets, sync);
   const dump = useDump(state);
   const clock = useClockForward(midi);
   return (
     <main>
       <HubStatus state={state} recheck={recheck} />
-      <TargetsPanel t={targets} />
+      <TargetsPanel t={targets} deck={deck} />
       <SyncPanel s={sync} />
       <MonitorPanel m={monitor} />
       <ClockPanel c={clock} />

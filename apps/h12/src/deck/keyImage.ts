@@ -211,11 +211,14 @@ export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROT
   return canvas;
 }
 
-// The deck's key screens show a little less at the top than the picture holds: the picture moves down by this share
-// of the key (about 3 pixels), so its outline shows all round. Black above it.
+// The deck's key screens show a little less at the top and bottom than the picture holds: the picture moves down by
+// this share of the key (about 3 pixels) and is squeezed this many shares shorter (about 2 pixels), keeping its top
+// where it is, so its outline shows all round. Black around it.
 const DECK_NUDGE_DOWN = 0.03;
+const DECK_SHORTER = 0.02;
 
-// The key as a JPEG for the deck, `px` square: drawn upright, then turned for the deck's screen and nudged down.
+// The key as a JPEG for the deck, `px` square: drawn upright, then turned for the deck's screen, nudged down and
+// squeezed a little shorter.
 export function keyJpeg(k: KeyView, px: number, logos: KeyLogos = {}): Promise<Uint8Array> {
   const canvas = new OffscreenCanvas(px, px);
   const ctx = canvas.getContext("2d")!;
@@ -224,7 +227,7 @@ export function keyJpeg(k: KeyView, px: number, logos: KeyLogos = {}): Promise<U
   ctx.translate(px / 2, px / 2);
   ctx.rotate(ROTATION);
   ctx.translate(0, Math.round(px * DECK_NUDGE_DOWN)); // after the turn, so it's down as the key is seen
-  ctx.drawImage(drawKey(k, px, logos, 0), -px / 2, -px / 2);
+  ctx.drawImage(drawKey(k, px, logos, 0), -px / 2, -px / 2, px, px - Math.round(px * DECK_SHORTER));
   return jpeg(canvas);
 }
 

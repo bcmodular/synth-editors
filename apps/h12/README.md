@@ -115,6 +115,11 @@ current preset, read-only, and checks the rig's rules: clock only from MIDI In 1
 synth output, only channel 14 reaching the OXI. **Save JSON** saves the dump, in hex, for version control. There's no
 restore from a dump yet.
 
+Under it, the clock guard (docs/h12-spec.md › Clock guard): which inputs besides MIDI In 1 let clock through, and
+**Block clock on them**, the one write here. It sets only the clock bit of those inputs' message filters (notes still
+pass), reads each back, keeps the previous values in the backup (**Restore** puts them back), and reads the dump
+again so the rule check shows the result.
+
 ## Launchkey clock
 
 The Launchkey has no MIDI input, so the H12 can't clock its arpeggiator. While the app runs, it forwards clock, Start,

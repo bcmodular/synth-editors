@@ -61,8 +61,9 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   the same 15 keys as the Target panel, from `src/core/deckLayout.ts`. A press goes through the same calls as a click.
   `e2e/fakeDeck.ts` stands in for it.
 - Only `src/core/switcher.ts` writes to the H12, and it refuses any setting outside its allowed list:
-  `SWITCH_SETTINGS` (`core/targets.ts`) for targets, `SYNC_SETTINGS` (`core/sync.ts`) for sync modes, whose entries
-  carry a bit mask (a write changing any other bit is refused). All H12 traffic goes through one queue
+  `SWITCH_SETTINGS` (`core/targets.ts`) for targets, `SYNC_SETTINGS` (`core/sync.ts`) for sync modes and
+  `CLOCK_GUARD_SETTINGS` (`core/clockGuard.ts`) for blocking clock on inputs other than the Nome II's; the last two's
+  entries carry a bit mask (a write changing any other bit is refused). All H12 traffic goes through one queue
   (`settings/useWriter.ts`). Findings on the real H12 are in `apps/h12/README.md`.
 - `src/core/` is pure logic (frames, encodings, the port probe) with vitest tests beside it; `src/hub/` is Web MIDI
   and React. `e2e/fakeH12.ts` stands in for the hub; `npm run test:h12` runs the check on the real one (read-only).

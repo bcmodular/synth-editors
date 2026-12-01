@@ -9,7 +9,7 @@ Pick one target synth, and the Launchkey 49 Mk4 and the DOREMIDI pedal both play
 - **Hub:** CME H12MIDI Pro, firmware 4.7, connected to the Mac over USB. It hosts the OXI One and a U6MIDI Pro on its USB host ports and has six TRS MIDI in/out pairs.
 - **Launchkey 49 Mk4:** DIN MIDI out into H12 MIDI In 3. It has no MIDI in. Its USB goes to the Mac separately (Ableton and the custom apps); this tool does not touch that.
 - **DOREMIDI MPC-10 pedal converter:** MIDI out into H12 MIDI In 2. Its protocol is undocumented (configured over a USB serial port by DOREMIDI's own tool), so it is set once and never changed by this tool.
-- **Clock:** comes from a Nome II and is already routed and filtered. This tool must not change clock routing or any filters.
+- **Clock:** comes from a Nome II and is already routed and filtered. This tool must not change clock routing or any filters, except the sync bits under *Sync mode per device* and the clock guard below.
 - **Today:** the target is chosen by changing the Launchkey's MIDI channel, plus a second H12 preset for the SP-404 and JV-2080. This tool replaces both.
 
 ## One-off setup (manual, outside the tool)
@@ -102,6 +102,19 @@ Clear bits 9, 13, 14 and 15 of the message filter on **input 24** (MIDI In 1, No
 - **UI:** one control per device row, showing the current mode read back from the H12.
 - **Presets of modes:** optional saved sets, e.g. "All external (OXI)", "TR-8S + TB-3 own sequencers", applied in one go.
 - **While running:** changing a device to Own sequencer mid-song only takes effect at the next Start. Show a hint ("starts on next play").
+
+## Clock guard
+
+Clock must come only from the Nome II (MIDI In 1). The rule check on the dump found other inputs routed to synths with
+clock passing at both ends (2026-12-01): the OXI ONE's three ports (USB host 4–6), the Mac's USB-C cables (Ableton) and
+MIDI In 4. The routes are wanted (the OXI and Ableton play the synths), but if the OXI's clock output or Ableton's Sync
+is on, the synths get a second clock. A one-off action blocks Timing Clock (message filter bit 12) on every input but
+MIDI In 1:
+
+- only bit 12 of the inputs' message filters (indices 0–23 and 25–29), never input 24 (the Nome II's) and no other
+  bit; notes and everything else still pass;
+- only inputs that let clock through now (skip writes that match), each read back;
+- the previous values are kept in the backup like any write, and **Restore** puts them back.
 
 ## Clock forwarder for the Launchkey arpeggiator
 
@@ -209,7 +222,7 @@ Value ranges for "all values": word 0 and word 1 = `0x7F007F00`.
 - **One writer:** HxMIDI Tools must be closed while the tool writes. Detect and warn if possible.
 - **SysEx port:** CME says to send to "its USB MIDI port". On start-up, send the status request `F0 00 20 63 0F 26 01 00 01 F7` (serial and firmware) to each H12 output port and use the one that answers. Check that this SysEx doesn't leak to synths on that lane; if it does, filter SysEx (message-filter bit 7) on the affected synth outputs, or ask before changing filters.
 - **Firmware check:** read the firmware from that status answer and warn if it's not 4.7 or later.
-- **No other changes:** only touch the routing of inputs 25 and 26, mappers 18–23, the sync bits (9, 12–15) of the output message filters listed under Sync mode, and the one-off change to input 24. Never touch channel filters, other inputs' routing, TRS type, preset names or USB reservations.
+- **No other changes:** only touch the routing of inputs 25 and 26, mappers 18–23, the sync bits (9, 12–15) of the output message filters listed under Sync mode, the one-off change to input 24, and the clock bit (12) of the other inputs' message filters (Clock guard). Never touch channel filters, other inputs' routing, TRS type, preset names or USB reservations.
 
 ## Nice to have
 

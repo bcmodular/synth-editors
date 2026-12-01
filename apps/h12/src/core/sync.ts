@@ -8,7 +8,7 @@
 import { Setting } from "./sysex";
 
 const SONG_POSITION = 1 << 9;
-const CLOCK = 1 << 12;
+export const CLOCK = 1 << 12;
 const START = 1 << 13;
 const CONTINUE = 1 << 14;
 const STOP = 1 << 15;

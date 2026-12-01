@@ -6,6 +6,7 @@ import type { ClockForward } from "../clock/useClockForward";
 import type { Deck } from "../deck/useDeck";
 import { DeckStatus } from "../deck/DeckStatus";
 import { DumpPanel } from "../dump/DumpPanel";
+import type { ClockGuard } from "../dump/useClockGuard";
 import type { DumpState } from "../dump/useDump";
 import { HubStatus } from "../hub/HubStatus";
 import type { HubState } from "../hub/useHub";
@@ -31,17 +32,18 @@ export interface DeviceStatusProps {
   deck: Deck;
   clock: ClockForward;
   dump: DumpState;
+  guard: ClockGuard;
 }
 
-export function DeviceStatusTab({ hub, t, s, deck, clock, dump }: DeviceStatusProps) {
+export function DeviceStatusTab({ hub, t, s, deck, clock, dump, guard }: DeviceStatusProps) {
   return (
     <>
       <HubStatus state={hub.state} recheck={hub.recheck}>
-        <BackupLine t={t} s={s} />
+        <BackupLine lists={[t, s, guard]} />
       </HubStatus>
       <AjazzDeck d={deck} />
       <ClockPanel c={clock} />
-      <DumpPanel d={dump} />
+      <DumpPanel d={dump} g={guard} />
     </>
   );
 }

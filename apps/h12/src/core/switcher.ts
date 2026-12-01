@@ -2,7 +2,8 @@
 // rules, from the spec and CLAUDE.md:
 // - write only the settings in an allowed list, and only in preset 1: SWITCH_SETTINGS for targets (routing of inputs
 //   25 and 26, mappers 18–23), SYNC_SETTINGS for sync modes (message filters, and only their sync bits: a write
-//   that changes any other bit is refused);
+//   that changes any other bit is refused), CLOCK_GUARD_SETTINGS for the clock guard (the clock bit of every input's
+//   message filter but the Nome II's);
 // - skip a setting that already has the wanted value (every write wears the H12's flash);
 // - read every written setting back, and stop at the first problem: an error answer, no answer, a bad checksum or a
 //   value that reads back differently.

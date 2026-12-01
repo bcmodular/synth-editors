@@ -8,6 +8,7 @@ import { useClockForward } from "./clock/useClockForward";
 import { MONITOR_PORT } from "./core/targets";
 import { useDeck } from "./deck/useDeck";
 import { useDeckModel } from "./deck/useDeckModel";
+import { useClockGuard } from "./dump/useClockGuard";
 import { useDump } from "./dump/useDump";
 import { useHub } from "./hub/useHub";
 import { useMidi } from "./midi/useMidi";
@@ -63,13 +64,15 @@ export function App() {
   const deck = useDeckModel(targets, sync);
   const hardware = useDeck(deck);
   const dump = useDump(hub.state);
+  const guard = useClockGuard(hub.state, monitor.note);
   const clock = useClockForward(midi);
   const [tab, setTab] = useTab();
   const panels: Record<Tab, React.ReactNode> = {
     Deck: <TargetsPanel t={targets} deck={deck} />,
     Sync: <SyncPanel s={sync} />,
     "MIDI monitor": <MonitorPanel m={monitor} copy={copyOf(targets)} />,
-    "Device status": <DeviceStatusTab hub={hub} t={targets} s={sync} deck={hardware} clock={clock} dump={dump} />,
+    "Device status": <DeviceStatusTab hub={hub} t={targets} s={sync} deck={hardware} clock={clock} dump={dump}
+      guard={guard} />,
   };
   return (
     <main>

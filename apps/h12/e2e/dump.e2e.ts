@@ -2,7 +2,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { finish, openTab, sent, settingWrites, start, type H12App } from "./h12";
+import { fakeSetting, finish, openTab, sent, settingWrites, start, type H12App } from "./h12";
 
 let running: H12App | undefined;
 test.afterEach(async () => finish(running));
@@ -33,4 +33,24 @@ test("reads the whole preset without writing, and checks the rules", async () =>
   const saved = (await read())!;
   expect(saved.routing[24]).toBe("00000001");
   expect(saved.channelFilters[33]).toBe("DFFF");
+});
+
+test("blocks clock on the inputs besides the Nome II's that let it through, changing only that bit", async () => {
+  const CLOCK = 1 << 12;
+  // Every input blocks clock but USB host 4 (index 3, with another bit set) and MIDI In 4 (27); MIDI In 1 (24, the
+  // Nome II) passes clock and must stay so.
+  const filters = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`2:${i}`, [CLOCK]]));
+  const settings = { ...filters, "2:3": [0x80], "2:27": [0], "2:24": [0] };
+  const r = (running = await start({ settings }));
+  await openTab(r.page, "Device status");
+  const panel = r.page.locator(".panel.dump");
+  await expect(panel).toContainText("Clock gets in on 2 inputs besides MIDI In 1: USB host 4, MIDI In 4.");
+  await panel.getByRole("button", { name: "Block clock on them" }).click();
+  await expect(panel).toContainText("✓ Clock is blocked on every input but MIDI In 1");
+  expect(await settingWrites(r.page)).toEqual(["2:3", "2:27"]);
+  expect(await fakeSetting(r.page, "2:3")).toEqual([CLOCK | 0x80]);
+  expect(await fakeSetting(r.page, "2:27")).toEqual([CLOCK]);
+  expect(await fakeSetting(r.page, "2:24")).toEqual([0]);
+  await expect(panel.locator(".clock-guard [role='status']")).toHaveText(
+    "Blocked clock on every input but the Nome II's: wrote 2 settings.");
 });

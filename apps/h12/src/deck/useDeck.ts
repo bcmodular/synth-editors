@@ -137,6 +137,13 @@ export function useDeck(m: DeckModel) {
     // `shown` stands for `ids`, so the effect runs when what the keys show changes.
   }, [deck, shown]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // For the main process as the app quits: blank the deck before the page goes (electron/main.cjs).
+  useEffect(() => {
+    const w = window as { __h12BlankDeck?: () => Promise<void> };
+    w.__h12BlankDeck = async () => { await deck?.blank(); };
+    return () => { delete w.__h12BlankDeck; };
+  }, [deck]);
+
   const setBrightness = useCallback((v: number) => {
     setBrightnessState(v);
     saveBrightness(v);

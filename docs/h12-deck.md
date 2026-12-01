@@ -79,7 +79,10 @@ grants HID for the known decks only (`setDevicePermissionHandler`) and picks one
   redraws about 2–5 keys. The deck's keys don't grey out during writes, to avoid redrawing all 15 twice per switch.
 - **Presses:** input reports start "ACK", with the key id at byte 9 and 1 (press) or 0 (release) at byte 10. Rev 1
   sends presses only, so the app acts on the press and ignores releases on both revisions.
-- **Closing:** CLE "DC" (the deck goes back to its own screen) and HAN (sleep).
+- **Quitting:** the deck is blanked first: every key and the strip cleared, brightness 0, then HAN (sleep). Closing
+  the window, Cmd+Q, and Ctrl-C or kill in the terminal all do it (`electron/main.cjs` holds the quit up to 0.8 s
+  while the page blanks it); a crash or kill -9 can't, so the deck keeps its last keys until the app next starts.
+  Unplugging it inside a running app sends CLE "DC" (back to the deck's own screen) and HAN.
 - **Brightness:** a slider under the grid, kept in local storage (70% at first).
 
 ### The protocol

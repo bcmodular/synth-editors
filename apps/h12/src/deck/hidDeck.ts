@@ -62,6 +62,15 @@ export class HidDeck {
     await this.send([...changed.flatMap((index, n) => this.c.image(index, images[n]!)), this.c.flush()]);
   }
 
+  // Blanks the deck as the app quits (electron/main.cjs asks, through window.__h12BlankDeck): every key and the
+  // strip cleared, brightness 0, asleep, and no more keep-alive. The next open wakes it and sets the brightness again.
+  async blank(): Promise<void> {
+    clearInterval(this.timer);
+    if (!this.device.opened) return; // unplugged
+    const c = this.c;
+    await this.send([c.clearAll(), c.flush(), c.brightness(0), c.sleep()]);
+  }
+
   async close(): Promise<void> {
     clearInterval(this.timer);
     this.device.removeEventListener("inputreport", this.onReport);

@@ -22,6 +22,32 @@ const DOWNLOAD_DIR = process.env.H12_DOWNLOAD_DIR;
 
 let win = null;
 
+// Quitting blanks the AJAZZ deck first (src/deck/hidDeck.ts › blank), so it doesn't keep showing the last keys: the
+// page is asked to, and the app quits when it's done or after BLANK_MS, whichever comes first. Closing the window,
+// Cmd+Q, and Ctrl-C or kill in the terminal (SIGINT, SIGTERM) all go this way; a crash or kill -9 can't.
+const BLANK_MS = 800;
+let quitting = false;
+
+async function blankDeck() {
+  if (!win || win.isDestroyed()) return;
+  const blank = win.webContents.executeJavaScript("window.__h12BlankDeck?.()", true).catch(() => undefined);
+  await Promise.race([blank, new Promise((r) => setTimeout(r, BLANK_MS))]);
+}
+
+async function quitAfterBlanking() {
+  if (quitting) return;
+  quitting = true;
+  await blankDeck();
+  app.quit();
+}
+
+// Holds a close or quit until the deck is blank, then lets it go ahead.
+function holdForBlank(event) {
+  if (quitting) return;
+  event.preventDefault();
+  void quitAfterBlanking();
+}
+
 function createWindow() {
   const remember = !NO_REAL_MIDI; // the tests leave the user's window position alone
   const { maximized, ...bounds } = loadWindowState(remember);
@@ -38,6 +64,7 @@ function createWindow() {
   win.setBounds(bounds);
   if (maximized) win.maximize();
   if (!HIDDEN) win.show();
+  win.on("close", holdForBlank);
   keepWindowState(win, remember);
   const devUrl = process.env.VITE_DEV_SERVER_URL;
   if (devUrl) win.loadURL(devUrl);
@@ -66,3 +93,5 @@ app.whenReady().then(() => {
 });
 
 app.on("window-all-closed", () => app.quit());
+app.on("before-quit", holdForBlank);
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => void quitAfterBlanking());

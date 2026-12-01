@@ -13,6 +13,9 @@ const electron = spawn(require("electron"), ["."], {
   stdio: "inherit",
   env: { ...process.env, VITE_DEV_SERVER_URL: url },
 });
+// Ctrl-C reaches Electron too, which blanks the deck before quitting (electron/main.cjs): wait for it to exit rather
+// than exiting first.
+for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => undefined);
 electron.on("exit", async (code) => {
   await server.close();
   process.exit(code ?? 0);

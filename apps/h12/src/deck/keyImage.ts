@@ -23,13 +23,16 @@ interface Draw {
   px: number;
 }
 
-// A device key that isn't lit: a thin outline in its maker's colour, the frame it gets when lit.
+// A device key that isn't lit: a hairline outline in its maker's colour, faint, a hint of the frame it gets when lit.
+// One pixel on the deck (wider in the window's larger pictures, in proportion).
 function outline({ ctx, k, px }: Draw) {
   if (k.kind !== "device" || !k.enabled) return;
-  const w = Math.max(1, Math.round(px * 0.025));
+  const w = Math.max(1, Math.round(px / 85));
   ctx.lineWidth = w;
   ctx.strokeStyle = accentOf(k);
+  ctx.globalAlpha = 0.55;
   ctx.strokeRect(w / 2, w / 2, px - w, px - w);
+  ctx.globalAlpha = 1;
 }
 
 // A lit key: a frame and tint in its accent. A pending one (pressed, its write under way): a lighter tint and a

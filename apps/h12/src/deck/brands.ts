@@ -24,7 +24,7 @@ export const BRANDS: Readonly<Record<string, Brand>> = {
   behringer: { maker: "BEHRINGER", logo: "behringer", logoSize: 0.3, shiftDown: 0.2, colour: "#c9ced6", weight: 700, stretch: "normal", case: "upper" },
   volca: { maker: "KORG", logo: "korg", logoSize: 0.26, shiftDown: 0.1, colour: "#ff5a36", weight: 600, stretch: "condensed", case: "lower" },
   jv: { maker: "Roland", logo: "roland-r", logoSize: 0.3, shiftDown: 0.1, colour: "#5fd3c6", weight: 650, stretch: "normal", case: "upper" },
-  sp: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#ff7a2f", weight: 750, stretch: "semi-expanded", case: "upper" },
+  sp: { maker: "Roland", logo: "roland-r", logoSize: 0.3, shiftDown: 0.1, colour: "#ff7a2f", weight: 750, stretch: "semi-expanded", case: "upper" },
   oxi: { maker: "", colour: "#e6e6e6", weight: 800, stretch: "expanded", case: "upper" },
   ipad: { maker: "", logo: "apple", logoSize: 0.3, shiftDown: 0.1, colour: "#f5f5f7", weight: 500, stretch: "normal", case: "as-is" },
 };

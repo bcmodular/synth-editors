@@ -115,8 +115,9 @@ export function useDeck(m: DeckModel) {
 
   // The deck greys its keys only while the H12 isn't ready, not during each write (presses are ignored then anyway):
   // greying them would redraw all 15 twice per switch.
-  const keys = m.keys.map((k) => ({ ...k, enabled: k.kind !== "blank" && m.ready }));
-  const ids = keys.map((k) => JSON.stringify([k.kind, k.label, k.brand, k.sub, k.lit, k.enabled]));
+  // A lit key looks the same pending or not, so it isn't redrawn when its write ends.
+  const keys = m.keys.map((k) => ({ ...k, enabled: k.kind !== "blank" && m.ready, pending: k.pending && !k.lit }));
+  const ids = keys.map((k) => JSON.stringify([k.kind, k.label, k.brand, k.sub, k.lit, k.enabled, k.pending]));
   const shown = ids.join("|");
   const keysRef = useRef(keys);
   keysRef.current = keys;

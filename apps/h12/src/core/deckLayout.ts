@@ -98,6 +98,7 @@ export interface KeyView {
   brand?: string; // a device's key, and its variants: its maker's look (deck/brands.ts)
   lit: boolean;
   enabled: boolean;
+  pending?: boolean; // pressed, and its write is under way
 }
 
 const BLANK: KeyView = { kind: "blank", label: "", name: "", lit: false, enabled: false };

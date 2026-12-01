@@ -307,6 +307,13 @@ button.on {
   color: #fff;
 }
 
+/* Pressed, its write under way: a dashed frame until the H12 has been read back. */
+.key.pending:not(.on) {
+  border: 3px dashed var(--accent);
+  padding: 4px;
+  background: color-mix(in srgb, var(--accent) 14%, #1b1c20);
+}
+
 .key.on .logo {
   opacity: 1;
 }

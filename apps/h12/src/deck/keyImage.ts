@@ -23,19 +23,23 @@ interface Draw {
   px: number;
 }
 
+// A lit key: a frame and tint in its accent. A pending one (pressed, its write under way): a lighter tint and a
+// dashed frame, until the H12 has been read back and the key is lit.
 function background({ ctx, k, px }: Draw) {
   ctx.fillStyle = k.kind === "blank" ? "#000000" : DARK;
   ctx.fillRect(0, 0, px, px);
-  if (!k.lit) return;
+  if (!k.lit && !k.pending) return;
   const accent = accentOf(k);
-  ctx.globalAlpha = 0.28;
+  ctx.globalAlpha = k.lit ? 0.28 : 0.14;
   ctx.fillStyle = accent;
   ctx.fillRect(0, 0, px, px);
   ctx.globalAlpha = 1;
   const w = Math.round(px * 0.07);
   ctx.lineWidth = w;
   ctx.strokeStyle = accent;
+  if (!k.lit) ctx.setLineDash([px * 0.12, px * 0.08]);
   ctx.strokeRect(w / 2, w / 2, px - w, px - w);
+  ctx.setLineDash([]);
 }
 
 // One line of the stack: its height, and how to draw it centred on y.

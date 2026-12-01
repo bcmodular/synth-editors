@@ -46,14 +46,18 @@ test("connects on its own and shows all 15 keys, then one flush", async () => {
   expect(new Set(await deckReportSizes(r.page))).toEqual(new Set([512]));
 });
 
+// The key ids redrawn, each once, in order.
+const redrawn = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b);
+
 test("a press on the deck switches target, and only the changed keys are redrawn", async () => {
   const r = (running = await start({}, {}));
   const before = await onTb3(r.page);
   await pressDeck(r.page, 5); // TR-8S, row 2 on the left
   await expect(keyOnScreen(r.page, /^TR-8S /)).toHaveAttribute("aria-pressed", "true");
   await expect(r.page.getByRole("status")).toContainText("Switched to TR-8S");
-  // TB-3 (id 13) and TR-8S (id 14) changed; row 3 still shows sync modes, the same ones lit.
-  await expect.poll(async () => (await imagesSince(r.page, before)).sort((a, b) => a - b)).toEqual([13, 14]);
+  // TB-3 (id 13) and TR-8S (id 14) changed (TR-8S maybe twice: pending while the H12 is written, then lit); row 3
+  // still shows sync modes, the same ones lit.
+  await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([13, 14]);
 });
 
 test("row 3 follows the device: the JV-2080's channels, picked on the deck", async () => {
@@ -72,8 +76,8 @@ test("a click in the app shows on the deck", async () => {
   const before = await onTb3(r.page);
   await keyOnScreen(r.page, /^Off /).click();
   await expect(keyOnScreen(r.page, /^Off /)).toHaveAttribute("aria-pressed", "true");
-  // TB-3 and Off (id 2) change, and row 3 goes blank (ids 15, 12, 9: the TB-3's three sync modes).
-  await expect.poll(async () => (await imagesSince(r.page, before)).sort((a, b) => a - b)).toEqual([2, 9, 12, 13, 15]);
+  // TB-3 and Off (id 2, maybe pending first) change, and row 3 goes blank (ids 15, 12, 9: the TB-3's sync modes).
+  await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([2, 9, 12, 13, 15]);
 });
 
 test("comes back after being unplugged, and redraws every key", async () => {

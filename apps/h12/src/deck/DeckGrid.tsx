@@ -35,7 +35,7 @@ function Face({ k }: { k: KeyView }) {
 function Key({ k, onPress }: { k: KeyView; onPress: () => void }) {
   if (k.kind === "blank" && !k.label) return <div className="key blank" aria-hidden />;
   return (
-    <button className={`key ${k.kind}${k.lit ? " on" : ""}`} style={styleOf(k)}
+    <button className={`key ${k.kind}${k.lit ? " on" : ""}${k.pending ? " pending" : ""}`} style={styleOf(k)}
       aria-pressed={k.kind === "blank" ? undefined : k.lit} aria-label={k.name} title={k.hint} disabled={!k.enabled}
       onClick={onPress}>
       <Face k={k} />

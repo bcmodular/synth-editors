@@ -98,6 +98,13 @@ describe("pressKey", () => {
     expect(pressKey(SLOTS, on("TB-3"), 14)).toEqual({ kind: "off" });
   });
 
+  it("goes back to the variant a device was last on", () => {
+    const last = { "JV-2080": "ch 9", "SP-404": "Vocoder" };
+    expect(pressKey(SLOTS, { ...on("TB-3"), last }, 4)).toEqual({ kind: "switch", target: named("JV-2080"), channel: 9 });
+    expect(pressKey(SLOTS, { ...on("TB-3"), last }, 7)).toMatchObject({ target: named("SP-404 vocoder") });
+    expect(pressKey(SLOTS, { ...on("TB-3"), last: { "JV-2080": "gone" } }, 4)).toMatchObject({ channel: 6 });
+  });
+
   it("flips row 3 when the lit device is pressed again, if it has variants; else switches again", () => {
     expect(pressKey(SLOTS, on("JV-2080"), 4)).toEqual({ kind: "row3", row3: "sync" });
     expect(pressKey(SLOTS, { ...on("JV-2080"), row3: "sync" }, 4)).toEqual({ kind: "row3", row3: "variants" });

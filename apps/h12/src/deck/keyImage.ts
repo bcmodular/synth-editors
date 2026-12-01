@@ -177,6 +177,9 @@ export function stack(d: Pick<Draw, "ctx" | "px">, all: Row[], top?: Row) {
   centred(d, all, { from: y + top.h + d.px * 0.04, to: half - d.px * 0.04 });
 }
 
+// How far a device key's picture moves down: its brand's shiftDown, as a share of the key.
+const shiftOf = (k: KeyView) => (k.kind === "device" ? brandOf(k.brand).shiftDown ?? 0 : 0);
+
 // The key on a canvas, `px` square, its picture turned by `turn` (the deck's screens need a quarter turn).
 export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROTATION): OffscreenCanvas {
   const canvas = new OffscreenCanvas(px, px);
@@ -184,6 +187,7 @@ export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROT
   background(d);
   d.ctx.translate(px / 2, px / 2);
   d.ctx.rotate(turn);
+  d.ctx.translate(0, px * shiftOf(k)); // after the turn, so it's down as the key is seen
   d.ctx.textAlign = "center";
   d.ctx.textBaseline = "middle";
   const { top, rows } = layout(d, logos);

@@ -33,7 +33,7 @@ well enough. Presses on it come in 512-byte input reports.
   Waiting, or Problem: see the app).
 - **The window's Deck tab** draws the same pictures as the deck (`src/deck/pictures.ts`), upright, with the strip
   beside the keys: what's on screen is what's on the deck.
-- Pressing a device that isn't lit switches to its first variant (JV-2080 ch 6, SP-404 chromatic). Pressing a lit
+- Pressing a device that isn't lit switches to the variant it was last on (kept in local storage), at first its first (JV-2080 ch 6, SP-404 chromatic). Pressing a lit
   device without variants switches again, which writes nothing ("Already on TB-3").
 - Keys are grey until the H12 has been read; the device keys don't show the channel (the strip does). A pressed key shows a dashed frame until its write is done and the H12
   read back, then lights (the H12 tile says Writing meanwhile). Presses during a write are ignored.

@@ -2,7 +2,8 @@
 // shows, and what a press does, from the H12's state as read back. The deck and the app's on-screen grid both draw
 // from this, so they always agree. The strip beside the keys is in core/deckStrip.ts.
 //
-// Rows 1–2 (keys 0–9): one key per device, in the order of src/deck.json. The device the keys play is lit.
+// Rows 1–2 (keys 0–9): one key per device, in the order of src/deck.json. The device the keys play is lit. A device
+// with variants goes back to the one it was last on.
 // Row 3 (keys 10–12): the lit device's choices. A device with variants (the JV-2080's channels, the SP-404's modes)
 // shows ▼ and ▲ to step through them; pressing the lit device's key again flips row 3 to its sync mode, and back. A
 // device without variants shows its sync mode straight away. Key 13: the pedal's CC, which opens a number pad
@@ -79,6 +80,7 @@ export interface DeckState {
   sync?: SyncState;
   row3: Row3;
   pedalCc: number;
+  last?: Readonly<Record<string, string>>; // per device with variants: the label of the variant it was last on
 }
 
 export type Row3 = "variants" | "sync";
@@ -106,6 +108,10 @@ const ownsActive = (d: DeckDevice, a: DeckState["active"]) => !!a && d.variants.
 // The device the keys play now.
 export const activeDevice = (slots: readonly DeckDevice[], s: DeckState): DeckDevice | undefined =>
   slots.find((d) => ownsActive(d, s.active));
+
+// The variant a device's key switches to: the one it was last on, else its first.
+export const startOf = (d: DeckDevice, s: DeckState): Variant =>
+  d.variants.find((v) => v.label === s.last?.[d.label]) ?? d.variants[0]!;
 
 // Which of its variants the device plays now.
 export const variantIndex = (d: DeckDevice, s: DeckState): number => d.variants.findIndex((v) => isVariant(v, s.active));
@@ -148,7 +154,7 @@ function row3Keys(d: DeckDevice | undefined, s: DeckState): KeyView[] {
 
 function topKey(d: DeckDevice, s: DeckState): KeyView {
   const lit = ownsActive(d, s.active);
-  const now = lit ? s.active! : d.variants[0]!;
+  const now = lit ? s.active! : startOf(d, s);
   const hint = `${portName(now.target.output)} · ch ${now.channel}`; // the channel shows on the strip
   return { kind: "device", label: d.label, brand: d.brand, hint, name: `${d.label} ${hint}`, lit,
     enabled: s.ready && !s.busy };
@@ -185,7 +191,8 @@ const NONE: DeckAction = { kind: "none" };
 function pressTop(d: DeckDevice, s: DeckState): DeckAction {
   // The lit device again: flips row 3 if it has variants; else switches anyway, which writes nothing ("Already on").
   if (ownsActive(d, s.active) && d.variants.length > 1) return { kind: "row3", row3: s.row3 === "sync" ? "variants" : "sync" };
-  return { kind: "switch", target: d.variants[0]!.target, channel: d.variants[0]!.channel };
+  const to = startOf(d, s);
+  return { kind: "switch", target: to.target, channel: to.channel };
 }
 
 function pressSync(i: number, sync: SyncDevice | undefined): DeckAction {

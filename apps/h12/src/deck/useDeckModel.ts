@@ -11,6 +11,7 @@ import {
 import { padKeys, padTiles, pressPad, type PadAction, type PadState } from "../core/deckPad";
 import { h12Tile, stripTiles, type StripTile } from "../core/deckStrip";
 import deckJson from "../deck.json";
+import { useLastVariants } from "./useLastVariants";
 import type { Sync } from "../sync/useSync";
 import type { Targets } from "../targets/useTargets";
 
@@ -85,7 +86,8 @@ export function useDeckModel(t: Targets, s: Sync) {
   const parsed = useMemo(() => parseDeck(deckJson, t.targets), [t.targets]);
   const slots: DeckDevice[] = "slots" in parsed ? parsed.slots : [];
   const [row3, setRow3] = useState<Row3>("variants");
-  const state = stateOf(t, s, row3);
+  const read = stateOf(t, s, row3);
+  const state: DeckState = { ...read, last: useLastVariants(slots, read) };
   const pad = usePad(t, state);
 
   // A new device starts on its variants.

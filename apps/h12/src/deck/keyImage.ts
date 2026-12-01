@@ -3,7 +3,7 @@
 // line, stacked in the middle. A lit key takes its accent as a frame and a tint (deck/brands.ts).
 
 import type { KeyView } from "../core/deckLayout";
-import { accentOf, brandOf, cased, DEFAULT_LOGO_SIZE, FAMILY, fontOf, letteringOf } from "./brands";
+import { accentOf, brandOf, cased, DEFAULT_LOGO_SIZE, FAMILY, fontOf, letteringOf, widthOf } from "./brands";
 import type { KeyLogos, Logo } from "./logos";
 
 export type Ctx = OffscreenCanvasRenderingContext2D;
@@ -92,8 +92,8 @@ const labelLines = (d: Draw, text: string): string[] =>
   (d.k.kind === "pedal" && d.k.sub ? [text, d.k.sub] : split(d, text));
 
 // Splits a label onto two lines at its last space if it's too wide for the key ("Volca Bass").
-function split({ ctx, px }: Draw, label: string): string[] {
-  if (ctx.measureText(label).width <= px * 0.84 || !label.includes(" ")) return [label];
+function split(d: Draw, label: string): string[] {
+  if (d.ctx.measureText(label).width <= d.px * widthOf(d.k) || !label.includes(" ")) return [label];
   const at = label.lastIndexOf(" ");
   return [label.slice(0, at), label.slice(at + 1)];
 }
@@ -107,14 +107,14 @@ function labelRows(d: Draw, start: number): Row[] {
     const font = fontOf(b, size);
     ctx.font = font;
     const lines = labelLines(d, text);
-    if (size <= px * 0.11 || lines.every((l) => ctx.measureText(l).width <= px * 0.84)) {
+    if (size <= px * 0.11 || lines.every((l) => ctx.measureText(l).width <= px * widthOf(k))) {
       return lines.map((l) => textRow({ text: l, font, size, colour: labelColour(k) }));
     }
   }
 }
 
-function logoRow({ px }: Draw, logo: Logo, maxH: number): Row {
-  const scale = Math.min((px * 0.84) / logo.width, maxH / logo.height);
+function logoRow({ k, px }: Draw, logo: Logo, maxH: number): Row {
+  const scale = Math.min((px * widthOf(k)) / logo.width, maxH / logo.height);
   const w = logo.width * scale;
   const h = logo.height * scale;
   return { h, draw: (ctx, y) => ctx.drawImage(logo.image, -w / 2, y - h / 2, w, h) };
@@ -124,7 +124,7 @@ function logoRow({ px }: Draw, logo: Logo, maxH: number): Row {
 // its own.
 function tinted({ k, px }: Draw, logo: Logo, colour: string): Row {
   const size = brandOf(k.brand).logoSize ?? DEFAULT_LOGO_SIZE;
-  const scale = Math.min((px * 0.86) / logo.width, (px * size) / logo.height);
+  const scale = Math.min((px * Math.min(0.86, widthOf(k) + 0.02)) / logo.width, (px * size) / logo.height);
   const w = Math.max(1, Math.round(logo.width * scale));
   const h = Math.max(1, Math.round(logo.height * scale));
   const shape = new OffscreenCanvas(w, h);
@@ -211,8 +211,22 @@ export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROT
   return canvas;
 }
 
-// The key as a JPEG for the deck, `px` square.
-export const keyJpeg = (k: KeyView, px: number, logos: KeyLogos = {}): Promise<Uint8Array> => jpeg(drawKey(k, px, logos));
+// The deck's key screens show a little less at the top than the picture holds: the picture moves down by this share
+// of the key (about 3 pixels), so its outline shows all round. Black above it.
+const DECK_NUDGE_DOWN = 0.03;
+
+// The key as a JPEG for the deck, `px` square: drawn upright, then turned for the deck's screen and nudged down.
+export function keyJpeg(k: KeyView, px: number, logos: KeyLogos = {}): Promise<Uint8Array> {
+  const canvas = new OffscreenCanvas(px, px);
+  const ctx = canvas.getContext("2d")!;
+  ctx.fillStyle = "#000000";
+  ctx.fillRect(0, 0, px, px);
+  ctx.translate(px / 2, px / 2);
+  ctx.rotate(ROTATION);
+  ctx.translate(0, Math.round(px * DECK_NUDGE_DOWN)); // after the turn, so it's down as the key is seen
+  ctx.drawImage(drawKey(k, px, logos, 0), -px / 2, -px / 2);
+  return jpeg(canvas);
+}
 
 export async function jpeg(canvas: OffscreenCanvas): Promise<Uint8Array> {
   const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });

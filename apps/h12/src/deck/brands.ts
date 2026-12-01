@@ -9,7 +9,8 @@ export type Stretch = "condensed" | "semi-condensed" | "normal" | "semi-expanded
 export interface Brand {
   maker: string; // above the model's name; "" for none
   logo?: string; // the maker's logo file in local/logos/, drawn instead of `maker` if it's there (deck/logos.ts)
-  logoSize?: number; // its height, as a share of the key's (0.14 if not given); at most 86% of the key wide
+  logoSize?: number; // its height, as a share of the key's (0.14 if not given)
+  width?: number; // how wide its logo and name may be, as a share of the key (0.84 if not given)
   colour: string;
   weight: number;
   stretch: Stretch;
@@ -20,7 +21,7 @@ const PLAIN: Brand = { maker: "", colour: "#39b5ff", weight: 650, stretch: "cond
 
 export const BRANDS: Readonly<Record<string, Brand>> = {
   aira: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#b4e61e", weight: 800, stretch: "semi-expanded", case: "upper" },
-  behringer: { maker: "BEHRINGER", logo: "behringer", logoSize: 0.3, colour: "#c9ced6", weight: 700, stretch: "normal", case: "upper" },
+  behringer: { maker: "BEHRINGER", logo: "behringer", logoSize: 0.3, width: 0.74, colour: "#ffc400", weight: 700, stretch: "normal", case: "upper" },
   volca: { maker: "KORG", logo: "korg", logoSize: 0.26, colour: "#ff5a36", weight: 600, stretch: "condensed", case: "lower" },
   jv: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#5fd3c6", weight: 650, stretch: "normal", case: "upper" },
   sp: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#ff7a2f", weight: 750, stretch: "semi-expanded", case: "upper" },
@@ -49,6 +50,10 @@ export const fontOf = (b: Pick<Brand, "weight" | "stretch">, size: number): stri
   `${b.weight} ${b.stretch} ${size}px ${FAMILY}`;
 
 export const DEFAULT_LOGO_SIZE = 0.14;
+export const DEFAULT_WIDTH = 0.84;
+
+// How wide a key's logo and name may be, as a share of the key: its brand's, for a device key.
+export const widthOf = (k: KeyView): number => (k.kind === "device" ? brandOf(k.brand).width : undefined) ?? DEFAULT_WIDTH;
 
 export function cased(b: Brand, text: string): string {
   if (b.case === "upper") return text.toUpperCase();

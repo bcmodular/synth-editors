@@ -23,12 +23,22 @@ interface Draw {
   px: number;
 }
 
+// A device key that isn't lit: a thin outline in its maker's colour, the frame it gets when lit.
+function outline({ ctx, k, px }: Draw) {
+  if (k.kind !== "device" || !k.enabled) return;
+  const w = Math.max(1, Math.round(px * 0.025));
+  ctx.lineWidth = w;
+  ctx.strokeStyle = accentOf(k);
+  ctx.strokeRect(w / 2, w / 2, px - w, px - w);
+}
+
 // A lit key: a frame and tint in its accent. A pending one (pressed, its write under way): a lighter tint and a
 // dashed frame, until the H12 has been read back and the key is lit.
-function background({ ctx, k, px }: Draw) {
+function background(d: Draw) {
+  const { ctx, k, px } = d;
   ctx.fillStyle = k.kind === "blank" ? "#000000" : DARK;
   ctx.fillRect(0, 0, px, px);
-  if (!k.lit && !k.pending) return;
+  if (!k.lit && !k.pending) return outline(d);
   const accent = accentOf(k);
   ctx.globalAlpha = k.lit ? 0.28 : 0.14;
   ctx.fillStyle = accent;
@@ -175,7 +185,7 @@ export function stack(d: Pick<Draw, "ctx" | "px">, all: Row[]) {
 // so logos line up with logos and names with names across the deck. A key without a maker (the OXI, Pedal, DAW) has
 // its picture centred.
 const LOGO_AT = -0.17;
-const NAME_AT = 0.2;
+const NAME_AT = 0.27;
 
 function drawRows(d: Draw, logos: KeyLogos) {
   const top = makerRow(d, logos.maker);

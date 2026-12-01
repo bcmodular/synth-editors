@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "vite build",
-    "start": "vite build && electron .",
+    "start": "vite build && node scripts/start.mjs",
     "e2e": "vite build && playwright test",
     "e2e:hw": "vite build && playwright test -c playwright.hw.config.ts",
     "readme:shots": "vite build && playwright test -c playwright.shots.config.ts"

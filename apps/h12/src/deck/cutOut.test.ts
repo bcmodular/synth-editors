@@ -27,10 +27,10 @@ describe("cutOut", () => {
     expect(pixel(img, 4)).toEqual([255, 255, 255, 255]);
   });
 
-  it("keeps a coloured part of a light logo in its colour (TR-8S's green S)", () => {
-    const img = image({ w: 3, h: 3, bg: BLACK, logo: [40, 220, 60], at: [4] });
+  it("keeps a coloured part of a light logo in its colour, brightened (TR-8S's green S)", () => {
+    const img = image({ w: 3, h: 3, bg: BLACK, logo: [20, 110, 30], at: [4] });
     cutOut(img);
-    expect(pixel(img, 4)).toEqual([40, 220, 60, 255]);
+    expect(pixel(img, 4)).toEqual([46, 255, 70, 255]);
   });
 
   it("leaves a logo with a transparent background alone", () => {

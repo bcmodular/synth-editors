@@ -14,7 +14,7 @@ let running: H12App | undefined;
 test.afterAll(async () => finish(running));
 
 // What the fake deck was last sent for each key and strip tile, as one picture: the 18 JPEGs turned back upright (the
-// app turns the keys a quarter turn one way for the deck's screen, the strip's tiles the other), on a black faceplate.
+// app turns them a quarter turn for the deck's screens), on a black faceplate.
 async function deckShot(page: Page, name: string) {
   const url = await page.evaluate(async () => {
     const images = (window as unknown as { __fakeDeck: { images: Map<number, number[]> } }).__fakeDeck.images;
@@ -42,7 +42,7 @@ async function deckShot(page: Page, name: string) {
         Math.PI / 2);
     }
     for (let row = 0; row < 3; row++) {
-      await place(16 + row, STRIP + TILE / 2, PAD + row * (KEY + GAP) + KEY / 2, TILE, -Math.PI / 2);
+      await place(16 + row, STRIP + TILE / 2, PAD + row * (KEY + GAP) + KEY / 2, TILE, Math.PI / 2);
     }
     return canvas.toDataURL("image/png");
   });

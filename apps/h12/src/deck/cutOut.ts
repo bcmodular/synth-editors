@@ -1,7 +1,8 @@
 // Takes a logo's plain background away, so a screenshot or photo of a wordmark works as a logo file: the colour of
 // its corners becomes transparent, and the further a pixel is from it the more opaque it stays. A logo darker than
-// its background (black on white) turns white, to read on the deck's dark keys. A logo that already has a transparent
-// background is left alone. Works on an image's RGBA pixels in place (an ImageData).
+// its background (black on white) turns white, to read on the deck's dark keys; any other is brightened, each pixel
+// as bright as its hue allows (a dark green S turns bright green). A logo that already has a transparent background
+// is left alone. Works on an image's RGBA pixels in place (an ImageData).
 
 export interface Pixels {
   data: Uint8ClampedArray;
@@ -40,6 +41,14 @@ function darker(img: Pixels, d: Float32Array, bg: Rgb): boolean {
   return logo.length > 0 && logo.reduce((s, v) => s + v, 0) / logo.length < lum(bg);
 }
 
+// Scales a pixel's colour up until its brightest channel is full.
+function brighten({ data }: Pixels, n: number) {
+  const i = n * 4;
+  const top = Math.max(data[i]!, data[i + 1]!, data[i + 2]!);
+  if (top === 0) return;
+  for (let c = i; c < i + 3; c++) data[c] = Math.round((data[c]! * 255) / top);
+}
+
 export function cutOut(img: Pixels): void {
   if (corners(img).some((n) => alphaAt(img, n) < 128)) return; // already transparent
   const bg = background(img);
@@ -52,6 +61,7 @@ export function cutOut(img: Pixels): void {
     const a = Math.min(1, Math.max(0, (v / max - 0.15) / 0.6));
     img.data[i + 3] = Math.round(img.data[i + 3]! * a);
     if (white) img.data.fill(255, i, i + 3);
+    else brighten(img, n);
   });
 }
 

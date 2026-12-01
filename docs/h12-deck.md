@@ -40,7 +40,7 @@ well enough. Presses on it come in 512-byte input reports.
     only the shape counts, so the black SVGs from Wikimedia Commons work as they are. `roland-r.svg` is the R alone,
     cut from Commons' Roland logo by narrowing its viewBox.
   - **A model's logo**, named after the key (`tb-3.png`, `tr-8s.png`, `volca-bass.png`, `volca-kick.png`,
-    `sp-404.png`, `oxi.png`), replaces the name, under the maker's logo, in its own colours. A plain background is
+    `sp-404.png`, `oxi.png`), replaces the name, under the maker's logo, in its own colours (brightened). A plain background is
     taken away when it's loaded (`src/deck/cutOut.ts`: the corners' colour goes transparent, a dark logo turns white)
     and the logo trimmed to what's left, so a screenshot or photo of a wordmark works. Sharper sources read better:
     the key is 95 pixels across.
@@ -133,9 +133,9 @@ Rough order, about ten minutes. Note anything odd.
 
 ## Still to decide or check
 
-- The strip's tiles (ids 16–18) on this unit: opendeck-akp153 draws them 82×82 and mirrored on both axes for
-  0300:3010 (so `STRIP_ROTATION` in `src/deck/stripImage.ts` is a half turn from the keys'); Mirabox's SDK says
-  96×96 for its own 293S V3. Check they're upright and fill the tile.
+- The strip's tiles (ids 16–18): turned like the keys (opendeck-akp153's extra half turn for 0300:3010 left them
+  upside down on the real deck), 82×82 as opendeck has them; Mirabox's SDK says 96×96 for its own 293S V3, so check
+  whether a larger tile fills more of the strip.
 - Whether a long press (rev 2 only, which reports releases) should do anything, e.g. open the sync modes of a device
   without switching to it. On rev 1 there are no releases, so it couldn't work there.
 - The full-screen background (854×480, "LOG") is the deck's boot logo, written to its flash: Mirabox warns against

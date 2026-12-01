@@ -45,6 +45,7 @@ function background({ ctx, k, px }: Draw) {
 // One line of the stack: its height, and how to draw it centred on y.
 export interface Row {
   h: number;
+  after?: number; // extra space below it
   draw(ctx: Ctx, y: number): void;
 }
 
@@ -116,14 +117,15 @@ function tinted({ k, px }: Draw, logo: Logo, colour: string): Row {
 
 const makerColour = (k: KeyView) => (k.enabled ? accentOf(k) : DIM);
 
+// The maker's logo or name, with space below it to set it apart from the model's name.
 function makerRow(d: Draw, logo?: Logo): Row[] {
   const { k, px } = d;
-  if (logo) return [tinted(d, logo, makerColour(k))];
+  if (logo) return [{ ...tinted(d, logo, makerColour(k)), after: px * 0.08 }];
   const maker = k.kind === "device" ? brandOf(k.brand).maker : "";
   if (!maker) return [];
   const size = Math.round(px * 0.11);
   const font = fontOf({ weight: 700, stretch: "semi-expanded" }, size);
-  return [textRow({ text: maker, font, size, colour: makerColour(k) })];
+  return [{ ...textRow({ text: maker, font, size, colour: makerColour(k) }), after: px * 0.05 }];
 }
 
 function subRow({ k, px }: Draw): Row[] {
@@ -147,10 +149,10 @@ function rows(d: Draw, logos: KeyLogos): Row[] {
 export function stack({ ctx, px }: Pick<Draw, "ctx" | "px">, all: Row[]) {
   const gap = px * 0.025;
   const total = all.reduce((n, r) => n + r.h, 0) + gap * (all.length - 1);
-  let y = -total / 2;
+  let y = -(total + all.reduce((n, r) => n + (r.after ?? 0), 0)) / 2;
   for (const r of all) {
     r.draw(ctx, y + r.h / 2);
-    y += r.h + gap;
+    y += r.h + gap + (r.after ?? 0);
   }
 }
 

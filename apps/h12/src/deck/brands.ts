@@ -21,7 +21,7 @@ const PLAIN: Brand = { maker: "", colour: "#39b5ff", weight: 650, stretch: "cond
 export const BRANDS: Readonly<Record<string, Brand>> = {
   aira: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#b4e61e", weight: 800, stretch: "semi-expanded", case: "upper" },
   behringer: { maker: "BEHRINGER", logo: "behringer", logoSize: 0.3, colour: "#c9ced6", weight: 700, stretch: "normal", case: "upper" },
-  volca: { maker: "KORG", logo: "korg", logoSize: 0.18, colour: "#ff5a36", weight: 600, stretch: "condensed", case: "lower" },
+  volca: { maker: "KORG", logo: "korg", logoSize: 0.26, colour: "#ff5a36", weight: 600, stretch: "condensed", case: "lower" },
   jv: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#5fd3c6", weight: 650, stretch: "normal", case: "upper" },
   sp: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#ff7a2f", weight: 750, stretch: "semi-expanded", case: "upper" },
   oxi: { maker: "", colour: "#e6e6e6", weight: 800, stretch: "expanded", case: "upper" },

@@ -5,9 +5,9 @@ import type { StripTile, Tone } from "../core/deckStrip";
 import { brandOf, FAMILY } from "./brands";
 import { DARK, DIM, jpeg, stack, TEXT, textRow, type Ctx, type Row } from "./keyImage";
 
-// The strip's screens sit the other way round from the keys': opendeck-akp153 mirrors them on both axes (a half
-// turn) on top of the keys' quarter turn. Check on the real deck (docs/h12-deck.md).
-export const STRIP_ROTATION = Math.PI / 2;
+// The strip's screens are mounted like the keys' (seen on the real AKP153E rev 2; opendeck-akp153's extra half turn
+// left them upside down), as Mirabox's SDK has it.
+export const STRIP_ROTATION = -Math.PI / 2;
 
 const TONES: Record<Exclude<Tone, "accent">, string> = { sync: "#ffb347", plain: TEXT, warn: "#ff6b6b", dim: DIM };
 

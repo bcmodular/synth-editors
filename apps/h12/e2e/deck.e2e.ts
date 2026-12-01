@@ -1,6 +1,8 @@
 // The AJAZZ deck against a fake one (fakeDeck.ts) and the fake H12: it connects on its own and shows the 15 keys, a
 // press on it switches target, a click in the app shows on it, and it comes back after being unplugged.
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { keyId } from "../src/core/deckProtocol";
 import {
   deckCommands, deckImageStarts, deckReportSizes, deckResult, finish, plugDeck, pressDeck, start, type H12App,
 } from "./h12";
@@ -10,6 +12,11 @@ test.afterEach(async () => finish(running));
 
 const keyOnScreen = (page: Page, name: RegExp | string) => page.locator(".deck-grid").getByRole("button", { name });
 const status = (page: Page) => page.locator(".deck-status");
+
+// A device key's index (row by row) and its id on the deck, by label: rows 1–2 follow src/deck.json.
+const deck = JSON.parse(readFileSync(new URL("../src/deck.json", import.meta.url), "utf8")) as { label: string }[];
+const at = (label: string) => deck.findIndex((e) => e.label === label);
+const idOf = (label: string) => keyId(at(label));
 
 // Waits until the deck has had nothing new for a moment, the last batch flushed; returns how many commands so far.
 async function quiet(page: Page): Promise<number> {
@@ -55,23 +62,24 @@ const redrawn = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b);
 test("a press on the deck switches target, and only the changed keys are redrawn", async () => {
   const r = (running = await start({}, {}));
   const before = await onTb3(r.page);
-  await pressDeck(r.page, 5); // TR-8S, row 2 on the left
+  await pressDeck(r.page, at("TR-8S"));
   await expect(keyOnScreen(r.page, /^TR-8S /)).toHaveAttribute("aria-pressed", "true");
   await expect(deckResult(r.page)).toContainText("Switched to TR-8S");
-  // TB-3 (id 13) and TR-8S (id 14) changed (TR-8S maybe twice: pending while the H12 is written, then lit); row 3
-  // still shows sync modes, the same ones lit. On the strip, the channel (16) and the H12, writing then ready (18).
-  await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([13, 14, 16, 18]);
+  // TB-3 and TR-8S changed (TR-8S maybe twice: pending while the H12 is written, then lit); row 3 still shows sync
+  // modes, the same ones lit. On the strip, the channel (16) and the H12, writing then ready (18).
+  await expect.poll(async () => redrawn(await imagesSince(r.page, before)))
+    .toEqual(redrawn([idOf("TB-3"), idOf("TR-8S"), 16, 18]));
 });
 
 test("row 3 follows the device: ▼ ▲ step the JV-2080's channels, shown on the strip", async () => {
   const r = (running = await start({}, {}));
   await onTb3(r.page);
-  await pressDeck(r.page, 4); // JV-2080
+  await pressDeck(r.page, at("JV-2080"));
   await expect(keyOnScreen(r.page, /^JV-2080 .*ch 6$/)).toHaveAttribute("aria-pressed", "true");
   await pressDeck(r.page, 12); // ▲ (the channel is between ▼ and ▲)
   await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7$/)).toHaveAttribute("aria-pressed", "true");
   await expect(r.page.locator(".deck-strip .tile").first()).toHaveAttribute("aria-label", /ch 7/);
-  await pressDeck(r.page, 4); // the lit device again: its sync modes
+  await pressDeck(r.page, at("JV-2080")); // the lit device again: its sync modes
   await expect(keyOnScreen(r.page, /^External sync for JV-2080/)).toBeVisible();
 });
 
@@ -82,7 +90,8 @@ test("a click in the app shows on the deck", async () => {
   await expect(keyOnScreen(r.page, /^DAW /)).toHaveAttribute("aria-pressed", "true");
   // TB-3 and DAW (id 3, bottom right; maybe pending first) change, row 3 goes blank (ids 15, 12, 9: the TB-3's sync
   // modes), and so does the strip: DAW, no sync, writing then ready (16–18).
-  await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([3, 9, 12, 13, 15, 16, 17, 18]);
+  await expect.poll(async () => redrawn(await imagesSince(r.page, before)))
+    .toEqual(redrawn([idOf("TB-3"), 3, 9, 12, 15, 16, 17, 18]));
 });
 
 test("comes back after being unplugged, and redraws every key and tile", async () => {
@@ -102,7 +111,7 @@ test("rev 2: 1024-byte reports, and a key's release does nothing", async () => {
   await expect(status(r.page)).toContainText("AKP153E (rev 2)");
   await onTb3(r.page);
   expect(new Set(await deckReportSizes(r.page))).toEqual(new Set([1024]));
-  await pressDeck(r.page, 5, false);
+  await pressDeck(r.page, at("TR-8S"), false);
   await r.page.waitForTimeout(300);
   await expect(keyOnScreen(r.page, /^TB-3 /)).toHaveAttribute("aria-pressed", "true");
 });

@@ -1,9 +1,9 @@
 // A key's picture for the deck's LCD, as a JPEG turned the way the deck mounts its screen. Drawn on a canvas in the
-// renderer: the key's maker line (or its maker's logo), its label in its brand's lettering (or your logo, deck/logos.ts) and its second
+// renderer: the key's maker line (or its maker's logo), its name in its brand's lettering (or its own logo, deck/logos.ts) and its second
 // line, stacked in the middle. A lit key takes its accent as a frame and a tint (deck/brands.ts).
 
 import type { KeyView } from "../core/deckLayout";
-import { accentOf, brandOf, cased, FAMILY, fontOf, letteringOf } from "./brands";
+import { accentOf, brandOf, cased, DEFAULT_LOGO_SIZE, FAMILY, fontOf, letteringOf } from "./brands";
 import type { KeyLogos, Logo } from "./logos";
 
 export type Ctx = OffscreenCanvasRenderingContext2D;
@@ -92,15 +92,17 @@ function labelRows(d: Draw, start: number): Row[] {
 }
 
 function logoRow({ px }: Draw, logo: Logo, maxH: number): Row {
-  const scale = Math.min((px * 0.8) / logo.width, maxH / logo.height);
+  const scale = Math.min((px * 0.84) / logo.width, maxH / logo.height);
   const w = logo.width * scale;
   const h = logo.height * scale;
   return { h, draw: (ctx, y) => ctx.drawImage(logo.image, -w / 2, y - h / 2, w, h) };
 }
 
-// The logo's shape in one colour, `h` high (and at most 70% of the key wide), on a canvas of its own.
-function tinted({ px }: Draw, logo: Logo, colour: string): Row {
-  const scale = Math.min((px * 0.7) / logo.width, (px * 0.12) / logo.height);
+// The logo's shape in one colour, its brand's share of the key high (and at most 86% of the key wide), on a canvas of
+// its own.
+function tinted({ k, px }: Draw, logo: Logo, colour: string): Row {
+  const size = brandOf(k.brand).logoSize ?? DEFAULT_LOGO_SIZE;
+  const scale = Math.min((px * 0.86) / logo.width, (px * size) / logo.height);
   const w = Math.max(1, Math.round(logo.width * scale));
   const h = Math.max(1, Math.round(logo.height * scale));
   const shape = new OffscreenCanvas(w, h);
@@ -130,11 +132,15 @@ function subRow({ k, px }: Draw): Row[] {
   return [textRow({ text: k.sub, font: `500 condensed ${size}px ${FAMILY}`, size, colour: k.lit ? accentOf(k) : DIM })];
 }
 
+// The name: the model's logo if there is one (smaller under a maker's), else its lettering.
+function nameRows(d: Draw, logos: KeyLogos, under: boolean): Row[] {
+  if (logos.own) return [logoRow(d, logos.own, d.px * (under ? 0.3 : 0.5))];
+  return labelRows(d, under ? 0.2 : 0.22);
+}
+
 function rows(d: Draw, logos: KeyLogos): Row[] {
-  const sub = subRow(d);
-  if (logos.own) return [logoRow(d, logos.own, d.px * (sub.length ? 0.46 : 0.6)), ...sub];
   const maker = makerRow(d, logos.maker);
-  return [...maker, ...labelRows(d, maker.length ? 0.2 : 0.22), ...sub];
+  return [...maker, ...nameRows(d, logos, maker.length > 0), ...subRow(d)];
 }
 
 // The rows stacked around the middle, with a small gap between them.
@@ -157,7 +163,6 @@ export async function keyJpeg(k: KeyView, px: number, logos: KeyLogos = {}): Pro
   d.ctx.rotate(ROTATION);
   d.ctx.textAlign = "center";
   d.ctx.textBaseline = "middle";
-  d.ctx.globalAlpha = logos.own && !k.lit ? 0.7 : 1;
   stack(d, rows(d, logos));
   return jpeg(canvas);
 }

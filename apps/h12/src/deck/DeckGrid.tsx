@@ -1,18 +1,19 @@
 // The deck's 15 keys on screen, 3 rows of 5, as the AJAZZ deck shows them: devices in rows 1–2, the lit device's
-// choices in row 3 and Off bottom right, then the strip's three tiles beside them; each in its maker's look (deck/brands.ts) or your logo (deck/logos.ts). A click does
-// what a press on the deck does.
+// choices in row 3 and Off bottom right, then the strip's three tiles beside them; each key in its maker's look
+// (deck/brands.ts) or your logos (deck/logos.ts). A click does what a press on the deck does.
 
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { KeyView } from "../core/deckLayout";
 import type { StripTile } from "../core/deckStrip";
-import { accentOf, brandOf, cased, letteringOf } from "./brands";
-import { logoUrl, makerLogoUrl } from "./logos";
+import { accentOf, brandOf, cased, DEFAULT_LOGO_SIZE, letteringOf } from "./brands";
+import { logoSrc, logoUrl, makerLogoUrl } from "./logos";
 import { toneColour } from "./stripImage";
 import type { DeckModel } from "./useDeckModel";
 
 const styleOf = (k: KeyView): CSSProperties => {
   const b = letteringOf(k);
-  return { "--accent": accentOf(k), "--weight": b.weight, "--stretch": b.stretch } as CSSProperties;
+  return { "--accent": accentOf(k), "--weight": b.weight, "--stretch": b.stretch,
+    "--logo-size": brandOf(k.brand).logoSize ?? DEFAULT_LOGO_SIZE } as CSSProperties;
 };
 
 // The maker's logo in the key's colour (a mask: only its shape counts), or its name.
@@ -23,13 +24,24 @@ function Maker({ k }: { k: KeyView }) {
   return maker ? <span className="maker">{maker}</span> : null;
 }
 
+// A key's own logo as the deck draws it (its background taken away), once loaded.
+function useLogoSrc(url: string | undefined): string | undefined {
+  const [src, setSrc] = useState<string>();
+  useEffect(() => {
+    let live = true;
+    setSrc(undefined);
+    if (url) void logoSrc(url).then((s) => { if (live) setSrc(s); });
+    return () => { live = false; };
+  }, [url]);
+  return src;
+}
+
 function Face({ k }: { k: KeyView }) {
-  const logo = logoUrl(k);
-  if (logo) return <img className="logo" src={logo} alt="" />;
+  const logo = useLogoSrc(logoUrl(k));
   return (
     <>
       <Maker k={k} />
-      <span className="label">{cased(letteringOf(k), k.label)}</span>
+      {logo ? <img className="logo" src={logo} alt="" /> : <span className="label">{cased(letteringOf(k), k.label)}</span>}
     </>
   );
 }

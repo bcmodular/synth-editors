@@ -19,8 +19,8 @@ describe("brands", () => {
     expect(brandOf("nobody").maker).toBe("");
   });
 
-  it("names Roland, not AIRA, above the AIRA boxes, with Roland's logo", () => {
-    expect(BRANDS.aira).toMatchObject({ maker: "Roland", logo: "roland" });
+  it("names Roland, not AIRA, above the AIRA boxes, with Roland's R", () => {
+    expect(BRANDS.aira).toMatchObject({ maker: "Roland", logo: "roland-r" });
   });
 
   it("letters only a device's key in its brand", () => {

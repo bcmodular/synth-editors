@@ -9,6 +9,7 @@ export type Stretch = "condensed" | "semi-condensed" | "normal" | "semi-expanded
 export interface Brand {
   maker: string; // above the model's name; "" for none
   logo?: string; // the maker's logo file in local/logos/, drawn instead of `maker` if it's there (deck/logos.ts)
+  logoSize?: number; // its height, as a share of the key's (0.14 if not given); at most 86% of the key wide
   colour: string;
   weight: number;
   stretch: Stretch;
@@ -18,13 +19,13 @@ export interface Brand {
 const PLAIN: Brand = { maker: "", colour: "#39b5ff", weight: 650, stretch: "condensed", case: "as-is" };
 
 export const BRANDS: Readonly<Record<string, Brand>> = {
-  aira: { maker: "Roland", logo: "roland", colour: "#b4e61e", weight: 800, stretch: "semi-expanded", case: "upper" },
-  behringer: { maker: "BEHRINGER", logo: "behringer", colour: "#c9ced6", weight: 700, stretch: "normal", case: "upper" },
-  volca: { maker: "KORG", logo: "korg", colour: "#ff5a36", weight: 600, stretch: "condensed", case: "lower" },
-  jv: { maker: "Roland", logo: "roland", colour: "#5fd3c6", weight: 650, stretch: "normal", case: "upper" },
-  sp: { maker: "Roland", logo: "roland", colour: "#ff7a2f", weight: 750, stretch: "semi-expanded", case: "upper" },
+  aira: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#b4e61e", weight: 800, stretch: "semi-expanded", case: "upper" },
+  behringer: { maker: "BEHRINGER", logo: "behringer", logoSize: 0.3, colour: "#c9ced6", weight: 700, stretch: "normal", case: "upper" },
+  volca: { maker: "KORG", logo: "korg", logoSize: 0.18, colour: "#ff5a36", weight: 600, stretch: "condensed", case: "lower" },
+  jv: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#5fd3c6", weight: 650, stretch: "normal", case: "upper" },
+  sp: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#ff7a2f", weight: 750, stretch: "semi-expanded", case: "upper" },
   oxi: { maker: "", colour: "#e6e6e6", weight: 800, stretch: "expanded", case: "upper" },
-  ipad: { maker: "", logo: "apple", colour: "#f5f5f7", weight: 500, stretch: "normal", case: "as-is" },
+  ipad: { maker: "", logo: "apple", logoSize: 0.3, colour: "#f5f5f7", weight: 500, stretch: "normal", case: "as-is" },
 };
 
 export const brandOf = (name: string | undefined): Brand => (name && BRANDS[name]) || PLAIN;
@@ -46,6 +47,8 @@ export const letteringOf = (k: KeyView): Brand => (k.kind === "device" ? brandOf
 
 export const fontOf = (b: Pick<Brand, "weight" | "stretch">, size: number): string =>
   `${b.weight} ${b.stretch} ${size}px ${FAMILY}`;
+
+export const DEFAULT_LOGO_SIZE = 0.14;
 
 export function cased(b: Brand, text: string): string {
   if (b.case === "upper") return text.toUpperCase();

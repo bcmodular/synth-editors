@@ -274,6 +274,7 @@ button.on {
 }
 
 .key {
+  container-type: size;
   aspect-ratio: 1;
   display: flex;
   flex-direction: column;
@@ -302,8 +303,8 @@ button.on {
 }
 
 .key .maker-logo {
-  width: 60%;
-  height: 11px;
+  width: 86%;
+  height: calc(var(--logo-size) * 100cqh);
   background: var(--accent);
   mask-size: contain;
   mask-repeat: no-repeat;
@@ -322,10 +323,9 @@ button.on {
 }
 
 .key .logo {
-  max-width: 80%;
-  max-height: 50%;
+  max-width: 84%;
+  max-height: 30%;
   object-fit: contain;
-  opacity: 0.7;
 }
 
 .key .hint {
@@ -353,10 +353,6 @@ button.on {
   border: 3px dashed var(--accent);
   padding: 4px;
   background: color-mix(in srgb, var(--accent) 14%, #1b1c20);
-}
-
-.key.on .logo {
-  opacity: 1;
 }
 
 .key.on .hint {

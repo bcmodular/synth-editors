@@ -1,14 +1,16 @@
 // Your own logos for the device keys, if you have them: image files in apps/h12/local/logos/. That folder is
 // gitignored: the makers' logos are theirs, so they stay out of this public repo. Vite picks the files up when it
 // starts or builds, so restart after adding one.
-// - A maker's logo, named as its brand's `logo` (roland.svg, korg.svg, behringer.svg, apple.svg), is drawn instead of
-//   the maker line, in the key's colour: only its shape counts, so a black logo works.
-// - A model's logo, named after the key's label (tb-3.png, volca-bass.svg), replaces the maker line and the name,
-//   in its own colours: light logos on a transparent background read best.
+// - A maker's logo, named as its brand's `logo` (roland-r.svg, korg.svg, behringer.svg, apple.svg), is drawn instead
+//   of the maker line, in the key's colour, at its brand's `logoSize`: only its shape counts, so a black logo works.
+// - A model's logo, named after the key's label (tb-3.png, volca-bass.svg), replaces the name, under the maker's,
+//   in its own colours. A plain background is taken away (cutOut.ts), and a dark logo turns white, so a screenshot
+//   of a wordmark works.
 // A key without either keeps its brand's lettering (deck/brands.ts).
 
 import type { KeyView } from "../core/deckLayout";
 import { brandOf } from "./brands";
+import { cutOut, visibleBox } from "./cutOut";
 
 const FILES = import.meta.glob<string>("../../local/logos/*.{png,svg,jpg,jpeg,webp}",
   { eager: true, query: "?url", import: "default" });
@@ -34,6 +36,29 @@ export interface Logo {
   height: number;
 }
 
+const MAX_PX = 512; // a logo's longest side once loaded: plenty for a 95px key
+
+// Its plain background taken away (cutOut.ts), then trimmed to what's left visible.
+function trimmed(canvas: OffscreenCanvas, ctx: OffscreenCanvasRenderingContext2D): OffscreenCanvas {
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  cutOut(data);
+  const box = visibleBox(data);
+  const out = new OffscreenCanvas(box.w, box.h);
+  out.getContext("2d")!.putImageData(data, -box.x, -box.y);
+  return out;
+}
+
+// The image on a canvas of its own, at most MAX_PX on its longest side, background away and trimmed.
+function prepared(img: HTMLImageElement): OffscreenCanvas {
+  const w0 = img.naturalWidth || 100;
+  const h0 = img.naturalHeight || 100;
+  const scale = Math.min(1, MAX_PX / Math.max(w0, h0));
+  const canvas = new OffscreenCanvas(Math.max(1, Math.round(w0 * scale)), Math.max(1, Math.round(h0 * scale)));
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return trimmed(canvas, ctx);
+}
+
 async function load(url: string): Promise<Logo | undefined> {
   const img = new Image();
   img.src = url;
@@ -42,7 +67,8 @@ async function load(url: string): Promise<Logo | undefined> {
   } catch {
     return undefined; // not an image the browser reads: the key keeps its lettering
   }
-  return { image: img, width: img.naturalWidth || 100, height: img.naturalHeight || 100 };
+  const canvas = prepared(img);
+  return { image: canvas, width: canvas.width, height: canvas.height };
 }
 
 const loaded = new Map<string, Promise<Logo | undefined>>();
@@ -51,6 +77,19 @@ function loadOnce(url: string | undefined): Promise<Logo | undefined> {
   if (!url) return Promise.resolve(undefined);
   if (!loaded.has(url)) loaded.set(url, load(url));
   return loaded.get(url)!;
+}
+
+const shown = new Map<string, Promise<string | undefined>>();
+
+// A logo as the window shows it: its prepared image (background taken away), as a URL for an <img>.
+export function logoSrc(url: string): Promise<string | undefined> {
+  if (!shown.has(url)) {
+    shown.set(url, loadOnce(url).then(async (logo) => {
+      if (!logo) return undefined;
+      return URL.createObjectURL(await (logo.image as OffscreenCanvas).convertToBlob({ type: "image/png" }));
+    }));
+  }
+  return shown.get(url)!;
 }
 
 export interface KeyLogos {

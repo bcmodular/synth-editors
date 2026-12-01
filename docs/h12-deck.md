@@ -35,11 +35,15 @@ well enough. Presses on it come in 512-byte input reports.
   to theirs (wide capitals for the AIRA boxes, lower case for the Volcas). Its ▼ ▲ take the same colour; sync
   modes stay amber. No maker's logo is in this repo; to use them, put image files in `apps/h12/local/logos/`
   (gitignored) and restart `npm run dev:h12`:
-  - **Makers' logos** (`roland.svg`, `korg.svg`, `behringer.svg`, `apple.svg`, as each brand's `logo` names them)
-    replace the maker line, drawn in the key's colour: only the shape counts, so the black SVGs from Wikimedia
-    Commons work as they are.
-  - **A model's logo**, named after the key (`tb-3.png`, `volca-bass.svg`, `sp-404.png`), replaces the maker line and
-    the name, in its own colours: light logos on a transparent background read best.
+  - **Makers' logos** (`roland-r.svg`, `korg.svg`, `behringer.svg`, `apple.svg`, as each brand's `logo` names them)
+    replace the maker line, drawn in the key's colour at the brand's `logoSize` (Roland's R and Apple's larger):
+    only the shape counts, so the black SVGs from Wikimedia Commons work as they are. `roland-r.svg` is the R alone,
+    cut from Commons' Roland logo by narrowing its viewBox.
+  - **A model's logo**, named after the key (`tb-3.png`, `tr-8s.png`, `volca-bass.png`, `volca-kick.png`,
+    `sp-404.png`, `oxi.png`), replaces the name, under the maker's logo, in its own colours. A plain background is
+    taken away when it's loaded (`src/deck/cutOut.ts`: the corners' colour goes transparent, a dark logo turns white)
+    and the logo trimmed to what's left, so a screenshot or photo of a wordmark works. Sharper sources read better:
+    the key is 95 pixels across.
 
   Keep logos out of the README screenshots: move `local/` aside before `npm run readme:shots`.
 

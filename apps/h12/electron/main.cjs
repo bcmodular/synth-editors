@@ -24,14 +24,18 @@ let win = null;
 
 // Quitting blanks the AJAZZ deck first (src/deck/hidDeck.ts › blank), so it doesn't keep showing the last keys: the
 // page is asked to, and the app quits when it's done or after BLANK_MS, whichever comes first. Closing the window,
-// Cmd+Q, and Ctrl-C or kill in the terminal (SIGINT, SIGTERM) all go this way; a crash or kill -9 can't.
+// Cmd+Q, and Ctrl-C or kill in the terminal all go this way (Electron turns the first SIGINT or SIGTERM into a quit,
+// so before-quit; scripts/dev.mjs passes Ctrl-C on once); a crash or kill -9 can't.
 const BLANK_MS = 800;
 let quitting = false;
 
 async function blankDeck() {
   if (!win || win.isDestroyed()) return;
-  const blank = win.webContents.executeJavaScript("window.__h12BlankDeck?.()", true).catch(() => undefined);
-  await Promise.race([blank, new Promise((r) => setTimeout(r, BLANK_MS))]);
+  const blank = win.webContents.executeJavaScript("window.__h12BlankDeck?.()", true).catch(() => "gone");
+  const done = await Promise.race([blank, new Promise((r) => setTimeout(() => r("late"), BLANK_MS))]);
+  if (done === true) console.log("Blanked the AJAZZ deck.");
+  else if (done === "late") console.warn("The AJAZZ deck wasn't blanked in time.");
+  else if (done === "gone") console.warn("Couldn't blank the AJAZZ deck: the app's page had already gone.");
 }
 
 async function quitAfterBlanking() {
@@ -94,4 +98,3 @@ app.whenReady().then(() => {
 
 app.on("window-all-closed", () => app.quit());
 app.on("before-quit", holdForBlank);
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => void quitAfterBlanking());

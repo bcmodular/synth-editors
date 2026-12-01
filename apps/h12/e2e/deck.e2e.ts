@@ -128,6 +128,7 @@ test("blanks the deck when the app quits: keys cleared, brightness 0, asleep", a
   await expect(status(r.page)).toContainText("Deck:");
   const before = await quiet(r.page);
   // What electron/main.cjs calls before quitting.
-  await r.page.evaluate(() => (window as unknown as { __h12BlankDeck: () => Promise<void> }).__h12BlankDeck());
+  expect(await r.page.evaluate(() => (window as unknown as { __h12BlankDeck: () => Promise<boolean> }).__h12BlankDeck()))
+    .toBe(true);
   expect((await deckCommands(r.page)).slice(before)).toEqual(["CLE", "STP", "LIG 0", "HAN"]);
 });

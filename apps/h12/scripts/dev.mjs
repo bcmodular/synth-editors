@@ -9,13 +9,23 @@ await server.listen();
 const url = server.resolvedUrls?.local[0];
 if (!url) throw new Error("Vite dev server has no local URL");
 
+// Ctrl-C has to reach Electron's main process once, and only it: Electron turns the first SIGINT into a normal quit,
+// which blanks the AJAZZ deck first (electron/main.cjs), but a second one kills it at once, and Ctrl-C in the terminal
+// reaches this script twice (from the terminal, and again from npm). So Electron runs in a process group of its own
+// (the terminal's Ctrl-C doesn't reach it or its helper processes), and this script passes on the first signal only.
+// It exits when Electron has.
 const electron = spawn(require("electron"), ["."], {
   stdio: "inherit",
+  detached: true,
   env: { ...process.env, VITE_DEV_SERVER_URL: url },
 });
-// Ctrl-C reaches Electron too, which blanks the deck before quitting (electron/main.cjs): wait for it to exit rather
-// than exiting first.
-for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => undefined);
+let stopping = false;
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    if (!stopping) electron.kill("SIGINT");
+    stopping = true;
+  });
+}
 electron.on("exit", async (code) => {
   await server.close();
   process.exit(code ?? 0);

@@ -139,8 +139,13 @@ export function useDeck(m: DeckModel) {
 
   // For the main process as the app quits: blank the deck before the page goes (electron/main.cjs).
   useEffect(() => {
-    const w = window as { __h12BlankDeck?: () => Promise<void> };
-    w.__h12BlankDeck = async () => { await deck?.blank(); };
+    const w = window as { __h12BlankDeck?: () => Promise<boolean> };
+    // true once a deck has been blanked (the main process says so in the terminal), false with none connected.
+    w.__h12BlankDeck = async () => {
+      if (!deck) return false;
+      await deck.blank();
+      return true;
+    };
     return () => { delete w.__h12BlankDeck; };
   }, [deck]);
 

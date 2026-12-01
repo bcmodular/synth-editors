@@ -212,10 +212,10 @@ export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROT
 }
 
 // The deck's key screens show a little less at the top and bottom than the picture holds: the picture moves down by
-// this share of the key (about 3 pixels) and is squeezed this many shares shorter (about 2 pixels), keeping its top
+// this share of the key (about 3 pixels) and is squeezed this share shorter (about 3 pixels), keeping its top
 // where it is, so its outline shows all round. Black around it.
 const DECK_NUDGE_DOWN = 0.03;
-const DECK_SHORTER = 0.02;
+const DECK_SHORTER = 0.03;
 
 // The key as a JPEG for the deck, `px` square: drawn upright, then turned for the deck's screen, nudged down and
 // squeezed a little shorter.

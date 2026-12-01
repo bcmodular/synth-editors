@@ -24,9 +24,9 @@ SysEx, so when no port answers the app asks again every 2 seconds, up to 5 times
 
 The targets are in [src/targets.json](src/targets.json) (output port index, channel 1–16). The Target panel lays them
 out as the AJAZZ deck's 15 keys ([src/deck.json](src/deck.json), and [docs/h12-deck.md](../../docs/h12-deck.md)):
-rows 1–2 hold a key per device and **Off**; row 3 holds the lit device's choices, such as the JV-2080's parts 6–10
-(a target can list `channels`) or the SP-404's modes, or else its sync mode. Targets without a deck key (the OXI)
-follow as plain buttons. **Off**: the keys and the pedal reach nothing, for when the DAW or another app plays from the
+rows 1–2 hold a key per device; row 3 holds the lit device's choices, ▼ ▲ through the JV-2080's parts 6–10 (a
+target can list `channels`) or the SP-404's modes, or else its sync mode, and **Off** in the bottom right. Beside them,
+the deck's strip: the channel, the sync mode and the H12's state. **Off**: the keys and the pedal reach nothing, for when the DAW or another app plays from the
 Launchkey's own USB port. Off writes only the two inputs' routing (to nothing) and leaves the mappers as they are, so
 the next target keeps the pedal CC. The lit key is the target the H12 is set to now, worked out by reading its
 settings back. Clicking another (or pressing it on the deck):

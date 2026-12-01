@@ -32,15 +32,16 @@ async function onTb3(page: Page): Promise<number> {
 const imagesSince = async (page: Page, from: number) =>
   (await deckCommands(page)).slice(from).filter((c) => c.startsWith("BAT")).map((c) => Number(c.slice(4)));
 
-test("connects on its own and shows all 15 keys, then one flush", async () => {
+test("connects on its own and shows all 15 keys and the strip's 3 tiles, then one flush", async () => {
   const r = (running = await start({}, {}));
   await expect(status(r.page)).toContainText("Deck: AJAZZ AKP153E");
   await quiet(r.page);
   const commands = await deckCommands(r.page);
   expect(commands.slice(0, 4)).toEqual(["DIS", "LIG 70", "CLE", "STP"]);
-  // The first batch, all 15 keys, and one flush after it (later batches redraw keys as the H12 is read).
-  expect(commands.slice(4, 20).map((c) => c.split(" ")[0])).toEqual([...Array<string>(15).fill("BAT"), "STP"]);
-  expect(new Set(await imagesSince(r.page, 0))).toEqual(new Set(Array.from({ length: 15 }, (_, i) => i + 1)));
+  // The first batch, all 15 keys and the strip's tiles (ids 16–18), and one flush after it (later batches redraw keys
+  // as the H12 is read).
+  expect(commands.slice(4, 23).map((c) => c.split(" ")[0])).toEqual([...Array<string>(18).fill("BAT"), "STP"]);
+  expect(new Set(await imagesSince(r.page, 0))).toEqual(new Set(Array.from({ length: 18 }, (_, i) => i + 1)));
   const starts = await deckImageStarts(r.page);
   expect(starts[13]).toEqual([0xff, 0xd8, 0xff]); // a JPEG
   expect(new Set(await deckReportSizes(r.page))).toEqual(new Set([512]));
@@ -56,17 +57,18 @@ test("a press on the deck switches target, and only the changed keys are redrawn
   await expect(keyOnScreen(r.page, /^TR-8S /)).toHaveAttribute("aria-pressed", "true");
   await expect(r.page.getByRole("status")).toContainText("Switched to TR-8S");
   // TB-3 (id 13) and TR-8S (id 14) changed (TR-8S maybe twice: pending while the H12 is written, then lit); row 3
-  // still shows sync modes, the same ones lit.
-  await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([13, 14]);
+  // still shows sync modes, the same ones lit. On the strip, the channel (16) and the H12, writing then ready (18).
+  await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([13, 14, 16, 18]);
 });
 
-test("row 3 follows the device: the JV-2080's channels, picked on the deck", async () => {
+test("row 3 follows the device: ▼ ▲ step the JV-2080's channels, shown on the strip", async () => {
   const r = (running = await start({}, {}));
   await onTb3(r.page);
   await pressDeck(r.page, 4); // JV-2080
-  await expect(keyOnScreen(r.page, "ch 6 for JV-2080")).toHaveAttribute("aria-pressed", "true");
-  await pressDeck(r.page, 13); // ch 9
-  await expect(keyOnScreen(r.page, "ch 9 for JV-2080")).toHaveAttribute("aria-pressed", "true");
+  await expect(keyOnScreen(r.page, /^JV-2080 .*ch 6$/)).toHaveAttribute("aria-pressed", "true");
+  await pressDeck(r.page, 11); // ▲
+  await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7$/)).toHaveAttribute("aria-pressed", "true");
+  await expect(r.page.locator(".deck-strip .tile").first()).toContainText("ch 7");
   await pressDeck(r.page, 4); // the lit device again: its sync modes
   await expect(keyOnScreen(r.page, /^External sync for JV-2080/)).toBeVisible();
 });
@@ -76,11 +78,12 @@ test("a click in the app shows on the deck", async () => {
   const before = await onTb3(r.page);
   await keyOnScreen(r.page, /^Off /).click();
   await expect(keyOnScreen(r.page, /^Off /)).toHaveAttribute("aria-pressed", "true");
-  // TB-3 and Off (id 2, maybe pending first) change, and row 3 goes blank (ids 15, 12, 9: the TB-3's sync modes).
-  await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([2, 9, 12, 13, 15]);
+  // TB-3 and Off (id 3, bottom right; maybe pending first) change, row 3 goes blank (ids 15, 12, 9: the TB-3's sync
+  // modes), and so does the strip: Off, no sync, writing then ready (16–18).
+  await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([3, 9, 12, 13, 15, 16, 17, 18]);
 });
 
-test("comes back after being unplugged, and redraws every key", async () => {
+test("comes back after being unplugged, and redraws every key and tile", async () => {
   const r = (running = await start({}, {}));
   await expect(status(r.page)).toContainText("Deck:");
   await quiet(r.page);
@@ -89,7 +92,7 @@ test("comes back after being unplugged, and redraws every key", async () => {
   const before = (await deckCommands(r.page)).length;
   await plugDeck(r.page, true);
   await expect(status(r.page)).toContainText("Deck:");
-  await expect.poll(() => imagesSince(r.page, before)).toHaveLength(15);
+  await expect.poll(() => imagesSince(r.page, before)).toHaveLength(18);
 });
 
 test("rev 2: 1024-byte reports, and a key's release does nothing", async () => {

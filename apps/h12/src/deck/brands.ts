@@ -23,6 +23,7 @@ export const BRANDS: Readonly<Record<string, Brand>> = {
   volca: { maker: "KORG", logo: "korg", colour: "#ff5a36", weight: 600, stretch: "condensed", case: "lower" },
   jv: { maker: "Roland", logo: "roland", colour: "#5fd3c6", weight: 650, stretch: "normal", case: "upper" },
   sp: { maker: "Roland", logo: "roland", colour: "#ff7a2f", weight: 750, stretch: "semi-expanded", case: "upper" },
+  oxi: { maker: "", colour: "#e6e6e6", weight: 800, stretch: "expanded", case: "upper" },
   ipad: { maker: "", logo: "apple", colour: "#f5f5f7", weight: 500, stretch: "normal", case: "as-is" },
 };
 

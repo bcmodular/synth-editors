@@ -11,17 +11,18 @@ export interface DeckModelInfo {
   productId: number;
   packet: 512 | 1024; // bytes per report: protocol v1 or v3
   keyPx: number; // a key's image, square
+  stripPx: number; // a tile of the strip beside the keys, square (ids 16–18)
   releases: boolean; // v3 reports key releases too; v1 only presses
 }
 
 // The AKP153E came in two revisions with different protocols; the others are the same deck under other names.
 export const DECKS: readonly DeckModelInfo[] = [
-  { name: "AJAZZ AKP153E", vendorId: 0x0300, productId: 0x1010, packet: 512, keyPx: 85, releases: false },
-  { name: "AJAZZ AKP153E (rev 2)", vendorId: 0x0300, productId: 0x3010, packet: 1024, keyPx: 95, releases: true },
-  { name: "AJAZZ AKP153R", vendorId: 0x0300, productId: 0x1020, packet: 512, keyPx: 85, releases: false },
-  { name: "AJAZZ AKP153R (rev 2)", vendorId: 0x0300, productId: 0x3011, packet: 1024, keyPx: 95, releases: true },
-  { name: "AJAZZ AKP153", vendorId: 0x5548, productId: 0x6674, packet: 512, keyPx: 85, releases: false },
-  { name: "Mirabox HSV293S", vendorId: 0x5548, productId: 0x6670, packet: 512, keyPx: 85, releases: false },
+  { name: "AJAZZ AKP153E", vendorId: 0x0300, productId: 0x1010, packet: 512, keyPx: 85, stripPx: 82, releases: false },
+  { name: "AJAZZ AKP153E (rev 2)", vendorId: 0x0300, productId: 0x3010, packet: 1024, keyPx: 95, stripPx: 82, releases: true },
+  { name: "AJAZZ AKP153R", vendorId: 0x0300, productId: 0x1020, packet: 512, keyPx: 85, stripPx: 82, releases: false },
+  { name: "AJAZZ AKP153R (rev 2)", vendorId: 0x0300, productId: 0x3011, packet: 1024, keyPx: 95, stripPx: 82, releases: true },
+  { name: "AJAZZ AKP153", vendorId: 0x5548, productId: 0x6674, packet: 512, keyPx: 85, stripPx: 82, releases: false },
+  { name: "Mirabox HSV293S", vendorId: 0x5548, productId: 0x6670, packet: 512, keyPx: 85, stripPx: 82, releases: false },
 ];
 
 // The vendor-defined collection that takes the commands (not the keyboard-like ones beside it).
@@ -35,14 +36,17 @@ export const deckInfo = (device: { vendorId: number; productId: number }): DeckM
 export const HID_FILTERS = DECKS.map(({ vendorId, productId }) => ({ vendorId, productId, usagePage: USAGE_PAGE }));
 
 // The deck's key ids, 1–15, run down each column from the right: id = (4 − column) × 3 + row + 1. Keys here are
-// numbered row by row from the top left, 0–14, as core/deckLayout.ts has them. Ids 16–18 are the side strip.
+// numbered row by row from the top left, 0–14, as core/deckLayout.ts has them. Indexes 15–17 are the strip's tiles,
+// top to bottom: ids 16–18 (display only).
 const COLUMNS = 5;
 const ROWS = 3;
+const KEY_COUNT = COLUMNS * ROWS;
 
-export const keyId = (index: number): number => (COLUMNS - 1 - (index % COLUMNS)) * ROWS + Math.floor(index / COLUMNS) + 1;
+export const keyId = (index: number): number =>
+  index >= KEY_COUNT ? index + 1 : (COLUMNS - 1 - (index % COLUMNS)) * ROWS + Math.floor(index / COLUMNS) + 1;
 
 export function keyIndex(id: number): number | undefined {
-  if (id < 1 || id > COLUMNS * ROWS) return undefined;
+  if (id < 1 || id > KEY_COUNT) return undefined;
   const column = COLUMNS - 1 - Math.floor((id - 1) / ROWS);
   return ((id - 1) % ROWS) * COLUMNS + column;
 }

@@ -220,12 +220,53 @@ button.on {
 /* The deck's 15 keys: 3 rows of 5 squares, as on the AJAZZ deck. Row 3 (the lit device's choices) sits a little
    apart. Each key's accent (--accent, from deck/brands.ts) is its maker's colour, amber for a sync mode, white for
    Off; a lit key takes it as a frame and a tint, as on the deck. */
+.deck {
+  display: flex;
+  gap: 14px;
+  margin-top: 14px;
+  max-width: 700px;
+}
+
 .deck-grid {
+  flex: 5;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 14px;
-  max-width: 600px;
+}
+
+/* The strip beside the keys: three tiles, display only (core/deckStrip.ts). */
+.deck-strip {
+  flex: 0.9;
+  display: grid;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.deck-strip .tile:nth-child(3) {
+  margin-top: 8px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: 8px;
+  background: #101114;
+  text-align: center;
+}
+
+.tile .small {
+  color: var(--dim);
+  font-size: 10px;
+}
+
+.tile .big {
+  color: var(--tone);
+  font-size: 18px;
+  font-weight: 700;
+  font-stretch: condensed;
 }
 
 .deck-grid .key:nth-child(n + 11) {

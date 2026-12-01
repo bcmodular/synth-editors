@@ -13,28 +13,36 @@ const WINDOW = { width: 900, height: 1100 };
 let running: H12App | undefined;
 test.afterAll(async () => finish(running));
 
-// What the fake deck was last sent for each key, as one picture: the 15 JPEGs turned back upright (the app turns
-// them a quarter turn for the deck's screen), on a black faceplate.
+// What the fake deck was last sent for each key and strip tile, as one picture: the 18 JPEGs turned back upright (the
+// app turns the keys a quarter turn one way for the deck's screen, the strip's tiles the other), on a black faceplate.
 async function deckShot(page: Page, name: string) {
   const url = await page.evaluate(async () => {
     const images = (window as unknown as { __fakeDeck: { images: Map<number, number[]> } }).__fakeDeck.images;
     const KEY = 96, GAP = 18, PAD = 22;
     const canvas = document.createElement("canvas");
-    canvas.width = PAD * 2 + 5 * KEY + 4 * GAP;
+    const TILE = 82, STRIP = PAD + 5 * KEY + 4 * GAP + 2 * GAP; // the strip's left edge
+    canvas.width = STRIP + TILE + PAD;
     canvas.height = PAD * 2 + 3 * KEY + 2 * GAP;
     const ctx = canvas.getContext("2d")!;
     ctx.fillStyle = "#050506";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    for (let index = 0; index < 15; index++) {
-      const id = (4 - (index % 5)) * 3 + Math.floor(index / 5) + 1;
+    const place = async (id: number, x: number, y: number, size: number, turn: number) => {
       const bytes = images.get(id);
-      if (!bytes) continue;
+      if (!bytes) return;
       const bitmap = await createImageBitmap(new Blob([new Uint8Array(bytes)], { type: "image/jpeg" }));
       ctx.save();
-      ctx.translate(PAD + (index % 5) * (KEY + GAP) + KEY / 2, PAD + Math.floor(index / 5) * (KEY + GAP) + KEY / 2);
-      ctx.rotate(Math.PI / 2);
-      ctx.drawImage(bitmap, -KEY / 2, -KEY / 2, KEY, KEY);
+      ctx.translate(x, y);
+      ctx.rotate(turn);
+      ctx.drawImage(bitmap, -size / 2, -size / 2, size, size);
       ctx.restore();
+    };
+    for (let index = 0; index < 15; index++) {
+      const id = (4 - (index % 5)) * 3 + Math.floor(index / 5) + 1;
+      await place(id, PAD + (index % 5) * (KEY + GAP) + KEY / 2, PAD + Math.floor(index / 5) * (KEY + GAP) + KEY / 2, KEY,
+        Math.PI / 2);
+    }
+    for (let row = 0; row < 3; row++) {
+      await place(16 + row, STRIP + TILE / 2, PAD + row * (KEY + GAP) + KEY / 2, TILE, -Math.PI / 2);
     }
     return canvas.toDataURL("image/png");
   });
@@ -68,13 +76,14 @@ test("README screenshots", async () => {
   const r = (running = await start({ settings }, {}));
   await r.page.setViewportSize(WINDOW);
   await r.page.getByRole("button", { name: /^JV-2080 / }).click();
-  await r.page.getByRole("button", { name: "ch 8 for JV-2080" }).click();
-  await expect(r.page.getByRole("button", { name: "ch 8 for JV-2080" })).toHaveAttribute("aria-pressed", "true");
+  await r.page.getByRole("button", { name: "Up to ch 7 for JV-2080" }).click();
+  await r.page.getByRole("button", { name: "Up to ch 8 for JV-2080" }).click();
+  await expect(r.page.getByRole("button", { name: /^JV-2080 .*ch 8$/ })).toHaveAttribute("aria-pressed", "true");
   await r.page.getByLabel(/Copy to the Mac/).click();
   await expect(r.page.getByLabel(/Copy to the Mac/)).toBeChecked();
   await expect(r.page.locator(".monitor .note").first()).not.toContainText("not connected");
   await play(r.page);
-  await expect(r.page.locator(".monitor tbody tr")).toHaveCount(23); // 20 MIDI rows, and App rows for the two switches (JV-2080, then ch 8) and the copy
+  await expect(r.page.locator(".monitor tbody tr")).toHaveCount(24); // 20 MIDI rows, and App rows for the three switches (JV-2080, ch 7, ch 8) and the copy
   await shot(r.page, "targets", r.page.locator(".panel.targets"));
   await shot(r.page, "monitor", r.page.locator(".panel.monitor"));
   await shot(r.page, "sync", r.page.locator(".panel.sync"));

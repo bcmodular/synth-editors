@@ -5,28 +5,34 @@ screens on the right) is the H12 app's hardware switch. The app drives it direct
 the deck switches target or sync mode, and the keys always show the H12 as read back, so a change made in the app
 window (or elsewhere, once re-read) shows on the deck too. The app window's Target panel shows the same 15 keys.
 
-Built 2026-11-30 against a fake deck; not yet tried on the real one (see **First time with the deck** below).
+Built 2026-11-30 against a fake deck. First tried on the real one 2026-12-01: a rev 2 (0300:3010, which calls itself
+"HOTSPOTEKUSB HID DEMO"); it connected, the keys were upright and in the right places, and the 95×95 images fit
+well enough. Presses on it come in 512-byte input reports.
 
 ## Layout
 
 ![The deck on the JV-2080, channel 8](../apps/h12/docs/images/deck.png)
 
-- **Rows 1–2:** one key per device and **Off**, in the order of `apps/h12/src/deck.json`. The device the keys
-  and the pedal play is lit: a frame and tint in its maker's colour, Off in white (see **Brands and logos**). The OXI has no key: it stays a target in the app window ("Not on
-  the deck").
-- **Row 3:** the lit device's choices.
-  - A device with variants shows them: the JV-2080's channels 6–10, the SP-404's Chromatic, Pads 1, Pads 2 and
-    Vocoder. Pressing the lit device's key again flips row 3 to its sync mode, and back.
+- **Rows 1–2:** one key per device, the OXI among them, in the order of `apps/h12/src/deck.json`. The device the
+  keys and the pedal play is lit: a frame and tint in its maker's colour (see **Brands and logos**).
+- **Row 3:** the lit device's choices, and **Off** in the bottom right (lit in white when off).
+  - A device with variants shows **▼** and **▲**, each with where it goes below it: the JV-2080's channels 6–10,
+    the SP-404's Chromatic, Pads 1, Pads 2 and Vocoder. No wrapping: ▼ is dim on the first, ▲ on the last. Pressing
+    the lit device's key again flips row 3 to its sync mode, and back.
   - A device without variants (TB-3, TR-8S, S-1, the Thru5 synths, iPad) shows its sync mode straight away:
     **Own seq**, **External**, **Free** (the JV-2080 has no Own seq). The lit one is amber. The Thru5 synths share
     one sync setting (MIDI Out 1), so changing it from the TD-3-MO changes it for the Volcas and the iPad too.
-  - With Off, or the OXI, row 3 is blank.
+  - With Off, or the OXI (no sync row), only Off is in row 3.
+- **The strip** of three small screens on the right (display only, `src/core/deckStrip.ts`): what the keys play,
+  large (`ch 8`, or the SP-404's mode with its channel below), the device's sync mode, and the H12 (Ready, Writing,
+  Waiting, or Problem: see the app). The window shows the same three tiles beside its grid.
 - Pressing a device that isn't lit switches to its first variant (JV-2080 ch 6, SP-404 chromatic). Pressing a lit
   device without variants switches again, which writes nothing ("Already on TB-3").
-- Keys are grey until the H12 has been read.
+- Keys are grey until the H12 has been read. A pressed key shows a dashed frame until its write is done and the H12
+  read back, then lights (the H12 tile says Writing meanwhile). Presses during a write are ignored.
 - **Brands and logos:** each device's key carries its maker's look, from its `brand` in deck.json
   (`src/deck/brands.ts`): a small maker line (Roland, BEHRINGER, KORG), the maker's accent colour and lettering close
-  to theirs (wide capitals for the AIRA boxes, lower case for the Volcas). Its row 3 keys take the same colour; sync
+  to theirs (wide capitals for the AIRA boxes, lower case for the Volcas). Its ▼ ▲ take the same colour; sync
   modes stay amber. No maker's logo is in this repo; to use them, put image files in `apps/h12/local/logos/`
   (gitignored) and restart `npm run dev:h12`:
   - **Makers' logos** (`roland.svg`, `korg.svg`, `behringer.svg`, `apple.svg`, as each brand's `logo` names them)
@@ -35,7 +41,7 @@ Built 2026-11-30 against a fake deck; not yet tried on the real one (see **First
   - **A model's logo**, named after the key (`tb-3.png`, `volca-bass.svg`, `sp-404.png`), replaces the maker line and
     the name, in its own colours: light logos on a transparent background read best.
 
-  Keep logos out of the README screenshots: move `local/` aside before `npm run readme:shots`. Presses during a write are ignored.
+  Keep logos out of the README screenshots: move `local/` aside before `npm run readme:shots`.
 
 Not on the deck, on purpose: the pedal CC, the copy to the Mac, letting Start/Stop through the Nome II's input, the
 backups, and All External. They're rare and some can start every sequencer at once, so they stay in the window.
@@ -123,9 +129,11 @@ Rough order, about ten minutes. Note anything odd.
 
 ## Still to decide or check
 
-- The three small screens on the right (ids 16–18): display only on the 293S. They could show the H12's status
-  (preset, firmware), the pedal CC, or whether the Nome II's Start/Stop is let through. Not drawn yet.
+- The strip's tiles (ids 16–18) on this unit: opendeck-akp153 draws them 82×82 and mirrored on both axes for
+  0300:3010 (so `STRIP_ROTATION` in `src/deck/stripImage.ts` is a half turn from the keys'); Mirabox's SDK says
+  96×96 for its own 293S V3. Check they're upright and fill the tile.
 - Whether a long press (rev 2 only, which reports releases) should do anything, e.g. open the sync modes of a device
   without switching to it. On rev 1 there are no releases, so it couldn't work there.
-- The full-screen background image (854×480) only exists through Mirabox's closed library: not used.
+- The full-screen background (854×480, "LOG") is the deck's boot logo, written to its flash: Mirabox warns against
+  using it for anything that changes. Not used; the strip's tiles are drawn like keys instead.
 - What the deck does without the keep-alive (the sources don't say): step 8 checks that the app's ping is enough.

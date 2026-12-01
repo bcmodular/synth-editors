@@ -1,11 +1,12 @@
-// The 15 keys (core/deckLayout.ts) over the app's target switching and sync modes: what each key shows now, and a
+// The 15 keys (core/deckLayout.ts) and the strip beside them (core/deckStrip.ts) over the app's target switching and sync modes: what each key shows now, and a
 // press that does what the key says. The on-screen grid and the AJAZZ deck (deck/useDeck.ts) both use this, so a
 // press on either does the same thing and both always show the H12 as read back.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  activeDevice, deckKeys, offDeck, parseDeck, pressKey, type DeckAction, type DeckSlot, type DeckState, type Row3,
+  activeDevice, deckKeys, offDeck, parseDeck, pressKey, type DeckAction, type DeckDevice, type DeckState, type Row3,
 } from "../core/deckLayout";
+import { h12Tile, stripTiles } from "../core/deckStrip";
 import deckJson from "../deck.json";
 import type { Sync } from "../sync/useSync";
 import type { Targets } from "../targets/useTargets";
@@ -44,7 +45,7 @@ const stateOf = (t: Targets, s: Sync, row3: Row3): DeckState =>
 
 export function useDeckModel(t: Targets, s: Sync) {
   const parsed = useMemo(() => parseDeck(deckJson, t.targets), [t.targets]);
-  const slots: DeckSlot[] = "slots" in parsed ? parsed.slots : [];
+  const slots: DeckDevice[] = "slots" in parsed ? parsed.slots : [];
   const [row3, setRow3] = useState<Row3>("variants");
   const state = stateOf(t, s, row3);
 
@@ -59,7 +60,8 @@ export function useDeckModel(t: Targets, s: Sync) {
     run(a, t, s, setRow3);
   }, [slots, state, t, s, setPending]);
   const keys = deckKeys(slots, state).map((k, i) => (i === pending ? { ...k, pending: true } : k));
-  return { keys, ready: state.ready, press, offDeck: offDeck(slots, t.targets),
+  const strip = stripTiles(slots, state, h12Tile({ problem: t.readProblem, ready: t.ready, busy: state.busy }));
+  return { keys, strip, ready: state.ready, press, offDeck: offDeck(slots, t.targets),
     problems: "problems" in parsed ? parsed.problems : [] };
 }
 

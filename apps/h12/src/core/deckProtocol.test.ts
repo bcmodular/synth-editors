@@ -12,6 +12,10 @@ describe("key ids", () => {
     expect(Array.from({ length: 15 }, (_, i) => keyId(i))).toEqual([13, 10, 7, 4, 1, 14, 11, 8, 5, 2, 15, 12, 9, 6, 3]);
   });
 
+  it("puts the strip's tiles, top to bottom, on ids 16–18", () => {
+    expect([15, 16, 17].map(keyId)).toEqual([16, 17, 18]);
+  });
+
   it("maps every id back, and nothing else", () => {
     for (let i = 0; i < 15; i++) expect(keyIndex(keyId(i))).toBe(i);
     expect(keyIndex(0)).toBeUndefined();

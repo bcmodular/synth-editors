@@ -8,6 +8,10 @@ import { deckInfo, HID_FILTERS, USAGE_PAGE } from "../core/deckProtocol";
 import { HidDeck, type DeckHandlers } from "./hidDeck";
 import { keyJpeg } from "./keyImage";
 import { logosFor } from "./logos";
+import { tileJpeg } from "./stripImage";
+import type { KeyView } from "../core/deckLayout";
+import type { StripTile } from "../core/deckStrip";
+import type { DeckModelInfo } from "../core/deckProtocol";
 import type { DeckModel } from "./useDeckModel";
 
 const BRIGHTNESS_KEY = "h12.deckBrightness";
@@ -109,22 +113,30 @@ function useConnection(press: (index: number) => void, brightness: number) {
   return { deck, status, connect };
 }
 
+// Image `i` of the deck: a key, or past the keys, a tile of the strip.
+async function drawAt(info: DeckModelInfo, keys: KeyView[], strip: StripTile[], i: number): Promise<Uint8Array> {
+  if (i >= keys.length) return tileJpeg(strip[i - keys.length]!, info.stripPx);
+  return keyJpeg(keys[i]!, info.keyPx, await logosFor(keys[i]!));
+}
+
 export function useDeck(m: DeckModel) {
   const [brightness, setBrightnessState] = useState(savedBrightness);
   const { deck, status, connect } = useConnection(m.press, brightness);
 
   // The deck greys its keys only while the H12 isn't ready, not during each write (presses are ignored then anyway):
-  // greying them would redraw all 15 twice per switch.
-  // A lit key looks the same pending or not, so it isn't redrawn when its write ends.
+  // greying them would redraw all 15 twice per switch. A lit key looks the same pending or not, so it isn't redrawn
+  // when its write ends.
   const keys = m.keys.map((k) => ({ ...k, enabled: k.kind !== "blank" && m.ready, pending: k.pending && !k.lit }));
-  const ids = keys.map((k) => JSON.stringify([k.kind, k.label, k.brand, k.sub, k.lit, k.enabled, k.pending]));
+  // The keys, then the strip's tiles (indexes 15–17).
+  const ids = [...keys.map((k) => JSON.stringify([k.kind, k.label, k.brand, k.sub, k.lit, k.enabled, k.pending])),
+    ...m.strip.map((t) => JSON.stringify(t))];
   const shown = ids.join("|");
-  const keysRef = useRef(keys);
-  keysRef.current = keys;
+  const latest = useRef({ keys, strip: m.strip });
+  latest.current = { keys, strip: m.strip };
   useEffect(() => {
     if (!deck) return;
-    const keys = keysRef.current;
-    void deck.show(ids.map((id) => ({ id })), async (i) => keyJpeg(keys[i]!, deck.info.keyPx, await logosFor(keys[i]!)));
+    const { keys, strip } = latest.current;
+    void deck.show(ids.map((id) => ({ id })), (i) => drawAt(deck.info, keys, strip, i));
     // `shown` stands for `ids`, so the effect runs when what the keys show changes.
   }, [deck, shown]); // eslint-disable-line react-hooks/exhaustive-deps
 

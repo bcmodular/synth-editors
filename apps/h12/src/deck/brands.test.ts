@@ -13,7 +13,7 @@ describe("brands", () => {
 
   it("gives a key its accent: the brand's, amber for sync, white for Off", () => {
     expect(accentOf(key({ brand: "aira" }))).toBe(BRANDS.aira!.colour);
-    expect(accentOf(key({ kind: "variant", brand: "jv" }))).toBe(BRANDS.jv!.colour);
+    expect(accentOf(key({ kind: "step", brand: "jv" }))).toBe(BRANDS.jv!.colour);
     expect(accentOf(key({ kind: "sync", brand: "jv" }))).toBe("#ffb347");
     expect(accentOf(key({ kind: "off" }))).toBe("#d4d5da");
     expect(brandOf("nobody").maker).toBe("");
@@ -25,7 +25,7 @@ describe("brands", () => {
 
   it("letters only a device's key in its brand", () => {
     expect(cased(letteringOf(key({ brand: "volca", label: "Volca Bass" })), "Volca Bass")).toBe("volca bass");
-    expect(letteringOf(key({ kind: "variant", brand: "volca" })).case).toBe("as-is");
+    expect(letteringOf(key({ kind: "step", brand: "volca" })).case).toBe("as-is");
   });
 });
 
@@ -37,6 +37,6 @@ describe("logos", () => {
   });
 
   it("gives no logo to a key that isn't a device", () => {
-    expect(logoUrl(key({ kind: "variant", label: "Pads 1" }))).toBeUndefined();
+    expect(logoUrl(key({ kind: "step", label: "Pads 1" }))).toBeUndefined();
   });
 });

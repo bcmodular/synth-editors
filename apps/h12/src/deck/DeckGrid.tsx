@@ -1,11 +1,13 @@
-// The deck's 15 keys on screen, 3 rows of 5, as the AJAZZ deck shows them: devices and Off in rows 1–2, the lit
-// device's choices in row 3, each in its maker's look (deck/brands.ts) or your logo (deck/logos.ts). A click does
+// The deck's 15 keys on screen, 3 rows of 5, as the AJAZZ deck shows them: devices in rows 1–2, the lit device's
+// choices in row 3 and Off bottom right, then the strip's three tiles beside them; each in its maker's look (deck/brands.ts) or your logo (deck/logos.ts). A click does
 // what a press on the deck does.
 
 import type { CSSProperties } from "react";
 import type { KeyView } from "../core/deckLayout";
+import type { StripTile } from "../core/deckStrip";
 import { accentOf, brandOf, cased, letteringOf } from "./brands";
 import { logoUrl, makerLogoUrl } from "./logos";
+import { toneColour } from "./stripImage";
 import type { DeckModel } from "./useDeckModel";
 
 const styleOf = (k: KeyView): CSSProperties => {
@@ -44,10 +46,25 @@ function Key({ k, onPress }: { k: KeyView; onPress: () => void }) {
   );
 }
 
+function Tile({ t }: { t: StripTile }) {
+  return (
+    <div className="tile" style={{ "--tone": toneColour(t) } as CSSProperties}>
+      {t.top && <span className="small">{t.top}</span>}
+      <span className="big">{t.big}</span>
+      {t.bottom && <span className="small">{t.bottom}</span>}
+    </div>
+  );
+}
+
 export function DeckGrid({ m }: { m: DeckModel }) {
   return (
-    <div className="deck-grid" role="group" aria-label="Deck keys">
-      {m.keys.map((k, i) => <Key key={i} k={k} onPress={() => m.press(i)} />)}
+    <div className="deck">
+      <div className="deck-grid" role="group" aria-label="Deck keys">
+        {m.keys.map((k, i) => <Key key={i} k={k} onPress={() => m.press(i)} />)}
+      </div>
+      <div className="deck-strip" role="group" aria-label="Deck strip">
+        {m.strip.map((t, i) => <Tile key={i} t={t} />)}
+      </div>
     </div>
   );
 }

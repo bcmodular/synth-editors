@@ -102,14 +102,15 @@ test("puts the H12's previous settings back", async () => {
   await expect(r.page.getByText("don't match any target")).toBeVisible();
 });
 
-test("plays the JV-2080 on a chosen channel", async () => {
+test("plays the JV-2080 on a chosen channel, stepped with ▲", async () => {
   const r = (running = await start({ settings: BEFORE }));
   await switchTo(r.page, "JV-2080");
-  await r.page.getByRole("button", { name: "ch 8 for JV-2080" }).click();
-  await expect(r.page.getByRole("button", { name: "ch 8 for JV-2080" })).toHaveAttribute("aria-pressed", "true");
+  await r.page.getByRole("button", { name: "Up to ch 7 for JV-2080" }).click();
+  await r.page.getByRole("button", { name: "Up to ch 8 for JV-2080" }).click();
+  await expect(r.page.getByRole("button", { name: /^JV-2080 .*ch 8$/ })).toHaveAttribute("aria-pressed", "true");
   await expect(r.page.getByText("play JV-2080 on channel 8")).toBeVisible();
   expect(((await fakeSetting(r.page, "3:18"))![2]! >>> 24) & 0x0f).toBe(7);
-  await r.page.getByRole("button", { name: "ch 9 for JV-2080" }).click();
+  await r.page.getByRole("button", { name: "Up to ch 9 for JV-2080" }).click();
   await expect(r.page.getByRole("status")).toHaveText("Switched to JV-2080 ch 9: wrote 6 settings, 2 already matched.");
 });
 

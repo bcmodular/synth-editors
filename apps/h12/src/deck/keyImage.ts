@@ -6,11 +6,11 @@ import type { KeyView } from "../core/deckLayout";
 import { accentOf, brandOf, cased, FAMILY, fontOf, letteringOf } from "./brands";
 import type { KeyLogos, Logo } from "./logos";
 
-type Ctx = OffscreenCanvasRenderingContext2D;
+export type Ctx = OffscreenCanvasRenderingContext2D;
 
-const DARK = "#15161a";
-const TEXT = "#d4d5da";
-const DIM = "#5b5e66";
+export const DARK = "#15161a";
+export const TEXT = "#d4d5da";
+export const DIM = "#5b5e66";
 
 // The deck's screen sits a quarter turn from its keys: the drivers turn each image 90° anticlockwise. Check with an
 // asymmetric image on the real deck (docs/h12-deck.md › Still to check).
@@ -43,19 +43,19 @@ function background({ ctx, k, px }: Draw) {
 }
 
 // One line of the stack: its height, and how to draw it centred on y.
-interface Row {
+export interface Row {
   h: number;
   draw(ctx: Ctx, y: number): void;
 }
 
-interface Line {
+export interface Line {
   text: string;
   font: string;
   size: number;
   colour: string;
 }
 
-const textRow = (l: Line): Row => ({
+export const textRow = (l: Line): Row => ({
   h: l.size * 1.08,
   draw: (ctx, y) => {
     ctx.font = l.font;
@@ -138,7 +138,7 @@ function rows(d: Draw, logos: KeyLogos): Row[] {
 }
 
 // The rows stacked around the middle, with a small gap between them.
-function stack({ ctx, px }: Draw, all: Row[]) {
+export function stack({ ctx, px }: Pick<Draw, "ctx" | "px">, all: Row[]) {
   const gap = px * 0.025;
   const total = all.reduce((n, r) => n + r.h, 0) + gap * (all.length - 1);
   let y = -total / 2;
@@ -159,6 +159,10 @@ export async function keyJpeg(k: KeyView, px: number, logos: KeyLogos = {}): Pro
   d.ctx.textBaseline = "middle";
   d.ctx.globalAlpha = logos.own && !k.lit ? 0.7 : 1;
   stack(d, rows(d, logos));
+  return jpeg(canvas);
+}
+
+export async function jpeg(canvas: OffscreenCanvas): Promise<Uint8Array> {
   const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });
   return new Uint8Array(await blob.arrayBuffer());
 }

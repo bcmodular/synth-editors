@@ -30,10 +30,14 @@ function createWindow() {
     title: "H12 Target Switcher",
     backgroundColor: "#121214",
     autoHideMenuBar: process.platform !== "darwin",
-    show: !HIDDEN,
+    show: false,
     webPreferences: { backgroundThrottling: !HIDDEN },
   });
+  // macOS caps a new window's size at the main display's: on a taller display the saved height was lost. Set again
+  // once the window exists, it's kept (moved up only if it would run off that display).
+  win.setBounds(bounds);
   if (maximized) win.maximize();
+  if (!HIDDEN) win.show();
   keepWindowState(win, remember);
   const devUrl = process.env.VITE_DEV_SERVER_URL;
   if (devUrl) win.loadURL(devUrl);

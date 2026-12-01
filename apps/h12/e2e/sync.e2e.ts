@@ -1,7 +1,7 @@
 // Sync modes against the fake H12: the modes read back, the safe order (every device External before the Nome II's
 // input lets Start/Stop through), and only the sync bits of the listed filters written.
 import { expect, test, type Page } from "@playwright/test";
-import { fakeSetting, finish, settingWrites, start, type H12App } from "./h12";
+import { fakeSetting, finish, openTab, settingWrites, start, type H12App } from "./h12";
 
 let running: H12App | undefined;
 test.afterEach(async () => finish(running));
@@ -18,6 +18,7 @@ const mode = (page: Page, label: string, device: string) =>
 
 test("refuses to let Start/Stop through until nothing would start, then does", async () => {
   const r = (running = await start({ settings: BEFORE }));
+  await openTab(r.page, "Sync");
   await expect(mode(r.page, "Own sequencer", "TB-3")).toHaveAttribute("aria-pressed", "true");
   await panel(r.page).getByRole("button", { name: "Let Start/Stop through" }).click();
   await expect(panel(r.page).getByRole("alert")).toContainText("Set these to External or Free first");
@@ -36,6 +37,7 @@ test("refuses to let Start/Stop through until nothing would start, then does", a
 
 test("sets one device's mode, leaving the others", async () => {
   const r = (running = await start({ settings: BEFORE }));
+  await openTab(r.page, "Sync");
   await mode(r.page, "Free", "TR-8S").click();
   await expect(mode(r.page, "Free", "TR-8S")).toHaveAttribute("aria-pressed", "true");
   expect(await fakeSetting(r.page, "2:32")).toEqual([SYNC]);
@@ -46,5 +48,6 @@ test("sets one device's mode, leaving the others", async () => {
 
 test("shows a mix of bits it doesn't write as custom", async () => {
   const r = (running = await start({ settings: { ...BEFORE, "2:30": [1 << 12] } }));
+  await openTab(r.page, "Sync");
   await expect(panel(r.page).locator("tr").first()).toContainText("custom bits");
 });

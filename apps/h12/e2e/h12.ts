@@ -49,8 +49,15 @@ export async function finish(running: H12App | undefined): Promise<void> {
 export const sent = (page: Page): Promise<FakeSent[]> =>
   page.evaluate(() => (window as unknown as { __fakeH12: { sent: FakeSent[] } }).__fakeH12.sent);
 
+// Shows one of the app's tabs: Deck (shown at first), Sync, MIDI monitor, Device status.
+export const openTab = (page: Page, name: string): Promise<void> => page.getByRole("tab", { name }).click();
+
+// The line under the deck saying what the last press did (found even while another tab is shown).
+export const deckResult = (page: Page) => page.locator(".panel.targets [role='status']");
+
 // The facts list in the H12 panel, as { label: value }.
 export async function facts(page: Page): Promise<Record<string, string>> {
+  await openTab(page, "Device status");
   await page.locator(".hub .facts").waitFor();
   const labels = await page.locator(".hub .facts dt").allInnerTexts();
   const values = await page.locator(".hub .facts dd").allInnerTexts();

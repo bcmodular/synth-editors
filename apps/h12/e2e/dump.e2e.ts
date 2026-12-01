@@ -2,13 +2,14 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
-import { finish, sent, settingWrites, start, type H12App } from "./h12";
+import { finish, openTab, sent, settingWrites, start, type H12App } from "./h12";
 
 let running: H12App | undefined;
 test.afterEach(async () => finish(running));
 
 test("reads the whole preset without writing, and checks the rules", async () => {
   const r = (running = await start({ settings: { "0:24": [1], "1:33": [0xdfff], "1:30": [0x3000] } }));
+  await openTab(r.page, "Device status");
   const panel = r.page.locator(".panel.dump");
   await panel.getByRole("button", { name: "Read all" }).click();
   await expect(panel.getByRole("button", { name: "Save JSON" })).toBeEnabled({ timeout: 15_000 });

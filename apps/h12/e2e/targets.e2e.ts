@@ -1,7 +1,7 @@
 // Target switching against the fake H12: what is written, what is skipped, read-back, the preset guard, and putting
 // the H12's previous settings back.
 import { expect, test, type Page } from "@playwright/test";
-import { fakeSetting, finish, settingWrites, start, type H12App } from "./h12";
+import { deckResult, fakeSetting, finish, openTab, settingWrites, start, type H12App } from "./h12";
 
 let running: H12App | undefined;
 test.afterEach(async () => finish(running));
@@ -26,34 +26,50 @@ test("switches to a target, writing only the allowed settings", async () => {
   expect(await fakeSetting(r.page, "0:25")).toEqual([1 << 1]);
 });
 
-test("sets one pedal CC for every target, and keeps it when switching", async () => {
+test("sets one pedal CC for every target on the deck's number pad, and keeps it when switching", async () => {
   const r = (running = await start({ settings: BEFORE }));
   await switchTo(r.page, "TB-3");
-  const cc = r.page.getByLabel("Pedal CC");
-  await expect(cc).toHaveValue("11");
-  await cc.fill("74");
-  await r.page.getByRole("button", { name: "Set" }).click();
-  await expect(r.page.getByRole("status")).toHaveText("Set the pedal to CC 74: wrote 1 setting, 7 already matched.");
+  await r.page.getByRole("button", { name: /^Pedal CC 11/ }).click();
+  await expect(r.page.getByRole("button", { name: "Digit 8" })).toBeEnabled();
+  await r.page.getByRole("button", { name: "Digit 7" }).click();
+  await r.page.getByRole("button", { name: "Digit 4" }).click();
+  await r.page.getByRole("button", { name: "Set the pedal CC" }).click();
+  await expect(deckResult(r.page)).toHaveText("Set the pedal to CC 74: wrote 1 setting, 7 already matched.");
   expect((await fakeSetting(r.page, "3:23"))![1]! >>> 24).toBe(74);
   await switchTo(r.page, "S-1");
   expect((await fakeSetting(r.page, "3:23"))![1]! >>> 24).toBe(74);
-  await expect(cc).toHaveValue("74");
+  await expect(r.page.getByRole("button", { name: /^Pedal CC 74/ })).toBeVisible();
+});
+
+test("the number pad greys digits past 127, and Cancel leaves the CC as it was", async () => {
+  const r = (running = await start({ settings: BEFORE }));
+  await switchTo(r.page, "TB-3");
+  await r.page.getByRole("button", { name: /^Pedal CC 11/ }).click();
+  await r.page.getByRole("button", { name: "Digit 1" }).click();
+  await r.page.getByRole("button", { name: "Digit 2" }).click();
+  await expect(r.page.getByRole("button", { name: "Digit 8" })).toBeDisabled();
+  await expect(r.page.getByRole("img", { name: /Pedal CC 12/ })).toBeVisible(); // the strip
+  await r.page.getByRole("button", { name: "Cancel the pedal CC" }).click();
+  await expect(r.page.getByRole("button", { name: /^Pedal CC 11/ })).toBeVisible();
+  expect((await fakeSetting(r.page, "3:23"))![1]! >>> 24).toBe(11);
 });
 
 test("turns the keys and the pedal off, and back on with the same pedal CC", async () => {
   const r = (running = await start({ settings: BEFORE }));
   await switchTo(r.page, "TB-3");
-  await r.page.getByLabel("Pedal CC").fill("74");
-  await r.page.getByRole("button", { name: "Set" }).click();
-  await expect(r.page.getByRole("status")).toContainText("Set the pedal to CC 74");
+  await openTab(r.page, "Device status"); // the pedal CC as a form, too
+  await r.page.getByLabel("Pedal CC", { exact: true }).fill("74");
+  await r.page.getByRole("button", { name: "Set", exact: true }).click();
+  await expect(deckResult(r.page)).toContainText("Set the pedal to CC 74");
+  await openTab(r.page, "Deck");
   const before = (await settingWrites(r.page)).length;
   await switchTo(r.page, "Off");
-  await expect(r.page.getByText("The keys and the pedal are off")).toBeVisible();
+  await expect(target(r.page, "Off")).toHaveAttribute("aria-pressed", "true");
   expect((await settingWrites(r.page)).slice(before)).toEqual(["0:25", "0:26"]);
   expect(await fakeSetting(r.page, "0:26")).toEqual([0]);
   await switchTo(r.page, "TB-3");
-  await expect(r.page.getByRole("status")).toHaveText("Switched to TB-3: wrote 2 settings, 6 already matched.");
-  await expect(r.page.getByLabel("Pedal CC")).toHaveValue("74");
+  await expect(deckResult(r.page)).toHaveText("Switched to TB-3: wrote 2 settings, 6 already matched.");
+  await expect(r.page.getByRole("button", { name: /^Pedal CC 74/ })).toBeVisible();
 });
 
 test("writes nothing when the target is already set", async () => {
@@ -94,11 +110,13 @@ test("puts the H12's previous settings back", async () => {
   const r = (running = await start({ settings: BEFORE }));
   await switchTo(r.page, "SP-404"); // its first variant: chromatic
   await switchTo(r.page, "JV-2080");
+  await openTab(r.page, "Device status");
   await r.page.getByRole("button", { name: "Put them back" }).click();
-  await expect(r.page.getByRole("status")).toContainText("Put back the previous settings: wrote");
+  await expect(deckResult(r.page)).toContainText("Put back the previous settings: wrote");
   expect(await fakeSetting(r.page, "0:26")).toEqual(BEFORE["0:26"]);
   expect(await fakeSetting(r.page, "3:18")).toEqual(BEFORE["3:18"]);
   expect(await fakeSetting(r.page, "3:23")).toEqual([0x7f007f00, 0x7f007f00, 0x00f00f0f, 0x5a000187, 0, 0]); // factory
+  await openTab(r.page, "Deck");
   await expect(r.page.getByText("don't match any target")).toBeVisible();
 });
 
@@ -108,7 +126,7 @@ test("plays the JV-2080 on a chosen channel, stepped with ▲", async () => {
   await r.page.getByRole("button", { name: "Up to ch 7 for JV-2080" }).click();
   await r.page.getByRole("button", { name: "Up to ch 8 for JV-2080" }).click();
   await expect(r.page.getByRole("button", { name: /^JV-2080 .*ch 8$/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(r.page.getByText("play JV-2080 on channel 8")).toBeVisible();
+  await expect(r.page.getByRole("img", { name: "JV-2080 ch 8" })).toBeVisible(); // the strip
   expect(((await fakeSetting(r.page, "3:18"))![2]! >>> 24) & 0x0f).toBe(7);
   await r.page.getByRole("button", { name: "Up to ch 9 for JV-2080" }).click();
   await expect(r.page.getByRole("status")).toHaveText("Switched to JV-2080 ch 9: wrote 6 settings, 2 already matched.");

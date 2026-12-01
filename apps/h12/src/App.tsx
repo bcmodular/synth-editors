@@ -1,41 +1,82 @@
-// The H12 target switcher (docs/h12-spec.md): the H12 check, target switching and sync modes (the only parts that
-// write to the H12), on screen and on the AJAZZ deck (docs/h12-deck.md), a MIDI monitor, the clock forwarder for the
-// Launchkey's arpeggiator, and a read-only dump.
+// The H12 target switcher (docs/h12-spec.md), in four tabs: the Deck (the AJAZZ deck's keys and strip, as on the
+// deck, docs/h12-deck.md), Sync (every device's sync mode, and the Nome II's Start/Stop), the MIDI monitor, and
+// Device status (the H12 check, the deck's connection, the Launchkey's clock and the read-only dump). Every hook runs
+// whichever tab is shown, and every tab stays mounted (hidden), so nothing is lost by switching.
 
-import { ClockPanel } from "./clock/ClockPanel";
+import { useState } from "react";
 import { useClockForward } from "./clock/useClockForward";
+import { MONITOR_PORT } from "./core/targets";
 import { useDeck } from "./deck/useDeck";
 import { useDeckModel } from "./deck/useDeckModel";
-import { DumpPanel } from "./dump/DumpPanel";
 import { useDump } from "./dump/useDump";
-import { HubStatus } from "./hub/HubStatus";
 import { useHub } from "./hub/useHub";
 import { useMidi } from "./midi/useMidi";
 import { MonitorPanel } from "./monitor/MonitorPanel";
 import { useMonitor } from "./monitor/useMonitor";
+import { DeviceStatusTab } from "./status/DeviceStatusTab";
 import { SyncPanel } from "./sync/SyncPanel";
 import { useSync } from "./sync/useSync";
 import { TargetsPanel } from "./targets/TargetsPanel";
-import { useTargets } from "./targets/useTargets";
+import { useTargets, type Targets } from "./targets/useTargets";
+
+const TABS = ["Deck", "Sync", "MIDI monitor", "Device status"] as const;
+type Tab = (typeof TABS)[number];
+const TAB_KEY = "h12.tab";
+
+function savedTab(): Tab {
+  try {
+    const t = localStorage.getItem(TAB_KEY);
+    return TABS.find((x) => x === t) ?? "Deck";
+  } catch {
+    return "Deck";
+  }
+}
+
+function useTab() {
+  const [tab, setTab] = useState<Tab>(savedTab);
+  const choose = (t: Tab) => {
+    setTab(t);
+    try {
+      localStorage.setItem(TAB_KEY, t);
+    } catch {
+      // only a convenience
+    }
+  };
+  return [tab, choose] as const;
+}
+
+const copyOf = (t: Targets) => ({ on: t.active?.monitor ?? false, disabled: !t.active || !!t.busy, set: t.setMonitor,
+  port: MONITOR_PORT });
 
 export function App() {
   const midi = useMidi();
-  const { state, recheck } = useHub(midi);
+  const hub = useHub(midi);
   const monitor = useMonitor(midi);
-  const targets = useTargets(state, monitor.note);
-  const sync = useSync(state, monitor.note);
+  const targets = useTargets(hub.state, monitor.note);
+  const sync = useSync(hub.state, monitor.note);
   const deck = useDeckModel(targets, sync);
   const hardware = useDeck(deck);
-  const dump = useDump(state);
+  const dump = useDump(hub.state);
   const clock = useClockForward(midi);
+  const [tab, setTab] = useTab();
+  const panels: Record<Tab, React.ReactNode> = {
+    Deck: <TargetsPanel t={targets} deck={deck} />,
+    Sync: <SyncPanel s={sync} />,
+    "MIDI monitor": <MonitorPanel m={monitor} copy={copyOf(targets)} />,
+    "Device status": <DeviceStatusTab hub={hub} t={targets} deck={hardware} clock={clock} dump={dump} />,
+  };
   return (
     <main>
-      <HubStatus state={state} recheck={recheck} />
-      <TargetsPanel t={targets} deck={deck} hardware={hardware} />
-      <SyncPanel s={sync} />
-      <MonitorPanel m={monitor} />
-      <ClockPanel c={clock} />
-      <DumpPanel d={dump} />
+      <nav className="tabs" role="tablist">
+        {TABS.map((t) => (
+          <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+            {t}
+          </button>
+        ))}
+      </nav>
+      {TABS.map((t) => (
+        <div key={t} role="tabpanel" aria-label={t} hidden={tab !== t}>{panels[t]}</div>
+      ))}
     </main>
   );
 }

@@ -14,7 +14,7 @@ const sync = (mode: SyncMode | "custom" = "external"): SyncState =>
   ({ devices: SYNC_DEVICES.map((device) => ({ device, mode })), nomeOpen: false });
 
 const state = (over: Partial<DeckState> = {}): DeckState =>
-  ({ ready: true, busy: false, off: false, sync: sync(), row3: "variants", ...over });
+  ({ ready: true, busy: false, off: false, sync: sync(), row3: "variants", pedalCc: 11, ...over });
 
 const on = (name: string, channel = named(name).channel) => state({ active: { target: named(name), channel } });
 const labels = (s: DeckState) => deckKeys(SLOTS, s).map((k) => k.label);
@@ -44,24 +44,25 @@ describe("deckKeys", () => {
   it("lights the device the keys play; row 3 shows its sync mode when it has no variants, and Off is bottom right", () => {
     const s = on("TB-3");
     expect(lit(s)).toEqual([0, 11]); // TB-3, and External
-    expect(labels(s).slice(10)).toEqual(["Own seq", "External", "Free", "", "Off"]);
+    expect(labels(s).slice(10)).toEqual(["Own seq", "External", "Free", "Pedal", "Off"]);
   });
 
   it("steps through the JV-2080's channels with ▼ and ▲, each saying where it goes", () => {
     const keys = deckKeys(SLOTS, on("JV-2080", 8));
-    expect(keys.slice(10).map((k) => [k.label, k.sub ?? ""])).toEqual([["▼", "ch 7"], ["▲", "ch 9"], ["", ""], ["", ""],
-      ["Off", "DAW"]]);
+    expect(keys.slice(10).map((k) => [k.label, k.sub ?? ""])).toEqual([["▼", "ch 7"], ["▲", "ch 9"], ["", ""],
+      ["Pedal", "CC 11"], ["Off", "DAW"]]);
     expect(lit(on("JV-2080", 8))).toEqual([4]);
-    expect(keys[4]!.sub).toBe("ch 8");
+    expect(keys[4]!.sub).toBeUndefined(); // the channel is on the strip
   });
 
   it("disables ▼ on the first channel and ▲ on the last", () => {
     expect(deckKeys(SLOTS, on("JV-2080", 6)).slice(10, 12).map((k) => k.enabled)).toEqual([false, true]);
+    expect(deckKeys(SLOTS, on("JV-2080", 6))[10]!.dead).toBe(true); // greyed on the deck too, not only while busy
     expect(deckKeys(SLOTS, on("JV-2080", 10)).slice(10, 12).map((k) => k.enabled)).toEqual([true, false]);
   });
 
   it("flips row 3 to the sync modes the JV-2080 has: no Own sequencer", () => {
-    expect(labels({ ...on("JV-2080"), row3: "sync" }).slice(10)).toEqual(["External", "Free", "", "", "Off"]);
+    expect(labels({ ...on("JV-2080"), row3: "sync" }).slice(10)).toEqual(["External", "Free", "", "Pedal", "Off"]);
   });
 
   it("steps through the SP-404's modes, and shows its sync mode when flipped", () => {
@@ -69,13 +70,13 @@ describe("deckKeys", () => {
     expect(lit({ ...on("SP-404 pads ch 2"), row3: "sync", sync: sync("free") })).toEqual([7, 12]);
   });
 
-  it("says when a device's sync bits are custom", () => {
-    expect(labels({ ...on("S-1"), sync: sync("custom") }).slice(10)).toEqual(["Own seq", "External", "Free", "Custom", "Off"]);
+  it("lights no sync mode when a device's sync bits are custom (the strip says so)", () => {
+    expect(lit({ ...on("S-1"), sync: sync("custom") })).toEqual([3]);
   });
 
   it("lights Off and leaves row 3 blank when off, or on the OXI (no sync row)", () => {
     expect(lit(state({ off: true }))).toEqual([14]);
-    expect(labels(on("OXI")).slice(10)).toEqual(["", "", "", "", "Off"]);
+    expect(labels(on("OXI")).slice(10)).toEqual(["", "", "", "Pedal", "Off"]);
     expect(lit(on("OXI"))).toEqual([9]);
   });
 
@@ -86,6 +87,10 @@ describe("deckKeys", () => {
 });
 
 describe("pressKey", () => {
+  it("opens the number pad from the pedal key", () => {
+    expect(pressKey(SLOTS, on("TB-3"), 13)).toEqual({ kind: "pad" });
+  });
+
   it("switches to another device, on its first variant, and Off from the bottom right", () => {
     expect(pressKey(SLOTS, on("TB-3"), 7)).toEqual({ kind: "switch", target: named("SP-404 chromatic"), channel: 16 });
     expect(pressKey(SLOTS, on("TB-3"), 4)).toEqual({ kind: "switch", target: named("JV-2080"), channel: 6 });
@@ -114,7 +119,7 @@ describe("pressKey", () => {
   });
 
   it("does nothing on a blank key, past either end, while busy, or before the H12 is ready", () => {
-    expect(pressKey(SLOTS, on("TB-3"), 13)).toEqual({ kind: "none" });
+    expect(pressKey(SLOTS, on("JV-2080"), 12)).toEqual({ kind: "none" });
     expect(pressKey(SLOTS, on("JV-2080", 6), 10)).toEqual({ kind: "none" });
     expect(pressKey(SLOTS, { ...on("TB-3"), busy: true }, 5)).toEqual({ kind: "none" });
     expect(pressKey(SLOTS, state({ ready: false }), 5)).toEqual({ kind: "none" });

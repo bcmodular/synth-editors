@@ -8,6 +8,7 @@ import { deckInfo, HID_FILTERS, USAGE_PAGE } from "../core/deckProtocol";
 import { HidDeck, type DeckHandlers } from "./hidDeck";
 import { keyJpeg } from "./keyImage";
 import { logosFor } from "./logos";
+import { asShown, keyId, tileId } from "./pictures";
 import { tileJpeg } from "./stripImage";
 import type { KeyView } from "../core/deckLayout";
 import type { StripTile } from "../core/deckStrip";
@@ -123,13 +124,9 @@ export function useDeck(m: DeckModel) {
   const [brightness, setBrightnessState] = useState(savedBrightness);
   const { deck, status, connect } = useConnection(m.press, brightness);
 
-  // The deck greys its keys only while the H12 isn't ready, not during each write (presses are ignored then anyway):
-  // greying them would redraw all 15 twice per switch. A lit key looks the same pending or not, so it isn't redrawn
-  // when its write ends.
-  const keys = m.keys.map((k) => ({ ...k, enabled: k.kind !== "blank" && m.ready, pending: k.pending && !k.lit }));
+  const keys = asShown(m.keys, m.ready);
   // The keys, then the strip's tiles (indexes 15–17).
-  const ids = [...keys.map((k) => JSON.stringify([k.kind, k.label, k.brand, k.sub, k.lit, k.enabled, k.pending])),
-    ...m.strip.map((t) => JSON.stringify(t))];
+  const ids = [...keys.map(keyId), ...m.strip.map(tileId)];
   const shown = ids.join("|");
   const latest = useRef({ keys, strip: m.strip });
   latest.current = { keys, strip: m.strip };

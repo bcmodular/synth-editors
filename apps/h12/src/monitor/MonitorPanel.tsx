@@ -1,4 +1,4 @@
-// The MIDI monitor log, newest first. With "Copy to the Mac" on (Target panel), "H12 → Mac" shows what the H12 sends
+// The MIDI monitor log, newest first. With Enable on (the H12 copies to the Mac), "H12 → Mac" shows what the H12 sends
 // the target, so it can be read against what the Launchkey and the pedal send it.
 
 import type { LogEntry, Monitor } from "./useMonitor";
@@ -12,7 +12,7 @@ function Sources({ m }: { m: Monitor }) {
           {i > 0 && ", "}{s.label}{!s.port && " (not connected)"}
         </span>
       ))}
-      . Turn on <em>Copy to the Mac</em> in the Target panel to see what the H12 sends.
+      . Tick <em>Enable</em> to see what the H12 sends.
     </p>
   );
 }
@@ -28,11 +28,30 @@ function Row({ e }: { e: LogEntry }) {
   );
 }
 
-export function MonitorPanel({ m }: { m: Monitor }) {
+// Enable: the H12 also sends what the keys and the pedal play to the Mac (after the mappers), so the monitor shows
+// it. A write to the H12: the target's routing.
+export interface Copy {
+  on: boolean;
+  disabled: boolean;
+  set: (on: boolean) => void;
+  port: string;
+}
+
+function Enable({ copy }: { copy: Copy }) {
+  return (
+    <label className="check enable" title={`The H12 copies what the keys and the pedal play to the Mac (${copy.port})`}>
+      <input type="checkbox" checked={copy.on} disabled={copy.disabled} onChange={(e) => copy.set(e.target.checked)} />
+      {" "}Enable
+    </label>
+  );
+}
+
+export function MonitorPanel({ m, copy }: { m: Monitor; copy: Copy }) {
   return (
     <section className="panel monitor">
       <header>
         <h1>MIDI monitor</h1>
+        <Enable copy={copy} />
         <div className="buttons">
           <button className={m.paused ? "on" : ""} onClick={() => m.setPaused(!m.paused)}>
             {m.paused ? "Resume" : "Pause"}

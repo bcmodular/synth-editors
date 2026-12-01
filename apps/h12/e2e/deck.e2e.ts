@@ -1,7 +1,9 @@
 // The AJAZZ deck against a fake one (fakeDeck.ts) and the fake H12: it connects on its own and shows the 15 keys, a
 // press on it switches target, a click in the app shows on it, and it comes back after being unplugged.
 import { expect, test, type Page } from "@playwright/test";
-import { deckCommands, deckImageStarts, deckReportSizes, finish, plugDeck, pressDeck, start, type H12App } from "./h12";
+import {
+  deckCommands, deckImageStarts, deckReportSizes, deckResult, finish, plugDeck, pressDeck, start, type H12App,
+} from "./h12";
 
 let running: H12App | undefined;
 test.afterEach(async () => finish(running));
@@ -55,7 +57,7 @@ test("a press on the deck switches target, and only the changed keys are redrawn
   const before = await onTb3(r.page);
   await pressDeck(r.page, 5); // TR-8S, row 2 on the left
   await expect(keyOnScreen(r.page, /^TR-8S /)).toHaveAttribute("aria-pressed", "true");
-  await expect(r.page.getByRole("status")).toContainText("Switched to TR-8S");
+  await expect(deckResult(r.page)).toContainText("Switched to TR-8S");
   // TB-3 (id 13) and TR-8S (id 14) changed (TR-8S maybe twice: pending while the H12 is written, then lit); row 3
   // still shows sync modes, the same ones lit. On the strip, the channel (16) and the H12, writing then ready (18).
   await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([13, 14, 16, 18]);
@@ -68,7 +70,7 @@ test("row 3 follows the device: ▼ ▲ step the JV-2080's channels, shown on th
   await expect(keyOnScreen(r.page, /^JV-2080 .*ch 6$/)).toHaveAttribute("aria-pressed", "true");
   await pressDeck(r.page, 11); // ▲
   await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7$/)).toHaveAttribute("aria-pressed", "true");
-  await expect(r.page.locator(".deck-strip .tile").first()).toContainText("ch 7");
+  await expect(r.page.locator(".deck-strip .tile").first()).toHaveAttribute("aria-label", /ch 7/);
   await pressDeck(r.page, 4); // the lit device again: its sync modes
   await expect(keyOnScreen(r.page, /^External sync for JV-2080/)).toBeVisible();
 });
@@ -107,6 +109,7 @@ test("rev 2: 1024-byte reports, and a key's release does nothing", async () => {
 
 test("without a deck, says so and offers to connect one", async () => {
   const r = (running = await start());
+  await r.page.getByRole("tab", { name: "Device status" }).click();
   await expect(status(r.page)).toContainText("No deck");
   await expect(status(r.page).getByRole("button", { name: "Connect deck" })).toBeVisible();
 });

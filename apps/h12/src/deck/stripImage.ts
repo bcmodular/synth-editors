@@ -35,16 +35,22 @@ function big(ctx: Ctx, t: StripTile, px: number): Row[] {
   }
 }
 
-export async function tileJpeg(t: StripTile, px: number): Promise<Uint8Array> {
+// A tile on a canvas, `px` square. On the deck (`onDeck`) it's turned for the strip's screens and nudged left, as they
+// show a little more on the right; in the window it's upright and centred.
+export function drawTile(t: StripTile, px: number, onDeck = true): OffscreenCanvas {
   const canvas = new OffscreenCanvas(px, px);
   const ctx = canvas.getContext("2d")!;
   ctx.fillStyle = DARK;
   ctx.fillRect(0, 0, px, px);
   ctx.translate(px / 2, px / 2);
-  ctx.rotate(STRIP_ROTATION);
-  ctx.translate(-px * SHIFT_LEFT, 0); // after the turn, so it's left as the strip is seen
+  if (onDeck) {
+    ctx.rotate(STRIP_ROTATION);
+    ctx.translate(-px * SHIFT_LEFT, 0); // after the turn, so it's left as the strip is seen
+  }
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   stack({ ctx, px }, [...small(t.top, px), ...big(ctx, t, px), ...small(t.bottom, px)]);
-  return jpeg(canvas);
+  return canvas;
 }
+
+export const tileJpeg = (t: StripTile, px: number): Promise<Uint8Array> => jpeg(drawTile(t, px));

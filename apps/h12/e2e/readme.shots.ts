@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import type { Locator, Page } from "@playwright/test";
-import { finish, playH12, playLaunchkey, start, type H12App } from "./h12";
+import { finish, openTab, playH12, playLaunchkey, start, type H12App } from "./h12";
 
 const OUT = fileURLToPath(new URL("../docs/images/", import.meta.url));
 const WINDOW = { width: 900, height: 1100 };
@@ -79,14 +79,17 @@ test("README screenshots", async () => {
   await r.page.getByRole("button", { name: "Up to ch 7 for JV-2080" }).click();
   await r.page.getByRole("button", { name: "Up to ch 8 for JV-2080" }).click();
   await expect(r.page.getByRole("button", { name: /^JV-2080 .*ch 8$/ })).toHaveAttribute("aria-pressed", "true");
-  await r.page.getByLabel(/Copy to the Mac/).click();
-  await expect(r.page.getByLabel(/Copy to the Mac/)).toBeChecked();
+  await openTab(r.page, "MIDI monitor");
+  await r.page.getByLabel("Enable").click();
+  await expect(r.page.getByLabel("Enable")).toBeChecked();
   await expect(r.page.locator(".monitor .note").first()).not.toContainText("not connected");
   await play(r.page);
   await expect(r.page.locator(".monitor tbody tr")).toHaveCount(24); // 20 MIDI rows, and App rows for the three switches (JV-2080, ch 7, ch 8) and the copy
-  await shot(r.page, "targets", r.page.locator(".panel.targets"));
   await shot(r.page, "monitor", r.page.locator(".panel.monitor"));
+  await openTab(r.page, "Sync");
   await shot(r.page, "sync", r.page.locator(".panel.sync"));
+  await openTab(r.page, "Deck");
+  await shot(r.page, "targets", r.page.locator("main"));
   await expect(r.page.locator(".deck-status")).toContainText("Deck:");
   await deckShot(r.page, "deck");
 });

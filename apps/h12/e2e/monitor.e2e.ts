@@ -1,6 +1,6 @@
 // The MIDI monitor and the copy to the Mac, against the fake H12.
 import { expect, test } from "@playwright/test";
-import { fakeSetting, finish, playH12, playLaunchkey, settingWrites, start, type H12App } from "./h12";
+import { deckResult, fakeSetting, finish, openTab, playH12, playLaunchkey, settingWrites, start, type H12App } from "./h12";
 
 let running: H12App | undefined;
 test.afterEach(async () => finish(running));
@@ -34,6 +34,7 @@ test("leaves clock and active sensing out, pauses and clears", async () => {
   await playLaunchkey(r.page, 0xfe);
   await playLaunchkey(r.page, 0xb0, 1, 64);
   await expect(rows(r)).toHaveCount(1);
+  await openTab(r.page, "MIDI monitor");
   await r.page.getByRole("button", { name: "Pause" }).click();
   await playLaunchkey(r.page, 0xb0, 1, 65);
   await r.page.waitForTimeout(300);
@@ -46,14 +47,17 @@ test("the copy to the Mac adds cable 8 to the routing, and switching keeps it", 
   const r = (running = await start());
   await r.page.getByRole("button", { name: /^TB-3 / }).click();
   await expect(r.page.getByRole("button", { name: /^TB-3 / })).toHaveAttribute("aria-pressed", "true");
-  const copy = r.page.getByLabel(/Copy to the Mac/);
+  await openTab(r.page, "MIDI monitor");
+  const copy = r.page.getByLabel("Enable");
   await copy.click(); // ticked once the H12 has been written and read back
   await expect(copy).toBeChecked();
-  await expect(r.page.getByRole("status")).toHaveText("Turned the copy to the Mac on: wrote 2 settings, 6 already matched.");
+  await expect(deckResult(r.page)).toHaveText("Turned the copy to the Mac on: wrote 2 settings, 6 already matched.");
+  await openTab(r.page, "Deck");
   expect(await fakeSetting(r.page, "0:26")).toEqual([(1 | (1 << 23)) >>> 0]);
   expect(await fakeSetting(r.page, "0:25")).toEqual([(1 | (1 << 23)) >>> 0]); // the pedal follows the keys
   await r.page.getByRole("button", { name: /^S-1 / }).click();
   await expect(r.page.getByRole("button", { name: /^S-1 / })).toHaveAttribute("aria-pressed", "true");
+  await openTab(r.page, "MIDI monitor");
   await expect(copy).toBeChecked();
   expect(await fakeSetting(r.page, "0:26")).toEqual([((1 << 26) | (1 << 23)) >>> 0]);
   await copy.click();

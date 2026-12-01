@@ -13,7 +13,7 @@ const named = (name: string) => TARGETS.find((t) => t.name === name)!;
 const READY = h12Tile({ ready: true, busy: false });
 
 const state = (mode: SyncMode | "custom", over: Partial<DeckState> = {}): DeckState => ({ ready: true, busy: false,
-  off: false, row3: "variants", sync: { devices: SYNC_DEVICES.map((device) => ({ device, mode })), nomeOpen: false }, ...over });
+  off: false, row3: "variants", pedalCc: 11, sync: { devices: SYNC_DEVICES.map((device) => ({ device, mode })), nomeOpen: false }, ...over });
 const on = (name: string, channel = named(name).channel, mode: SyncMode | "custom" = "external") =>
   stripTiles(SLOTS, state(mode, { active: { target: named(name), channel } }), READY);
 

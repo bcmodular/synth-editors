@@ -1,5 +1,5 @@
-// What the Target and Sync panels show under their buttons: what the last change wrote, and the way back to the
-// H12's previous settings.
+// What the Deck and Sync tabs show under their buttons: what the last change did, in a line (not each setting it
+// wrote), and the way back to the H12's previous settings.
 
 import { summary, type Outcome } from "./useWriter";
 import type { Backup } from "../core/backup";
@@ -12,7 +12,6 @@ export function Result({ outcome }: { outcome?: Outcome }) {
       <p className={r.problem ? "bad" : "note"} role={r.problem ? "alert" : "status"}>
         {summary(outcome)}{r.problem && <><br />{r.problem}</>}
       </p>
-      {r.written.length > 0 && <ul className="written">{r.written.map((w) => <li key={w}>{w}</li>)}</ul>}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 // The read-only check (docs/h12-spec.md, test 1) against the fake H12: finds the SysEx port, shows the firmware
 // and preset, reports problems, and never writes.
 import { expect, test } from "@playwright/test";
-import { facts, finish, sent, start, type H12App } from "./h12";
+import { facts, finish, openTab, sent, start, type H12App } from "./h12";
 
 let running: H12App | undefined;
 test.afterEach(async () => finish(running));
@@ -31,6 +31,7 @@ test("tries each port in turn until one answers", async () => {
 test("says when no port answers, after asking again for a while", async () => {
   test.setTimeout(60_000);
   const r = (running = await start({ answersOn: 0 }));
+  await openTab(r.page, "Device status");
   await expect(r.page.getByRole("alert")).toContainText("didn't answer on any port", { timeout: 45_000 });
 });
 

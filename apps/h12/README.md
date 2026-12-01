@@ -5,7 +5,16 @@ CME H12MIDI Pro over SysEx. Requirements: [docs/h12-spec.md](../../docs/h12-spec
 
 So far the app has a **read-only check** of the H12, **target switching** and **sync modes** (the only parts that
 write to the H12), a **MIDI monitor**, a **clock forwarder** for the Launchkey's arpeggiator, and a read-only **dump
-and rule check**.
+and rule check**, in four tabs:
+
+- **Deck** (shown at first): the AJAZZ deck's keys and strip, drawn as the deck shows them; a click does what a press
+  on the deck does. Under them only problems and a line saying what the last press did.
+- **Sync**: every device's sync mode at once, All External, and Start/Stop from the Nome II.
+- **MIDI monitor**: the log, and **Enable**, the H12's copy to the Mac.
+- **Device status**: the H12 check, the pedal CC as a form and the backups (**Put them back**), the AJAZZ deck's
+  connection and brightness, the Launchkey clock, and the dump with its rule check.
+
+The window's position and size are kept between runs.
 
 ## Read-only check
 
@@ -22,16 +31,16 @@ SysEx, so when no port answers the app asks again every 2 seconds, up to 5 times
 
 ## Target switching
 
-The targets are in [src/targets.json](src/targets.json) (output port index, channel 1–16). The Target panel lays them
+The targets are in [src/targets.json](src/targets.json) (output port index, channel 1–16). The Deck tab lays them
 out as the AJAZZ deck's 15 keys ([src/deck.json](src/deck.json), and [docs/h12-deck.md](../../docs/h12-deck.md)):
 rows 1–2 hold a key per device; row 3 holds the lit device's choices, ▼ ▲ through the JV-2080's parts 6–10 (a
-target can list `channels`) or the SP-404's modes, or else its sync mode, and **Off** in the bottom right. Beside them,
-the deck's strip: the channel, the sync mode and the H12's state. **Off**: the keys and the pedal reach nothing, for when the DAW or another app plays from the
+target can list `channels`) or the SP-404's modes, or else its sync mode, then **Pedal** (the pedal CC, on a number
+pad) and **Off** in the bottom right. Beside them, the deck's strip: the channel, the sync mode and the H12's state. **Off**: the keys and the pedal reach nothing, for when the DAW or another app plays from the
 Launchkey's own USB port. Off writes only the two inputs' routing (to nothing) and leaves the mappers as they are, so
 the next target keeps the pedal CC. The lit key is the target the H12 is set to now, worked out by reading its
 settings back. Clicking another (or pressing it on the deck):
 
-![The Target panel, on the JV-2080's channel 8, with the copy to the Mac on](docs/images/targets.png)
+![The Deck tab, on the JV-2080's channel 8](docs/images/targets.png)
 
 1. reads the routing of MIDI In 2 (pedal) and MIDI In 3 (Launchkey) and mappers 18–23;
 2. the first time ever, keeps those values as a backup, so **Put them back** can restore them;
@@ -42,8 +51,9 @@ settings back. Clicking another (or pressing it on the deck):
 The H12 must be on firmware 4.x: on 5.0 or later the app doesn't switch, as 5.0 stores mappers differently (see
 *CME's answers* below). The Launchkey's input is routed to the target's output only, and mappers 18–22 turn its channel 1 (Note On, Note Off,
 CC, Pitch Bend, Channel AT) into the target's channel. The pedal follows the keys and mapper 23 turns its CC 11 on
-channel 1 into the **pedal CC** on the target's channel. For now that is one CC for every target, set under the target
-buttons (11, expression, at first): **Set** rewrites mapper 23 for the current target, and a switch keeps it. The app
+channel 1 into the **pedal CC** on the target's channel. For now that is one CC for every target (11, expression, at
+first), set with the **Pedal** key's number pad or the form on the Device status tab: **Set** rewrites mapper 23 for
+the current target, and a switch keeps it. The app
 reads it back from mapper 23, so it survives a restart. Nothing else on the
 H12 is ever written: `core/switcher.ts` refuses any other setting. The backup is kept in the app's local storage
 (separately for `npm run dev:h12` and a packaged build).
@@ -52,11 +62,12 @@ H12 is ever written: `core/switcher.ts` refuses any other setting. The backup is
 
 ![The deck's keys on the JV-2080, channel 8](docs/images/deck.png)
 
-An AJAZZ AKP153E stream deck is the hardware switch: the same 15 keys as the Target panel, and a press on it does what
+An AJAZZ AKP153E stream deck is the hardware switch: the same 15 keys as the Deck tab, and a press on it does what
 a click does. The app finds it over WebHID when it's plugged in (AJAZZ's own app must be closed), draws each key, and
-redraws only the keys that change. Each key carries its maker's colour and lettering; your own maker or model logos can go in `local/logos/` (gitignored, see docs/h12-deck.md). Under
-the grid: whether a deck is connected, and its brightness. The layout, the
-protocol and the first-time checks are in [docs/h12-deck.md](../../docs/h12-deck.md).
+redraws only the keys that change. Each key carries its maker's colour and lettering; your own maker or model logos
+can go in `local/logos/` (gitignored, see docs/h12-deck.md). The Device status tab says whether a deck is connected,
+and sets its brightness. The layout, the protocol and the first-time checks are in
+[docs/h12-deck.md](../../docs/h12-deck.md).
 
 ## Sync modes
 
@@ -81,7 +92,7 @@ back. Like targets, the filters' previous values are kept before the first write
 
 ## MIDI monitor
 
-**Copy to the Mac** (Target panel) also routes the Launchkey's and the pedal's inputs to USB-C virtual cable 8
+**Enable** (MIDI monitor tab: the copy to the Mac) also routes the Launchkey's and the pedal's inputs to USB-C virtual cable 8
 (`H12MIDI-Pro Port 8`, which nothing else uses and which has no filters), so the Mac gets what the target gets,
 after the mappers. Switching target keeps it on or off. The **MIDI monitor** panel logs, newest first by arrival time:
 

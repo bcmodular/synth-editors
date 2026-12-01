@@ -15,20 +15,27 @@ well enough. Presses on it come in 512-byte input reports.
 
 - **Rows 1–2:** one key per device, the OXI among them, in the order of `apps/h12/src/deck.json`. The device the
   keys and the pedal play is lit: a frame and tint in its maker's colour (see **Brands and logos**).
-- **Row 3:** the lit device's choices, and **Off** in the bottom right (lit in white when off).
+- **Row 3:** the lit device's choices, then **Pedal** and **Off** in the bottom right (lit in white when off).
   - A device with variants shows **▼** and **▲**, each with where it goes below it: the JV-2080's channels 6–10,
-    the SP-404's Chromatic, Pads 1, Pads 2 and Vocoder. No wrapping: ▼ is dim on the first, ▲ on the last. Pressing
-    the lit device's key again flips row 3 to its sync mode, and back.
+    the SP-404's Chromatic, Pads 1, Pads 2 and Vocoder. No wrapping: ▼ is greyed out on the first, ▲ on the last.
+    Pressing the lit device's key again flips row 3 to its sync mode, and back.
   - A device without variants (TB-3, TR-8S, S-1, the Thru5 synths, iPad) shows its sync mode straight away:
     **Own seq**, **External**, **Free** (the JV-2080 has no Own seq). The lit one is amber. The Thru5 synths share
     one sync setting (MIDI Out 1), so changing it from the TD-3-MO changes it for the Volcas and the iPad too.
-  - With Off, or the OXI (no sync row), only Off is in row 3.
+  - With Off, or the OXI (no sync row), only Pedal and Off are in row 3. Custom sync bits (set in HxMIDI Tools)
+    light no sync key; the strip says Custom.
+- **Pedal** (left of Off) shows the CC the pedal sends and opens a number pad for it (`src/core/deckPad.ts`): rows
+  1–2 become the digits 1–9 and 0, row 3 ⌫, **Cancel** (where Pedal was) and **Set** (where Off was). Digits that
+  would pass 127 are greyed. The strip shows the number so far and the CC now. Set writes it as the form on the
+  Device status tab does.
 - **The strip** of three small screens on the right (display only, `src/core/deckStrip.ts`): what the keys play,
   large (`ch 8`, or the SP-404's mode with its channel below), the device's sync mode, and the H12 (Ready, Writing,
-  Waiting, or Problem: see the app). The window shows the same three tiles beside its grid.
+  Waiting, or Problem: see the app).
+- **The window's Deck tab** draws the same pictures as the deck (`src/deck/pictures.ts`), upright, with the strip
+  beside the keys: what's on screen is what's on the deck.
 - Pressing a device that isn't lit switches to its first variant (JV-2080 ch 6, SP-404 chromatic). Pressing a lit
   device without variants switches again, which writes nothing ("Already on TB-3").
-- Keys are grey until the H12 has been read. A pressed key shows a dashed frame until its write is done and the H12
+- Keys are grey until the H12 has been read; the device keys don't show the channel (the strip does). A pressed key shows a dashed frame until its write is done and the H12
   read back, then lights (the H12 tile says Writing meanwhile). Presses during a write are ignored.
 - **Brands and logos:** each device's key carries its maker's look, from its `brand` in deck.json
   (`src/deck/brands.ts`): a small maker line (Roland, BEHRINGER, KORG), the maker's accent colour and lettering close
@@ -47,7 +54,7 @@ well enough. Presses on it come in 512-byte input reports.
 
   Keep logos out of the README screenshots: move `local/` aside before `npm run readme:shots`.
 
-Not on the deck, on purpose: the pedal CC, the copy to the Mac, letting Start/Stop through the Nome II's input, the
+Not on the deck, on purpose: the copy to the Mac, letting Start/Stop through the Nome II's input, the
 backups, and All External. They're rare and some can start every sequencer at once, so they stay in the window.
 
 The layout model is pure (`src/core/deckLayout.ts`, tested): what each key shows and what a press does. The window's

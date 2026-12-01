@@ -45,7 +45,6 @@ function background({ ctx, k, px }: Draw) {
 // One line of the stack: its height, and how to draw it centred on y.
 export interface Row {
   h: number;
-  after?: number; // extra space below it
   draw(ctx: Ctx, y: number): void;
 }
 
@@ -65,7 +64,11 @@ export const textRow = (l: Line): Row => ({
   },
 });
 
+// A key that can't be pressed whatever the H12 is doing (▼ on the first channel): barely there.
+const DEAD = "#34363c";
+
 const labelColour = (k: KeyView) => {
+  if (k.dead) return DEAD;
   if (k.lit) return "#ffffff";
   return k.enabled ? TEXT : DIM;
 };
@@ -117,57 +120,79 @@ function tinted({ k, px }: Draw, logo: Logo, colour: string): Row {
 
 const makerColour = (k: KeyView) => (k.enabled ? accentOf(k) : DIM);
 
-// The maker's logo or name, with space below it to set it apart from the model's name.
-function makerRow(d: Draw, logo?: Logo): Row[] {
+// The maker's logo or name, pinned near the top of the key.
+function makerRow(d: Draw, logo?: Logo): Row | undefined {
   const { k, px } = d;
-  if (logo) return [{ ...tinted(d, logo, makerColour(k)), after: px * 0.08 }];
+  if (logo) return tinted(d, logo, makerColour(k));
   const maker = k.kind === "device" ? brandOf(k.brand).maker : "";
-  if (!maker) return [];
+  if (!maker) return undefined;
   const size = Math.round(px * 0.11);
   const font = fontOf({ weight: 700, stretch: "semi-expanded" }, size);
-  return [{ ...textRow({ text: maker, font, size, colour: makerColour(k) }), after: px * 0.05 }];
+  return textRow({ text: maker, font, size, colour: makerColour(k) });
 }
 
+// The second line: small, but large and in the key's colour under ▼ and ▲ (where they go is the point of them).
 function subRow({ k, px }: Draw): Row[] {
-  if (!k.sub) return [];
-  const size = Math.round(px * 0.14);
-  return [textRow({ text: k.sub, font: `500 condensed ${size}px ${FAMILY}`, size, colour: k.lit ? accentOf(k) : DIM })];
+  if (!k.sub || k.dead) return [];
+  const step = k.kind === "step";
+  const size = Math.round(px * (step ? 0.2 : 0.14));
+  const font = `${step ? 650 : 500} condensed ${size}px ${FAMILY}`;
+  return [textRow({ text: k.sub, font, size, colour: k.lit || step ? accentOf(k) : DIM })];
 }
 
 // The name: the model's logo if there is one (smaller under a maker's), else its lettering.
 function nameRows(d: Draw, logos: KeyLogos, under: boolean): Row[] {
-  if (logos.own) return [logoRow(d, logos.own, d.px * (under ? 0.3 : 0.5))];
+  if (logos.own) return [logoRow(d, logos.own, d.px * (under ? 0.34 : 0.5))];
   return labelRows(d, under ? 0.2 : 0.22);
 }
 
-function rows(d: Draw, logos: KeyLogos): Row[] {
-  const maker = makerRow(d, logos.maker);
-  return [...maker, ...nameRows(d, logos, maker.length > 0), ...subRow(d)];
+interface Layout {
+  top?: Row; // pinned near the top
+  rows: Row[]; // centred in the rest
 }
 
-// The rows stacked around the middle, with a small gap between them.
-export function stack({ ctx, px }: Pick<Draw, "ctx" | "px">, all: Row[]) {
+function layout(d: Draw, logos: KeyLogos): Layout {
+  const top = makerRow(d, logos.maker);
+  return { top, rows: [...nameRows(d, logos, !!top), ...subRow(d)] };
+}
+
+// Rows stacked around the middle of the space from `from` to `to`, with a small gap between them.
+function centred({ ctx, px }: Pick<Draw, "ctx" | "px">, all: Row[], span: { from: number; to: number }) {
   const gap = px * 0.025;
   const total = all.reduce((n, r) => n + r.h, 0) + gap * (all.length - 1);
-  let y = -(total + all.reduce((n, r) => n + (r.after ?? 0), 0)) / 2;
+  let y = (span.from + span.to - total) / 2;
   for (const r of all) {
     r.draw(ctx, y + r.h / 2);
-    y += r.h + gap + (r.after ?? 0);
+    y += r.h + gap;
   }
 }
 
-// The key as a JPEG, `px` square.
-export async function keyJpeg(k: KeyView, px: number, logos: KeyLogos = {}): Promise<Uint8Array> {
+// The rows stacked around the middle of the key; with a pinned row, that goes near the top and the rest in the
+// middle of what's left below it.
+export function stack(d: Pick<Draw, "ctx" | "px">, all: Row[], top?: Row) {
+  const half = d.px / 2;
+  if (!top) return centred(d, all, { from: -half, to: half });
+  const y = -half + d.px * 0.09;
+  top.draw(d.ctx, y + top.h / 2);
+  centred(d, all, { from: y + top.h + d.px * 0.04, to: half - d.px * 0.04 });
+}
+
+// The key on a canvas, `px` square, its picture turned by `turn` (the deck's screens need a quarter turn).
+export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROTATION): OffscreenCanvas {
   const canvas = new OffscreenCanvas(px, px);
   const d: Draw = { ctx: canvas.getContext("2d")!, k, px };
   background(d);
   d.ctx.translate(px / 2, px / 2);
-  d.ctx.rotate(ROTATION);
+  d.ctx.rotate(turn);
   d.ctx.textAlign = "center";
   d.ctx.textBaseline = "middle";
-  stack(d, rows(d, logos));
-  return jpeg(canvas);
+  const { top, rows } = layout(d, logos);
+  stack(d, rows, top);
+  return canvas;
 }
+
+// The key as a JPEG for the deck, `px` square.
+export const keyJpeg = (k: KeyView, px: number, logos: KeyLogos = {}): Promise<Uint8Array> => jpeg(drawKey(k, px, logos));
 
 export async function jpeg(canvas: OffscreenCanvas): Promise<Uint8Array> {
   const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });

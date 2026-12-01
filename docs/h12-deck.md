@@ -25,12 +25,17 @@ Built 2026-11-30 against a fake deck; not yet tried on the real one (see **First
   device without variants switches again, which writes nothing ("Already on TB-3").
 - Keys are grey until the H12 has been read.
 - **Brands and logos:** each device's key carries its maker's look, from its `brand` in deck.json
-  (`src/deck/brands.ts`): a small maker line (AIRA, BEHRINGER, KORG, Roland), the maker's accent colour and lettering
-  close to theirs (wide capitals for AIRA, lower case for the Volcas). Its row 3 keys take the same colour; sync modes
-  stay amber. They're approximations in the app's own font: no maker's logo is in this repo. To use real logos, put
-  image files in `apps/h12/local/logos/` (gitignored), named after the key: `tb-3.png`, `volca-bass.svg`,
-  `sp-404.png`. Light logos on a transparent background read best; restart `npm run dev:h12` after adding one. A key
-  with a logo shows it in place of the maker line and name, in the window too. Presses during a write are ignored.
+  (`src/deck/brands.ts`): a small maker line (Roland, BEHRINGER, KORG), the maker's accent colour and lettering close
+  to theirs (wide capitals for the AIRA boxes, lower case for the Volcas). Its row 3 keys take the same colour; sync
+  modes stay amber. No maker's logo is in this repo; to use them, put image files in `apps/h12/local/logos/`
+  (gitignored) and restart `npm run dev:h12`:
+  - **Makers' logos** (`roland.svg`, `korg.svg`, `behringer.svg`, `apple.svg`, as each brand's `logo` names them)
+    replace the maker line, drawn in the key's colour: only the shape counts, so the black SVGs from Wikimedia
+    Commons work as they are.
+  - **A model's logo**, named after the key (`tb-3.png`, `volca-bass.svg`, `sp-404.png`), replaces the maker line and
+    the name, in its own colours: light logos on a transparent background read best.
+
+  Keep logos out of the README screenshots: move `local/` aside before `npm run readme:shots`. Presses during a write are ignored.
 
 Not on the deck, on purpose: the pedal CC, the copy to the Mac, letting Start/Stop through the Nome II's input, the
 backups, and All External. They're rare and some can start every sequencer at once, so they stay in the window.

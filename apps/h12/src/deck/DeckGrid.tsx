@@ -5,7 +5,7 @@
 import type { CSSProperties } from "react";
 import type { KeyView } from "../core/deckLayout";
 import { accentOf, brandOf, cased, letteringOf } from "./brands";
-import { logoUrl } from "./logos";
+import { logoUrl, makerLogoUrl } from "./logos";
 import type { DeckModel } from "./useDeckModel";
 
 const styleOf = (k: KeyView): CSSProperties => {
@@ -13,13 +13,20 @@ const styleOf = (k: KeyView): CSSProperties => {
   return { "--accent": accentOf(k), "--weight": b.weight, "--stretch": b.stretch } as CSSProperties;
 };
 
+// The maker's logo in the key's colour (a mask: only its shape counts), or its name.
+function Maker({ k }: { k: KeyView }) {
+  const url = makerLogoUrl(k);
+  if (url) return <span className="maker-logo" style={{ maskImage: `url("${url}")` }} />;
+  const maker = k.kind === "device" ? brandOf(k.brand).maker : "";
+  return maker ? <span className="maker">{maker}</span> : null;
+}
+
 function Face({ k }: { k: KeyView }) {
   const logo = logoUrl(k);
   if (logo) return <img className="logo" src={logo} alt="" />;
-  const maker = k.kind === "device" ? brandOf(k.brand).maker : "";
   return (
     <>
-      {maker && <span className="maker">{maker}</span>}
+      <Maker k={k} />
       <span className="label">{cased(letteringOf(k), k.label)}</span>
     </>
   );

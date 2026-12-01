@@ -260,6 +260,19 @@ button.on {
   letter-spacing: 0.08em;
 }
 
+.key .maker-logo {
+  width: 60%;
+  height: 11px;
+  background: var(--accent);
+  mask-size: contain;
+  mask-repeat: no-repeat;
+  mask-position: center;
+}
+
+.key:disabled .maker-logo {
+  background: var(--dim);
+}
+
 .key .label {
   font-size: 16px;
   font-weight: var(--weight, 650);

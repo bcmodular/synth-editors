@@ -19,6 +19,10 @@ describe("brands", () => {
     expect(brandOf("nobody").maker).toBe("");
   });
 
+  it("names Roland, not AIRA, above the AIRA boxes, with Roland's logo", () => {
+    expect(BRANDS.aira).toMatchObject({ maker: "Roland", logo: "roland" });
+  });
+
   it("letters only a device's key in its brand", () => {
     expect(cased(letteringOf(key({ brand: "volca", label: "Volca Bass" })), "Volca Bass")).toBe("volca bass");
     expect(letteringOf(key({ kind: "variant", brand: "volca" })).case).toBe("as-is");

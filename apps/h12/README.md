@@ -54,7 +54,7 @@ H12 is ever written: `core/switcher.ts` refuses any other setting. The backup is
 
 An AJAZZ AKP153E stream deck is the hardware switch: the same 15 keys as the Target panel, and a press on it does what
 a click does. The app finds it over WebHID when it's plugged in (AJAZZ's own app must be closed), draws each key, and
-redraws only the keys that change. Each key carries its maker's colour and lettering; your own logos can go in `local/logos/` (gitignored). Under
+redraws only the keys that change. Each key carries its maker's colour and lettering; your own maker or model logos can go in `local/logos/` (gitignored, see docs/h12-deck.md). Under
 the grid: whether a deck is connected, and its brightness. The layout, the
 protocol and the first-time checks are in [docs/h12-deck.md](../../docs/h12-deck.md).
 

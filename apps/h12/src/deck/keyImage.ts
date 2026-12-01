@@ -1,10 +1,10 @@
 // A key's picture for the deck's LCD, as a JPEG turned the way the deck mounts its screen. Drawn on a canvas in the
-// renderer: the key's maker line, its label in its brand's lettering (or your logo, deck/logos.ts) and its second
+// renderer: the key's maker line (or its maker's logo), its label in its brand's lettering (or your logo, deck/logos.ts) and its second
 // line, stacked in the middle. A lit key takes its accent as a frame and a tint (deck/brands.ts).
 
 import type { KeyView } from "../core/deckLayout";
 import { accentOf, brandOf, cased, FAMILY, fontOf, letteringOf } from "./brands";
-import type { Logo } from "./logos";
+import type { KeyLogos, Logo } from "./logos";
 
 type Ctx = OffscreenCanvasRenderingContext2D;
 
@@ -94,12 +94,30 @@ function logoRow({ px }: Draw, logo: Logo, maxH: number): Row {
   return { h, draw: (ctx, y) => ctx.drawImage(logo.image, -w / 2, y - h / 2, w, h) };
 }
 
-function makerRow({ k, px }: Draw): Row[] {
+// The logo's shape in one colour, `h` high (and at most 70% of the key wide), on a canvas of its own.
+function tinted({ px }: Draw, logo: Logo, colour: string): Row {
+  const scale = Math.min((px * 0.7) / logo.width, (px * 0.12) / logo.height);
+  const w = Math.max(1, Math.round(logo.width * scale));
+  const h = Math.max(1, Math.round(logo.height * scale));
+  const shape = new OffscreenCanvas(w, h);
+  const c = shape.getContext("2d")!;
+  c.drawImage(logo.image, 0, 0, w, h);
+  c.globalCompositeOperation = "source-in";
+  c.fillStyle = colour;
+  c.fillRect(0, 0, w, h);
+  return { h, draw: (ctx, y) => ctx.drawImage(shape, -w / 2, y - h / 2) };
+}
+
+const makerColour = (k: KeyView) => (k.enabled ? accentOf(k) : DIM);
+
+function makerRow(d: Draw, logo?: Logo): Row[] {
+  const { k, px } = d;
+  if (logo) return [tinted(d, logo, makerColour(k))];
   const maker = k.kind === "device" ? brandOf(k.brand).maker : "";
   if (!maker) return [];
   const size = Math.round(px * 0.11);
   const font = fontOf({ weight: 700, stretch: "semi-expanded" }, size);
-  return [textRow({ text: maker, font, size, colour: k.enabled ? accentOf(k) : DIM })];
+  return [textRow({ text: maker, font, size, colour: makerColour(k) })];
 }
 
 function subRow({ k, px }: Draw): Row[] {
@@ -108,10 +126,10 @@ function subRow({ k, px }: Draw): Row[] {
   return [textRow({ text: k.sub, font: `500 condensed ${size}px ${FAMILY}`, size, colour: k.lit ? accentOf(k) : DIM })];
 }
 
-function rows(d: Draw, logo?: Logo): Row[] {
+function rows(d: Draw, logos: KeyLogos): Row[] {
   const sub = subRow(d);
-  if (logo) return [logoRow(d, logo, d.px * (sub.length ? 0.46 : 0.6)), ...sub];
-  const maker = makerRow(d);
+  if (logos.own) return [logoRow(d, logos.own, d.px * (sub.length ? 0.46 : 0.6)), ...sub];
+  const maker = makerRow(d, logos.maker);
   return [...maker, ...labelRows(d, maker.length ? 0.2 : 0.22), ...sub];
 }
 
@@ -127,7 +145,7 @@ function stack({ ctx, px }: Draw, all: Row[]) {
 }
 
 // The key as a JPEG, `px` square.
-export async function keyJpeg(k: KeyView, px: number, logo?: Logo): Promise<Uint8Array> {
+export async function keyJpeg(k: KeyView, px: number, logos: KeyLogos = {}): Promise<Uint8Array> {
   const canvas = new OffscreenCanvas(px, px);
   const d: Draw = { ctx: canvas.getContext("2d")!, k, px };
   background(d);
@@ -135,8 +153,8 @@ export async function keyJpeg(k: KeyView, px: number, logo?: Logo): Promise<Uint
   d.ctx.rotate(ROTATION);
   d.ctx.textAlign = "center";
   d.ctx.textBaseline = "middle";
-  d.ctx.globalAlpha = logo && !k.lit ? 0.7 : 1;
-  stack(d, rows(d, logo));
+  d.ctx.globalAlpha = logos.own && !k.lit ? 0.7 : 1;
+  stack(d, rows(d, logos));
   const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });
   return new Uint8Array(await blob.arrayBuffer());
 }

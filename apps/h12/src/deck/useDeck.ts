@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { deckInfo, HID_FILTERS, USAGE_PAGE } from "../core/deckProtocol";
 import { HidDeck, type DeckHandlers } from "./hidDeck";
 import { keyJpeg } from "./keyImage";
-import { logoFor } from "./logos";
+import { logosFor } from "./logos";
 import type { DeckModel } from "./useDeckModel";
 
 const BRIGHTNESS_KEY = "h12.deckBrightness";
@@ -123,7 +123,7 @@ export function useDeck(m: DeckModel) {
   useEffect(() => {
     if (!deck) return;
     const keys = keysRef.current;
-    void deck.show(ids.map((id) => ({ id })), async (i) => keyJpeg(keys[i]!, deck.info.keyPx, await logoFor(keys[i]!)));
+    void deck.show(ids.map((id) => ({ id })), async (i) => keyJpeg(keys[i]!, deck.info.keyPx, await logosFor(keys[i]!)));
     // `shown` stands for `ids`, so the effect runs when what the keys show changes.
   }, [deck, shown]); // eslint-disable-line react-hooks/exhaustive-deps
 

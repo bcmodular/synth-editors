@@ -12,3 +12,6 @@ playwright-report/
 
 # Packaged apps (npm run package:tb3)
 release/
+
+# Your own logos for the H12 deck keys (apps/h12/src/deck/logos.ts): the makers', so never committed
+apps/h12/local/

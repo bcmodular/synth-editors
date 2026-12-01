@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { deckInfo, HID_FILTERS, USAGE_PAGE } from "../core/deckProtocol";
 import { HidDeck, type DeckHandlers } from "./hidDeck";
 import { keyJpeg } from "./keyImage";
+import { logoFor } from "./logos";
 import type { DeckModel } from "./useDeckModel";
 
 const BRIGHTNESS_KEY = "h12.deckBrightness";
@@ -115,14 +116,14 @@ export function useDeck(m: DeckModel) {
   // The deck greys its keys only while the H12 isn't ready, not during each write (presses are ignored then anyway):
   // greying them would redraw all 15 twice per switch.
   const keys = m.keys.map((k) => ({ ...k, enabled: k.kind !== "blank" && m.ready }));
-  const ids = keys.map((k) => JSON.stringify([k.kind, k.label, k.sub, k.lit, k.enabled]));
+  const ids = keys.map((k) => JSON.stringify([k.kind, k.label, k.brand, k.sub, k.lit, k.enabled]));
   const shown = ids.join("|");
   const keysRef = useRef(keys);
   keysRef.current = keys;
   useEffect(() => {
     if (!deck) return;
     const keys = keysRef.current;
-    void deck.show(ids.map((id) => ({ id })), (i) => keyJpeg(keys[i]!, deck.info.keyPx));
+    void deck.show(ids.map((id) => ({ id })), async (i) => keyJpeg(keys[i]!, deck.info.keyPx, await logoFor(keys[i]!)));
     // `shown` stands for `ids`, so the effect runs when what the keys show changes.
   }, [deck, shown]); // eslint-disable-line react-hooks/exhaustive-deps
 

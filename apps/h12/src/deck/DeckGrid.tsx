@@ -1,15 +1,37 @@
 // The deck's 15 keys on screen, 3 rows of 5, as the AJAZZ deck shows them: devices and Off in rows 1–2, the lit
-// device's choices in row 3. A click does what a press on the deck does.
+// device's choices in row 3, each in its maker's look (deck/brands.ts) or your logo (deck/logos.ts). A click does
+// what a press on the deck does.
 
+import type { CSSProperties } from "react";
 import type { KeyView } from "../core/deckLayout";
+import { accentOf, brandOf, cased, letteringOf } from "./brands";
+import { logoUrl } from "./logos";
 import type { DeckModel } from "./useDeckModel";
+
+const styleOf = (k: KeyView): CSSProperties => {
+  const b = letteringOf(k);
+  return { "--accent": accentOf(k), "--weight": b.weight, "--stretch": b.stretch } as CSSProperties;
+};
+
+function Face({ k }: { k: KeyView }) {
+  const logo = logoUrl(k);
+  if (logo) return <img className="logo" src={logo} alt="" />;
+  const maker = k.kind === "device" ? brandOf(k.brand).maker : "";
+  return (
+    <>
+      {maker && <span className="maker">{maker}</span>}
+      <span className="label">{cased(letteringOf(k), k.label)}</span>
+    </>
+  );
+}
 
 function Key({ k, onPress }: { k: KeyView; onPress: () => void }) {
   if (k.kind === "blank" && !k.label) return <div className="key blank" aria-hidden />;
   return (
-    <button className={`key ${k.kind}${k.lit ? " on" : ""}`} aria-pressed={k.kind === "blank" ? undefined : k.lit}
-      aria-label={k.name} title={k.hint} disabled={!k.enabled} onClick={onPress}>
-      <span className="label">{k.label}</span>
+    <button className={`key ${k.kind}${k.lit ? " on" : ""}`} style={styleOf(k)}
+      aria-pressed={k.kind === "blank" ? undefined : k.lit} aria-label={k.name} title={k.hint} disabled={!k.enabled}
+      onClick={onPress}>
+      <Face k={k} />
       {(k.hint ?? k.sub) && <span className="hint">{k.hint ?? k.sub}</span>}
     </button>
   );

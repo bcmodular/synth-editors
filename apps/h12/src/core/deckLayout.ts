@@ -24,6 +24,7 @@ export interface Variant {
 
 export interface DeckDevice {
   label: string;
+  brand?: string; // its maker's look on the keys (deck/brands.ts)
   variants: Variant[]; // one for a plain device; the first is what its key picks
   sync?: SyncDevice; // the sync row for its output (shared by every device behind the Thru5)
 }
@@ -33,6 +34,7 @@ export type DeckSlot = { device: DeckDevice } | { off: true };
 // One entry of src/deck.json.
 export interface DeckEntry {
   label?: string;
+  brand?: string;
   target?: string;
   variants?: { label: string; target: string }[];
   off?: boolean;
@@ -56,7 +58,7 @@ function deviceOf(e: DeckEntry, byName: Map<string, Target>): DeckDevice | strin
   const variants = variantsOf(e, byName);
   if (typeof variants === "string") return `${label}: ${variants}`;
   if (variants.length > ROW3) return `${label}: more than ${ROW3} variants`;
-  return { label, variants, sync: SYNC_DEVICES.find((d) => d.output === variants[0]!.target.output) };
+  return { label, brand: e.brand, variants, sync: SYNC_DEVICES.find((d) => d.output === variants[0]!.target.output) };
 }
 
 // The layout from src/deck.json, against the target list: ten slots for rows 1–2, or what's wrong with it.
@@ -93,6 +95,7 @@ export interface KeyView {
   sub?: string; // a short second line, for the deck: the channel, "sync"
   hint?: string; // a longer line, for the screen: where it plays, what a mode does
   name: string; // the accessible name of the on-screen key
+  brand?: string; // a device's key, and its variants: its maker's look (deck/brands.ts)
   lit: boolean;
   enabled: boolean;
 }
@@ -130,7 +133,7 @@ function row3Keys(d: DeckDevice | undefined, s: DeckState): KeyView[] {
   if (!d) return [];
   if (showsSync(d, s)) return syncKeys(d, s);
   const enabled = s.ready && !s.busy;
-  return d.variants.map((v): KeyView => ({ kind: "variant", label: v.label,
+  return d.variants.map((v): KeyView => ({ kind: "variant", label: v.label, brand: d.brand,
     hint: v.target.channels ? undefined : `ch ${v.channel}`, name: `${v.label} for ${d.label}`,
     lit: isVariant(v, s.active), enabled }));
 }
@@ -146,7 +149,7 @@ function topKey(slot: DeckSlot, s: DeckState): KeyView {
   const now = lit ? s.active! : d.variants[0]!;
   const sub = lit && now.target.channels ? `ch ${now.channel}` : undefined;
   const hint = `${portName(now.target.output)} · ch ${now.channel}`;
-  return { kind: "device", label: d.label, sub, hint, name: `${d.label} ${hint}`, lit, enabled };
+  return { kind: "device", label: d.label, brand: d.brand, sub, hint, name: `${d.label} ${hint}`, lit, enabled };
 }
 
 // All fifteen keys, in deck order (row by row, left to right).

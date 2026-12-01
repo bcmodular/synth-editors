@@ -12,7 +12,7 @@ Built 2026-11-30 against a fake deck; not yet tried on the real one (see **First
 ![The deck on the JV-2080, channel 8](../apps/h12/docs/images/deck.png)
 
 - **Rows 1–2:** one key per device and **Off**, in the order of `apps/h12/src/deck.json`. The device the keys
-  and the pedal play is lit (blue), Off in white. The OXI has no key: it stays a target in the app window ("Not on
+  and the pedal play is lit: a frame and tint in its maker's colour, Off in white (see **Brands and logos**). The OXI has no key: it stays a target in the app window ("Not on
   the deck").
 - **Row 3:** the lit device's choices.
   - A device with variants shows them: the JV-2080's channels 6–10, the SP-404's Chromatic, Pads 1, Pads 2 and
@@ -23,7 +23,14 @@ Built 2026-11-30 against a fake deck; not yet tried on the real one (see **First
   - With Off, or the OXI, row 3 is blank.
 - Pressing a device that isn't lit switches to its first variant (JV-2080 ch 6, SP-404 chromatic). Pressing a lit
   device without variants switches again, which writes nothing ("Already on TB-3").
-- Keys are grey until the H12 has been read. Presses during a write are ignored.
+- Keys are grey until the H12 has been read.
+- **Brands and logos:** each device's key carries its maker's look, from its `brand` in deck.json
+  (`src/deck/brands.ts`): a small maker line (AIRA, BEHRINGER, KORG, Roland), the maker's accent colour and lettering
+  close to theirs (wide capitals for AIRA, lower case for the Volcas). Its row 3 keys take the same colour; sync modes
+  stay amber. They're approximations in the app's own font: no maker's logo is in this repo. To use real logos, put
+  image files in `apps/h12/local/logos/` (gitignored), named after the key: `tb-3.png`, `volca-bass.svg`,
+  `sp-404.png`. Light logos on a transparent background read best; restart `npm run dev:h12` after adding one. A key
+  with a logo shows it in place of the maker line and name, in the window too. Presses during a write are ignored.
 
 Not on the deck, on purpose: the pedal CC, the copy to the Mac, letting Start/Stop through the Nome II's input, the
 backups, and All External. They're rare and some can start every sequencer at once, so they stay in the window.
@@ -43,7 +50,7 @@ grants HID for the known decks only (`setDevicePermissionHandler`) and picks one
   the collection with usage page 0xFFA0, then sends DIS (wake), LIG (brightness), CLE all and STP. When unplugged it
   says so and reconnects when the deck comes back, redrawing every key.
 - **Keep-alive:** CONNECT every 8 s (the open-source drivers send it every 8–10 s).
-- **Key images:** 85×85 JPEGs (95×95 on rev 2), drawn on a canvas in the app's font and turned a quarter turn for the
+- **Key images:** 85×85 JPEGs (95×95 on rev 2), drawn on a canvas (maker line, name or logo, second line) and turned a quarter turn for the
   deck's screen (`src/deck/keyImage.ts`). Only keys whose picture changed are sent, then one STP: switching target
   redraws about 2–5 keys. The deck's keys don't grey out during writes, to avoid redrawing all 15 twice per switch.
 - **Presses:** input reports start "ACK", with the key id at byte 9 and 1 (press) or 0 (release) at byte 10. Rev 1

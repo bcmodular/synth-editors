@@ -1,17 +1,17 @@
 [
-  { "label": "TB-3", "target": "TB-3" },
-  { "label": "TD-3-MO", "target": "TD-3-MO" },
-  { "label": "Volca Bass", "target": "Volca Bass" },
-  { "label": "S-1", "target": "S-1" },
-  { "label": "JV-2080", "target": "JV-2080" },
-  { "label": "TR-8S", "target": "TR-8S" },
-  { "label": "Volca Kick", "target": "Volca Kick" },
-  { "label": "SP-404", "variants": [
+  { "label": "TB-3", "brand": "aira", "target": "TB-3" },
+  { "label": "TD-3-MO", "brand": "behringer", "target": "TD-3-MO" },
+  { "label": "Volca Bass", "brand": "volca", "target": "Volca Bass" },
+  { "label": "S-1", "brand": "aira", "target": "S-1" },
+  { "label": "JV-2080", "brand": "jv", "target": "JV-2080" },
+  { "label": "TR-8S", "brand": "aira", "target": "TR-8S" },
+  { "label": "Volca Kick", "brand": "volca", "target": "Volca Kick" },
+  { "label": "SP-404", "brand": "sp", "variants": [
     { "label": "Chromatic", "target": "SP-404 chromatic" },
     { "label": "Pads 1", "target": "SP-404 pads ch 1" },
     { "label": "Pads 2", "target": "SP-404 pads ch 2" },
     { "label": "Vocoder", "target": "SP-404 vocoder" }
   ] },
-  { "label": "iPad", "target": "iPad" },
+  { "label": "iPad", "brand": "ipad", "target": "iPad" },
   { "off": true }
 ]

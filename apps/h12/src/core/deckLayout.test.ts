@@ -27,6 +27,13 @@ describe("parseDeck", () => {
       "Volca Kick", "SP-404", "iPad", "Off"]);
   });
 
+  it("gives a device's brand to its key and its variants, not to its sync modes", () => {
+    const keys = deckKeys(SLOTS, on("JV-2080", 8));
+    expect(keys[4]!.brand).toBe("jv");
+    expect(keys[10]!.brand).toBe("jv"); // ch 6
+    expect(deckKeys(SLOTS, { ...on("JV-2080", 8), row3: "sync" })[10]!.brand).toBeUndefined();
+  });
+
   it("names a missing target, a wrong count and too many variants", () => {
     const tooMany = { label: "Many", variants: [1, 2, 3, 4, 5, 6].map(() => ({ label: "x", target: "TB-3" })) };
     expect(parseDeck([{ label: "Nope", target: "Nope" }, tooMany], TARGETS)).toEqual({ problems: [

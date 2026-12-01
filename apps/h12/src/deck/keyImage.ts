@@ -1,70 +1,142 @@
-// A key's picture for the deck's LCD: the key's label (and second line) on its colour, as a JPEG, turned the way the
-// deck mounts its screen. Drawn on a canvas in the renderer.
+// A key's picture for the deck's LCD, as a JPEG turned the way the deck mounts its screen. Drawn on a canvas in the
+// renderer: the key's maker line, its label in its brand's lettering (or your logo, deck/logos.ts) and its second
+// line, stacked in the middle. A lit key takes its accent as a frame and a tint (deck/brands.ts).
 
 import type { KeyView } from "../core/deckLayout";
+import { accentOf, brandOf, cased, FAMILY, fontOf, letteringOf } from "./brands";
+import type { Logo } from "./logos";
 
-// Fills and text per kind, lit and not: the screen grid's colours (styles.css), solid so they read on a small LCD.
+type Ctx = OffscreenCanvasRenderingContext2D;
+
 const DARK = "#15161a";
 const TEXT = "#d4d5da";
 const DIM = "#5b5e66";
-const LIT_FILL: Record<KeyView["kind"], string> = {
-  device: "#39b5ff", variant: "#39b5ff", sync: "#ffb347", off: "#d4d5da", blank: "#000000",
-};
-
-const colours = (k: KeyView) => {
-  if (k.kind === "blank") return { fill: "#000000", text: DIM, sub: DIM };
-  if (k.lit) return { fill: LIT_FILL[k.kind], text: "#0b0b0c", sub: "#0b0b0c" };
-  return { fill: DARK, text: k.enabled ? TEXT : DIM, sub: DIM };
-};
 
 // The deck's screen sits a quarter turn from its keys: the drivers turn each image 90° anticlockwise. Check with an
 // asymmetric image on the real deck (docs/h12-deck.md › Still to check).
 export const ROTATION = -Math.PI / 2;
 
-const FONT = '"Archivo Variable", "Avenir Next Condensed", sans-serif';
+// What every step draws with: the canvas, the key, and its size in pixels.
+interface Draw {
+  ctx: Ctx;
+  k: KeyView;
+  px: number;
+}
 
-// Splits a label onto two lines at a space if it's too wide ("Volca Bass").
-function lines(ctx: OffscreenCanvasRenderingContext2D, label: string, width: number): string[] {
-  if (ctx.measureText(label).width <= width || !label.includes(" ")) return [label];
+function background({ ctx, k, px }: Draw) {
+  ctx.fillStyle = k.kind === "blank" ? "#000000" : DARK;
+  ctx.fillRect(0, 0, px, px);
+  if (!k.lit) return;
+  const accent = accentOf(k);
+  ctx.globalAlpha = 0.28;
+  ctx.fillStyle = accent;
+  ctx.fillRect(0, 0, px, px);
+  ctx.globalAlpha = 1;
+  const w = Math.round(px * 0.07);
+  ctx.lineWidth = w;
+  ctx.strokeStyle = accent;
+  ctx.strokeRect(w / 2, w / 2, px - w, px - w);
+}
+
+// One line of the stack: its height, and how to draw it centred on y.
+interface Row {
+  h: number;
+  draw(ctx: Ctx, y: number): void;
+}
+
+interface Line {
+  text: string;
+  font: string;
+  size: number;
+  colour: string;
+}
+
+const textRow = (l: Line): Row => ({
+  h: l.size * 1.08,
+  draw: (ctx, y) => {
+    ctx.font = l.font;
+    ctx.fillStyle = l.colour;
+    ctx.fillText(l.text, 0, y);
+  },
+});
+
+const labelColour = (k: KeyView) => {
+  if (k.lit) return "#ffffff";
+  return k.enabled ? TEXT : DIM;
+};
+
+// Splits a label onto two lines at its last space if it's too wide for the key ("Volca Bass").
+function split({ ctx, px }: Draw, label: string): string[] {
+  if (ctx.measureText(label).width <= px * 0.84 || !label.includes(" ")) return [label];
   const at = label.lastIndexOf(" ");
   return [label.slice(0, at), label.slice(at + 1)];
 }
 
-// The label's size: 22% of the key, smaller until its widest line fits.
-function fitLabel(ctx: OffscreenCanvasRenderingContext2D, label: string, px: number): { size: number; lines: string[] } {
-  const width = px * 0.86;
-  for (let size = Math.round(px * 0.22); ; size--) {
-    ctx.font = `650 condensed ${size}px ${FONT}`;
-    const split = lines(ctx, label, width);
-    if (size <= px * 0.12 || split.every((l) => ctx.measureText(l).width <= width)) return { size, lines: split };
+// The label in its lettering, as large as fits: from `start` of the key down until its widest line fits.
+function labelRows(d: Draw, start: number): Row[] {
+  const { ctx, k, px } = d;
+  const b = letteringOf(k);
+  const text = cased(b, k.label);
+  for (let size = Math.round(px * start); ; size--) {
+    const font = fontOf(b, size);
+    ctx.font = font;
+    const lines = split(d, text);
+    if (size <= px * 0.11 || lines.every((l) => ctx.measureText(l).width <= px * 0.84)) {
+      return lines.map((l) => textRow({ text: l, font, size, colour: labelColour(k) }));
+    }
   }
 }
 
-function drawText(ctx: OffscreenCanvasRenderingContext2D, k: KeyView, px: number) {
-  const c = colours(k);
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  const { size: big, lines: label } = fitLabel(ctx, k.label, px);
-  const sub = k.sub ? 1 : 0;
-  const lineH = big * 1.05;
-  const top = -((label.length - 1) * lineH + sub * lineH * 0.8) / 2;
-  ctx.fillStyle = c.text;
-  label.forEach((l, i) => ctx.fillText(l, 0, top + i * lineH));
-  if (!k.sub) return;
-  ctx.font = `500 condensed ${Math.round(px * 0.15)}px ${FONT}`;
-  ctx.fillStyle = c.sub;
-  ctx.fillText(k.sub, 0, top + label.length * lineH * 0.95);
+function logoRow({ px }: Draw, logo: Logo, maxH: number): Row {
+  const scale = Math.min((px * 0.8) / logo.width, maxH / logo.height);
+  const w = logo.width * scale;
+  const h = logo.height * scale;
+  return { h, draw: (ctx, y) => ctx.drawImage(logo.image, -w / 2, y - h / 2, w, h) };
+}
+
+function makerRow({ k, px }: Draw): Row[] {
+  const maker = k.kind === "device" ? brandOf(k.brand).maker : "";
+  if (!maker) return [];
+  const size = Math.round(px * 0.11);
+  const font = fontOf({ weight: 700, stretch: "semi-expanded" }, size);
+  return [textRow({ text: maker, font, size, colour: k.enabled ? accentOf(k) : DIM })];
+}
+
+function subRow({ k, px }: Draw): Row[] {
+  if (!k.sub) return [];
+  const size = Math.round(px * 0.14);
+  return [textRow({ text: k.sub, font: `500 condensed ${size}px ${FAMILY}`, size, colour: k.lit ? accentOf(k) : DIM })];
+}
+
+function rows(d: Draw, logo?: Logo): Row[] {
+  const sub = subRow(d);
+  if (logo) return [logoRow(d, logo, d.px * (sub.length ? 0.46 : 0.6)), ...sub];
+  const maker = makerRow(d);
+  return [...maker, ...labelRows(d, maker.length ? 0.2 : 0.22), ...sub];
+}
+
+// The rows stacked around the middle, with a small gap between them.
+function stack({ ctx, px }: Draw, all: Row[]) {
+  const gap = px * 0.025;
+  const total = all.reduce((n, r) => n + r.h, 0) + gap * (all.length - 1);
+  let y = -total / 2;
+  for (const r of all) {
+    r.draw(ctx, y + r.h / 2);
+    y += r.h + gap;
+  }
 }
 
 // The key as a JPEG, `px` square.
-export async function keyJpeg(k: KeyView, px: number): Promise<Uint8Array> {
+export async function keyJpeg(k: KeyView, px: number, logo?: Logo): Promise<Uint8Array> {
   const canvas = new OffscreenCanvas(px, px);
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = colours(k).fill;
-  ctx.fillRect(0, 0, px, px);
-  ctx.translate(px / 2, px / 2);
-  ctx.rotate(ROTATION);
-  drawText(ctx, k, px);
+  const d: Draw = { ctx: canvas.getContext("2d")!, k, px };
+  background(d);
+  d.ctx.translate(px / 2, px / 2);
+  d.ctx.rotate(ROTATION);
+  d.ctx.textAlign = "center";
+  d.ctx.textBaseline = "middle";
+  d.ctx.globalAlpha = logo && !k.lit ? 0.7 : 1;
+  stack(d, rows(d, logo));
   const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: 0.9 });
   return new Uint8Array(await blob.arrayBuffer());
 }

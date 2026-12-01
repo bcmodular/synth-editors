@@ -11,8 +11,8 @@ and rule check**, in four tabs:
   on the deck does. Under them only problems and a line saying what the last press did.
 - **Sync**: every device's sync mode at once, All External, and Start/Stop from the Nome II.
 - **MIDI monitor**: the log, and **Enable**, the H12's copy to the Mac.
-- **Device status**: the H12 check, the pedal CC as a form and the backups (**Put them back**), the AJAZZ deck's
-  connection and brightness, the Launchkey clock, and the dump with its rule check.
+- **Device status**: the H12 check with the backup (**Back up now**, **Restore**), the AJAZZ deck's connection and
+  brightness, the Launchkey clock, and the dump with its rule check.
 
 The window's position and size are kept between runs.
 
@@ -35,7 +35,8 @@ The targets are in [src/targets.json](src/targets.json) (output port index, chan
 out as the AJAZZ deck's 15 keys ([src/deck.json](src/deck.json), and [docs/h12-deck.md](../../docs/h12-deck.md)):
 rows 1–2 hold a key per device; row 3 holds the lit device's choices, ▼ ▲ through the JV-2080's parts 6–10 (a
 target can list `channels`) or the SP-404's modes, or else its sync mode, then **Pedal** (the pedal CC, on a number
-pad) and **Off** in the bottom right. Beside them, the deck's strip: the channel, the sync mode and the H12's state. **Off**: the keys and the pedal reach nothing, for when the DAW or another app plays from the
+pad) and **DAW** in the bottom right. Beside them, the deck's strip: the channel, the sync mode and the H12's state.
+**DAW** (off, in the code): the keys and the pedal reach no synth, for when the DAW or another app plays from the
 Launchkey's own USB port. Off writes only the two inputs' routing (to nothing) and leaves the mappers as they are, so
 the next target keeps the pedal CC. The lit key is the target the H12 is set to now, worked out by reading its
 settings back. Clicking another (or pressing it on the deck):
@@ -43,7 +44,8 @@ settings back. Clicking another (or pressing it on the deck):
 ![The Deck tab, on the JV-2080's channel 8](docs/images/targets.png)
 
 1. reads the routing of MIDI In 2 (pedal) and MIDI In 3 (Launchkey) and mappers 18–23;
-2. the first time ever, keeps those values as a backup, so **Put them back** can restore them;
+2. the first time ever, keeps those values as a backup, so **Restore** (Device status) can put them back; **Back up
+   now** replaces the backup with what the H12 has then;
 3. refuses unless the H12 is on preset 1;
 4. writes only the settings that differ, each read back before the next, and stops at the first problem (an error
    answer, no answer, a bad checksum, or a value that reads back differently).
@@ -52,7 +54,7 @@ The H12 must be on firmware 4.x: on 5.0 or later the app doesn't switch, as 5.0 
 *CME's answers* below). The Launchkey's input is routed to the target's output only, and mappers 18–22 turn its channel 1 (Note On, Note Off,
 CC, Pitch Bend, Channel AT) into the target's channel. The pedal follows the keys and mapper 23 turns its CC 11 on
 channel 1 into the **pedal CC** on the target's channel. For now that is one CC for every target (11, expression, at
-first), set with the **Pedal** key's number pad or the form on the Device status tab: **Set** rewrites mapper 23 for
+first), set with the **Pedal** key's number pad: **Set** rewrites mapper 23 for
 the current target, and a switch keeps it. The app
 reads it back from mapper 23, so it survives a restart. Nothing else on the
 H12 is ever written: `core/switcher.ts` refuses any other setting. The backup is kept in the app's local storage
@@ -88,7 +90,7 @@ of bits the app doesn't write shows as **custom**. The JV-2080 has no sequencer,
 Until the Nome II's input (MIDI In 1, index 24) lets Start/Stop through, no device starts whatever its mode. **Let
 Start/Stop through** clears bits 9 and 13–15 of that input's filter (never the clock bit), and only when every device
 is External or Free, so nothing starts unexpectedly: **All External** first. **Block Start/Stop again** puts them
-back. Like targets, the filters' previous values are kept before the first write, with **Put them back**.
+back. Like targets, the filters' previous values are kept before the first write; **Restore** puts them back too.
 
 ## MIDI monitor
 

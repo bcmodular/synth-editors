@@ -45,8 +45,14 @@ function useTab() {
   return [tab, choose] as const;
 }
 
-const copyOf = (t: Targets) => ({ on: t.active?.monitor ?? false, disabled: !t.active || !!t.busy, set: t.setMonitor,
-  port: MONITOR_PORT });
+// The copy to the Mac goes with a target's routing, so there's none to change without a synth picked.
+function whyNot(t: Targets): string | undefined {
+  if (!t.ready) return "Waiting for the H12…";
+  if (!t.active) return "Pick a synth on the Deck tab first";
+  return t.busy ? "Writing…" : undefined;
+}
+
+const copyOf = (t: Targets) => ({ on: t.active?.monitor ?? false, why: whyNot(t), set: t.setMonitor, port: MONITOR_PORT });
 
 export function App() {
   const midi = useMidi();
@@ -63,7 +69,7 @@ export function App() {
     Deck: <TargetsPanel t={targets} deck={deck} />,
     Sync: <SyncPanel s={sync} />,
     "MIDI monitor": <MonitorPanel m={monitor} copy={copyOf(targets)} />,
-    "Device status": <DeviceStatusTab hub={hub} t={targets} deck={hardware} clock={clock} dump={dump} />,
+    "Device status": <DeviceStatusTab hub={hub} t={targets} s={sync} deck={hardware} clock={clock} dump={dump} />,
   };
   return (
     <main>

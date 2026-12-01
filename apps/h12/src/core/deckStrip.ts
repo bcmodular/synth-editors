@@ -19,20 +19,20 @@ const NONE: StripTile = { big: "—", tone: "dim" };
 
 // What the keys play: the device's channel or mode, large.
 function channelTile(d: DeckDevice | undefined, s: DeckState): StripTile {
-  if (s.off) return { top: "keys", big: "Off", bottom: "DAW", tone: "plain" };
+  if (s.off) return { big: "DAW", tone: "plain" };
   if (!s.active) return NONE;
   const { target, channel } = s.active;
   if (!d) return { top: target.name, big: `ch ${channel}`, tone: "plain" };
   const v = d.variants[variantIndex(d, s)];
   const big = d.variants.length > 1 && v ? v.label : `ch ${channel}`;
-  return { top: d.label, big, bottom: big.startsWith("ch ") ? undefined : `ch ${channel}`, tone: "accent", brand: d.brand };
+  return { big, bottom: big.startsWith("ch ") ? undefined : `ch ${channel}`, tone: "accent", brand: d.brand };
 }
 
 // Its sync mode.
 function syncTile(d: DeckDevice | undefined, s: DeckState): StripTile {
   const mode = d && modeOfDevice(d, s);
   if (!mode) return { big: "", tone: "dim" };
-  return { top: "sync", big: SHORT[mode], tone: mode === "custom" ? "warn" : "sync" };
+  return { big: SHORT[mode], tone: mode === "custom" ? "warn" : "sync" };
 }
 
 // The three tiles, top to bottom: channel, sync, and `h12` (from the app's H12 status).

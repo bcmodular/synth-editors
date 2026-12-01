@@ -68,7 +68,7 @@ test("row 3 follows the device: ▼ ▲ step the JV-2080's channels, shown on th
   await onTb3(r.page);
   await pressDeck(r.page, 4); // JV-2080
   await expect(keyOnScreen(r.page, /^JV-2080 .*ch 6$/)).toHaveAttribute("aria-pressed", "true");
-  await pressDeck(r.page, 11); // ▲
+  await pressDeck(r.page, 12); // ▲ (the channel is between ▼ and ▲)
   await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7$/)).toHaveAttribute("aria-pressed", "true");
   await expect(r.page.locator(".deck-strip .tile").first()).toHaveAttribute("aria-label", /ch 7/);
   await pressDeck(r.page, 4); // the lit device again: its sync modes
@@ -78,10 +78,10 @@ test("row 3 follows the device: ▼ ▲ step the JV-2080's channels, shown on th
 test("a click in the app shows on the deck", async () => {
   const r = (running = await start({}, {}));
   const before = await onTb3(r.page);
-  await keyOnScreen(r.page, /^Off /).click();
-  await expect(keyOnScreen(r.page, /^Off /)).toHaveAttribute("aria-pressed", "true");
-  // TB-3 and Off (id 3, bottom right; maybe pending first) change, row 3 goes blank (ids 15, 12, 9: the TB-3's sync
-  // modes), and so does the strip: Off, no sync, writing then ready (16–18).
+  await keyOnScreen(r.page, /^DAW /).click();
+  await expect(keyOnScreen(r.page, /^DAW /)).toHaveAttribute("aria-pressed", "true");
+  // TB-3 and DAW (id 3, bottom right; maybe pending first) change, row 3 goes blank (ids 15, 12, 9: the TB-3's sync
+  // modes), and so does the strip: DAW, no sync, writing then ready (16–18).
   await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual([3, 9, 12, 13, 15, 16, 17, 18]);
 });
 

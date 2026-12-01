@@ -1,5 +1,6 @@
 // The read-only check, shown: which H12 port answers SysEx, its firmware and current preset.
 
+import type { ReactNode } from "react";
 import type { HubReport } from "../core/hub";
 import { MIN_FIRMWARE } from "../core/status";
 import type { HubState } from "./useHub";
@@ -58,7 +59,7 @@ function Report({ report }: { report: HubReport }) {
   );
 }
 
-export function HubStatus({ state, recheck }: { state: HubState; recheck: () => void }) {
+export function HubStatus({ state, recheck, children }: { state: HubState; recheck: () => void; children?: ReactNode }) {
   const busy = state.kind === "starting" || state.kind === "probing";
   return (
     <section className="panel hub" aria-busy={busy}>
@@ -67,6 +68,7 @@ export function HubStatus({ state, recheck }: { state: HubState; recheck: () => 
         <button onClick={recheck} disabled={busy}>Check again</button>
       </header>
       {state.kind === "ready" ? <Report report={state.report} /> : <Message state={state} />}
+      {children}
     </section>
   );
 }

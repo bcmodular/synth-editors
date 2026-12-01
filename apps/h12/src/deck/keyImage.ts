@@ -69,9 +69,14 @@ const DEAD = "#34363c";
 
 const labelColour = (k: KeyView) => {
   if (k.dead) return DEAD;
+  if (k.kind === "now") return accentOf(k); // the channel between ▼ and ▲, in the device's colour
   if (k.lit) return "#ffffff";
   return k.enabled ? TEXT : DIM;
 };
+
+// The label's lines: the Pedal key's CC is a second line in the same type ("Pedal", "CC 74").
+const labelLines = (d: Draw, text: string): string[] =>
+  (d.k.kind === "pedal" && d.k.sub ? [text, d.k.sub] : split(d, text));
 
 // Splits a label onto two lines at its last space if it's too wide for the key ("Volca Bass").
 function split({ ctx, px }: Draw, label: string): string[] {
@@ -88,7 +93,7 @@ function labelRows(d: Draw, start: number): Row[] {
   for (let size = Math.round(px * start); ; size--) {
     const font = fontOf(b, size);
     ctx.font = font;
-    const lines = split(d, text);
+    const lines = labelLines(d, text);
     if (size <= px * 0.11 || lines.every((l) => ctx.measureText(l).width <= px * 0.84)) {
       return lines.map((l) => textRow({ text: l, font, size, colour: labelColour(k) }));
     }
@@ -132,12 +137,15 @@ function makerRow(d: Draw, logo?: Logo): Row | undefined {
 }
 
 // The second line: small, but large and in the key's colour under ▼ and ▲ (where they go is the point of them).
+// Whether a key has a second line of its own (the Pedal key's CC is part of its label).
+const hasSub = (k: KeyView) => [k.sub, !k.dead, k.kind !== "pedal"].every(Boolean);
+
 function subRow({ k, px }: Draw): Row[] {
-  if (!k.sub || k.dead) return [];
+  if (!hasSub(k)) return [];
   const step = k.kind === "step";
   const size = Math.round(px * (step ? 0.2 : 0.14));
   const font = `${step ? 650 : 500} condensed ${size}px ${FAMILY}`;
-  return [textRow({ text: k.sub, font, size, colour: k.lit || step ? accentOf(k) : DIM })];
+  return [textRow({ text: k.sub!, font, size, colour: k.lit || step ? accentOf(k) : DIM })];
 }
 
 // The name: the model's logo if there is one (smaller under a maker's), else its lettering.
@@ -146,15 +154,6 @@ function nameRows(d: Draw, logos: KeyLogos, under: boolean): Row[] {
   return labelRows(d, under ? 0.2 : 0.22);
 }
 
-interface Layout {
-  top?: Row; // pinned near the top
-  rows: Row[]; // centred in the rest
-}
-
-function layout(d: Draw, logos: KeyLogos): Layout {
-  const top = makerRow(d, logos.maker);
-  return { top, rows: [...nameRows(d, logos, !!top), ...subRow(d)] };
-}
 
 // Rows stacked around the middle of the space from `from` to `to`, with a small gap between them.
 function centred({ ctx, px }: Pick<Draw, "ctx" | "px">, all: Row[], span: { from: number; to: number }) {
@@ -167,18 +166,24 @@ function centred({ ctx, px }: Pick<Draw, "ctx" | "px">, all: Row[], span: { from
   }
 }
 
-// The rows stacked around the middle of the key; with a pinned row, that goes near the top and the rest in the
-// middle of what's left below it.
-export function stack(d: Pick<Draw, "ctx" | "px">, all: Row[], top?: Row) {
-  const half = d.px / 2;
-  if (!top) return centred(d, all, { from: -half, to: half });
-  const y = -half + d.px * 0.09;
-  top.draw(d.ctx, y + top.h / 2);
-  centred(d, all, { from: y + top.h + d.px * 0.04, to: half - d.px * 0.04 });
+// The rows stacked around the middle of the key.
+export function stack(d: Pick<Draw, "ctx" | "px">, all: Row[]) {
+  centred(d, all, { from: -d.px / 2, to: d.px / 2 });
 }
 
-// How far a device key's picture moves down: its brand's shiftDown, as a share of the key.
-const shiftOf = (k: KeyView) => (k.kind === "device" ? brandOf(k.brand).shiftDown ?? 0 : 0);
+// Where a device key's maker logo and name are centred, as shares of the key from its middle: the same on every key,
+// so logos line up with logos and names with names across the deck. A key without a maker (the OXI, Pedal, DAW) has
+// its picture centred.
+const LOGO_AT = -0.17;
+const NAME_AT = 0.2;
+
+function drawRows(d: Draw, logos: KeyLogos) {
+  const top = makerRow(d, logos.maker);
+  const rows = [...nameRows(d, logos, !!top), ...subRow(d)];
+  if (!top) return stack(d, rows);
+  top.draw(d.ctx, d.px * LOGO_AT);
+  centred(d, rows, { from: d.px * NAME_AT, to: d.px * NAME_AT });
+}
 
 // The key on a canvas, `px` square, its picture turned by `turn` (the deck's screens need a quarter turn).
 export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROTATION): OffscreenCanvas {
@@ -187,11 +192,9 @@ export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROT
   background(d);
   d.ctx.translate(px / 2, px / 2);
   d.ctx.rotate(turn);
-  d.ctx.translate(0, px * shiftOf(k)); // after the turn, so it's down as the key is seen
   d.ctx.textAlign = "center";
   d.ctx.textBaseline = "middle";
-  const { top, rows } = layout(d, logos);
-  stack(d, rows, top);
+  drawRows(d, logos);
   return canvas;
 }
 

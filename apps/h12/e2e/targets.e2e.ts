@@ -54,17 +54,17 @@ test("the number pad greys digits past 127, and Cancel leaves the CC as it was",
   expect((await fakeSetting(r.page, "3:23"))![1]! >>> 24).toBe(11);
 });
 
-test("turns the keys and the pedal off, and back on with the same pedal CC", async () => {
+test("turns the keys and the pedal off (DAW), and back on with the same pedal CC", async () => {
   const r = (running = await start({ settings: BEFORE }));
   await switchTo(r.page, "TB-3");
-  await openTab(r.page, "Device status"); // the pedal CC as a form, too
-  await r.page.getByLabel("Pedal CC", { exact: true }).fill("74");
-  await r.page.getByRole("button", { name: "Set", exact: true }).click();
+  await r.page.getByRole("button", { name: /^Pedal CC 11/ }).click();
+  await r.page.getByRole("button", { name: "Digit 7" }).click();
+  await r.page.getByRole("button", { name: "Digit 4" }).click();
+  await r.page.getByRole("button", { name: "Set the pedal CC" }).click();
   await expect(deckResult(r.page)).toContainText("Set the pedal to CC 74");
-  await openTab(r.page, "Deck");
   const before = (await settingWrites(r.page)).length;
-  await switchTo(r.page, "Off");
-  await expect(target(r.page, "Off")).toHaveAttribute("aria-pressed", "true");
+  await switchTo(r.page, "DAW");
+  await expect(target(r.page, "DAW")).toHaveAttribute("aria-pressed", "true");
   expect((await settingWrites(r.page)).slice(before)).toEqual(["0:25", "0:26"]);
   expect(await fakeSetting(r.page, "0:26")).toEqual([0]);
   await switchTo(r.page, "TB-3");
@@ -111,7 +111,7 @@ test("puts the H12's previous settings back", async () => {
   await switchTo(r.page, "SP-404"); // its first variant: chromatic
   await switchTo(r.page, "JV-2080");
   await openTab(r.page, "Device status");
-  await r.page.getByRole("button", { name: "Put them back" }).click();
+  await r.page.getByRole("button", { name: "Restore" }).click();
   await expect(deckResult(r.page)).toContainText("Put back the previous settings: wrote");
   expect(await fakeSetting(r.page, "0:26")).toEqual(BEFORE["0:26"]);
   expect(await fakeSetting(r.page, "3:18")).toEqual(BEFORE["3:18"]);
@@ -126,7 +126,7 @@ test("plays the JV-2080 on a chosen channel, stepped with ▲", async () => {
   await r.page.getByRole("button", { name: "Up to ch 7 for JV-2080" }).click();
   await r.page.getByRole("button", { name: "Up to ch 8 for JV-2080" }).click();
   await expect(r.page.getByRole("button", { name: /^JV-2080 .*ch 8$/ })).toHaveAttribute("aria-pressed", "true");
-  await expect(r.page.getByRole("img", { name: "JV-2080 ch 8" })).toBeVisible(); // the strip
+  await expect(r.page.getByRole("img", { name: "ch 8", exact: true })).toBeVisible(); // the strip
   expect(((await fakeSetting(r.page, "3:18"))![2]! >>> 24) & 0x0f).toBe(7);
   await r.page.getByRole("button", { name: "Up to ch 9 for JV-2080" }).click();
   await expect(r.page.getByRole("status")).toHaveText("Switched to JV-2080 ch 9: wrote 6 settings, 2 already matched.");

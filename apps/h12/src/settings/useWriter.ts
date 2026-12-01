@@ -64,9 +64,14 @@ function loadBackup(spec: WriterSpec): Backup | undefined {
   }
 }
 
+function saveBackup(spec: WriterSpec, current: Current): Backup {
+  const b = backupOf(current, new Date(), spec.list);
+  localStorage.setItem(spec.backupKey, JSON.stringify(b));
+  return b;
+}
+
 function keepBackup(spec: WriterSpec, current: Current): void {
-  if (loadBackup(spec)) return;
-  localStorage.setItem(spec.backupKey, JSON.stringify(backupOf(current, new Date(), spec.list)));
+  if (!loadBackup(spec)) saveBackup(spec, current);
 }
 
 // Reads, keeps the backup if there's none yet, writes what differs, and reads again to show the result.
@@ -118,14 +123,14 @@ function useOutcome(spec: WriterSpec, setCurrent: (c: Current) => void, note: (t
     setOutcome(result);
     note([summary(result), done.report.problem].filter(Boolean).join(" "));
   }, [spec, setCurrent, note]);
-  return { outcome, backup, settle };
+  return { outcome, backup, setBackup, settle };
 }
 
 export function useWriter(hub: HubState, spec: WriterSpec, note: (text: string) => void) {
   const link = hub.kind === "ready" ? hub : undefined;
   const { current, setCurrent, readProblem } = useCurrent(link?.io, spec.list);
   const [busy, setBusy] = useState<string>();
-  const { outcome, backup, settle } = useOutcome(spec, setCurrent, note);
+  const { outcome, backup, setBackup, settle } = useOutcome(spec, setCurrent, note);
 
   const apply = useCallback(async (wording: Wording, wanted: Wanted) => {
     if (!link) return;
@@ -138,7 +143,12 @@ export function useWriter(hub: HubState, spec: WriterSpec, note: (text: string) 
     if (backup) void apply(restoreWording, () => backup.settings);
   }, [apply, backup]);
 
-  return { current, ready: !!current && !!link, readProblem, busy, outcome, backup, apply, restore };
+  // Keeps what the H12 has now (as last read) as the backup, in place of the one before.
+  const backupNow = useCallback(() => {
+    if (current) setBackup(saveBackup(spec, current));
+  }, [current, spec, setBackup]);
+
+  return { current, ready: !!current && !!link, readProblem, busy, outcome, backup, apply, restore, backupNow };
 }
 
 const restoreWording: Wording = { doing: "Putting back the previous settings", done: "Put back the previous settings",

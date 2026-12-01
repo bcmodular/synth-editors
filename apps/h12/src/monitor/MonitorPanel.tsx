@@ -32,17 +32,20 @@ function Row({ e }: { e: LogEntry }) {
 // it. A write to the H12: the target's routing.
 export interface Copy {
   on: boolean;
-  disabled: boolean;
+  why?: string; // why it can't be changed now, if it can't
   set: (on: boolean) => void;
   port: string;
 }
 
 function Enable({ copy }: { copy: Copy }) {
   return (
-    <label className="check enable" title={`The H12 copies what the keys and the pedal play to the Mac (${copy.port})`}>
-      <input type="checkbox" checked={copy.on} disabled={copy.disabled} onChange={(e) => copy.set(e.target.checked)} />
-      {" "}Enable
-    </label>
+    <div className="enable">
+      {copy.why && <span className="dim">{copy.why}</span>}
+      <label className="check" title={`The H12 copies what the keys and the pedal play to the Mac (${copy.port})`}>
+        <input type="checkbox" checked={copy.on} disabled={!!copy.why} onChange={(e) => copy.set(e.target.checked)} />
+        {" "}Enable
+      </label>
+    </div>
   );
 }
 

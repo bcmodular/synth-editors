@@ -20,17 +20,18 @@ const on = (name: string, channel = named(name).channel, mode: SyncMode | "custo
 describe("stripTiles", () => {
   it("shows the channel large, then the sync mode, then the H12", () => {
     const [ch, sync, h12] = on("JV-2080", 8);
-    expect(ch).toMatchObject({ top: "JV-2080", big: "ch 8", tone: "accent", brand: "jv" });
-    expect(sync).toMatchObject({ top: "sync", big: "External", tone: "sync" });
+    expect(ch).toMatchObject({ big: "ch 8", tone: "accent", brand: "jv" });
+    expect(ch!.top).toBeUndefined();
+    expect(sync).toMatchObject({ big: "External", tone: "sync" });
     expect(h12).toMatchObject({ big: "Ready" });
   });
 
   it("shows the SP-404's mode large, with its channel below", () => {
-    expect(on("SP-404 pads ch 2")[0]).toMatchObject({ top: "SP-404", big: "Pads 2", bottom: "ch 2" });
+    expect(on("SP-404 pads ch 2")[0]).toMatchObject({ big: "Pads 2", bottom: "ch 2" });
   });
 
-  it("shows Off, and no sync for the OXI", () => {
-    expect(stripTiles(SLOTS, state("external", { off: true }), READY)[0]).toMatchObject({ big: "Off" });
+  it("shows DAW, and no sync for the OXI", () => {
+    expect(stripTiles(SLOTS, state("external", { off: true }), READY)[0]).toMatchObject({ big: "DAW" });
     expect(on("OXI")[1]).toMatchObject({ big: "" });
     expect(on("TB-3", 2, "custom")[1]).toMatchObject({ big: "Custom", tone: "warn" });
   });

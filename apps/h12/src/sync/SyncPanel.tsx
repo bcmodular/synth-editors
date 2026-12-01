@@ -3,7 +3,7 @@
 
 import { MODES, type SyncDevice, type SyncMode, type SyncState } from "../core/sync";
 import { portName } from "../core/ports";
-import { BackupLine, Result } from "../settings/WriteResult";
+import { Result } from "../settings/WriteResult";
 import type { Sync } from "./useSync";
 
 const disabled = (s: Sync) => !s.ready || !!s.busy;
@@ -80,7 +80,6 @@ export function SyncPanel({ s }: { s: Sync }) {
       </header>
       <Body s={s} />
       <Result outcome={s.outcome} />
-      <BackupLine backup={s.backup} restore={s.restore} disabled={disabled(s)} what="message filters" />
     </section>
   );
 }

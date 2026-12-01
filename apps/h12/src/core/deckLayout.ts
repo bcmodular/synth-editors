@@ -5,9 +5,9 @@
 // Rows 1–2 (keys 0–9): one key per device, in the order of src/deck.json. The device the keys play is lit. A device
 // with variants goes back to the one it was last on.
 // Row 3 (keys 10–12): the lit device's choices. A device with variants (the JV-2080's channels, the SP-404's modes)
-// shows ▼ and ▲ to step through them; pressing the lit device's key again flips row 3 to its sync mode, and back. A
+// shows ▼, the one it's on, and ▲ to step through them; pressing the lit device's key again flips row 3 to its sync mode, and back. A
 // device without variants shows its sync mode straight away. Key 13: the pedal's CC, which opens a number pad
-// (core/deckPad.ts). Key 14, bottom right: Off.
+// (core/deckPad.ts). Key 14, bottom right: DAW (no synth, called off in the code).
 
 import { portName } from "./ports";
 import { MODES, SYNC_DEVICES, type SyncDevice, type SyncMode, type SyncState } from "./sync";
@@ -85,7 +85,7 @@ export interface DeckState {
 
 export type Row3 = "variants" | "sync";
 
-export type KeyKind = "device" | "off" | "step" | "sync" | "pedal" | "pad" | "blank";
+export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "blank";
 
 export interface KeyView {
   kind: KeyKind;
@@ -131,20 +131,30 @@ function syncKeys(d: DeckDevice, s: DeckState): KeyView[] {
   const now = modeOfDevice(d, s);
   const enabled = s.ready && !s.busy && !!s.sync;
   // Custom sync bits (set in HxMIDI Tools) light none of them; the strip says Custom.
-  return syncModes(d.sync).map((m): KeyView => ({ kind: "sync", label: SHORT[m.mode], sub: "sync", hint: m.hint,
+  return syncModes(d.sync).map((m): KeyView => ({ kind: "sync", label: SHORT[m.mode], hint: m.hint,
     name: `${m.label} sync for ${d.sync!.name}`, lit: now === m.mode, enabled }));
 }
 
-const STEPS = [{ by: -1, label: "▼", word: "Down" }, { by: 1, label: "▲", word: "Up" }] as const;
+// ▼ and ▲ (keys 10 and 12) and how far each steps; between them (key 11), the variant it plays.
+const STEPS: Readonly<Record<number, { by: number; label: string; word: string }>> = {
+  0: { by: -1, label: "▼", word: "Down" },
+  2: { by: 1, label: "▲", word: "Up" },
+};
 
-// ▼ and ▲: the variant before and after the one it plays, none past either end.
+function stepKey(d: DeckDevice, s: DeckState, step: { by: number; label: string; word: string }): KeyView {
+  const to = d.variants[variantIndex(d, s) + step.by];
+  const { label, word } = step;
+  return { kind: "step", label, sub: to?.label, brand: d.brand, lit: false, enabled: s.ready && !s.busy && !!to,
+    dead: !to, hint: to ? `to ${to.label}` : `no further`,
+    name: to ? `${word} to ${to.label} for ${d.label}` : `${word} for ${d.label}` };
+}
+
+// ▼, the variant it plays (shown, not pressed), ▲: none past either end.
 function stepKeys(d: DeckDevice, s: DeckState): KeyView[] {
-  const at = variantIndex(d, s);
-  return STEPS.map(({ by, label, word }): KeyView => {
-    const to = d.variants[at + by];
-    return { kind: "step", label, sub: to?.label, brand: d.brand, lit: false, enabled: s.ready && !s.busy && !!to, dead: !to,
-      hint: to ? `to ${to.label}` : `no further`, name: to ? `${word} to ${to.label} for ${d.label}` : `${word} for ${d.label}` };
-  });
+  const now = d.variants[variantIndex(d, s)]?.label ?? "";
+  const shown: KeyView = { kind: "now", label: now, brand: d.brand, lit: false, enabled: false,
+    name: `Now ${now}, ${d.label}` };
+  return [stepKey(d, s, STEPS[0]!), shown, stepKey(d, s, STEPS[2]!)];
 }
 
 function row3Keys(d: DeckDevice | undefined, s: DeckState): KeyView[] {
@@ -160,9 +170,10 @@ function topKey(d: DeckDevice, s: DeckState): KeyView {
     enabled: s.ready && !s.busy };
 }
 
+// No synth: the keys and the pedal reach nothing on the H12, for the DAW playing from the Launchkey's own USB port.
 function offKey(s: DeckState): KeyView {
-  const hint = "no synth: the DAW over USB";
-  return { kind: "off", label: "Off", sub: "DAW", hint, name: `Off ${hint}`, lit: s.off, enabled: s.ready && !s.busy };
+  const hint = "no synth: the keys go to the DAW over the Launchkey's USB";
+  return { kind: "off", label: "DAW", hint, name: `DAW (${hint})`, lit: s.off, enabled: s.ready && !s.busy };
 }
 
 function pedalKey(s: DeckState): KeyView {
@@ -201,7 +212,8 @@ function pressSync(i: number, sync: SyncDevice | undefined): DeckAction {
 }
 
 function pressStep(i: number, d: DeckDevice, s: DeckState): DeckAction {
-  const to = d.variants[variantIndex(d, s) + (STEPS[i]?.by ?? NaN)];
+  const step = STEPS[i];
+  const to = step && d.variants[variantIndex(d, s) + step.by];
   return to ? { kind: "switch", target: to.target, channel: to.channel } : NONE;
 }
 

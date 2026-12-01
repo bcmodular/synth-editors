@@ -59,23 +59,45 @@ function prepared(img: HTMLImageElement): OffscreenCanvas {
   return trimmed(canvas, ctx);
 }
 
-async function load(url: string): Promise<Logo | undefined> {
-  const img = new Image();
-  img.src = url;
+// One try at reading an image: whether the browser could.
+async function decoded(img: HTMLImageElement): Promise<boolean> {
   try {
     await img.decode();
+    return true;
   } catch {
-    return undefined; // not an image the browser reads: the key keeps its lettering
+    return false;
   }
-  const canvas = prepared(img);
-  return { image: canvas, width: canvas.width, height: canvas.height };
+}
+
+const TRIES = 4;
+const RETRY_MS = 400;
+
+// Loads a logo, trying a few times: right after the window reloads, the dev server and the image decoder can turn the
+// first request away, and a key drawn without its logo isn't drawn again.
+async function load(url: string): Promise<Logo | undefined> {
+  for (let i = 0; i < TRIES; i++) {
+    const img = new Image();
+    img.src = url;
+    if (await decoded(img)) {
+      const canvas = prepared(img);
+      return { image: canvas, width: canvas.width, height: canvas.height };
+    }
+    await new Promise((r) => setTimeout(r, RETRY_MS));
+  }
+  return undefined; // not an image the browser reads: the key keeps its lettering
 }
 
 const loaded = new Map<string, Promise<Logo | undefined>>();
 
+// A failed load isn't kept, so the next drawing of the key tries again.
 function loadOnce(url: string | undefined): Promise<Logo | undefined> {
   if (!url) return Promise.resolve(undefined);
-  if (!loaded.has(url)) loaded.set(url, load(url));
+  if (!loaded.has(url)) {
+    loaded.set(url, load(url).then((logo) => {
+      if (!logo) loaded.delete(url);
+      return logo;
+    }));
+  }
   return loaded.get(url)!;
 }
 

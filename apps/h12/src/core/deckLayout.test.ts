@@ -127,8 +127,10 @@ describe("pressKey", () => {
       mode: "external" });
   });
 
-  it("sets the Thru5 group's sync from any device behind it", () => {
+  it("sets the Thru5 group's sync from any device behind it, and the iPad's on its own", () => {
     expect(pressKey(SLOTS, on("Volca Kick"), 12)).toEqual({ kind: "sync", device: SYNC_DEVICES[3], mode: "free" });
+    expect(pressKey(SLOTS, on("iPad"), 10)).toEqual({ kind: "sync", device: SYNC_DEVICES[6], mode: "own" });
+    expect(SYNC_DEVICES[6]!.output).toBe(25); // MIDI Out 2
   });
 
   it("does nothing on a blank key, past either end, while busy, or before the H12 is ready", () => {

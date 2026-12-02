@@ -25,7 +25,7 @@ test("refuses to let Start/Stop through until nothing would start, then does", a
   expect(await settingWrites(r.page)).toEqual([]);
 
   await panel(r.page).getByRole("button", { name: "All External" }).click();
-  await expect(panel(r.page).getByRole("status")).toHaveText("Set every device to External: wrote 6 settings.");
+  await expect(panel(r.page).getByRole("status")).toHaveText("Set every device to External: wrote 7 settings.");
   await expect(mode(r.page, "External", "TB-3")).toHaveAttribute("aria-pressed", "true");
   expect(await fakeSetting(r.page, "2:54")).toEqual([TRANSPORT | 0x80]); // the other bit kept
 

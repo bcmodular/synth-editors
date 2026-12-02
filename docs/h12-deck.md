@@ -22,7 +22,8 @@ well enough. Presses on it come in 512-byte input reports.
     Pressing the lit device's key again flips row 3 to its sync mode, and back.
   - A device without variants (TB-3, TR-8S, S-1, the Thru5 synths, iPad) shows its sync mode straight away:
     **Own seq**, **External**, **Free** (the JV-2080 has no Own seq). The lit one is amber. The Thru5 synths share
-    one sync setting (MIDI Out 1), so changing it from the TD-3-MO changes it for the Volcas and the iPad too.
+    one sync setting (MIDI Out 1), so changing it from the TD-3-MO changes it for the Volcas too. The iPad has its
+    own (MIDI Out 2).
   - With DAW, or the OXI (no sync row), only Pedal and DAW are in row 3. Custom sync bits (set in HxMIDI Tools)
     light no sync key; the strip says Custom.
 - **Pedal** (left of DAW) shows the CC the pedal sends and opens a number pad for it (`src/core/deckPad.ts`): rows

@@ -30,7 +30,7 @@ export interface DeckDevice {
   label: string;
   brand?: string; // its maker's look on the keys (deck/brands.ts)
   variants: Variant[]; // one for a plain device; the first is what its key picks
-  sync?: SyncDevice; // the sync row for its output (shared by every device behind the Thru5)
+  sync?: SyncDevice; // the sync row for its output (shared by the synths behind the Thru5)
 }
 
 // One entry of src/deck.json.

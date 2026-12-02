@@ -41,7 +41,7 @@ Other routes, filters and mappers must not be changed.
 | Thru5 synths: TD-3-MO | 24 (MIDI Out 1) | 5 |
 | Thru5 synths: Volca Bass | 24 (MIDI Out 1) | 8 |
 | Thru5 synths: Volca Kick | 24 (MIDI Out 1) | 9 |
-| Thru5: iPad | 24 (MIDI Out 1) | 1 |
+| iPad | 25 (MIDI Out 2) | 1 |
 | S-1 | 26 (MIDI Out 3) | 3 |
 | SP-404 Mk2, chromatic | 28 (MIDI Out 5) | 16 |
 | SP-404 Mk2, pads (MIDI mode B) | 28 (MIDI Out 5) | 1 |
@@ -86,7 +86,8 @@ The value is one word. Never touch the channel filters (setting 1).
 | TB-3 | 0 (U6MIDI Pro-1) | 30 | |
 | JV-2080 | 1 (U6MIDI Pro-2) | 31 | No sequencer: offer External and Free only |
 | TR-8S | 2 (U6MIDI Pro-3) | 32 | |
-| Thru5 group: TD-3-MO, Volca Bass, Volca Kick, iPad | 24 (MIDI Out 1) | 54 | One setting for the whole group (the TC M300 was here until it was retired, 29 Nov) |
+| Thru5 group: TD-3-MO, Volca Bass, Volca Kick | 24 (MIDI Out 1) | 54 | One setting for the whole group (the TC M300 was here until it was retired, 29 Nov) |
+| iPad | 25 (MIDI Out 2) | 55 | Moved off the Thru5 on 2 Dec, so Koala can run its own sequences while the Thru5 synths stay External. The H12 must route MIDI In 1 (Nome II) to MIDI Out 2, and block channels 13–14 on it; set both once in HxMIDI Tools, as the app never changes either |
 | S-1 | 26 (MIDI Out 3) | 56 | |
 | SP-404 Mk2 | 28 (MIDI Out 5) | 58 | |
 

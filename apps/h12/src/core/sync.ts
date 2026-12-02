@@ -39,9 +39,10 @@ export const SYNC_DEVICES: readonly SyncDevice[] = [
   { name: "TB-3", output: 0, modes: ALL_MODES },
   { name: "JV-2080", output: 1, modes: ["external", "free"] }, // no sequencer
   { name: "TR-8S", output: 2, modes: ALL_MODES },
-  { name: "Thru5: TD-3-MO, Volca Bass, Volca Kick, iPad", output: 24, modes: ALL_MODES },
+  { name: "Thru5: TD-3-MO, Volca Bass, Volca Kick", output: 24, modes: ALL_MODES },
   { name: "S-1", output: 26, modes: ALL_MODES },
   { name: "SP-404 Mk2", output: 28, modes: ALL_MODES },
+  { name: "iPad", output: 25, modes: ALL_MODES }, // MIDI Out 2, on its own so Koala can run its own sequences
 ];
 
 export const NOME_IN = 24; // MIDI In 1: the Nome II

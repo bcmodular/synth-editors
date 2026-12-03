@@ -117,6 +117,8 @@ MIDI In 1:
 - only inputs that let clock through now (skip writes that match), each read back;
 - the previous values are kept in the backup like any write, and **Restore** puts them back.
 
+Run on the real H12 on 2026-12-03: 24 inputs written, read back, and all three rules pass.
+
 ## Clock forwarder for the Launchkey arpeggiator
 
 The Launchkey 49 Mk4 has no MIDI input, so the H12 can't clock it. Its USB is connected to the Mac, so the app forwards clock in software.

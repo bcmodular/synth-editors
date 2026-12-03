@@ -87,11 +87,11 @@ The value is one word. Never touch the channel filters (setting 1).
 | JV-2080 | 1 (U6MIDI Pro-2) | 31 | No sequencer: offer External and Free only |
 | TR-8S | 2 (U6MIDI Pro-3) | 32 | |
 | Thru5 group: TD-3-MO, Volca Bass, Volca Kick | 24 (MIDI Out 1) | 54 | One setting for the whole group (the TC M300 was here until it was retired, 29 Nov) |
-| iPad | 25 (MIDI Out 2) | 55 | Moved off the Thru5 on 2 Dec, so Koala can run its own sequences while the Thru5 synths stay External. The H12 must route MIDI In 1 (Nome II) to MIDI Out 2, and block channels 13–14 on it; set both once in HxMIDI Tools, as the app never changes either |
+| iPad | 25 (MIDI Out 2) | 55 | Moved off the Thru5 on 2 Dec, so Koala can run its own sequences while the Thru5 synths stay External. Set once in HxMIDI Tools (the app changes none of these): MIDI In 1 (Nome II) routed to Out 2 (done 3 Dec), Out 2's TRS type B to match its adapter (notes got through only after this), and channels 13–14 blocked on it |
 | S-1 | 26 (MIDI Out 3) | 56 | |
 | SP-404 Mk2 | 28 (MIDI Out 5) | 58 | |
 
-Not controlled here: the OXI (cabled straight from Nome II Output 1) and the BCR32 (analog sync from the Nome II).
+Not controlled here: the OXI (cabled straight from Nome II Output 1) and the BCR32 (MIDI Out 4, index 27). Since 3 Dec the BCR32 takes MIDI clock instead of the Nome II's analog sync: MIDI In 1 routes to Out 4, and it always gets clock and Start/Stop. The app never writes Out 4's filter.
 
 ### One-off change to the Nome II input
 

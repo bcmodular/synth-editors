@@ -108,10 +108,39 @@ Built 2026-11-16 (see jv2080-design.md, Phases). Left over:
 
 These were left out of v1 on purpose:
 - importing JV-1080 / JV-2080 bank dumps;
-- Performance mode;
+- Performance mode (but see "A patch into a performance part" below);
 - rhythm sets;
 - system settings;
 - expansion boards.
+
+### A patch into a performance part (noted 2026-12-05, not planned yet)
+
+Feasible, from the address map (manual p. 188–189):
+- **The temporary performance holds a full patch for each part.** Part n's patch is at `02 0n 00 00` (n = part − 1,
+  0–15), in the same layout as the patch-mode temporary patch at `03 00 00 00`: Common, then the four tones. So the
+  editor's patch encoding works there with a different base address.
+- **A part points at its patch by number.** Performance Part n (at `01 00 1n 00`, 0x1A bytes) holds Patch Group Type
+  (offset 02), Patch Group ID (03) and Patch Number (04–05, nibbled). A saved performance keeps that reference, not
+  the patch's contents.
+- **User memory** holds 32 performances at `10 nn 00 00` and 128 patches at `11 nn 00 00`. Performance Common is at
+  `01 00 00 00` (0x44 bytes).
+- **Sound Mode** (System Common `00 00 00 00`: PERFORMANCE, PATCH, GM) switches the JV into Performance mode.
+
+Two levels:
+1. **Temporary: no memory writes.** Switch the JV to Performance mode and send the patch to part n's area. The part
+   plays it until another performance is chosen or the JV is turned off. The same change of base address would let
+   the editor edit a part's patch in place as well. Suggested first step: a **Send to part…** item on the patch's
+   and a slot's menu, choosing the part and whether it becomes the EFX source.
+2. **Kept in a saved performance: needs USER memory writes** (decision 2 above). The patch goes into a USER patch
+   slot, the part's patch number points at it, and the performance is written to a USER performance slot (or saved
+   with WRITE on the JV's panel).
+
+Things to know:
+- A performance has **one EFX** for all its parts, from the part its EFX-A Source names, plus its own chorus and
+  reverb. A patch in a part plays its tones, but its EFX applies only if that part is the EFX source; the editor could
+  offer to set it.
+- **Part 10** is normally the rhythm part.
+- To check on the bench: whether the part areas take DT1s while the JV is in Patch mode, or only in Performance mode.
 
 ## 8. Docs housekeeping ✅
 

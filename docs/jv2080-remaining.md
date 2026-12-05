@@ -24,7 +24,7 @@ Much of the recent work has only been tested in demo mode or against the manual.
 - [ ] Reads after the spike's removal: SYNC FROM JV, the bank browser, and **NO REPLY FROM THE JV** when the
       interface is off.
 - [ ] MIDI ▾: Device ID and patch channel carried over, and changing them works.
-- [ ] A new EFX type sends neutral start values, and the read-back agrees.
+- [x] A new EFX type sends neutral start values, and the read-back agrees (hardware tests, 2026-11-25).
 - [ ] The parameters added on 2026-11-15 (`core/paramsMore.ts`), none of them tried on the JV yet. For example:
       - a key split and a velocity layer (RANGES);
       - level and filter velocity sensitivity;
@@ -34,9 +34,10 @@ Much of the recent work has only been tested in demo mode or against the manual.
       - FXM.
 - [ ] Renaming the patch from the top strip.
 - [ ] The knob-based PATCH panel; Tempo dims when the clock is SYSTEM.
-- [ ] Undo after a drag, a new EFX type and a bank load: the JV follows each step back.
-- [ ] Recall a slot, hold ▶ on a file, GRAB a slot: each audition plays on the JV and the release goes back.
-- [ ] Quit and reopen: the editor's patch goes to the JV.
+- [ ] Undo after a bank load: the JV follows it back. (After an edit and a new EFX type: hardware tests, 2026-11-25.)
+- [x] Recall a slot, hold ▶ on a file, GRAB a slot: each audition plays on the JV and the release goes back
+      (hardware tests, 2026-11-25).
+- [x] Quit and reopen: the editor's patch goes to the JV (hardware tests, 2026-11-25).
 - [x] With Tx Edit Data on, a patch chosen on the JV's panel is read into the editor (2026-12-05, checked on the JV).
 - [ ] CC learn with a real controller: a knob in pickup and relative modes, and an EFX knob that stops when the
       type changes; an envelope point (it asks time or level) and an EQ handle.

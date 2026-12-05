@@ -15,7 +15,7 @@ import type { Target } from "./targets";
 
 export const KEYS = 15;
 export const COLUMNS = 5;
-const TOP = 10; // rows 1–2
+export const TOP = 10; // rows 1–2
 const OFF_KEY = KEYS - 1;
 const PEDAL_KEY = OFF_KEY - 1;
 const CHOICES = PEDAL_KEY - TOP; // row 3 before the pedal and Off
@@ -31,6 +31,7 @@ export interface DeckDevice {
   brand?: string; // its maker's look on the keys (deck/brands.ts)
   variants: Variant[]; // one for a plain device; the first is what its key picks
   sync?: SyncDevice; // the sync row for its output (shared by the synths behind the Thru5)
+  editor?: string; // its editor app in this repo (apps/<editor>), opened on the editor screen when it's chosen
 }
 
 // One entry of src/deck.json.
@@ -38,6 +39,7 @@ export interface DeckEntry {
   label?: string;
   brand?: string;
   target?: string;
+  editor?: string;
   variants?: { label: string; target: string }[];
 }
 
@@ -58,7 +60,8 @@ function deviceOf(e: DeckEntry, byName: Map<string, Target>): DeckDevice | strin
   const label = e.label ?? "A key";
   const variants = variantsOf(e, byName);
   if (typeof variants === "string") return `${label}: ${variants}`;
-  return { label, brand: e.brand, variants, sync: SYNC_DEVICES.find((d) => d.output === variants[0]!.target.output) };
+  const sync = SYNC_DEVICES.find((d) => d.output === variants[0]!.target.output);
+  return { label, brand: e.brand, variants, sync, ...(e.editor ? { editor: e.editor } : {}) };
 }
 
 // The layout from src/deck.json, against the target list: the ten devices of rows 1–2, or what's wrong with it.
@@ -85,7 +88,7 @@ export interface DeckState {
 
 export type Row3 = "variants" | "sync";
 
-export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "blank";
+export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "blank";
 
 export interface KeyView {
   kind: KeyKind;
@@ -100,10 +103,10 @@ export interface KeyView {
   pending?: boolean; // pressed, and its write is under way
 }
 
-const BLANK: KeyView = { kind: "blank", label: "", name: "", lit: false, enabled: false };
+export const BLANK: KeyView = { kind: "blank", label: "", name: "", lit: false, enabled: false };
 
 const isVariant = (v: Variant, a: DeckState["active"]) => !!a && a.target.name === v.target.name && a.channel === v.channel;
-const ownsActive = (d: DeckDevice, a: DeckState["active"]) => !!a && d.variants.some((v) => v.target.name === a.target.name);
+export const ownsActive = (d: DeckDevice, a: DeckState["active"]) => !!a && d.variants.some((v) => v.target.name === a.target.name);
 
 // The device the keys play now.
 export const activeDevice = (slots: readonly DeckDevice[], s: DeckState): DeckDevice | undefined =>
@@ -126,7 +129,7 @@ export const SHORT: Record<SyncMode | "custom", string> = { own: "Own seq", exte
 
 const syncModes = (sync: SyncDevice | undefined) => MODES.filter((m) => sync?.modes.includes(m.mode));
 
-function syncKeys(d: DeckDevice, s: DeckState): KeyView[] {
+export function syncKeys(d: DeckDevice, s: DeckState): KeyView[] {
   if (!d.sync) return [];
   const now = modeOfDevice(d, s);
   const enabled = s.ready && !s.busy && !!s.sync;
@@ -150,7 +153,7 @@ function stepKey(d: DeckDevice, s: DeckState, step: { by: number; label: string;
 }
 
 // ▼, the variant it plays (shown, not pressed), ▲: none past either end.
-function stepKeys(d: DeckDevice, s: DeckState): KeyView[] {
+export function stepKeys(d: DeckDevice, s: DeckState): KeyView[] {
   const now = d.variants[variantIndex(d, s)]?.label ?? "";
   const shown: KeyView = { kind: "now", label: now, brand: d.brand, lit: false, enabled: false,
     name: `Now ${now}, ${d.label}` };
@@ -162,7 +165,7 @@ function row3Keys(d: DeckDevice | undefined, s: DeckState): KeyView[] {
   return showsSync(d, s) ? syncKeys(d, s) : stepKeys(d, s);
 }
 
-function topKey(d: DeckDevice, s: DeckState): KeyView {
+export function topKey(d: DeckDevice, s: DeckState): KeyView {
   const lit = ownsActive(d, s.active);
   const now = lit ? s.active! : startOf(d, s);
   const hint = `${portName(now.target.output)} · ch ${now.channel}`; // the channel shows on the strip
@@ -171,12 +174,12 @@ function topKey(d: DeckDevice, s: DeckState): KeyView {
 }
 
 // No synth: the keys and the pedal reach nothing on the H12, for the DAW playing from the Launchkey's own USB port.
-function offKey(s: DeckState): KeyView {
+export function offKey(s: DeckState): KeyView {
   const hint = "no synth: the keys go to the DAW over the Launchkey's USB";
   return { kind: "off", label: "DAW", hint, name: `DAW (${hint})`, lit: s.off, enabled: s.ready && !s.busy };
 }
 
-function pedalKey(s: DeckState): KeyView {
+export function pedalKey(s: DeckState): KeyView {
   const hint = "set the CC the pedal sends";
   return { kind: "pedal", label: "Pedal", sub: `CC ${s.pedalCc}`, hint, name: `Pedal CC ${s.pedalCc}: ${hint}`,
     lit: false, enabled: s.ready && !s.busy };
@@ -195,9 +198,10 @@ export type DeckAction =
   | { kind: "sync"; device: SyncDevice; mode: SyncMode }
   | { kind: "row3"; row3: Row3 }
   | { kind: "pad" } // open the number pad for the pedal's CC
+  | { kind: "editor"; editor: string } // open a device's editor on the editor screen
   | { kind: "none" };
 
-const NONE: DeckAction = { kind: "none" };
+export const NONE: DeckAction = { kind: "none" };
 
 function pressTop(d: DeckDevice, s: DeckState): DeckAction {
   // The lit device again: flips row 3 if it has variants; else switches anyway, which writes nothing ("Already on").
@@ -206,12 +210,12 @@ function pressTop(d: DeckDevice, s: DeckState): DeckAction {
   return { kind: "switch", target: to.target, channel: to.channel };
 }
 
-function pressSync(i: number, sync: SyncDevice | undefined): DeckAction {
+export function pressSync(i: number, sync: SyncDevice | undefined): DeckAction {
   const mode = syncModes(sync)[i]?.mode;
   return mode && sync ? { kind: "sync", device: sync, mode } : NONE;
 }
 
-function pressStep(i: number, d: DeckDevice, s: DeckState): DeckAction {
+export function pressStep(i: number, d: DeckDevice, s: DeckState): DeckAction {
   const step = STEPS[i];
   const to = step && d.variants[variantIndex(d, s) + step.by];
   return to ? { kind: "switch", target: to.target, channel: to.channel } : NONE;
@@ -222,7 +226,7 @@ function pressRow3(i: number, d: DeckDevice | undefined, s: DeckState): DeckActi
   return showsSync(d, s) ? pressSync(i, d.sync) : pressStep(i, d, s);
 }
 
-const pressable = (s: DeckState, index: number) => s.ready && !s.busy && index >= 0 && index < KEYS;
+export const pressable = (s: DeckState, index: number) => s.ready && !s.busy && index >= 0 && index < KEYS;
 
 // The targets that have no key: the app shows them as plain buttons.
 export const offDeck = (slots: readonly DeckDevice[], targets: readonly Target[]): Target[] =>

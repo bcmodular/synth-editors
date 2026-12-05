@@ -2,11 +2,11 @@
   {"label": "Volca Kick", "brand": "volca", "target": "Volca Kick"},
   {"label": "Volca Bass", "brand": "volca", "target": "Volca Bass"},
   {"label": "TD-3-MO", "brand": "behringer", "target": "TD-3-MO"},
-  {"label": "JV-2080", "brand": "jv", "target": "JV-2080"},
-  {"label": "TB-3", "brand": "aira", "target": "TB-3"},
+  {"label": "JV-2080", "brand": "jv", "target": "JV-2080", "editor": "jv2080"},
+  {"label": "TB-3", "brand": "aira", "target": "TB-3", "editor": "tb3"},
   {"label": "S-1", "brand": "aira", "target": "S-1"},
   {"label": "TR-8S", "brand": "aira", "target": "TR-8S"},
-  {"label": "SP-404", "brand": "sp", "variants": [
+  {"label": "SP-404", "brand": "sp", "editor": "sp404", "variants": [
     {"label": "Chromatic", "target": "SP-404 chromatic"},
     {"label": "Pads 1", "target": "SP-404 pads ch 1"},
     {"label": "Pads 2", "target": "SP-404 pads ch 2"},

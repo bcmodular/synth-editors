@@ -4,6 +4,7 @@
 const { app, BrowserWindow, ipcMain, session, shell } = require("electron");
 const fsp = require("node:fs/promises");
 const path = require("node:path");
+const { oneInstance, showAsAsked } = require("@synth-editors/editor-window");
 const { registerLibraryIpc } = require("./library.cjs");
 const { keepWindowState, loadWindowState } = require("./windowState.cjs");
 
@@ -17,6 +18,9 @@ const CAPTURE_DIR = path.resolve(__dirname, "..", "..", "..", "fixtures", "local
 const NO_REAL_SERIAL = process.env.SP404_NO_REAL_SERIAL === "1";
 // They also set this to keep the window off screen and out of the Dock, painting as if it were shown.
 const HIDDEN = process.env.E2E_HIDDEN === "1";
+// One instance per profile: the H12 app opening this editor again (on its editor screen) goes to the running one.
+// The tests run with their own profiles, and without the lock.
+const FIRST = HIDDEN || oneInstance(() => win);
 
 // The app icon (scripts/icon.cjs renders it): public/ in development, copied into dist/ by Vite for the build.
 const ICON = path.join(__dirname, "..", process.env.VITE_DEV_SERVER_URL ? "public" : "dist", "icon.png");
@@ -70,6 +74,7 @@ function registerCaptureIpc() {
 }
 
 app.whenReady().then(() => {
+  if (!FIRST) return; // quitting: another instance has it
   if (HIDDEN) app.dock?.hide();
   else if (!app.isPackaged) app.dock?.setIcon(ICON); // in development the Dock would show Electron's icon
   // Audio-only media is the scopes listening to the SP-404's USB audio (never the camera).
@@ -90,6 +95,7 @@ app.whenReady().then(() => {
   registerCaptureIpc();
   registerLibraryIpc(() => win);
   createWindow();
+  showAsAsked(win);
 });
 
 app.on("window-all-closed", () => app.quit());

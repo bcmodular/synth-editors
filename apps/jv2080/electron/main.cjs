@@ -4,6 +4,7 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } = require("e
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const path = require("node:path");
+const { oneInstance, showAsAsked } = require("@synth-editors/editor-window");
 
 const PERMISSIONS = new Set(["midi", "midiSysex"]);
 const APP_NAME = "JV-2080 Editor";
@@ -18,6 +19,9 @@ const LIBRARY_EXTS = new Set([".syx", ".jvset"]);
 
 // End-to-end tests set this to keep the window off screen and out of the Dock, painting as if it were shown.
 const HIDDEN = process.env.E2E_HIDDEN === "1";
+// One instance per profile: the H12 app opening this editor again (on its editor screen) goes to the running one.
+// The tests run with their own profiles, and without the lock.
+const FIRST = HIDDEN || oneInstance(() => win);
 
 // Dev builds open a DevTools port on localhost, so a test script (or Claude) can drive the editor and read its MIDI
 // log (console.debug) while the JV is connected: chromium.connectOverCDP("http://127.0.0.1:9230").
@@ -178,6 +182,7 @@ function buildMenu() {
 }
 
 app.whenReady().then(() => {
+  if (!FIRST) return; // quitting: another instance has it
   if (HIDDEN) app.dock?.hide();
   else if (!app.isPackaged) app.dock?.setIcon(ICON);
   app.setAboutPanelOptions({ applicationName: APP_NAME, credits: "Patch editor and librarian for the Roland JV-2080. BC Modular." });
@@ -186,6 +191,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => PERMISSIONS.has(permission));
   registerLibraryIpc();
   createWindow();
+  showAsAsked(win);
 });
 
 app.on("window-all-closed", () => app.quit());

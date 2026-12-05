@@ -4,6 +4,7 @@ const { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } = require("e
 const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const path = require("node:path");
+const { oneInstance, showAsAsked } = require("@synth-editors/editor-window");
 
 const MIDI_PERMISSIONS = new Set(["midi", "midiSysex"]);
 const APP_NAME = "TB-3 Editor";
@@ -18,6 +19,9 @@ const LIBRARY_EXTS = new Set([".syx", ".tb3set"]);
 
 // End-to-end tests set this to keep the window off screen and out of the Dock, painting as if it were shown.
 const HIDDEN = process.env.E2E_HIDDEN === "1";
+// One instance per profile: the H12 app opening this editor again (on its editor screen) goes to the running one.
+// The tests run with their own profiles, and without the lock.
+const FIRST = HIDDEN || oneInstance(() => win);
 
 let win = null;
 
@@ -168,6 +172,7 @@ function buildMenu() {
 }
 
 app.whenReady().then(() => {
+  if (!FIRST) return; // quitting: another instance has it
   if (HIDDEN) app.dock?.hide();
   else if (!app.isPackaged) app.dock?.setIcon(ICON);
   // MIDI, and audio input for VCO MIX's LIVE view (never the camera).
@@ -183,6 +188,7 @@ app.whenReady().then(() => {
   registerLibraryIpc();
   buildMenu();
   createWindow();
+  showAsAsked(win);
 });
 
 app.on("window-all-closed", () => app.quit());

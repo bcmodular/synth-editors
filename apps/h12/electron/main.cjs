@@ -5,6 +5,7 @@
 const { app, BrowserWindow, ipcMain, session } = require("electron");
 const path = require("node:path");
 const { deckRoles } = require("./deckRoles.cjs");
+const { openEditor } = require("./editors.cjs");
 const { keepWindowState, loadWindowState } = require("./windowState.cjs");
 
 // End-to-end tests set this so the app can never reach the real H12: MIDI is refused, and the tests' fake Web MIDI
@@ -87,7 +88,7 @@ app.whenReady().then(() => {
   const roles = deckRoles(path.join(app.getPath("userData"), "deck-roles.json"));
   ipcMain.handle("deck:want", (_e, role) => roles.want(role));
   ipcMain.handle("deck:swap", () => roles.swap());
-  ipcMain.handle("editor:open", () => "Opening editors isn't built yet");
+  ipcMain.handle("editor:open", (_e, id) => (NO_REAL_MIDI ? "Not from the tests" : openEditor(id)));
   session.defaultSession.setDevicePermissionHandler((d) => !NO_REAL_MIDI && d.deviceType === "hid" && isDeck(d.device));
   session.defaultSession.on("select-hid-device", (event, details, callback) => {
     event.preventDefault();

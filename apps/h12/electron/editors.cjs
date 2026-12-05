@@ -1,0 +1,88 @@
+// Opens a synth's editor (TB-3, JV-2080, SP-404) on the editor screen, the Iiyama, and moves the pointer there.
+// The editor goes there itself: it's launched with --show-on=<the screen's name> (packages/editor-window), and if
+// it's already running, that launch hands the argument to the running one and quits. A run from this checkout: a
+// running editor gets the hand-over at once; else, if its build (dist/) is older than its sources, it's built first
+// (npm start), which takes a few seconds.
+const { execFile, spawn } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+const { app, screen } = require("electron");
+
+const ROOT = path.resolve(__dirname, "..", "..", "..");
+const EDITORS = new Set(["tb3", "jv2080", "sp404"]); // apps/<id>, workspace @synth-editors/<id>
+const EDITOR_SCREEN = /PLE2208|iiyama/i;
+// What the editor mustn't inherit from this app's run: its dev server, and its tests' switches.
+const NOT_PASSED_ON = ["VITE_DEV_SERVER_URL", "E2E_HIDDEN", "ELECTRON_RUN_AS_NODE"];
+
+const editorScreen = () => screen.getAllDisplays().find((d) => EDITOR_SCREEN.test(d.label ?? ""));
+
+// The pid in a Chromium SingletonLock link ("host-1234"), if that process is alive.
+function lockHolder(link) {
+  const pid = Number(link.split("-").pop());
+  try {
+    process.kill(pid, 0);
+    return pid;
+  } catch {
+    return undefined;
+  }
+}
+
+// Whether the editor holds its profile's single-instance lock (packages/editor-window): it's running.
+function running(id) {
+  try {
+    const link = fs.readlinkSync(path.join(app.getPath("appData"), "@synth-editors", id, "SingletonLock"));
+    return lockHolder(link) !== undefined;
+  } catch {
+    return false;
+  }
+}
+
+// The newest change to a file under `p` (dependencies and builds left out).
+function newest(p) {
+  const stat = fs.statSync(p, { throwIfNoEntry: false });
+  if (!stat?.isDirectory()) return stat?.mtimeMs ?? 0;
+  const names = fs.readdirSync(p).filter((n) => n !== "node_modules" && n !== "dist" && !n.startsWith("."));
+  return Math.max(0, ...names.map((n) => newest(path.join(p, n))));
+}
+
+// Whether the editor's build is missing or older than its page's sources or the shared packages.
+function stale(appDir) {
+  const built = fs.statSync(path.join(appDir, "dist", "index.html"), { throwIfNoEntry: false })?.mtimeMs ?? 0;
+  const sources = [path.join(appDir, "src"), path.join(appDir, "index.html"), path.join(ROOT, "packages")];
+  return Math.max(...sources.map(newest)) > built;
+}
+
+function environment() {
+  const env = { ...process.env, PATH: `/opt/homebrew/bin:${process.env.PATH ?? ""}` };
+  for (const k of NOT_PASSED_ON) delete env[k];
+  return env;
+}
+
+function launch(id, args) {
+  const appDir = path.join(ROOT, "apps", id);
+  const build = !running(id) && stale(appDir);
+  const [cmd, argv] = build ? ["npm", ["start", "-w", `@synth-editors/${id}`, "--", ...args]] : [process.execPath, [appDir, ...args]];
+  console.log(`Opening the ${id} editor${build ? " (building it first)" : ""}.`);
+  const child = spawn(cmd, argv, { cwd: ROOT, env: environment(), detached: true, stdio: "ignore" });
+  child.on("error", (e) => console.warn(`Couldn't open the ${id} editor:`, e.message));
+  child.unref();
+}
+
+// The pointer to the middle of a display (CoreGraphics through JavaScript for Automation: no permission needed).
+function pointerTo({ bounds: b }) {
+  const at = { x: Math.round(b.x + b.width / 2), y: Math.round(b.y + b.height / 2) };
+  const js = `ObjC.import("CoreGraphics"); $.CGWarpMouseCursorPosition(${JSON.stringify(at)}); ` +
+    "$.CGAssociateMouseAndMouseCursorPosition(true)";
+  execFile("osascript", ["-l", "JavaScript", "-e", js], (e) => e && console.warn("Couldn't move the pointer:", e.message));
+}
+
+// Opens editor `id` on the editor screen (or where it last was, with that screen off). A message if it can't.
+function openEditor(id) {
+  if (!EDITORS.has(id)) return `No editor called ${id}`;
+  const display = editorScreen();
+  launch(id, display ? [`--show-on=${display.label}`] : []);
+  if (display) pointerTo(display);
+  return undefined;
+}
+
+module.exports = { openEditor };

@@ -1,0 +1,339 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>S-1 editor — layout mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet">
+<style>
+/* Tokens and section styles as in docs/p6-mockups/1-layout.html (from apps/tb3/src/styles.css). */
+:root{--body:#121214;--rule:#4a4b52;--text:#d4d5da;--dim:#8a8d96;--led:#f5c400;--led-off:#6a5a1c;--val:#ffd84a;--alt:#ff7a3d;--well:#222327;--edge:#34353a;--sel-bg:#2a2408;--bk:#7fb8ff;--unk:#55575e;
+  --text-xs:11px;--text-s:12px;--text-m:13px;--text-l:14px;--text-xl:15px;--text-3xl:20px;--text-4xl:26px;color-scheme:dark;
+  font-family:"Archivo","DIN Condensed",sans-serif;font-stretch:75%;font-weight:500;font-variant-numeric:tabular-nums;word-spacing:.12em;font-size:var(--text-l)}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--body);color:var(--text);overflow:hidden}
+#fit{transform-origin:0 0;width:1952px}
+.app{width:1952px;padding:10px 14px;display:grid;grid-template-columns:320px 1fr 86px;gap:14px}
+.side{display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--edge);padding-right:14px}
+.main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.meter{border-left:1px solid var(--edge);padding-left:10px;display:flex;flex-direction:column;gap:6px;align-items:center}
+.sec{--sec-rule:color-mix(in srgb,var(--tint,var(--rule)) 60%,var(--rule));border-top:1px solid var(--sec-rule);display:flex;flex-direction:column;gap:6px;min-width:0}
+.sec>header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:34px;padding:4px 3px;background:color-mix(in srgb,var(--tint,#8a8d96) 13%,transparent);border-bottom:1px solid var(--sec-rule)}
+.sec h2{grid-column:2;margin:0;font-weight:600;font-size:var(--text-3xl);letter-spacing:.05em;color:var(--tint,#e8e9ec);line-height:1;padding-top:3px;white-space:nowrap}
+.sec h2.l{grid-column:1/3;justify-self:start;padding-left:4px}
+.sec h3{margin:4px 0 0;font-weight:500;font-size:var(--text-m);letter-spacing:.05em;text-align:center;padding:3px 0 1px;color:color-mix(in srgb,var(--tint,var(--dim)) 75%,var(--dim));border-top:1px solid color-mix(in srgb,var(--sec-rule) 55%,transparent);border-bottom:1px solid color-mix(in srgb,var(--sec-rule) 55%,transparent)}
+.extra{grid-column:3;justify-self:end;display:flex;gap:6px}
+.lead{grid-column:1;justify-self:start;display:flex;gap:6px}
+.extra .btn,.lead .btn{height:23px}
+.row{display:flex;gap:10px;align-items:center}.row.t{gap:4px}
+.btn{border:1px solid var(--edge);background:#1e1f22;padding:4px 9px 2px;font:inherit;font-size:var(--text-m);letter-spacing:.03em;color:var(--text);display:inline-flex;gap:6px;align-items:center;white-space:nowrap;border-radius:1px;cursor:default}
+.btn .l{width:9px;height:4px;background:var(--led-off)}.btn.on .l{background:var(--led)}
+.btn.sel{border-color:var(--led);color:#fff;background:var(--sel-bg)}
+.btn.dis{opacity:.4}.btn.c{justify-content:center}.btn.sm{padding:2px 6px 1px;font-size:var(--text-s)}
+.btn.go{border-color:var(--bk);color:var(--bk)}
+.seg{display:inline-flex;flex-wrap:nowrap}.seg .btn+.btn{margin-left:-1px}.seg .btn.sel{position:relative;z-index:1}
+.seg.bk .btn.sel{border-color:var(--bk);background:#14202e}
+.hrow{display:flex;align-items:center;gap:6px}
+.lbl{color:var(--dim);font-size:var(--text-m);letter-spacing:.04em;white-space:nowrap}
+.hf{position:relative;height:22px;background:var(--well);border:1px solid var(--edge);flex:1 1 0;min-width:0}
+.hf>i{position:absolute;top:0;bottom:0;background:var(--led)}
+.hf>em{position:absolute;right:5px;top:3px;font-style:normal;font-weight:600;color:#fff;text-shadow:0 0 2px #000}
+.hf.bi::after{content:"";position:absolute;left:50%;top:-1px;bottom:-1px;width:1px;background:#55575e}
+.hf.learn{outline:1px dashed var(--alt);outline-offset:1px}
+/* Where a value comes from: live (plain), backup (blue B), unknown (grey ?), set only (can't be confirmed) */
+.src{width:14px;font-size:var(--text-xs);font-weight:600;text-align:center;flex:none}
+.src.b{color:var(--bk)}.src.u{color:var(--dim)}.src.s{color:var(--dim)}
+.hf.bk>i{background:color-mix(in srgb,var(--led) 55%,var(--bk))}
+.hf.unk>i{background:var(--unk)}.hf.unk>em{color:var(--dim)}
+.ro{opacity:.85}.ro .hf>i{background:#6c6e76}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px}
+.col{display:flex;flex-direction:column;gap:6px}
+.slots{display:grid;gap:3px}
+.slot{height:30px;background:var(--well);border:1px solid var(--edge);color:#55575e;display:flex;align-items:center;justify-content:center;padding-top:2px;position:relative;font-size:var(--text-s)}
+.slot.filled{color:var(--val);background:#24210f;border:1px dotted var(--led)}
+.slot.active{background:#5a4a08;border:1px solid var(--led);color:#fff}
+.slot.next{border:1px solid var(--alt);color:var(--alt);background:#2a1810}
+.slot.target{outline:1px solid var(--alt);outline-offset:-3px}
+.slot.edit::after{content:"";position:absolute;right:3px;top:3px;width:5px;height:5px;border-radius:50%;background:var(--alt)}
+.slot.nobk{border-style:dashed;color:#44464c}
+.bankl{color:var(--dim);font-size:var(--text-xs);letter-spacing:.06em;display:flex;align-items:center}
+.big{font-size:var(--text-4xl);font-weight:600;color:var(--val)}
+.note{color:var(--dim);font-stretch:100%;word-spacing:normal;font-size:var(--text-s)}
+.tree{font-stretch:100%;word-spacing:normal;font-size:var(--text-m);line-height:26px}
+.tree .p{display:flex;justify-content:space-between;padding-left:30px}.tree .f{padding-left:6px;color:#e8e9ec}
+.tree .d{color:var(--dim);font-size:var(--text-s)}
+.play{color:var(--led);border:1px solid var(--edge);width:22px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;margin-top:3px}
+.search{background:var(--well);border:1px solid var(--edge);height:26px;color:var(--dim);padding:5px 8px;font-stretch:100%;font-size:var(--text-m)}
+.status{display:flex;align-items:center;gap:6px;font-size:var(--text-m)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--led)}.dot.off{background:#55575e}.dot.amber{background:var(--alt)}
+.chip{border:1px solid var(--bk);color:var(--bk);padding:2px 7px 0;font-size:var(--text-s);letter-spacing:.04em}
+.counts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.counts div{background:var(--well);border:1px solid var(--edge);padding:4px 6px 2px;display:flex;justify-content:space-between;align-items:baseline}
+.counts b{font-size:var(--text-xl);color:#fff}
+svg .well{fill:var(--well);stroke:var(--edge)}
+svg{display:block}
+.later{font-size:var(--text-xs);letter-spacing:.06em;color:var(--alt);align-self:center}
+
+.lfo{--tint:#e2e3e8}.osc{--tint:#5fd0a8}.draw{--tint:#7fc4ea}.filt{--tint:#f0a050}.env{--tint:#c8b8ff}.voice{--tint:#e6a3c4}.fx{--tint:#c9a3e6}.seq{--tint:#d8c890}.lib{--tint:#d8c890}.morph{--tint:#ff7a3d}
+.r1{display:grid;grid-template-columns:1fr 2.05fr 1.35fr;gap:14px;align-items:start}
+.r2{display:grid;grid-template-columns:1fr 1fr 1fr 1.1fr;gap:14px;align-items:start}
+.osci{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.chop{display:grid;grid-template-columns:44px repeat(16,1fr);gap:2px;align-items:center}
+.chop i{height:14px;background:#6c6e76;border:1px solid #6c6e76}.chop i.off{background:var(--well);border-color:var(--edge)}
+.chop span{font-size:var(--text-xs);color:var(--dim);letter-spacing:.04em}
+
+.mbars{display:flex;gap:6px;height:520px;align-items:stretch;position:relative}
+.mbar{width:16px;background:var(--well);border:1px solid var(--edge);position:relative}
+.mbar i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(to top,var(--led) 0,var(--led) 82%,var(--alt) 82%)}
+.mbar b{position:absolute;left:0;right:0;height:2px;background:#fff}
+.scale{position:absolute;left:-26px;top:0;bottom:0;width:22px;font-size:var(--text-xs);color:var(--dim);text-align:right}
+.scale span{position:absolute;right:0;transform:translateY(-50%)}
+.clip{width:38px;height:14px;border:1px solid var(--edge);background:#3a1414}
+.mnum{font-weight:600;color:#fff;font-size:var(--text-xl)}
+.mlbl{color:var(--dim);font-size:var(--text-xs);letter-spacing:.06em}
+</style></head><body><div id="fit"><div class="app">
+
+<!-- ============ LEFT ============ -->
+<aside class="side">
+  <section class="sec lib"><header><h2>PATTERN</h2><div class="extra"><span class="btn dis">SAVE AS…</span></div></header>
+    <div class="row" style="align-items:baseline"><span class="big">1-04</span><span style="color:#fff;font-weight:600;font-size:var(--text-xl)">Reverb Swell</span><span class="lbl" style="margin-left:auto">PLAYING</span></div>
+    <span class="note">Edited on the S-1 since the backup (●). The name is the app's: the S-1 has none.</span>
+    <div class="counts">
+      <div><span class="lbl">LIVE</span><b>38</b></div>
+      <div><span class="lbl" style="color:var(--bk)">BACKUP</span><b style="color:var(--bk)">11</b></div>
+      <div><span class="lbl">?</span><b style="color:var(--dim)">0</b></div>
+    </div>
+    <span class="note">Backup: S-1 2026-12-05 14.30 (today). LIVE = heard from the S-1 or sent by the app since the pattern was selected.</span>
+    <div class="row t"><span class="btn c" style="flex:1">SEND ALL</span><span class="btn c dis" style="flex:1">RESTORE…</span></div>
+  </section>
+
+  <section class="sec lib"><header><h2>PATTERNS</h2><div class="extra"><div class="seg" id="gridsw"><span class="btn sm sel" data-g="8">8 × 8</span><span class="btn sm" data-g="16">4 × 16</span></div></div></header>
+    <div id="slots"></div>
+    <span class="note">Click: select the pattern (program change; the S-1 switches at the end of the bar if playing, amber until then). ● edited since the backup; dashed: not in the backup. Same grid on the Launchpad.</span>
+  </section>
+
+  <section class="sec morph"><header><h2>MORPH</h2><div class="lead"><span class="note" style="color:var(--alt);font-size:var(--text-xs)">EXPERIMENTAL</span></div><div class="extra"><span class="btn"><span class="l"></span>ON</span></div></header>
+    <div class="row"><span class="lbl" style="width:56px">TARGET</span><span style="font-weight:600;color:var(--alt)">1-11 · tone from backup</span></div>
+    <div class="hrow"><span class="lbl" style="width:56px">AMOUNT</span><div class="hf"><i style="width:0%;background:var(--alt)"></i><em>0%</em></div></div>
+    <span class="note">CC parameters only (the target's chop grid, draw wave and sequence stay as they are). Switches snap at 50%.</span>
+  </section>
+
+  <section class="sec lib"><header><h2>LIBRARY</h2><div class="extra"><span class="btn">CHANGE…</span></div></header>
+    <div class="row"><div class="search" style="flex:1">Search</div><span class="btn">+ FOLDER</span></div>
+    <div class="tree" id="tree"></div>
+  </section>
+</aside>
+
+<!-- ============ MAIN ============ -->
+<main class="main">
+
+  <!-- Top strip -->
+  <section class="sec"><header>
+    <h2 class="l">S-1</h2>
+    <div style="grid-column:2;display:flex;gap:22px">
+      <span class="status"><span class="dot"></span>MIDI <b style="color:#fff">S-1</b><span class="lbl">ch 3 · PC 16</span></span>
+      <span class="status"><span class="dot"></span>AUDIO IN <b style="color:#fff">S-1</b><span class="lbl">44.1 kHz</span></span>
+      <span class="status"><span class="dot off"></span>DRIVE <b style="color:var(--dim)">not mounted</b><span class="lbl">hold ▶ at power-on</span></span>
+      <span class="status"><span class="dot"></span>CLOCK <span class="lbl">122.0 · ext</span></span>
+    </div>
+    <div class="extra"><span class="btn dis">IMPORT</span><span class="btn dis">EJECT</span><span style="width:4px"></span><span class="btn">UNDO</span><span class="btn dis">REDO</span><span class="btn">CC</span><span class="btn">SETTINGS</span></div>
+  </header></section>
+
+  <div class="r1">
+    <!-- LFO -->
+    <section class="sec lfo"><header><h2>LFO</h2><div class="extra"><span class="btn sm"><span class="l"></span>SYNC</span></div></header>
+      <div class="hrow"><span class="lbl" style="width:62px">WAVE</span><div class="seg" id="lfowave"></div></div>
+      <div id="lfopic"></div>
+      <div class="col" id="lfop"></div>
+      <div class="hrow"><span class="lbl" style="width:62px">MODE</span><div class="seg" id="lfomode"></div><span style="flex:1"></span><span class="btn sm on"><span class="l"></span>KEY TRIG</span></div>
+    </section>
+
+    <!-- OSCILLATOR -->
+    <section class="sec osc"><header>
+      <div class="lead"><div class="seg"><span class="btn sm sel">DRAWN</span><span class="btn sm">LIVE</span></div></div>
+      <h2>OSCILLATOR</h2>
+      <div class="extra"><span class="lbl" style="align-self:center">RANGE</span><div class="seg" id="range"></div></div></header>
+      <div id="oscpic"></div>
+      <div class="osci">
+        <div class="col">
+          <h3 style="margin-top:0">MIX</h3>
+          <div class="col" id="mixp"></div>
+          <div class="hrow"><span class="lbl" style="width:70px">SUB OCT</span><div class="seg" id="subo"></div></div>
+          <div class="hrow"><span class="lbl" style="width:70px">NOISE</span><div class="seg" id="noise"></div></div>
+        </div>
+        <div class="col">
+          <h3 style="margin-top:0">PITCH · PWM</h3>
+          <div class="col" id="pitchp"></div>
+          <div class="hrow"><span class="lbl" style="width:70px">PWM SRC</span><div class="seg" id="pwms"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- DRAW · CHOP -->
+    <section class="sec draw"><header><h2>DRAW · CHOP</h2><div class="extra"><div class="seg" id="drawsw"></div></div></header>
+      <div class="row" style="justify-content:space-between"><span class="lbl">DRAW WAVE</span><span class="note"><span style="color:var(--bk);font-weight:600">B</span> backup · edit on the S-1</span></div>
+      <div id="drawpic"></div>
+      <div class="col" id="drawp"></div>
+      <h3>CHOP GRID</h3>
+      <div class="chop" id="chop"></div>
+      <div class="col" id="chopp"></div>
+      <span class="note">Overtone only sounds while a row has a step off.</span>
+    </section>
+  </div>
+
+  <div class="r2">
+    <section class="sec filt"><header><h2>FILTER</h2></header>
+      <div id="fcurve"></div>
+      <div class="grid2" id="filtp"></div>
+    </section>
+
+    <section class="sec env"><header><h2>ENV</h2><div class="extra"><span class="lbl" style="align-self:center">AMP</span><div class="seg" id="amp"></div></div></header>
+      <div id="envpic"></div>
+      <div class="grid2" id="envp"></div>
+      <div class="hrow"><span class="lbl" style="width:62px">TRIGGER</span><div class="seg" id="trg"></div></div>
+    </section>
+
+    <section class="sec voice"><header><h2>VOICE</h2></header>
+      <div class="seg" id="poly" style="align-self:center"></div>
+      <h3>CHORD VOICES</h3>
+      <div class="col" id="chord"></div>
+      <h3>PORTAMENTO · KEYS</h3>
+      <div class="hrow"><span class="lbl" style="width:62px">PORTA</span><div class="seg" id="porta"></div></div>
+      <div class="col" id="voicep"></div>
+      <span class="note">S = the S-1 takes this but never sends it, so the app can't confirm it.</span>
+    </section>
+
+    <section class="sec fx"><header><h2>EFFECTS</h2><div class="extra"><span class="lbl" style="align-self:center">CHORUS</span><div class="seg" id="chorus"></div></div></header>
+      <h3 style="margin-top:0">DELAY</h3>
+      <div class="col" id="dlyp"></div>
+      <div class="col ro" id="dlyro"></div>
+      <h3>REVERB</h3>
+      <div class="col" id="revp"></div>
+      <div class="col ro" id="revro"></div>
+      <span class="note">Grey rows have no CC: read from the backup, set on the S-1.</span>
+    </section>
+  </div>
+
+  <!-- SEQUENCE -->
+  <section class="sec seq"><header>
+    <div class="lead"><span class="later">LATER PHASE</span></div>
+    <h2>SEQUENCE · FROM BACKUP</h2>
+    <div class="extra"><span class="lbl" style="align-self:center">LAST 16 · 1/16 · SHUFFLE 0 · 122.0</span><span class="btn">EXPORT MIDI…</span></div></header>
+    <div id="seqpic"></div>
+  </section>
+</main>
+
+<!-- ============ RIGHT: meter ============ -->
+<aside class="meter">
+  <span class="mlbl" style="margin-top:4px">S-1 OUT</span>
+  <div class="mbars">
+    <div class="scale" id="scale"></div>
+    <div class="mbar"><i style="height:64%"></i><b style="bottom:72%"></b></div>
+    <div class="mbar"><i style="height:61%"></i><b style="bottom:70%"></b></div>
+  </div>
+  <div class="clip" title="clip: click to clear"></div>
+  <span class="mnum">–6.8</span><span class="mlbl">PEAK dBFS</span>
+  <span class="mnum" style="margin-top:10px;font-size:var(--text-3xl);color:var(--val)">–15.2</span><span class="mlbl">LUFS-S</span>
+  <span class="mnum" style="font-size:var(--text-m)">–16.9</span><span class="mlbl">LUFS-I</span>
+  <span class="btn sm" style="margin-top:12px">SCOPE</span>
+</aside>
+
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+// k = [label, 0..1, value text, opts]; opts: bi (bipolar), st ('b' backup, 'u' unknown, 's' set only), learn
+const bar=(k,w=62)=>{const[label,v,val,o={}]=k;const bi=o.bi;const i=bi?(v<.5?`left:${v*100}%;width:${(.5-v)*100}%`:`left:50%;width:${(v-.5)*100}%`):`left:0;width:${v*100}%`;
+  const cls=o.st==='b'?'bk':o.st==='u'?'unk':'';const mark={b:'B',u:'?',s:'S'}[o.st]||'';
+  return `<div class="hrow"><span class="lbl" style="width:${w}px">${label}</span><div class="hf ${bi?'bi':''} ${cls} ${o.learn?'learn':''}"><i style="${i}"></i><em>${o.st==='u'?'?':val}</em></div><span class="src ${o.st||''}">${mark}</span></div>`};
+const seg=(opts,sel,cls='sm')=>opts.map((o,i)=>`<span class="btn ${cls} ${i===sel?'sel':''}">${o}</span>`).join('');
+const svg=(W,H,body)=>`<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}"><rect class="well" x=".5" y=".5" width="${W-1}" height="${H-1}"/>${body}</svg>`;
+const pl=(pts,o='')=>`<polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(',')).join(' ')}" style="fill:none;stroke:var(--tint);stroke-width:1.6;${o}"/>`;
+
+// ---- left: slots
+const filled=new Set([...Array(16).keys(),16,17,18,19,20,21,32,33]);
+const nobk=new Set([20,21]),edit=new Set([3,17,20]);
+function slots(g){
+  const cols=g===8?8:16;let h='';
+  for(let i=0;i<64;i++){
+    if(g===16&&i%16===0)h+=`<div class="bankl">${i/16+1}</div>`;
+    const name=`${Math.floor(i/16)+1}-${String(i%16+1).padStart(2,'0')}`;
+    const c=[i===3?'active':i===6?'next':filled.has(i)?'filled':'',nobk.has(i)?'nobk':'',edit.has(i)?'edit':'',i===10?'target':''].join(' ');
+    h+=`<div class="slot ${c}">${g===8?name:i%16+1}</div>`}
+  $('slots').className='slots';$('slots').style.gridTemplateColumns=g===8?'repeat(8,1fr)':'14px repeat(16,1fr)';
+  $('slots').style.gap=g===8?'3px':'2px';$('slots').innerHTML=h;
+  [...$('slots').children].forEach(e=>{if(g===16&&e.classList.contains('slot')){e.style.height='34px'}});
+}
+slots(8);
+$('gridsw').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;[...$('gridsw').children].forEach(x=>x.classList.toggle('sel',x===b));slots(+b.dataset.g)});
+
+const tree=[['f','▾ S-1 backups'],['f','&nbsp;&nbsp;▾ 2026-12-05 14.30',' 64 patterns · 3 changed'],['p','1-04 Reverb Swell'],['p','2-02 Wobble Bass'],['p','2-05'],['f','&nbsp;&nbsp;▸ 2026-11-30 21.12',' 64 patterns'],['f','&nbsp;&nbsp;▸ Factory',' 64 patterns'],['f','▾ Patterns'],['p','Acid Chord Stab'],['p','Noise Riser Pad'],['p','Draw Organ']];
+$('tree').innerHTML=tree.map(([k,n,d])=>k==='f'?`<div class="f">${n}<span class="d">${d||''}</span></div>`:`<div class="p">♪&nbsp; ${n}<span class="play">▶</span></div>`).join('');
+
+// ---- LFO
+$('lfowave').innerHTML=seg(['TRI','SQR','SAW↑','SAW↓','RND','NOISE'],0);
+(()=>{const W=420,H=70;let p=[];for(let i=0;i<=120;i++){const t=i/120*3;const ph=t%1;p.push([6+i/120*(W-12),H/2-(ph<.5?ph*4-1:3-ph*4)*(H/2-8)])}
+  $('lfopic').innerHTML=svg(W,H,`<line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="#3a3b40"/>`+pl(p)+`<text x="${W-8}" y="16" fill="#8a8d96" font-size="11" text-anchor="end">3.2 Hz</text>`)})();
+$('lfop').innerHTML=[['RATE',.42,'54'],['MOD DEPTH',.3,'38']].map(k=>bar(k,62)).join('');
+$('lfomode').innerHTML=seg(['NORMAL','FAST'],0);
+
+// ---- Oscillator
+$('range').innerHTML=seg(["64'","32'","16'","8'","4'","2'"],2);
+(()=>{const W=820,H=118;const sq=.85,saw=.55,sub=.6,nz=.12,pw=.62;let p=[];let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+  for(let i=0;i<=400;i++){const t=i/400*2;const ph=t%1;const ph2=(t/2)%1;
+    const v=sq*(ph<pw?1:-1)*.5+saw*(1-2*ph)*.5+sub*(ph2<.5?1:-1)*.5+nz*(r()-.5);p.push([6+i/400*(W-12),H/2-v/1.6*(H/2-8)])}
+  $('oscpic').innerHTML=svg(W,H,`<line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="#3a3b40"/>`+pl(p)+`<text x="10" y="16" fill="#8a8d96" font-size="11">square + saw + sub −1 oct + noise · PW 62% · 16'</text>`)})();
+$('mixp').innerHTML=[['SQUARE',.85,'217'],['SAW',.55,'140'],['SUB',.6,'153'],['NOISE',.12,'31',{learn:1}]].map(k=>bar(k,70)).join('');
+$('subo').innerHTML=seg(['−2 OCT A','−2 OCT','−1 OCT'],2);
+$('noise').innerHTML=seg(['PINK','WHITE'],1);
+$('pitchp').innerHTML=[['LFO',.08,'20'],['PULSE WIDTH',.62,'158'],['FINE TUNE',.53,'+4',{bi:1}],['BEND SENS',.5,'120 · ±1 oct',{st:'b'}]].map(k=>bar(k,70)).join('');
+$('pwms').innerHTML=seg(['ENV','MANUAL','LFO'],1);
+
+// ---- Draw / chop
+$('drawsw').innerHTML=seg(['OFF','STEP','SLOPE'],1);
+(()=>{const W=500,H=86;const v=[60,90,100,70,20,-30,-70,-95,-100,-80,-40,0,35,55,40,10];const bw=(W-12)/16;
+  $('drawpic').innerHTML=svg(W,H,`<line x1="0" x2="${W}" y1="${H/2}" y2="${H/2}" stroke="#3a3b40"/>`+v.map((x,i)=>{const h=Math.abs(x)/100*(H/2-6);return `<rect x="${6+i*bw+1}" y="${x>0?H/2-h:H/2}" width="${bw-2}" height="${h}" fill="var(--bk)" opacity=".7"/>`}).join(''))})();
+$('drawp').innerHTML=[['MULTIPLY',.1,'×4.0']].map(k=>bar(k,70)).join('');
+const masks={PWM:0xFFFF,SAW:0b0101010101010101,SUB:0xF0F0,NOISE:0xFFFF};
+$('chop').innerHTML=Object.entries(masks).map(([n,m])=>`<span>${n}</span>`+Array.from({length:16},(_,i)=>`<i class="${m>>i&1?'':'off'}"></i>`).join('')).join('');
+$('chopp').innerHTML=[['OVERTONE',.4,'102'],['COMB',.0,'×1.0',{st:'b'}]].map(k=>bar(k,70)).join('');
+
+// ---- Filter
+(()=>{const W=440,H=96;const c=.55,res=.45;let p=[];for(let i=0;i<=120;i++){const f=i/120;const d=f-c;let y=28+res*(-22)*Math.exp(-((d*18)**2));if(d>0)y+=d*170;p.push([6+f*(W-12),Math.min(H-4,y)])}
+  $('fcurve').innerHTML=svg(W,H,pl(p)+`<line x1="${6+c*(W-12)}" x2="${6+c*(W-12)}" y1="4" y2="${H-4}" stroke="#ffffff25"/>`)})();
+$('filtp').innerHTML=[['FREQ',.55,'140'],['RESO',.45,'115'],['ENV',.62,'158'],['LFO',.0,'0'],['KEY F',.25,'64',{st:'b'}],['BEND',.0,'0',{st:'b'}]].map(k=>bar(k,46)).join('');
+
+// ---- Env
+$('amp').innerHTML=seg(['GATE','ENV'],1);
+(()=>{const W=440,H=96,P=8;const A=.05,D=.35,S=.45,R=.5;const tot=A+D+.3+R;const x=t=>P+t/tot*(W-2*P);const y=l=>H-P-l*(H-2*P);
+  const pts=[[0,0],[A,1],[A+D,S],[A+D+.3,S],[tot,0]].map(([t,l])=>[x(t),y(l)]);
+  $('envpic').innerHTML=svg(W,H,`<polygon points="${pts.map(p=>p.join(',')).join(' ')}" style="fill:color-mix(in srgb,var(--tint) 14%,transparent)"/>`+pl(pts)+pts.slice(1,4).map(([a,b])=>`<circle cx="${a}" cy="${b}" r="4.5" style="fill:var(--body);stroke:var(--tint);stroke-width:1.6"/>`).join(''))})();
+$('envp').innerHTML=[['ATTACK',.05,'0.01 s'],['DECAY',.35,'1.8 s'],['SUSTAIN',.45,'115'],['RELEASE',.5,'4.9 s']].map(k=>bar(k,52)).join('');
+$('trg').innerHTML=seg(['LFO','GATE','GATE+TRIG'],2);
+
+// ---- Voice
+$('poly').innerHTML=seg(['MONO','UNISON','POLY','CHORD'],3,'');
+$('chord').innerHTML=[[2,1,'+3',.5+3/24],[3,1,'+7',.5+7/24],[4,0,'+12',1]].map(([n,on,v,f])=>`<div class="hrow"><span class="btn sm ${on?'on':''}" style="width:62px"><span class="l"></span>V${n}</span><div class="hf bi"><i style="left:50%;width:${(f-.5)*100}%"></i><em>${v}</em></div><span class="src"></span></div>`).join('');
+$('porta').innerHTML=seg(['OFF','ON','AUTO'],2);
+$('voicep').innerHTML=[['TIME',.2,'51'],['TRANSPOSE',.5,'0',{bi:1,st:'s'}],['PAN',.5,'C',{bi:1,st:'s'}]].map(k=>bar(k,62)).join('');
+
+// ---- Effects
+$('chorus').innerHTML=seg(['OFF','1','2','3','4'],0);
+$('dlyp').innerHTML=[['LEVEL',.35,'89'],['TIME',.4,'1/8 · sync']].map(k=>bar(k,62)).join('');
+$('dlyro').innerHTML=[['FEEDBACK',.45,'115',{st:'b'}],['LOW CUT',0,'FLAT',{st:'b'}],['HIGH CUT',.38,'2k',{st:'b'}]].map(k=>bar(k,62)).join('');
+$('revp').innerHTML=[['LEVEL',.6,'153'],['TIME',.7,'179']].map(k=>bar(k,62)).join('');
+$('revro').innerHTML=[['TYPE',0,'HALL 1',{st:'b'}],['PRE DELAY',.2,'20 ms',{st:'b'}],['DENSITY',.8,'8',{st:'b'}]].map(k=>bar(k,62)).join('');
+
+// ---- Sequence (from the backup): 16 steps of notes, then the motion lane for reverb level
+(()=>{const W=1474,H=168,L=110,steps=16,sw=(W-L-8)/steps;const notes=[[0,48,.8],[2,55,.5],[3,60,.8],[6,48,.8],[8,51,1.6],[10,55,.5],[12,58,.8],[14,60,.5],[15,63,.5]];
+  const lo=46,hi=66,ny=n=>8+(hi-n)/(hi-lo)*84;
+  let b=`<text x="10" y="22" fill="#8a8d96" font-size="12">NOTES</text><text x="10" y="128" fill="#8a8d96" font-size="12">MOTION 1</text><text x="10" y="144" fill="var(--seq)" font-size="11" style="fill:#d8c890">REVERB LEVEL</text>`;
+  for(let i=0;i<=steps;i++)b+=`<line x1="${L+i*sw}" x2="${L+i*sw}" y1="4" y2="${H-4}" stroke="${i%4?'#2c2d32':'#3e4046'}"/>`;
+  b+=notes.map(([s,n,len])=>`<rect x="${L+s*sw+1}" y="${ny(n)-5}" width="${len*sw-2}" height="10" fill="#d8c890" opacity=".8"/>`).join('');
+  b+=`<line x1="${L}" x2="${W-8}" y1="104" y2="104" stroke="#3a3b40"/>`;
+  let mp=[];for(let i=0;i<=steps*8;i++){const t=i/(steps*8);mp.push([L+t*(W-L-8),H-8-(.2+.7*Math.sin(Math.PI*t)**2)*52])}
+  b+=pl(mp,'stroke:#d8c890');
+  b+=`<text x="${W-14}" y="22" fill="#8a8d96" font-size="11" text-anchor="end">read-only · 1-04 in backup 2026-12-05 14.30</text>`;
+  $('seqpic').innerHTML=svg(W,H,b)})();
+
+$('scale').innerHTML=[0,-6,-12,-18,-24,-36,-48].map(d=>`<span style="top:${(-d/48*100).toFixed(1)}%">${d}</span>`).join('');
+function fit(){const f=$('fit');const sc=Math.min(innerWidth/1952,innerHeight/f.scrollHeight);f.style.transform=`scale(${sc})`}
+addEventListener('resize',fit);document.fonts.ready.then(fit);fit();
+</script></body></html>

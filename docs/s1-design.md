@@ -6,6 +6,9 @@ implementation chart on pp. 73–74, knob assignments p. 70, backup and restore 
 `.PRM` backup format from hardware tests. S1Utility is a reference for facts only: no code is copied or ported from
 it, and every encoding we take from it is checked again on our S-1 before the parameter table is final.
 
+Mockup: [s1-mockups/1-layout.html](s1-mockups/1-layout.html) (the main window; the PATTERNS header switches the
+slot grid between 8 × 8 and 4 × 16).
+
 ## What it does
 
 A patch editor and pattern librarian for the Roland AIRA Compact S-1, in `apps/s1`, in the TB-3 app's style and on
@@ -132,6 +135,9 @@ record.
 ## Layout
 
 Same frame as the TB-3 ([tb3-phase3-design.md](tb3-phase3-design.md)): one window, ~1952 px wide, zoomed to fit.
+Mockup: [s1-mockups/1-layout.html](s1-mockups/1-layout.html). In it, a value from the backup has a blue **B** beside
+its fader, an unknown one is grey with **?**, and one the S-1 takes but never sends (pan, transpose) has an **S**.
+The right-hand column is the USB audio meter, as in the P-6 mockup.
 
 - **Left sidebar**: PATTERN (name `1-04` and the snapshot it came from, live / backup / unknown counts, SEND ALL,
   SAVE AS… `.PRM` later), PATTERNS (the 64 slots as 4 rows of 16, or 8 × 8 to match the Launchpad: which is to be

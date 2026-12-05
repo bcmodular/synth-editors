@@ -57,6 +57,40 @@ well enough. Presses on it come in 512-byte input reports.
 
   Keep logos out of the README screenshots: move `local/` aside before `npm run readme:shots`.
 
+## Two decks
+
+With two AJAZZ decks plugged in (built 2026-12-05, `src/core/deckPair.ts`), one picks the synth and the other has
+the keys for it; the Deck tab shows both side by side.
+
+- **Left: the synths.** Rows 1–2 the ten devices, as on one deck; row 3 four keys kept for Reaper's instrument
+  plugins, then **DAW** bottom right. Its strip is kept for the song (Song Manager). Pressing a device switches to it
+  as before; pressing the lit device again opens its editor (see **Editors**), or, with none, does nothing new.
+- **Right: the chosen synth.** Row 1 **▼**, its channel or mode, **▲** (a device with variants), **Pedal**, and
+  **Editor** (a device with an editor); row 2 its sync modes; row 3 kept for its Reaper track (route the Launchkey,
+  arm for recording). Its strip is the one deck's strip. The pedal's number pad opens on this deck; a press on the
+  left deck closes it and goes ahead.
+- **Which is which:** WebHID doesn't show serial numbers, so the main process hands the decks over
+  (`electron/deckRoles.cjs`): the page asks for the left or right one, then for a deck, and `select-hid-device`
+  picks it by serial. The left deck's serial is kept in `deck-roles.json` in the app's settings folder (never in the
+  repo); at first the lower serial is the left. **Swap decks** on the Device status tab swaps them.
+- With one deck, the one-deck layout above.
+
+## Editors
+
+The TB-3, JV-2080 and SP-404 have editors in this repo (`editor` in deck.json). Choosing one of them on the deck
+(switching from another synth), its **Editor** key, or pressing it again when lit opens its editor on the editor
+screen, the Iiyama (PLE2208HDS, matched by name), and moves the pointer to the middle of that screen
+(`electron/editors.cjs`). With the Iiyama off, the editor opens where it last was and the pointer stays put.
+
+- The editor goes there itself: it's launched with `--show-on=<screen name>` (`packages/editor-window`), fills that
+  screen's work area and comes to the front. Each editor holds a single-instance lock on its profile, so if it's
+  already running (`npm run dev:tb3` included), the launch hands its arguments to the running one and quits, within
+  a fraction of a second. Tests and debug instances run with their own profiles, so they don't clash.
+- With the editor not running, the app runs its build (`dist/`), building it first (`npm start`, a few seconds) if
+  its sources are newer.
+- The pointer is moved with CoreGraphics through JavaScript for Automation (`osascript -l JavaScript`), which needs
+  no Accessibility permission.
+
 Not on the deck, on purpose: the copy to the Mac, letting Start/Stop through the Nome II's input, the
 backups, and All External. They're rare and some can start every sequencer at once, so they stay in the window.
 
@@ -145,6 +179,10 @@ Rough order, about ten minutes. Note anything odd.
 11. **Brightness** slider: the deck follows.
 
 ## Still to decide or check
+
+- **The Launchpad follows the editor** (not built): the Launchpad Pro is played by one editor at a time (its preset
+  slots), so opening an editor from the deck should hand the Launchpad to it. One way: the H12 app says which editor
+  owns the Launchpad (over the same hand-over, e.g. `--launchpad`), and the others let go of its ports and LEDs.
 
 - The strip's tiles (ids 16–18): turned like the keys (opendeck-akp153's extra half turn for 0300:3010 left them
   upside down on the real deck), 82×82 as opendeck has them; Mirabox's SDK says 96×96 for its own 293S V3, so check

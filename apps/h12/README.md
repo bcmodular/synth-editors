@@ -68,7 +68,11 @@ An AJAZZ AKP153E stream deck is the hardware switch: the same 15 keys as the Dec
 a click does. The app finds it over WebHID when it's plugged in (AJAZZ's own app must be closed), draws each key, and
 redraws only the keys that change. Each key carries its maker's colour and lettering; your own maker or model logos
 can go in `local/logos/` (gitignored, see docs/h12-deck.md). The Device status tab says whether a deck is connected,
-and sets its brightness. The layout, the protocol and the first-time checks are in
+and sets its brightness.
+
+With two decks, the left one picks the synth and the right one has its keys (channel, pedal, sync, its editor);
+**Swap decks** on the Device status tab swaps them. Choosing the TB-3, JV-2080 or SP-404 opens its editor on the
+Iiyama screen and moves the pointer there. The layout, the protocol and the first-time checks are in
 [docs/h12-deck.md](../../docs/h12-deck.md).
 
 ## Sync modes

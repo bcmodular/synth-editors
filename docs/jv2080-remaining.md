@@ -37,6 +37,7 @@ Much of the recent work has only been tested in demo mode or against the manual.
 - [ ] Undo after a drag, a new EFX type and a bank load: the JV follows each step back.
 - [ ] Recall a slot, hold ▶ on a file, GRAB a slot: each audition plays on the JV and the release goes back.
 - [ ] Quit and reopen: the editor's patch goes to the JV.
+- [x] With Tx Edit Data on, a patch chosen on the JV's panel is read into the editor (2026-12-05, checked on the JV).
 - [ ] CC learn with a real controller: a knob in pickup and relative modes, and an EFX knob that stops when the
       type changes; an envelope point (it asks time or level) and an EQ handle.
 - [ ] CONTROL: controller 2 on an expression pedal or aftertouch to CUT on tone 1, and the mod lever to PL1 for

@@ -183,7 +183,8 @@ Follows the TB-3's split:
 2. **Core** ✅ — params, EFX and wave tables, SysEx with address carry and packets, patch encode / decode, diff;
    tests against `.syx` dumps captured from the JV (`fixtures/local/jv2080/`, skipped when absent).
 3. **Editor** ✅ — the redesign above. It reads the JV's patch when the ports are set, edits send DT1s (coalesced per
-   address), edits from the JV's panel come back in, SYNC FROM / TO JV and the bank browser work. **Undo / redo**
+   address), edits from the JV's panel come back in (with SYSTEM › MIDI › Tx Edit Data on; a patch chosen on its panel
+   is read in, as it only sends the patch's number: `core/system.ts`), SYNC FROM / TO JV and the bank browser work. **Undo / redo**
    (2026-11-16): UNDO / REDO in the top strip, ⌘Z / ⇧⌘Z; everything one pointer gesture does is one step (a drag, a
    new EFX type with its start values, an envelope reset), other edits merge per parameter
    (`editor/undoGesture.ts`); a restored patch goes to the JV as the bytes that differ from what it holds

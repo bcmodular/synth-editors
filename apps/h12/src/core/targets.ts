@@ -1,6 +1,6 @@
-// Targets (docs/h12-spec.md › Target list): the synth the Launchkey and the pedal both play. Each target becomes the
-// H12 settings below, which are the only ones target switching touches: the routing of MIDI In 2 (pedal) and
-// MIDI In 3 (Launchkey), and mappers 18–23.
+// Targets (docs/h12-spec.md › Target list): the synth the keys (the Launchkey and the LPK25) and the pedal all play.
+// Each target becomes the H12 settings below, which are the only ones target switching touches: the routing of
+// MIDI In 2 (pedal), MIDI In 3 (Launchkey) and USB host 4 (LPK25), and mappers 18–23.
 
 import { ALL, hasInit, MapperMessage, mapperWords, only, type MapperSpec } from "./mapper";
 import { Setting, type SettingRef } from "./sysex";
@@ -44,13 +44,16 @@ export interface SettingValue {
 
 export const PEDAL_IN = 25; // MIDI In 2: the DOREMIDI pedal converter
 export const LAUNCHKEY_IN = 26; // MIDI In 3: the Launchkey 49 Mk4
+const LPK_HOST = 4; // USB-C host port 4: the Akai LPK25, reserved in HxMIDI Tools (2026-12-05)
+export const LPK_IN = LPK_HOST - 1; // its input index
 const PEDAL_MIDI_IN = 2;
 const LAUNCHKEY_MIDI_IN = 3;
 const PEDAL_SENDS = 11; // the pedal sends CC 11 on channel 1 (set once in DOREMIDI's tool)
 const PEDAL_MAPPER = 23;
 export const DEFAULT_PEDAL_CC = 11; // expression, which the JV-2080 follows
 
-// Mappers 18–22: the Launchkey's channel 1 becomes the target's channel, one mapper per message type.
+// Mappers 18–22: the keys' channel 1 becomes the target's channel, one mapper per message type, for the Launchkey and
+// the LPK25 alike (a mapper can take several inputs).
 const LAUNCHKEY_MAPPERS = [
   { index: 18, message: MapperMessage.noteOn, label: "Note On" },
   { index: 19, message: MapperMessage.noteOff, label: "Note Off" },
@@ -63,6 +66,7 @@ const LAUNCHKEY_MAPPERS = [
 export const SWITCH_SETTINGS = [
   { label: "Routing of MIDI In 2 (pedal)", setting: Setting.routing, index: PEDAL_IN, words: 1 },
   { label: "Routing of MIDI In 3 (Launchkey)", setting: Setting.routing, index: LAUNCHKEY_IN, words: 1 },
+  { label: `Routing of USB host ${LPK_HOST} (LPK25)`, setting: Setting.routing, index: LPK_IN, words: 1 },
   ...LAUNCHKEY_MAPPERS.map((m) => ({ label: `Mapper ${m.index} (Launchkey ${m.label})`, setting: Setting.mapper,
     index: m.index, words: 6 })),
   { label: `Mapper ${PEDAL_MAPPER} (pedal)`, setting: Setting.mapper, index: PEDAL_MAPPER, words: 6 },
@@ -78,7 +82,7 @@ const launchkeyMappers = (channel: number): SettingValue[] =>
   LAUNCHKEY_MAPPERS.map(({ index, message }) => value({ setting: Setting.mapper, index }, mapperWords({
     input: { message, channel: 0, value1: ALL, value2: ALL },
     output: { message, channel, value1: ALL, value2: ALL },
-    follow1: true, follow2: true, midiIn: LAUNCHKEY_MIDI_IN,
+    follow1: true, follow2: true, midiIn: LAUNCHKEY_MIDI_IN, hostIns: [LPK_HOST],
   })));
 
 // Mapper 23: the pedal's CC 11 on channel 1 becomes the given CC on a channel (0-based).
@@ -98,7 +102,7 @@ export const pedalCcIn = (current: ReadonlyMap<string, number[]>): number | unde
   return same ? (words[1]! >>> 24) & 0x7f : undefined;
 };
 
-// The settings that make a target: both inputs routed to its output only (and to the Mac when monitoring), and the
+// The settings that make a target: the three inputs routed to its output only (and to the Mac when monitoring), and the
 // mappers onto its channel (the target's own, unless another of its channels is chosen), the pedal's onto the
 // pedal CC (one for every target, for now).
 export function targetSettings(t: Target, opts: SwitchOptions = {}): SettingValue[] {
@@ -108,16 +112,18 @@ export function targetSettings(t: Target, opts: SwitchOptions = {}): SettingValu
   return [
     value({ setting: Setting.routing, index: PEDAL_IN }, [bit]),
     value({ setting: Setting.routing, index: LAUNCHKEY_IN }, [bit]),
+    value({ setting: Setting.routing, index: LPK_IN }, [bit]),
     ...launchkeyMappers(channel),
     pedalMapper(opts.pedalCc ?? DEFAULT_PEDAL_CC, channel),
   ];
 }
 
 // Off: the keys and the pedal reach nothing, e.g. while REAPER plays a plugin from the Launchkey's own USB port. Only
-// the two inputs' routing is written; the mappers stay as they are, ready for the next target.
+// the three inputs' routing is written; the mappers stay as they are, ready for the next target.
 export const OFF_SETTINGS: SettingValue[] = [
   value({ setting: Setting.routing, index: PEDAL_IN }, [0]),
   value({ setting: Setting.routing, index: LAUNCHKEY_IN }, [0]),
+  value({ setting: Setting.routing, index: LPK_IN }, [0]),
 ];
 
 export const settingKey = (s: { setting: number; index: number }): string => `${s.setting}:${s.index}`;
@@ -138,7 +144,7 @@ export const mappersWithoutInit = (current: ReadonlyMap<string, number[]>): stri
     .filter((s) => { const w = current.get(settingKey(s)); return !!w && !hasInit(w); })
     .map((s) => s.label);
 
-// Whether the H12 is set to Off: neither input routed anywhere.
+// Whether the H12 is set to Off: none of the three inputs routed anywhere.
 export const isOff = (current: ReadonlyMap<string, number[]>): boolean => matches(current, OFF_SETTINGS);
 
 // The target, channel, pedal CC and monitoring the H12 is set to now, if its settings match one exactly.

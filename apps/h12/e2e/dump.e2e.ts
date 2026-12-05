@@ -8,7 +8,7 @@ let running: H12App | undefined;
 test.afterEach(async () => finish(running));
 
 test("reads the whole preset without writing, and checks the rules", async () => {
-  const r = (running = await start({ settings: { "0:24": [1], "1:33": [0xdfff], "1:30": [0x3000] } }));
+  const r = (running = await start({ settings: { "0:24": [1], "1:34": [0xdfff], "1:30": [0x3000] } }));
   await openTab(r.page, "Device status");
   const panel = r.page.locator(".panel.dump");
   await panel.getByRole("button", { name: "Read all" }).click();
@@ -32,7 +32,7 @@ test("reads the whole preset without writing, and checks the rules", async () =>
   await expect.poll(read).toBeDefined();
   const saved = (await read())!;
   expect(saved.routing[24]).toBe("00000001");
-  expect(saved.channelFilters[33]).toBe("DFFF");
+  expect(saved.channelFilters[34]).toBe("DFFF"); // the OXI, on USB host 5
 });
 
 test("blocks clock on the inputs besides the Nome II's that let it through, changing only that bit", async () => {

@@ -51,7 +51,7 @@ test("the copy to the Mac adds cable 8 to the routing, and switching keeps it", 
   const copy = r.page.getByLabel("Enable");
   await copy.click(); // ticked once the H12 has been written and read back
   await expect(copy).toBeChecked();
-  await expect(deckResult(r.page)).toHaveText("Turned the copy to the Mac on: wrote 2 settings, 6 already matched.");
+  await expect(deckResult(r.page)).toHaveText("Turned the copy to the Mac on: wrote 3 settings, 6 already matched.");
   await openTab(r.page, "Deck");
   expect(await fakeSetting(r.page, "0:26")).toEqual([(1 | (1 << 23)) >>> 0]);
   expect(await fakeSetting(r.page, "0:25")).toEqual([(1 | (1 << 23)) >>> 0]); // the pedal follows the keys
@@ -63,7 +63,7 @@ test("the copy to the Mac adds cable 8 to the routing, and switching keeps it", 
   await copy.click();
   await expect(copy).not.toBeChecked();
   expect(await fakeSetting(r.page, "0:26")).toEqual([1 << 26]);
-  expect((await settingWrites(r.page)).every((k) => ["0:25", "0:26"].includes(k) || k.startsWith("3:"))).toBe(true);
+  expect((await settingWrites(r.page)).every((k) => ["0:25", "0:26", "0:3"].includes(k) || k.startsWith("3:"))).toBe(true);
 });
 
 test("logs each target switch in the same timeline", async () => {

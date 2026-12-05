@@ -21,7 +21,7 @@ describe("applySettings", () => {
     const hub = freshHub();
     const report = await switchTo(hub, JV);
     expect(report.problem).toBeUndefined();
-    expect(hub.writes()).toEqual(["0:25", "0:26", "3:18", "3:19", "3:20", "3:21", "3:22", "3:23"]);
+    expect(hub.writes()).toEqual(["0:25", "0:26", "0:3", "3:18", "3:19", "3:20", "3:21", "3:22", "3:23"]);
     const after = await readSwitchSettings(hub.io);
     expect("ok" in after && currentTarget([TB3, JV], after.ok)?.target.name).toBe("JV-2080");
   });
@@ -33,7 +33,7 @@ describe("applySettings", () => {
     const report = await switchTo(hub, TB3);
     expect(hub.writes()).toHaveLength(before);
     expect(report.written).toEqual([]);
-    expect(report.skipped).toHaveLength(8);
+    expect(report.skipped).toHaveLength(9);
   });
 
   it("writes only what changes between targets", async () => {
@@ -55,8 +55,9 @@ describe("applySettings", () => {
     const hub = freshHub({ failWrite: "3:18" });
     const report = await switchTo(hub, TB3);
     expect(report.problem).toBe("Writing Mapper 18 (Launchkey Note On): the H12 answered error 0x7C (parameter out of range)");
-    expect(report.written).toEqual(["Routing of MIDI In 2 (pedal)", "Routing of MIDI In 3 (Launchkey)"]);
-    expect(hub.writes()).toEqual(["0:25", "0:26", "3:18"]);
+    expect(report.written).toEqual(["Routing of MIDI In 2 (pedal)", "Routing of MIDI In 3 (Launchkey)",
+      "Routing of USB host 4 (LPK25)"]);
+    expect(hub.writes()).toEqual(["0:25", "0:26", "0:3", "3:18"]);
   });
 
   it("stops when a setting reads back differently (acceptance test 6)", async () => {
@@ -82,11 +83,11 @@ describe("applySettings", () => {
     expect(hub.writes()).toEqual([]);
   });
 
-  it("only ever writes routing of inputs 25 and 26 and mappers 18–23", async () => {
+  it("only ever writes routing of inputs 25, 26 and 3 (the LPK25) and mappers 18–23", async () => {
     const hub = freshHub();
     await switchTo(hub, TB3);
     await switchTo(hub, JV);
-    expect(hub.writes().every((k) => ["0:25", "0:26"].includes(k) || /^3:(1[89]|2[0-3])$/.test(k))).toBe(true);
+    expect(hub.writes().every((k) => ["0:25", "0:26", "0:3"].includes(k) || /^3:(1[89]|2[0-3])$/.test(k))).toBe(true);
   });
 });
 

@@ -9,7 +9,7 @@ const frame = (body: number[]) => [...HEADER, HUB, ...body, checksum(body), 0xf7
 function good(): Dump {
   const channelFilters = new Array<number>(60).fill(0);
   for (const out of [0, 1, 2, 24, 25, 26, 28]) channelFilters[30 + out] = 0x3000;
-  channelFilters[33] = 0xdfff;
+  channelFilters[34] = 0xdfff; // the OXI, on USB host 5
   const routing = new Array<number>(30).fill(0);
   routing[24] = 1; // the Nome II
   routing[26] = 2; // the Launchkey, which blocks clock
@@ -54,7 +54,7 @@ describe("checkRules", () => {
     const d = good();
     d.messageFilters[26] = 0; // the Launchkey lets clock through
     d.channelFilters[30 + 28] = 0; // the SP-404 gets channels 13–14
-    d.channelFilters[33] = 0;
+    d.channelFilters[34] = 0; // the OXI (USB host 5)
     const r = checkRules(d);
     expect(r.map((x) => x.ok)).toEqual([false, false, false]);
     expect(r[0]!.detail).toBe("Clock can also pass: MIDI In 3 → USB host 2");

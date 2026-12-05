@@ -13,6 +13,16 @@ describe("mapperWords", () => {
     expect(hasInit(words)).toBe(true);
   });
 
+  it("takes USB-C host ports too, in word 4 (bit n = host port n + 1)", () => {
+    const words = mapperWords({
+      input: { message: MapperMessage.noteOn, channel: 0, value1: ALL, value2: ALL },
+      output: { message: MapperMessage.noteOn, channel: 1, value1: ALL, value2: ALL },
+      follow1: true, follow2: true, midiIn: 3, hostIns: [4],
+    });
+    expect(words[4]).toBe(1 << 3);
+    expect(words[5]).toBe(1 << 26);
+  });
+
   it("maps CC 11 on MIDI In 2 to CC 74 on channel 6, following value 2 only", () => {
     const words = mapperWords({
       input: { message: MapperMessage.cc, channel: 0, value1: only(11), value2: ALL },

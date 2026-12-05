@@ -43,7 +43,7 @@ settings back. Clicking another (or pressing it on the deck):
 
 ![The Deck tab, on the JV-2080's channel 8](docs/images/targets.png)
 
-1. reads the routing of MIDI In 2 (pedal) and MIDI In 3 (Launchkey) and mappers 18–23;
+1. reads the routing of MIDI In 2 (pedal), MIDI In 3 (Launchkey) and USB host 4 (LPK25), and mappers 18–23;
 2. the first time ever, keeps those values as a backup, so **Restore** (Device status) can put them back; **Back up
    now** replaces the backup with what the H12 has then;
 3. refuses unless the H12 is on preset 1;
@@ -52,7 +52,8 @@ settings back. Clicking another (or pressing it on the deck):
 
 The H12 must be on firmware 4.x: on 5.0 or later the app doesn't switch, as 5.0 stores mappers differently (see
 *CME's answers* below). The Launchkey's input is routed to the target's output only, and mappers 18–22 turn its channel 1 (Note On, Note Off,
-CC, Pitch Bend, Channel AT) into the target's channel. The pedal follows the keys and mapper 23 turns its CC 11 on
+CC, Pitch Bend, Channel AT) into the target's channel. The LPK25 (USB host 4) follows the Launchkey: the same routing,
+and the same mappers, which take both inputs. The pedal follows the keys and mapper 23 turns its CC 11 on
 channel 1 into the **pedal CC** on the target's channel. For now that is one CC for every target (11, expression, at
 first), set with the **Pedal** key's number pad: **Set** rewrites mapper 23 for
 the current target, and a switch keeps it. The app
@@ -150,7 +151,8 @@ npm run readme:shots -w @synth-editors/h12   # retake the README screenshots aga
 - **Status 0x02 (USB device on a port) can't be used.** Whatever index is asked for, the answer has port 0 in byte 9,
   and its payload looks like raw memory (`64 0B 00 20` = 0x20000B64). Answers come doubled or truncated.
 - **Host ports, checked in HxMIDI Tools instead:** U6MIDI Pro-1/2/3 are on host ports 1/2/3 (indices 0/1/2) and
-  OXI ONE MKII-1/2/3 on 4/5/6 (indices 3/4/5), inputs and outputs alike, as the spec's target table assumes. All six
+  OXI ONE MKII-1/2/3 on 4/5/6 (indices 3/4/5), inputs and outputs alike. Since 2026-12-05 the LPK25 is on host port
+  4 (index 3) and the OXI on 5/6/7 (indices 4/5/6), reserved again in HxMIDI Tools. All seven
   are reserved, so the numbers don't depend on the order the devices are found. CME's page calls these "USB-A
   host ports"; the sockets are USB-C and HxMIDI Tools calls them "USB-C Host".
 

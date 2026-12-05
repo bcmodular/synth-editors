@@ -24,7 +24,9 @@ Pick one target synth, and the Launchkey 49 Mk4 and the DOREMIDI pedal both play
 1. Reads the target from a JSON target list (below).
 2. Writes the routing for the Launchkey input (MIDI In 3, port index 26): only the target's output bit set.
 3. Writes the routing for the pedal input (MIDI In 2, port index 25): the same single output bit.
-4. Writes the Launchkey mappers (one per message type) so channel 1 becomes the target's channel.
+   The LPK25 (USB host 4, port index 3, added 2026-12-05) gets the same routing as the Launchkey.
+4. Writes the keys' mappers (one per message type, each taking both the Launchkey and the LPK25) so channel 1
+   becomes the target's channel.
 5. Writes the pedal mapper so CC 11 on channel 1 becomes the target's pedal CC on the target's channel.
 6. Reads every written setting back and compares. Reports success or the first mismatch.
 
@@ -37,7 +39,7 @@ Other routes, filters and mappers must not be changed.
 | TB-3 | 0 (U6MIDI Pro-1) | 2 |
 | JV-2080 | 1 (U6MIDI Pro-2) | 6, or a choice of 6–10 (its parts) |
 | TR-8S | 2 (U6MIDI Pro-3) | 10 |
-| OXI (play/record into selected track) | 3 (OXI ONE MKII-1) | 14 |
+| OXI (play/record into selected track) | 4 (OXI ONE MKII-1, USB host 5 since 2026-12-05) | 14 |
 | Thru5 synths: TD-3-MO | 24 (MIDI Out 1) | 5 |
 | Thru5 synths: Volca Bass | 24 (MIDI Out 1) | 8 |
 | Thru5 synths: Volca Kick | 24 (MIDI Out 1) | 9 |
@@ -107,7 +109,7 @@ Clear bits 9, 13, 14 and 15 of the message filter on **input 24** (MIDI In 1, No
 ## Clock guard
 
 Clock must come only from the Nome II (MIDI In 1). The rule check on the dump found other inputs routed to synths with
-clock passing at both ends (2026-12-01): the OXI ONE's three ports (USB host 4–6), the Mac's USB-C cables (Ableton) and
+clock passing at both ends (2026-12-01): the OXI ONE's three ports (USB host 5–7 since 2026-12-05), the Mac's USB-C cables (Ableton) and
 MIDI In 4. The routes are wanted (the OXI and Ableton play the synths), but if the OXI's clock output or Ableton's Sync
 is on, the synths get a second clock. A one-off action blocks Timing Clock (message filter bit 12) on every input but
 MIDI In 1:
@@ -167,11 +169,11 @@ Example: `0x12345678` → `08 67 0A 0D 09`. An Int16 becomes 3 bytes (bits 0–1
 
 | Index | Port |
 |---|---|
-| 0–15 | USB host ports 1–16 (U6MIDI Pro-1/2/3 = 0/1/2, OXI ONE MKII-1/2/3 = 3/4/5 in this rig) |
+| 0–15 | USB host ports 1–16 (U6MIDI Pro-1/2/3 = 0/1/2, LPK25 = 3, OXI ONE MKII-1/2/3 = 4/5/6 in this rig) |
 | 16–23 | USB-C virtual cables 1–8 (to/from the Mac) |
 | 24–29 | MIDI (TRS) 1–6 |
 
-CME's page calls indices 0–15 "USB-A host ports"; the H12MIDI Pro's sockets are USB-C, and HxMIDI Tools shows them as "USB-C Host Ins/Outs". The numbers depend on enumeration order unless reserved. Confirmed in HxMIDI Tools (2026-11-16): U6MIDI Pro-1/2/3 on host ports 1/2/3 and OXI ONE MKII-1/2/3 on 4/5/6, inputs and outputs alike, all reserved.
+CME's page calls indices 0–15 "USB-A host ports"; the H12MIDI Pro's sockets are USB-C, and HxMIDI Tools shows them as "USB-C Host Ins/Outs". The numbers depend on enumeration order unless reserved. Confirmed in HxMIDI Tools (2026-11-16): U6MIDI Pro-1/2/3 on host ports 1/2/3 and OXI ONE MKII-1/2/3 on 4/5/6, inputs and outputs alike, all reserved. Since 2026-12-05 (reserved again with the LPK25 added, read from the order of HxMIDI Tools' Full settings view): U6MIDI Pro-1/2/3 on 1/2/3, the LPK25 on 4, OXI ONE MKII-1/2/3 on 5/6/7.
 
 ### Settings used
 
@@ -210,11 +212,11 @@ Use mappers 18–23 only, leaving 0–17 free for manual use.
 
 | Mapper | Input | Match | Output |
 |---|---|---|---|
-| 18 | Launchkey (word 5 bit 26) | Note On, ch 1, all values | Note On, target channel, follow values 1 and 2 |
-| 19 | Launchkey | Note Off, ch 1 | Note Off, target channel, follow 1 and 2 |
-| 20 | Launchkey | CC, ch 1 | CC, target channel, follow 1 and 2 |
-| 21 | Launchkey | Pitch Bend, ch 1 | Pitch Bend, target channel, follow 1 and 2 |
-| 22 | Launchkey | Channel AT, ch 1 | Channel AT, target channel, follow 1 and 2 |
+| 18 | Launchkey (word 5 bit 26) and LPK25 (word 4 bit 3) | Note On, ch 1, all values | Note On, target channel, follow values 1 and 2 |
+| 19 | Launchkey, LPK25 | Note Off, ch 1 | Note Off, target channel, follow 1 and 2 |
+| 20 | Launchkey, LPK25 | CC, ch 1 | CC, target channel, follow 1 and 2 |
+| 21 | Launchkey, LPK25 | Pitch Bend, ch 1 | Pitch Bend, target channel, follow 1 and 2 |
+| 22 | Launchkey, LPK25 | Channel AT, ch 1 | Channel AT, target channel, follow 1 and 2 |
 | 23 | Pedal (word 5 bit 25) | CC, ch 1, value 1 = 11 | CC, target channel, value 1 = target pedal CC (min = max), follow value 2 |
 
 Value ranges for "all values": word 0 and word 1 = `0x7F007F00`.
@@ -225,7 +227,7 @@ Value ranges for "all values": word 0 and word 1 = `0x7F007F00`.
 - **One writer:** HxMIDI Tools must be closed while the tool writes. Detect and warn if possible.
 - **SysEx port:** CME says to send to "its USB MIDI port". On start-up, send the status request `F0 00 20 63 0F 26 01 00 01 F7` (serial and firmware) to each H12 output port and use the one that answers. Check that this SysEx doesn't leak to synths on that lane; if it does, filter SysEx (message-filter bit 7) on the affected synth outputs, or ask before changing filters.
 - **Firmware check:** read the firmware from that status answer and warn if it's not 4.7 or later.
-- **No other changes:** only touch the routing of inputs 25 and 26, mappers 18–23, the sync bits (9, 12–15) of the output message filters listed under Sync mode, the one-off change to input 24, and the clock bit (12) of the other inputs' message filters (Clock guard). Never touch channel filters, other inputs' routing, TRS type, preset names or USB reservations.
+- **No other changes:** only touch the routing of inputs 25, 26 and 3 (the LPK25), mappers 18–23, the sync bits (9, 12–15) of the output message filters listed under Sync mode, the one-off change to input 24, and the clock bit (12) of the other inputs' message filters (Clock guard). Never touch channel filters, other inputs' routing, TRS type, preset names or USB reservations.
 
 ## Nice to have
 

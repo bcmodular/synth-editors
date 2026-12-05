@@ -35,6 +35,7 @@ export interface MapperSpec {
   follow1: boolean; // output value 1 = input value 1
   follow2: boolean;
   midiIn: number; // the TRS MIDI input it works on, 1–6
+  hostIns?: readonly number[]; // USB-C host ports it works on too, 1–16 (e.g. a USB keyboard on the H12)
 }
 
 // Word 0 and word 1: value 1 max/min in bits 31–16, value 2 max/min in bits 15–0.
@@ -48,8 +49,12 @@ const messages = (m: MapperSpec) =>
 const options = (m: MapperSpec) =>
   ((m.follow1 ? FOLLOW_VALUE_1 : 0) | (m.follow2 ? FOLLOW_VALUE_2 : 0) | (INIT << 24)) >>> 0;
 
+// Word 4: bit n = USB-C host port n + 1.
+const hostBits = (ports: readonly number[] = []) => ports.reduce((w, p) => (w | (1 << (p - 1))) >>> 0, 0);
+
 export function mapperWords(m: MapperSpec): number[] {
-  return [values(m.input), values(m.output), messages(m), options(m), 0, (1 << (MIDI_INPUTS + m.midiIn - 1)) >>> 0];
+  return [values(m.input), values(m.output), messages(m), options(m), hostBits(m.hostIns),
+    (1 << (MIDI_INPUTS + m.midiIn - 1)) >>> 0];
 }
 
 // Whether a mapper has the init byte firmware 4.x needs at power-up.

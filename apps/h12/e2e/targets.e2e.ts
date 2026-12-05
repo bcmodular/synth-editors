@@ -20,8 +20,8 @@ test("switches to a target, writing only the allowed settings", async () => {
   const r = (running = await start({ settings: BEFORE }));
   await expect(r.page.getByText("don't match any target")).toBeVisible();
   await switchTo(r.page, "JV-2080");
-  await expect(r.page.getByRole("status")).toHaveText("Switched to JV-2080 ch 6: wrote 8 settings.");
-  expect(await settingWrites(r.page)).toEqual(["0:25", "0:26", "3:18", "3:19", "3:20", "3:21", "3:22", "3:23"]);
+  await expect(r.page.getByRole("status")).toHaveText("Switched to JV-2080 ch 6: wrote 9 settings.");
+  expect(await settingWrites(r.page)).toEqual(["0:25", "0:26", "0:3", "3:18", "3:19", "3:20", "3:21", "3:22", "3:23"]);
   expect(await fakeSetting(r.page, "0:26")).toEqual([1 << 1]);
   expect(await fakeSetting(r.page, "0:25")).toEqual([1 << 1]);
 });
@@ -34,7 +34,7 @@ test("sets one pedal CC for every target on the deck's number pad, and keeps it 
   await r.page.getByRole("button", { name: "Digit 7" }).click();
   await r.page.getByRole("button", { name: "Digit 4" }).click();
   await r.page.getByRole("button", { name: "Set the pedal CC" }).click();
-  await expect(deckResult(r.page)).toHaveText("Set the pedal to CC 74: wrote 1 setting, 7 already matched.");
+  await expect(deckResult(r.page)).toHaveText("Set the pedal to CC 74: wrote 1 setting, 8 already matched.");
   expect((await fakeSetting(r.page, "3:23"))![1]! >>> 24).toBe(74);
   await switchTo(r.page, "S-1");
   expect((await fakeSetting(r.page, "3:23"))![1]! >>> 24).toBe(74);
@@ -65,10 +65,10 @@ test("turns the keys and the pedal off (DAW), and back on with the same pedal CC
   const before = (await settingWrites(r.page)).length;
   await switchTo(r.page, "DAW");
   await expect(target(r.page, "DAW")).toHaveAttribute("aria-pressed", "true");
-  expect((await settingWrites(r.page)).slice(before)).toEqual(["0:25", "0:26"]);
+  expect((await settingWrites(r.page)).slice(before)).toEqual(["0:25", "0:26", "0:3"]);
   expect(await fakeSetting(r.page, "0:26")).toEqual([0]);
   await switchTo(r.page, "TB-3");
-  await expect(deckResult(r.page)).toHaveText("Switched to TB-3: wrote 2 settings, 6 already matched.");
+  await expect(deckResult(r.page)).toHaveText("Switched to TB-3: wrote 3 settings, 6 already matched.");
   await expect(r.page.getByRole("button", { name: /^Pedal CC 74/ })).toBeVisible();
 });
 
@@ -87,7 +87,7 @@ test("switching between targets on one output only rewrites the mappers", async 
   const before = (await settingWrites(r.page)).length;
   await switchTo(r.page, "Volca Bass");
   expect((await settingWrites(r.page)).slice(before)).toEqual(["3:18", "3:19", "3:20", "3:21", "3:22", "3:23"]);
-  await expect(r.page.getByRole("status")).toHaveText("Switched to Volca Bass: wrote 6 settings, 2 already matched.");
+  await expect(r.page.getByRole("status")).toHaveText("Switched to Volca Bass: wrote 6 settings, 3 already matched.");
 });
 
 test("refuses to write when the H12 isn't on preset 1", async () => {
@@ -101,9 +101,9 @@ test("stops at an error from the H12 and says so", async () => {
   const r = (running = await start({ settings: BEFORE, failWrite: "3:19" }));
   await target(r.page, "TB-3").click();
   const alert = r.page.locator(".targets").getByRole("alert");
-  await expect(alert).toContainText("Stopped switching to TB-3 (wrote 3 settings)");
+  await expect(alert).toContainText("Stopped switching to TB-3 (wrote 4 settings)");
   await expect(alert).toContainText("Writing Mapper 19 (Launchkey Note Off): the H12 answered error 0x7C");
-  expect(await settingWrites(r.page)).toEqual(["0:25", "0:26", "3:18", "3:19"]);
+  expect(await settingWrites(r.page)).toEqual(["0:25", "0:26", "0:3", "3:18", "3:19"]);
 });
 
 test("puts the H12's previous settings back", async () => {
@@ -129,7 +129,7 @@ test("plays the JV-2080 on a chosen channel, stepped with ▲", async () => {
   await expect(r.page.getByRole("img", { name: "ch 8", exact: true })).toBeVisible(); // the strip
   expect(((await fakeSetting(r.page, "3:18"))![2]! >>> 24) & 0x0f).toBe(7);
   await r.page.getByRole("button", { name: "Up to ch 9 for JV-2080" }).click();
-  await expect(r.page.getByRole("status")).toHaveText("Switched to JV-2080 ch 9: wrote 6 settings, 2 already matched.");
+  await expect(r.page.getByRole("status")).toHaveText("Switched to JV-2080 ch 9: wrote 6 settings, 3 already matched.");
 });
 
 test("won't switch on firmware 5.0, which stores mappers differently", async () => {

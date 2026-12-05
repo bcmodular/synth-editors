@@ -81,7 +81,7 @@ export interface RuleCheck {
 
 const CLOCK_BIT = 1 << 12;
 const CH13_14 = (1 << 12) | (1 << 13);
-const OXI_OUT = 3;
+const OXI_OUT = 4; // OXI ONE MKII-1 on USB host 5 (since the LPK25 took host 4, 2026-12-05)
 const ONLY_CH14 = 0xffff & ~(1 << 13);
 const OUTPUT_FILTERS = 30;
 

@@ -41,10 +41,10 @@ describe("targetSettings", () => {
     expect(hasInit(pedal(74).words)).toBe(true);
   });
 
-  it("only touches inputs 25 and 26 and mappers 18–23", () => {
+  it("only touches inputs 25, 26 and 3 (the LPK25) and mappers 18–23", () => {
     for (const t of [TB3, JV, SP]) {
       for (const v of targetSettings(t)) {
-        const ok = v.setting === Setting.routing ? [25, 26].includes(v.index) : v.index >= 18 && v.index <= 23;
+        const ok = v.setting === Setting.routing ? [25, 26, 3].includes(v.index) : v.index >= 18 && v.index <= 23;
         expect(ok).toBe(true);
       }
     }
@@ -84,7 +84,7 @@ describe("currentTarget", () => {
 
 describe("off", () => {
   it("routes both inputs nowhere and leaves the mappers alone", () => {
-    expect(OFF_SETTINGS.map((v) => [settingKey(v), v.words])).toEqual([["0:25", [0]], ["0:26", [0]]]);
+    expect(OFF_SETTINGS.map((v) => [settingKey(v), v.words])).toEqual([["0:25", [0]], ["0:26", [0]], ["0:3", [0]]]);
   });
 
   it("is recognised whatever the mappers hold, and is no target", () => {

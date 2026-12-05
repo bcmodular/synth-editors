@@ -47,10 +47,17 @@ function saveBrightness(v: number) {
   }
 }
 
-// The deck for a role (Electron picks it without a dialog, by the role the main process was told).
+type TakesDeck = { __h12TakeDeck?: () => Promise<void> };
+
+// The deck for a role. Electron picks it without a dialog, by the role; requestDevice() needs a user gesture, so the
+// main process runs it as one (mainProcess.ts › takeDeck). In a browser, from a click (Connect deck).
 async function requestDeck(hid: HID, role: FaceRole): Promise<HIDDevice | undefined> {
-  await mainProcess()?.wantDeck(role);
-  const found = await hid.requestDevice({ filters: HID_FILTERS });
+  const ask = () => hid.requestDevice({ filters: HID_FILTERS });
+  const main = mainProcess();
+  if (!main) return (await ask())[0];
+  let found: HIDDevice[] = [];
+  (window as TakesDeck).__h12TakeDeck = async () => { found = await ask(); };
+  await main.takeDeck(role);
   return found[0];
 }
 

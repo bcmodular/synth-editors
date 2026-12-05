@@ -3,7 +3,7 @@
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("h12Main", {
-  wantDeck: (role) => ipcRenderer.invoke("deck:want", role),
+  takeDeck: (role) => ipcRenderer.invoke("deck:take", role),
   swapDecks: () => ipcRenderer.invoke("deck:swap"),
   openEditor: (editor) => ipcRenderer.invoke("editor:open", editor),
 });

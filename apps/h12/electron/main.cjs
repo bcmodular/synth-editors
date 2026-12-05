@@ -86,7 +86,11 @@ app.whenReady().then(() => {
   // WebHID: the known decks only, granted without asking (the tests never reach a real one), and requestDevice()
   // picks a known deck without showing a chooser: the only one, or the left or right one as the page asked.
   const roles = deckRoles(path.join(app.getPath("userData"), "deck-roles.json"));
-  ipcMain.handle("deck:want", (_e, role) => roles.want(role));
+  // requestDevice() needs a user gesture: the page's request runs as one (src/mainProcess.ts › takeDeck).
+  ipcMain.handle("deck:take", async (e, role) => {
+    roles.want(role);
+    await e.sender.executeJavaScript("window.__h12TakeDeck?.()", true);
+  });
   ipcMain.handle("deck:swap", () => roles.swap());
   ipcMain.handle("editor:open", (_e, id) => (NO_REAL_MIDI ? "Not from the tests" : openEditor(id)));
   session.defaultSession.setDevicePermissionHandler((d) => !NO_REAL_MIDI && d.deviceType === "hid" && isDeck(d.device));

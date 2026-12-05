@@ -97,6 +97,7 @@ export function fakeHid(init: FakeDeckInit) {
   const decks = Array.from({ length: init.count ?? 1 }, makeDeck);
   const present = () => decks.filter((d) => d.plugged);
   let wanted = "single";
+  let gesture = false; // requestDevice() only works in a user gesture (or as one, from the main process)
   let leftIndex = 0; // which deck (of `decks`) the main process hands over as the left one
   const editors: string[] = [];
 
@@ -110,13 +111,22 @@ export function fakeHid(init: FakeDeckInit) {
 
   const hid = {
     async getDevices() { return present().map((d) => d.device); },
-    async requestDevice() { const d = picked(); return d ? [d.device] : []; },
+    async requestDevice() {
+      if (!gesture) throw new DOMException("Must be handling a user gesture to show a permission request.", "SecurityError");
+      const d = picked();
+      return d ? [d.device] : [];
+    },
     addEventListener(t: string, l: Listener) { hidListeners[t]?.push(l); },
     removeEventListener(t: string, l: Listener) { const a = hidListeners[t]; if (a) a.splice(a.indexOf(l), 1); },
   };
   Object.defineProperty(navigator, "hid", { value: hid, configurable: true });
   (window as unknown as { __h12Main: unknown }).__h12Main = {
-    async wantDeck(role: string) { wanted = role; },
+    // As the main process does: requestDevice() as a user gesture, for the deck of that role.
+    async takeDeck(role: string) {
+      wanted = role;
+      gesture = true;
+      try { await (window as unknown as { __h12TakeDeck?: () => Promise<void> }).__h12TakeDeck?.(); } finally { gesture = false; }
+    },
     async swapDecks() { if (decks.length > 1) leftIndex = 1 - leftIndex; },
     async openEditor(editor: string) { editors.push(editor); return undefined; },
   };

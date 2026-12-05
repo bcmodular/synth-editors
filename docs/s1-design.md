@@ -159,6 +159,18 @@ the P-6 mockup.
    `fixtures/local/` if it holds factory patterns) and IMPORT BACKUP; the honest-state marks. Check on the hardware:
    which CCs the S-1 really sends, whether moving a knob sends while a pattern plays, whether a pattern change
    sends anything besides the PC, and the drive's file list.
+
+   *Built (2026-12-05), not yet tried on the S-1.* `npm run dev:s1` (DevTools on port 9231 in dev). Unit tests read
+   every pattern of our 2025-11-23 backup (`fixtures/local/s1/`, gitignored: the drive's `BACKUP/` holds exactly the
+   64 pattern files); `npm run test:e2e:s1` runs the app against a fake S-1 and a temp folder standing in for
+   `/Volumes`. Loading a backup keeps values already heard (they're what the S-1 has now); only the S-1's input
+   port going away and coming back (a power cycle) drops them. Still to check on the S-1, all marked CHECK in
+   `core/params.ts`:
+   - which CCs it sends, out of which port, and whether a CC it receives is echoed back;
+   - what a switch sends (its option's index, or the 0–127 range in bands): LFO wave, range, sub oct, modes;
+   - the bend senses' CC scale, and the LFO wave and delay note orders;
+   - whether a pattern change sends anything besides the program change (Tx Program Change on, channel 16);
+   - the drive watcher and IMPORT with the real drive (hold ▶ at power-on), and EJECT.
 2. **Edit**: encoders send CCs through the pacer; SEND ALL; undo / redo; per-pattern session record. Check every
    encoding on the S-1's display (as [p6-hardware-test.md](p6-hardware-test.md) planned for the P-6).
 3. **Slots and controllers**: the 64-pattern grid selects patterns by PC; Launchpad 8 × 8 (`packages/launchpad`)

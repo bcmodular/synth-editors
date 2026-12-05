@@ -1,14 +1,14 @@
 # H12 target switcher: hardware test checklist
 
-What's left to test on the hardware, as of 2026-11-29. Tick items as you go and note anything odd. The MIDI monitor
+What's left to test on the hardware, as of 2026-12-05. Tick items as you go and note anything odd. The MIDI monitor
 logs each change the app makes (**App** rows) between the notes, so a screenshot of it shows what happened.
 
 ## Setup
 
 - [ ] Power on the Thru5 and every synth. **Close HxMIDI Tools.**
-- [x] `npm run dev:h12`. The H12 panel shows **Port 1 · 4.7 · Preset 1 (Main)**, and the Target panel shows no
+- [x] `npm run dev:h12`. The H12 panel shows **Port 1 · 4.7 · Preset 1 (Main)**, and the Deck tab shows no
       "Don't power off the H12 yet" warning (`npm run test:h12` passed on 2026-11-29: no mapper without 5A).
-- [ ] Tick **Copy to the Mac**. Play a key: **Launchkey** on ch 1 and **H12 → Mac** on the target's channel.
+- [ ] In the **MIDI monitor** tab, tick **Enable** (was Copy to the Mac). Play a key: **Launchkey** on ch 1 and **H12 → Mac** on the target's channel.
 
 ## Done already
 
@@ -18,7 +18,7 @@ logs each change the app makes (**App** rows) between the notes, so a screenshot
 - The app reconnects on its own after an H12 power cycle (asks again for about 25 s).
 - The pedal maps onto the JV-2080 (2026-11-24, once set right in DOREMIDI's tool).
 - Dump and rule check read from the real H12: channels 13–14 blocked on the synth outputs (3000) and the OXI's
-  filter DFFF both pass; the clock rule fails (see 1 below).
+  filter DFFF both pass. The clock rule failed until the clock guard ran (see 1 below).
 - Sync panel at first: every output's message filter 0, so every device **Own sequencer**, and the Nome II's input
   blocking Start/Stop. **All External** has since been written and read back.
 - After the P-6 targets were removed (2026-11-29), the H12 moved from P-6 pads to **SP-404 pads ch 1**.
@@ -30,9 +30,8 @@ Before anything writes: a record of how the H12 is set, to compare against later
 - [x] **Dump and rule check › Read all**: read, with the rule checks above.
 - [ ] **Save JSON** and keep the file. It isn't a picture from before any writes any more (All External is
       written), but it's the starting point for step 2's comparison.
-- [ ] The clock rule ✗: besides MIDI In 1, clock can pass from the OXI's USB host 4–6, MIDI In 4, and the Mac's
-      cables 3–5 and MIDI In 2. Which of these are meant? Those that are, the rule can allow; the rest want clock
-      blocked in HxMIDI Tools (the app never writes input filters other than the Nome II's).
+- [x] The clock rule ✗ → ✓ (2026-12-03): **Block clock on them** (Device status › Dump) blocked clock on the 24
+      inputs besides MIDI In 1 and read them back. All three rules pass, with Out 2 (the iPad) blocking ch 13–14.
 
 ## 2. Sync modes
 
@@ -48,7 +47,7 @@ Writes the output message filters, only their sync bits. The **Sync** panel read
 - [ ] **TR-8S › Free**: it ignores the Nome II's tempo and Start (spec test 8).
 - [ ] **Read all** again and **Save JSON**: compared with the file saved in step 1, only bits 9 and 12–15 of the message
       filters changed, and the channel filters (ch 13–14 blocked) are the same (spec test 9).
-- [ ] If anything goes wrong: **Block Start/Stop again**, then **Put them back** under the Sync panel.
+- [ ] If anything goes wrong: **Block Start/Stop again**, then **Restore** (Device status, in the H12MIDI Pro box).
 
 ## 3. Power cycle
 
@@ -59,12 +58,12 @@ Writes the output message filters, only their sync bits. The **Sync** panel read
 ## 4. Switching back
 
 - [ ] TD-3-MO → Volca Bass → TD-3-MO. Each switch shows an **App** row "Switched to …", and the keys follow
-      (ch 5, ch 8, ch 5). If one fails: screenshot the Target panel's message and the monitor.
+      (ch 5, ch 8, ch 5). If one fails: screenshot the Deck tab's result line and the monitor.
 
-## 4b. Off
+## 4b. DAW (was Off)
 
-- [ ] **Off**: "The keys and the pedal are off"; no synth plays from the keys. The DAW still plays a plugin with
-      the Launchkey's **MIDI Out** port as the track input (not DAW Out), which already works without Off.
+- [ ] **DAW**: "The keys and the pedal are off"; no synth plays from the keys. The DAW still plays a plugin with
+      the Launchkey's **MIDI Out** port as the track input (not DAW Out), which already works without DAW.
 - [ ] Click a target again: the keys play it, with the same pedal CC.
 
 ## 5. Targets not yet working or not yet tried
@@ -72,7 +71,7 @@ Writes the output message filters, only their sync bits. The **Sync** panel read
 | Target | Ch | Check |
 |---|---|---|
 | Volca Kick | 9 | |
-| iPad | 1 | behind the Thru5: the app on the iPad listens on ch 1 |
+| iPad | 1 | ✓ 2026-12-03, on MIDI Out 2 (TRS type B) into the Scarlett 6i6's MIDI In; Koala gets notes and clock. Background iPad apps can take the MIDI: quit them |
 | SP-404 chromatic | 16 | |
 | SP-404 pads ch 1 / ch 2 | 1 / 2 | SP-404 in MIDI mode B; the H12 is on ch 1 now, not yet listened to |
 | SP-404 vocoder | 11 | not working last time: check the SP-404's vocoder setup and receive channel |
@@ -109,12 +108,13 @@ volume).
 
 ## 9. The AJAZZ deck
 
-- [ ] Follow **First time with the deck** in [h12-deck.md](h12-deck.md): revision, orientation, key order, size,
-      row 3, keep-alive, unplugging, brightness.
+- [x] **First time with the deck** in [h12-deck.md](h12-deck.md) (2026-12-01): rev 2 (0300:3010), keys upright, key
+      order right, 95px pictures fit, the strip on ids 16–18 turned like the keys. Blanks on quit, Ctrl-C included.
+- [ ] The OXI key.
 
 ## Finish
 
-- [ ] Untick **Copy to the Mac**; leave the target and sync modes you want.
+- [ ] Untick **Enable** in the MIDI monitor; leave the target and sync modes you want.
 - [ ] `npm run test:h12` with HxMIDI Tools closed (read-only): passes, no warnings.
 
 ## Bring back

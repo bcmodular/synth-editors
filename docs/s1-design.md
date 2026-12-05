@@ -6,8 +6,7 @@ implementation chart on pp. 73–74, knob assignments p. 70, backup and restore 
 `.PRM` backup format from hardware tests. S1Utility is a reference for facts only: no code is copied or ported from
 it, and every encoding we take from it is checked again on our S-1 before the parameter table is final.
 
-Mockup: [s1-mockups/1-layout.html](s1-mockups/1-layout.html) (the main window; the PATTERNS header switches the
-slot grid between 8 × 8 and 4 × 16).
+Mockup: [s1-mockups/1-layout.html](s1-mockups/1-layout.html) (the main window).
 
 ## What it does
 
@@ -58,7 +57,7 @@ shows). PRM-only data (sequence, chop grid, …) is always "backup" and read-onl
 | Channels | Synth channel 3 (the S-1's default, and the H12 target's), program change channel 16. Both set in Settings, matching the S-1's `CH` and `PcCh` menus |
 | S-1 settings the app needs | Tx Program Change **On** and Rx Program Change **On** (`tHPc`, `rHPc`, menu p. 68), MIDI Thru Off. The app checks by asking the user once; it can't read them |
 | Patch model | A **pattern** = the PRM file: tone + sequence + motions. The editor edits the tone's CC parameters live; everything else rides along untouched |
-| Slots | The S-1's own 64 patterns are the slots: 4 banks × 16, which is the Launchpad's 8 × 8. Selecting a slot sends program change, so the S-1 switches pattern (at the end of the current one if playing) |
+| Slots | The S-1's own 64 patterns are the slots: 4 banks × 16, shown 8 × 8 (two rows per bank, one colour per bank) so the screen and the Launchpad match (decided 2026-12-05). Selecting a slot sends program change, so the S-1 switches pattern (at the end of the current one if playing) |
 | Library | A folder of backups and single `.PRM` patterns, browsed as in the TB-3 (`LibraryBrowser`) |
 | Writing PRM files | **Not in v1.** v1 only copies PRM files the S-1 itself wrote back to it (restore). Generated or edited PRMs come later, after a round-trip test on the hardware |
 | Pacing | Every send goes through a pacer like `editor/pacer.ts`. The S-1's USB tolerance is unknown; start with a few ms between CCs on SEND ALL (S1Utility uses 5 ms) and measure |
@@ -142,11 +141,10 @@ an **S** tag, and a PRM-only one (no CC, read-only) a dimmed cap. The right-hand
 the P-6 mockup.
 
 - **Left sidebar**: PATTERN (name `1-04` and the snapshot it came from, live / backup / unknown counts, SEND ALL,
-  SAVE AS… `.PRM` later), PATTERNS (the 64 slots as 4 rows of 16, or 8 × 8 to match the Launchpad: which is to be
-  tried in the mockup; one row colour per bank, the playing one green, ones changed since the last backup with a green
+  SAVE AS… `.PRM` later), PATTERNS (the 64 slots 8 × 8, as on the Launchpad; one row colour per bank, the playing one green, ones changed since the last backup with a green
   corner), LIBRARY.
-- **Top strip**: links (MIDI, DRIVE, AUDIO), the S-1 drive's state with how to mount it, IMPORT BACKUP, EJECT, UNDO,
-  REDO, CC learn, SETTINGS.
+- **Top strip**, one row: S-1, the links (MIDI, AUDIO, CLOCK, and DRIVE with how to mount it and its IMPORT and
+  EJECT), then UNDO / REDO and CC / SETTINGS on the right.
 - **Main panel**, in the S-1's own order: LFO (with a drawn wave shape), OSCILLATOR (levels as a mixer, a drawn
   waveform, DRAWN / LIVE as in the TB-3's VCO MIX), DRAW / CHOP (the draw wave and chop grid drawn from the backup,
   read-only, with the three CC knobs), FILTER (drawn response), ENV (drawn ADSR), VOICE (poly mode, chord voices,
@@ -181,4 +179,3 @@ the P-6 mockup.
   checks the files (so a hand-made PRM is refused rather than half-loaded).
 - Is the S-1 always on USB to the Mac in the studio, or only when editing? If it's only sometimes, the app should
   start cleanly without it and pick it up when it appears.
-- Slot grid on screen: 4 × 16 (the S-1's banks) or 8 × 8 (the Launchpad's).

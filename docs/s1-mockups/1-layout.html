@@ -21,6 +21,9 @@ html,body{margin:0;background:var(--body);color:var(--text);overflow:hidden}
 .sec h2{grid-column:2;margin:0;font-weight:600;font-size:var(--text-3xl);letter-spacing:.05em;color:var(--tint,#e8e9ec);line-height:1;padding-top:3px;white-space:nowrap}
 .sec h2.l{grid-column:1/3;justify-self:start;padding-left:4px}
 .sec h3{margin:4px 0 0;font-weight:500;font-size:var(--text-m);letter-spacing:.05em;text-align:center;padding:3px 0 1px;color:color-mix(in srgb,var(--tint,var(--dim)) 75%,var(--dim));border-top:1px solid color-mix(in srgb,var(--sec-rule) 55%,transparent);border-bottom:1px solid color-mix(in srgb,var(--sec-rule) 55%,transparent)}
+.sec>header.topbar{display:flex;gap:26px;padding:4px 3px 4px 6px}
+.topbar h2{margin-right:6px}.topbar .grow{flex:1}.topbar .row.t{gap:4px}
+.topbar .status b{color:#fff;font-weight:600}.topbar .status b.off{color:var(--dim)}.topbar .status .btn{margin-left:4px}
 .extra{grid-column:3;justify-self:end;display:flex;gap:6px;align-items:center}
 .lead{grid-column:1;justify-self:start;display:flex;gap:6px;align-items:center}
 .extra .btn,.lead .btn{height:23px}
@@ -63,7 +66,6 @@ html,body{margin:0;background:var(--body);color:var(--text);overflow:hidden}
 @keyframes pulse{50%{border-color:#fff;color:#fff}}
 .slot.modified::after{content:"";position:absolute;top:2px;right:2px;width:5px;height:5px;background:var(--led)}
 .slot.nobk{border-style:dashed;opacity:.6}
-.bankl{color:var(--dim);font-size:var(--text-xs);letter-spacing:.06em;display:flex;align-items:center}
 .big{font-size:var(--text-4xl);font-weight:600;color:var(--val)}
 .counts{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
 .counts div{background:var(--well);border:1px solid var(--edge);padding:4px 6px 2px;display:flex;justify-content:space-between;align-items:baseline}
@@ -122,9 +124,9 @@ svg{display:block}
     <div class="row t"><span class="btn c" style="flex:1">SEND ALL</span><span class="btn c dis" style="flex:1">RESTORE…</span></div>
   </section>
 
-  <section class="sec"><header><h2>PATTERNS</h2><div class="extra"><div class="seg" id="gridsw"><span class="btn sm sel" data-g="8">8 × 8</span><span class="btn sm" data-g="16">4 × 16</span></div></div></header>
-    <div id="slots"></div>
-    <span class="note">Click: select the pattern (program change; while playing, the S-1 switches at the end of the pattern and the slot pulses until then). One colour per bank. Corner: edited since the backup; dashed: not in the backup. Same grid on the Launchpad.</span>
+  <section class="sec"><header><h2>PATTERNS</h2><div class="extra"><span class="lbl">LAUNCHPAD</span><span class="dot"></span></div></header>
+    <div class="slotgrid" id="slots" style="grid-template-columns:repeat(8,1fr)"></div>
+    <span class="note">Click: select the pattern (program change; while playing, the S-1 switches at the end of the pattern and the slot pulses until then). One colour per bank. Corner: edited since the backup; dashed: not in the backup. The Launchpad shows the same 8 × 8 grid, two rows per bank.</span>
   </section>
 
   <section class="sec"><header><h2>LIBRARY</h2><div class="extra"><span class="btn">CHANGE…</span></div></header>
@@ -136,15 +138,15 @@ svg{display:block}
 <!-- ============ MAIN ============ -->
 <main class="main">
 
-  <section class="sec"><header>
-    <h2 class="l">S-1</h2>
-    <div style="grid-column:2;display:flex;gap:22px">
-      <span class="status"><span class="dot"></span>MIDI <b style="color:#fff">S-1</b><span class="lbl">ch 3 · PC 16</span></span>
-      <span class="status"><span class="dot"></span>AUDIO IN <b style="color:#fff">S-1</b><span class="lbl">44.1 kHz</span></span>
-      <span class="status"><span class="dot off"></span>DRIVE <b style="color:var(--dim)">not mounted</b><span class="lbl">hold ▶ at power-on</span></span>
-      <span class="status"><span class="dot"></span>CLOCK <span class="lbl">122.0 · ext</span></span>
-    </div>
-    <div class="extra"><span class="btn dis">IMPORT</span><span class="btn dis">EJECT</span><span style="width:4px"></span><span class="btn">UNDO</span><span class="btn dis">REDO</span><span class="btn">CC</span><span class="btn">SETTINGS</span></div>
+  <section class="sec"><header class="topbar">
+    <h2>S-1</h2>
+    <span class="status"><span class="dot"></span>MIDI <b>S-1</b><span class="lbl">ch 3 · PC 16</span></span>
+    <span class="status"><span class="dot"></span>AUDIO <b>S-1</b><span class="lbl">44.1 kHz</span></span>
+    <span class="status"><span class="dot"></span>CLOCK <b>122.0</b><span class="lbl">external</span></span>
+    <span class="status"><span class="dot off"></span>DRIVE <b class="off">not mounted</b><span class="lbl">hold ▶ at power-on</span><span class="btn sm dis">IMPORT</span><span class="btn sm dis">EJECT</span></span>
+    <span class="grow"></span>
+    <span class="row t"><span class="btn">UNDO</span><span class="btn dis">REDO</span></span>
+    <span class="row t"><span class="btn">CC</span><span class="btn">SETTINGS</span></span>
   </header></section>
 
   <div class="r1">
@@ -254,15 +256,12 @@ const pl=(pts,o='')=>`<polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join
 const ROW=['#4cc9f0','#6f8cff','#b483ff','#ff72c4'];
 const filled=new Set([...Array(16).keys(),16,17,18,19,20,21,32,33]);
 const nobk=new Set([20,21]),mod=new Set([3,17,20]);
-function slots(g){let h='';
-  for(let i=0;i<64;i++){
-    if(g===16&&i%16===0)h+=`<div class="bankl">${i/16+1}</div>`;
-    const name=`${Math.floor(i/16)+1}-${String(i%16+1).padStart(2,'0')}`;
-    const c=[i===3?'active':i===6?'next':filled.has(i)?'filled':'',nobk.has(i)?'nobk':'',mod.has(i)?'modified':''].join(' ');
-    h+=`<div class="slot ${c}" style="--row:${ROW[Math.floor(i/16)]};${g===16?'height:34px':''}">${g===8?name:i%16+1}</div>`}
-  $('slots').className='slotgrid';$('slots').style.gridTemplateColumns=g===8?'repeat(8,1fr)':'14px repeat(16,1fr)';$('slots').style.gap=g===8?'3px':'2px';$('slots').innerHTML=h}
-slots(8);
-$('gridsw').addEventListener('click',e=>{const b=e.target.closest('[data-g]');if(!b)return;[...$('gridsw').children].forEach(x=>x.classList.toggle('sel',x===b));slots(+b.dataset.g)});
+let h='';
+for(let i=0;i<64;i++){
+  const name=`${Math.floor(i/16)+1}-${String(i%16+1).padStart(2,'0')}`;
+  const c=[i===3?'active':i===6?'next':filled.has(i)?'filled':'',nobk.has(i)?'nobk':'',mod.has(i)?'modified':''].join(' ');
+  h+=`<div class="slot ${c}" style="--row:${ROW[Math.floor(i/16)]}">${name}</div>`}
+$('slots').innerHTML=h;
 
 const tree=[['f','▾ S-1 backups'],['f','&nbsp;&nbsp;▾ 2026-12-05 14.30',' 64 patterns · 3 changed'],['p','1-04 Reverb Swell'],['p','2-02 Wobble Bass'],['p','2-05'],['f','&nbsp;&nbsp;▸ 2026-11-30 21.12',' 64 patterns'],['f','&nbsp;&nbsp;▸ Factory',' 64 patterns'],['f','▾ Patterns'],['p','Acid Chord Stab'],['p','Noise Riser Pad'],['p','Draw Organ']];
 $('tree').innerHTML=tree.map(([k,n,d])=>k==='f'?`<div class="f">${n}<span class="d">${d||''}</span></div>`:`<div class="p">♪&nbsp; ${n}<span class="play">▶</span></div>`).join('');

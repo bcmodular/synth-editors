@@ -27,6 +27,7 @@ apps/
   tb3/            TB-3 editor (Electron main + React renderer)
   sp404/          SP-404 MK2 editor
   jv2080/         JV-2080 editor and librarian
+  s1/             S-1 editor and pattern librarian (planned)
   h12/            H12 target switcher
   x32/            X32 Rack chat control over OSC
 packages/
@@ -113,6 +114,13 @@ chorus, reverb), in the TB-3 app's style. Design: [docs/jv2080-design.md](docs/j
 checked against Roland's manual: [docs/jv2080-sysex-map.md](docs/jv2080-sysex-map.md); mockup:
 [docs/jv2080-mockups/1-layout.html](docs/jv2080-mockups/1-layout.html). The editor, library, undo and CC learn are
 built; what is left is in [docs/jv2080-remaining.md](docs/jv2080-remaining.md).
+
+## S-1 — planned (2026-12-05)
+
+A fourth editor, `apps/s1`, for the Roland AIRA Compact S-1, in the TB-3 app's style. The S-1 has no SysEx, so
+the live link is CC both ways (it sends a CC for nearly every knob, and a program change on each pattern change) and
+the full patterns come periodically from its USB backup drive as `.PRM` files. Every value shows whether it is live,
+from the last backup, or unknown. Design and build order: [docs/s1-design.md](docs/s1-design.md).
 
 ## Dropped from the TouchOSC versions
 

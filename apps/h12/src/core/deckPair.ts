@@ -4,9 +4,10 @@
 // Left: rows 1–2 the ten devices, as on one deck, the chosen one lit and the one the keys play marked "keys"; row 3
 // four keys kept for Reaper's plugins, then DAW bottom right. Choosing a device writes nothing; its strip shows
 // what the keys play (channel, sync mode) and the H12.
-// Right, for the chosen device: row 1 ▼, its channel or mode, ▲ (a device with variants), Pedal, Editor (a device
-// with an editor); row 2 its sync modes, then Keys → here (the Launchkey and the pedal to it); row 3 kept for its
-// Reaper track. ▼ ▲ on a device the keys don't play pick where Keys → here goes, and write nothing.
+// Right, for the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
+// channel or mode it goes to on it, for a device with variants), Pedal, Editor (a device with an editor); row 2 its
+// sync modes; row 3 kept for its Reaper track. Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
+// device the keys don't play pick where Keys → here goes, and write nothing.
 
 import {
   activeDevice, BLANK, KEYS, NONE, offKey, ownsActive, pedalKey, pressable, pressStep, pressSync, startOf, stepKeys,
@@ -21,7 +22,7 @@ const STEPS = 3; // ▼, now, ▲: keys 0–2 on the right
 const PEDAL = 3;
 const EDITOR = 4;
 const SYNC_FROM = 5; // row 2 on the right
-const KEYS_HERE = 8; // row 2, after the (up to three) sync modes
+const KEYS_HERE = 1; // second from the left at the top, for every device (between ▼ and ▲ when it has them)
 
 const blanks = (): KeyView[] => Array.from({ length: KEYS }, () => BLANK);
 
@@ -51,24 +52,31 @@ const editorKey = (d: DeckDevice): KeyView => ({ kind: "editor", label: "Editor"
   hint: `open the ${d.label} editor on the editor screen`, name: `Open the ${d.label} editor`, lit: false,
   enabled: true });
 
-// Lit while the keys play the device; else a press routes the Launchkey and the pedal to it.
-function keysKey(d: DeckDevice, s: DeckState): KeyView {
+// Keys → here: lit while the keys play the device; else a press routes the Launchkey and the pedal to it. Between
+// ▼ and ▲ it shows the channel or mode (`variant`) it goes to, or plays.
+function keysKey(d: DeckDevice, s: DeckState, variant?: string): KeyView {
   const plays = ownsActive(d, s.active);
-  const to = startOf(d, s);
-  const where = plays ? "the keys play it" : `the Launchkey and the pedal to ${d.label}, ch ${to.channel}`;
-  return { kind: "keys", label: "Keys", sub: "→ here", brand: d.brand, hint: where,
-    name: plays ? `Keys play ${d.label}` : `Keys to ${d.label}`, lit: plays, enabled: s.ready && !s.busy };
+  const what = variant ? `${d.label}, ${variant}` : d.label;
+  const hint = plays ? "the keys play it" : `the Launchkey and the pedal to ${what}`;
+  return { kind: "keys", label: variant ?? "Keys", sub: plays && variant ? "keys" : "→ here", brand: d.brand, hint,
+    name: `${plays ? "Keys play" : "Keys to"} ${what}`, lit: plays, enabled: s.ready && !s.busy };
+}
+
+// ▼, Keys → here with the channel or mode, ▲.
+function variantKeys(d: DeckDevice, s: DeckState): KeyView[] {
+  const [down, now, up] = stepKeys(d, s);
+  return [down!, keysKey(d, s, now!.label), up!];
 }
 
 export function rightKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
   const keys = blanks();
   const d = chosenDevice(slots, s);
   if (!d) return keys;
-  if (d.variants.length > 1) stepKeys(d, s).forEach((k, i) => (keys[i] = k));
+  if (d.variants.length > 1) variantKeys(d, s).forEach((k, i) => (keys[i] = k));
+  else keys[KEYS_HERE] = keysKey(d, s);
   keys[PEDAL] = pedalKey(s);
   if (d.editor) keys[EDITOR] = editorKey(d);
   syncKeys(d, s).forEach((k, i) => (keys[SYNC_FROM + i] = k));
-  keys[KEYS_HERE] = keysKey(d, s);
   return keys;
 }
 
@@ -93,9 +101,9 @@ function pressKeysHere(d: DeckDevice, s: DeckState): DeckAction {
 }
 
 function pressFor(d: DeckDevice, s: DeckState, index: number): DeckAction {
+  if (index === KEYS_HERE) return pressKeysHere(d, s);
   if (index < STEPS) return d.variants.length > 1 ? pressStepOf(index, d, s) : NONE;
   if (index === PEDAL) return { kind: "pad" };
-  if (index === KEYS_HERE) return pressKeysHere(d, s);
   return index >= SYNC_FROM && index < TOP ? pressSync(index - SYNC_FROM, d.sync) : NONE;
 }
 

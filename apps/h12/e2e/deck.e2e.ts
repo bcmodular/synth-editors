@@ -171,15 +171,15 @@ test("two decks: choose on the left, Keys → here and Editor on the right, the 
   await pressDeckN(r.page, { deck: 0, key: at("JV-2080") });
   await expect(keyOnScreen(r.page, /^JV-2080 /)).toHaveAttribute("aria-pressed", "true");
   await expect(keyOnScreen(r.page, /^TB-3 .*the keys play it$/)).toBeVisible();
-  await expect(right.getByRole("button", { name: "Keys to JV-2080" })).toBeVisible();
+  await expect(right.getByRole("button", { name: "Keys to JV-2080, ch 6" })).toBeVisible();
   await pressDeckN(r.page, { deck: 1, key: 2 }); // ▲: where Keys → here goes, still nothing written
-  await expect(right.getByRole("button", { name: /^Up to ch 8/ })).toBeVisible();
+  await expect(right.getByRole("button", { name: "Keys to JV-2080, ch 7" })).toBeVisible();
   await expect(keyOnScreen(r.page, /^TB-3 .*the keys play it$/)).toBeVisible();
 
-  // Keys → here routes the keys to the JV-2080 on that channel; the left strip shows it.
-  await pressDeckN(r.page, { deck: 1, key: 8 });
+  // Keys → here (between ▼ and ▲) routes the keys to the JV-2080 on that channel; the left strip shows it.
+  await pressDeckN(r.page, { deck: 1, key: 1 });
   await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7, the keys play it$/)).toBeVisible();
-  await expect(right.getByRole("button", { name: "Keys play JV-2080" })).toHaveAttribute("aria-pressed", "true");
+  await expect(right.getByRole("button", { name: "Keys play JV-2080, ch 7" })).toHaveAttribute("aria-pressed", "true");
   await expect(left.getByRole("img").first()).toHaveAttribute("aria-label", /ch 7/);
   expect(await editorsOpened(r.page)).toEqual([]);
   await pressDeckN(r.page, { deck: 1, key: 4 }); // Editor

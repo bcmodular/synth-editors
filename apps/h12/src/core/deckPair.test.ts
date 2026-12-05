@@ -20,7 +20,7 @@ const at = (label: string) => SLOTS.findIndex((d) => d.label === label);
 const labels = (keys: { label: string }[]) => keys.map((k) => k.label);
 
 const lit = (keys: { lit: boolean }[]) => keys.flatMap((k, i) => (k.lit ? [i] : []));
-const KEYS_HERE = 8;
+const KEYS_HERE = 1;
 
 describe("leftKeys", () => {
   it("has the ten devices, four keys kept for plugins, and DAW bottom right", () => {
@@ -50,28 +50,34 @@ describe("chosenDevice", () => {
 });
 
 describe("rightKeys", () => {
-  it("shows the JV-2080's ▼ channel ▲, Pedal and Editor in row 1, its sync modes and Keys → here in row 2", () => {
+  it("shows the JV-2080's ▼, Keys → here on its channel, ▲, Pedal and Editor in row 1, its sync modes in row 2", () => {
     const keys = rightKeys(SLOTS, on("JV-2080", 8));
-    expect(labels(keys)).toEqual(["▼", "ch 8", "▲", "Pedal", "Editor", "External", "Free", "", "Keys", "", "", "", "",
-      "", ""]);
+    expect(labels(keys)).toEqual(["▼", "ch 8", "▲", "Pedal", "Editor", "External", "Free", "", "", "", "", "", "", "",
+      ""]);
     expect(keys[4]).toMatchObject({ kind: "editor", sub: "JV-2080", enabled: true });
-    expect(keys[KEYS_HERE]).toMatchObject({ kind: "keys", lit: true, name: "Keys play JV-2080" });
+    expect(keys[1]).toMatchObject({ kind: "keys", sub: "keys", lit: true, name: "Keys play JV-2080, ch 8" });
   });
 
-  it("shows the chosen device, with Keys → here unlit and ▼ ▲ around the channel it was last on", () => {
+  it("shows the chosen device, with Keys → here unlit on the channel it was last on, between ▼ and ▲", () => {
     const keys = rightKeys(SLOTS, { ...on("TB-3"), chosen: "JV-2080", last: { "JV-2080": "ch 8" } });
     expect(labels(keys.slice(0, 3))).toEqual(["▼", "ch 8", "▲"]);
-    expect(keys[KEYS_HERE]).toMatchObject({ lit: false, name: "Keys to JV-2080" });
+    expect(keys[1]).toMatchObject({ kind: "keys", sub: "→ here", lit: false, name: "Keys to JV-2080, ch 8" });
+  });
+
+  it("puts Keys → here in the same place for a device without variants, between two blank keys", () => {
+    const keys = rightKeys(SLOTS, { ...on("JV-2080"), chosen: "TR-8S" });
+    expect(keys[KEYS_HERE]).toMatchObject({ kind: "keys", label: "Keys", lit: false, name: "Keys to TR-8S" });
+    expect(rightKeys(SLOTS, on("TR-8S"))[KEYS_HERE]).toMatchObject({ lit: true, name: "Keys play TR-8S" });
   });
 
   it("leaves ▼ ▲ and Editor out for a device with neither, and shows all three sync modes", () => {
-    expect(labels(rightKeys(SLOTS, on("TR-8S")).slice(0, 8))).toEqual(["", "", "", "Pedal", "", "Own seq", "External",
-      "Free"]);
+    expect(labels(rightKeys(SLOTS, on("TR-8S")).slice(0, 8))).toEqual(["", "Keys", "", "Pedal", "", "Own seq",
+      "External", "Free"]);
   });
 
   it("steps through the SP-404's modes", () => {
-    expect(rightKeys(SLOTS, on("SP-404 pads ch 1")).slice(0, 3).map((k) => k.sub ?? k.label)).toEqual(["Chromatic",
-      "Pads 1", "Pads 2"]);
+    expect(rightKeys(SLOTS, on("SP-404 pads ch 1")).slice(0, 3).map((k, i) => (i === 1 ? k.label : k.sub)))
+      .toEqual(["Chromatic", "Pads 1", "Pads 2"]);
   });
 
   it("is blank with no synth chosen or played (DAW), or before the H12 is read", () => {
@@ -103,7 +109,7 @@ describe("pressRight", () => {
   it("steps channels with ▼ ▲, opens the pad from Pedal and the editor from Editor", () => {
     expect(pressRight(SLOTS, on("JV-2080", 8), 0)).toEqual({ kind: "switch", target: named("JV-2080"), channel: 7 });
     expect(pressRight(SLOTS, on("JV-2080", 8), 2)).toEqual({ kind: "switch", target: named("JV-2080"), channel: 9 });
-    expect(pressRight(SLOTS, on("JV-2080", 8), 1)).toEqual({ kind: "none" });
+    expect(pressRight(SLOTS, on("JV-2080", 8), 1)).toEqual({ kind: "none" }); // Keys → here: already there
     expect(pressRight(SLOTS, on("JV-2080", 8), 3)).toEqual({ kind: "pad" });
     expect(pressRight(SLOTS, { ...on("JV-2080", 8), busy: true }, 4)).toEqual({ kind: "editor", editor: "jv2080" });
   });
@@ -111,8 +117,9 @@ describe("pressRight", () => {
   it("on a chosen device the keys don't play: ▼ ▲ pick the channel, and Keys → here switches to it", () => {
     const s = { ...on("TB-3"), chosen: "JV-2080", last: { "JV-2080": "ch 8" } };
     expect(pressRight(SLOTS, s, 2)).toEqual({ kind: "pick", device: "JV-2080", variant: "ch 9" });
-    expect(pressRight(SLOTS, s, KEYS_HERE)).toEqual({ kind: "switch", target: named("JV-2080"), channel: 8 });
-    expect(pressRight(SLOTS, on("JV-2080", 8), KEYS_HERE)).toEqual({ kind: "none" }); // already there
+    expect(pressRight(SLOTS, s, 1)).toEqual({ kind: "switch", target: named("JV-2080"), channel: 8 });
+    expect(pressRight(SLOTS, { ...on("JV-2080"), chosen: "TR-8S" }, KEYS_HERE)).toEqual({ kind: "switch",
+      target: named("TR-8S"), channel: 10 });
   });
 
   it("sets the device's sync mode from row 2", () => {

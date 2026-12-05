@@ -67,10 +67,10 @@ when **Keys → here** is pressed.
   keys play (they can differ). Row 3 four keys kept for Reaper's instrument plugins, then **DAW** bottom right, which
   routes the keys to the DAW straight away. Its strip shows what the keys play: the channel or mode, its sync mode
   and the H12. Choosing works whatever the H12 is doing.
-- **Right: the chosen synth.** Row 1 **▼**, its channel or mode, **▲** (a device with variants), **Pedal**, and
-  **Editor** (a device with an editor); row 2 its sync modes, then **Keys → here** (lit while the keys play it): the
-  Launchkey and the pedal to it, on the channel or mode shown. On the synth the keys play, ▼ ▲ switch its channel at
-  once; on another, they only pick where Keys → here goes (kept, like the last variant on one deck). Row 3 is kept
+- **Right: the chosen synth.** **Keys → here**, always second from the left at the top, moves the Launchkey and the
+  pedal to it (lit while they play it). A device with variants has **▼** and **▲** either side of it, and the channel
+  or mode it goes to on it. Then **Pedal** and **Editor** (a device with an editor); row 2 its sync modes. On the synth the keys play, ▼ ▲ switch its channel at once; on another, they only pick
+  where Keys → here goes (kept, like the last variant on one deck). Row 3 is kept
   for its Reaper track (arm for recording). Its strip is kept for later. The pedal's number pad opens on this deck;
   a press on the left deck closes it and goes ahead.
 - **Which is which:** WebHID doesn't show serial numbers, so the main process hands the decks over

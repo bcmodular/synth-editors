@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import deckJson from "../deck.json";
 import list from "../targets.json";
 import { parseDeck, type DeckDevice, type DeckState } from "./deckLayout";
-import { leftKeys, pairTiles, pressLeft, pressRight, rightKeys } from "./deckPair";
+import { chosenDevice, leftKeys, pairTiles, pressLeft, pressRight, rightKeys } from "./deckPair";
 import { h12Tile } from "./deckStrip";
 import { SYNC_DEVICES, type SyncState } from "./sync";
 import { parseTargets, type Target } from "./targets";
@@ -19,20 +19,49 @@ const on = (name: string, channel = named(name).channel) => state({ active: { ta
 const at = (label: string) => SLOTS.findIndex((d) => d.label === label);
 const labels = (keys: { label: string }[]) => keys.map((k) => k.label);
 
+const lit = (keys: { lit: boolean }[]) => keys.flatMap((k, i) => (k.lit ? [i] : []));
+const KEYS_HERE = 8;
+
 describe("leftKeys", () => {
   it("has the ten devices, four keys kept for plugins, and DAW bottom right", () => {
     const keys = leftKeys(SLOTS, on("TB-3"));
     expect(labels(keys)).toEqual([...SLOTS.map((d) => d.label), "", "", "", "", "DAW"]);
-    expect(keys.flatMap((k, i) => (k.lit ? [i] : []))).toEqual([at("TB-3")]);
+    expect(lit(keys)).toEqual([at("TB-3")]);
+  });
+
+  it("lights the chosen device and marks the one the keys play", () => {
+    const keys = leftKeys(SLOTS, { ...on("TB-3"), chosen: "JV-2080" });
+    expect(lit(keys)).toEqual([at("JV-2080")]);
+    expect(keys[at("TB-3")]).toMatchObject({ sub: "keys", lit: false });
+    expect(keys[at("JV-2080")]?.sub).toBeUndefined();
+  });
+
+  it("lets a device be chosen while the H12 writes or before it's read (choosing writes nothing)", () => {
+    expect(leftKeys(SLOTS, state({ ready: false }))[at("S-1")]?.enabled).toBe(true);
+  });
+});
+
+describe("chosenDevice", () => {
+  it("is the one chosen, else the one the keys play", () => {
+    expect(chosenDevice(SLOTS, { ...on("TB-3"), chosen: "S-1" })?.label).toBe("S-1");
+    expect(chosenDevice(SLOTS, on("TB-3"))?.label).toBe("TB-3");
+    expect(chosenDevice(SLOTS, state({ off: true }))).toBeUndefined();
   });
 });
 
 describe("rightKeys", () => {
-  it("shows the JV-2080's ▼ channel ▲, Pedal and Editor in row 1, its sync modes in row 2", () => {
+  it("shows the JV-2080's ▼ channel ▲, Pedal and Editor in row 1, its sync modes and Keys → here in row 2", () => {
     const keys = rightKeys(SLOTS, on("JV-2080", 8));
-    expect(labels(keys)).toEqual(["▼", "ch 8", "▲", "Pedal", "Editor", "External", "Free", "", "", "", "", "", "", "",
-      ""]);
+    expect(labels(keys)).toEqual(["▼", "ch 8", "▲", "Pedal", "Editor", "External", "Free", "", "Keys", "", "", "", "",
+      "", ""]);
     expect(keys[4]).toMatchObject({ kind: "editor", sub: "JV-2080", enabled: true });
+    expect(keys[KEYS_HERE]).toMatchObject({ kind: "keys", lit: true, name: "Keys play JV-2080" });
+  });
+
+  it("shows the chosen device, with Keys → here unlit and ▼ ▲ around the channel it was last on", () => {
+    const keys = rightKeys(SLOTS, { ...on("TB-3"), chosen: "JV-2080", last: { "JV-2080": "ch 8" } });
+    expect(labels(keys.slice(0, 3))).toEqual(["▼", "ch 8", "▲"]);
+    expect(keys[KEYS_HERE]).toMatchObject({ lit: false, name: "Keys to JV-2080" });
   });
 
   it("leaves ▼ ▲ and Editor out for a device with neither, and shows all three sync modes", () => {
@@ -45,7 +74,7 @@ describe("rightKeys", () => {
       "Pads 1", "Pads 2"]);
   });
 
-  it("is blank with no synth (DAW), or before the H12 is read", () => {
+  it("is blank with no synth chosen or played (DAW), or before the H12 is read", () => {
     expect(rightKeys(SLOTS, state({ off: true })).every((k) => k.kind === "blank")).toBe(true);
     expect(rightKeys(SLOTS, state({ ready: false })).every((k) => k.kind === "blank")).toBe(true);
   });
@@ -56,23 +85,17 @@ describe("rightKeys", () => {
 });
 
 describe("pressLeft", () => {
-  it("switches to another device, on the variant it was last on, and to DAW", () => {
-    expect(pressLeft(SLOTS, on("TB-3"), at("JV-2080"))).toEqual({ kind: "switch", target: named("JV-2080"), channel: 6 });
-    const last = { "SP-404": "Vocoder" };
-    expect(pressLeft(SLOTS, { ...on("TB-3"), last }, at("SP-404"))).toMatchObject({ target: named("SP-404 vocoder") });
+  it("chooses a device, writing nothing, even while busy or before the H12 is ready", () => {
+    expect(pressLeft(SLOTS, on("TB-3"), at("JV-2080"))).toEqual({ kind: "choose", device: "JV-2080" });
+    expect(pressLeft(SLOTS, on("JV-2080"), at("JV-2080"))).toEqual({ kind: "choose", device: "JV-2080" });
+    expect(pressLeft(SLOTS, { ...on("TB-3"), busy: true }, at("S-1"))).toEqual({ kind: "choose", device: "S-1" });
+    expect(pressLeft(SLOTS, state({ ready: false }), at("S-1"))).toEqual({ kind: "choose", device: "S-1" });
+  });
+
+  it("switches to DAW, unless busy; does nothing on the plugin keys", () => {
     expect(pressLeft(SLOTS, on("TB-3"), 14)).toEqual({ kind: "off" });
-  });
-
-  it("opens the lit device's editor when pressed again; one without an editor switches again", () => {
-    expect(pressLeft(SLOTS, on("JV-2080", 8), at("JV-2080"))).toEqual({ kind: "editor", editor: "jv2080" });
-    expect(pressLeft(SLOTS, on("SP-404 vocoder"), at("SP-404"))).toEqual({ kind: "editor", editor: "sp404" });
-    expect(pressLeft(SLOTS, on("TR-8S"), at("TR-8S"))).toEqual({ kind: "switch", target: named("TR-8S"), channel: 10 });
-  });
-
-  it("does nothing on the plugin keys, while busy, or before the H12 is ready", () => {
+    expect(pressLeft(SLOTS, { ...on("TB-3"), busy: true }, 14)).toEqual({ kind: "none" });
     expect(pressLeft(SLOTS, on("TB-3"), 10)).toEqual({ kind: "none" });
-    expect(pressLeft(SLOTS, { ...on("TB-3"), busy: true }, at("S-1"))).toEqual({ kind: "none" });
-    expect(pressLeft(SLOTS, state({ ready: false }), at("S-1"))).toEqual({ kind: "none" });
   });
 });
 
@@ -83,6 +106,13 @@ describe("pressRight", () => {
     expect(pressRight(SLOTS, on("JV-2080", 8), 1)).toEqual({ kind: "none" });
     expect(pressRight(SLOTS, on("JV-2080", 8), 3)).toEqual({ kind: "pad" });
     expect(pressRight(SLOTS, { ...on("JV-2080", 8), busy: true }, 4)).toEqual({ kind: "editor", editor: "jv2080" });
+  });
+
+  it("on a chosen device the keys don't play: ▼ ▲ pick the channel, and Keys → here switches to it", () => {
+    const s = { ...on("TB-3"), chosen: "JV-2080", last: { "JV-2080": "ch 8" } };
+    expect(pressRight(SLOTS, s, 2)).toEqual({ kind: "pick", device: "JV-2080", variant: "ch 9" });
+    expect(pressRight(SLOTS, s, KEYS_HERE)).toEqual({ kind: "switch", target: named("JV-2080"), channel: 8 });
+    expect(pressRight(SLOTS, on("JV-2080", 8), KEYS_HERE)).toEqual({ kind: "none" }); // already there
   });
 
   it("sets the device's sync mode from row 2", () => {
@@ -99,9 +129,9 @@ describe("pressRight", () => {
 });
 
 describe("pairTiles", () => {
-  it("puts channel, sync and the H12 on the right, and keeps the left's free", () => {
-    const tiles = pairTiles(SLOTS, on("JV-2080", 8), h12Tile({ ready: true, busy: false }));
-    expect(tiles.right.map((t) => t.big)).toEqual(["ch 8", "External", "Ready"]);
-    expect(tiles.left.map((t) => t.big)).toEqual(["", "", ""]);
+  it("puts channel, sync and the H12 on the left, with the synths, and keeps the right's free", () => {
+    const tiles = pairTiles(SLOTS, { ...on("JV-2080", 8), chosen: "TB-3" }, h12Tile({ ready: true, busy: false }));
+    expect(tiles.left.map((t) => t.big)).toEqual(["ch 8", "External", "Ready"]);
+    expect(tiles.right.map((t) => t.big)).toEqual(["", "", ""]);
   });
 });

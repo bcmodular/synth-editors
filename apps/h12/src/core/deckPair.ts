@@ -1,10 +1,12 @@
-// Two decks side by side (docs/h12-deck.md › Two decks): the left one picks the synth, the right one has the keys for
-// the synth the keys play. Pure, built from the one-deck layout's keys (core/deckLayout.ts), so both look alike.
+// Two decks side by side (docs/h12-deck.md › Two decks): the left one chooses the synth, the right one has the keys
+// for the chosen synth. Pure, built from the one-deck layout's keys (core/deckLayout.ts), so both look alike.
 //
-// Left: rows 1–2 the ten devices, as on one deck; row 3 four keys kept for Reaper's plugins, then DAW bottom right.
-// Pressing the lit device again opens its editor (if it has one) instead of flipping row 3.
-// Right, for the device the keys play: row 1 ▼, its channel or mode, ▲ (a device with variants), Pedal, Editor
-// (a device with an editor); row 2 its sync modes; row 3 kept for its Reaper track.
+// Left: rows 1–2 the ten devices, as on one deck, the chosen one lit and the one the keys play marked "keys"; row 3
+// four keys kept for Reaper's plugins, then DAW bottom right. Choosing a device writes nothing; its strip shows
+// what the keys play (channel, sync mode) and the H12.
+// Right, for the chosen device: row 1 ▼, its channel or mode, ▲ (a device with variants), Pedal, Editor (a device
+// with an editor); row 2 its sync modes, then Keys → here (the Launchkey and the pedal to it); row 3 kept for its
+// Reaper track. ▼ ▲ on a device the keys don't play pick where Keys → here goes, and write nothing.
 
 import {
   activeDevice, BLANK, KEYS, NONE, offKey, ownsActive, pedalKey, pressable, pressStep, pressSync, startOf, stepKeys,
@@ -19,12 +21,27 @@ const STEPS = 3; // ▼, now, ▲: keys 0–2 on the right
 const PEDAL = 3;
 const EDITOR = 4;
 const SYNC_FROM = 5; // row 2 on the right
+const KEYS_HERE = 8; // row 2, after the (up to three) sync modes
 
 const blanks = (): KeyView[] => Array.from({ length: KEYS }, () => BLANK);
 
+// The device the right deck shows: the one chosen, else the one the keys play.
+export const chosenDevice = (slots: readonly DeckDevice[], s: DeckState): DeckDevice | undefined =>
+  slots.find((d) => d.label === s.chosen) ?? activeDevice(slots, s);
+
+// A device on the left: lit when chosen (choosing writes nothing, so it works whatever the H12 is doing), "keys"
+// under the one the keys play.
+function deviceKey(d: DeckDevice, s: DeckState, chosen: DeckDevice | undefined): KeyView {
+  const k = topKey(d, s);
+  const plays = ownsActive(d, s.active);
+  return { ...k, lit: d === chosen, enabled: true, sub: plays ? "keys" : undefined,
+    name: plays ? `${k.name}, the keys play it` : k.name };
+}
+
 export function leftKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
   const keys = blanks();
-  slots.forEach((d, i) => (keys[i] = topKey(d, s)));
+  const chosen = chosenDevice(slots, s);
+  slots.forEach((d, i) => (keys[i] = deviceKey(d, s, chosen)));
   keys[DAW_KEY] = offKey(s);
   return keys;
 }
@@ -34,49 +51,66 @@ const editorKey = (d: DeckDevice): KeyView => ({ kind: "editor", label: "Editor"
   hint: `open the ${d.label} editor on the editor screen`, name: `Open the ${d.label} editor`, lit: false,
   enabled: true });
 
+// Lit while the keys play the device; else a press routes the Launchkey and the pedal to it.
+function keysKey(d: DeckDevice, s: DeckState): KeyView {
+  const plays = ownsActive(d, s.active);
+  const to = startOf(d, s);
+  const where = plays ? "the keys play it" : `the Launchkey and the pedal to ${d.label}, ch ${to.channel}`;
+  return { kind: "keys", label: "Keys", sub: "→ here", brand: d.brand, hint: where,
+    name: plays ? `Keys play ${d.label}` : `Keys to ${d.label}`, lit: plays, enabled: s.ready && !s.busy };
+}
+
 export function rightKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
   const keys = blanks();
-  const d = activeDevice(slots, s);
+  const d = chosenDevice(slots, s);
   if (!d) return keys;
   if (d.variants.length > 1) stepKeys(d, s).forEach((k, i) => (keys[i] = k));
   keys[PEDAL] = pedalKey(s);
   if (d.editor) keys[EDITOR] = editorKey(d);
   syncKeys(d, s).forEach((k, i) => (keys[SYNC_FROM + i] = k));
+  keys[KEYS_HERE] = keysKey(d, s);
   return keys;
 }
 
-// A device's key on the left: another device switches to it (on the variant it was last on); the lit one again
-// opens its editor, or with none, switches again (which writes nothing: "Already on").
-function pressDevice(d: DeckDevice, s: DeckState): DeckAction {
-  if (ownsActive(d, s.active) && d.editor) return { kind: "editor", editor: d.editor };
+export function pressLeft(slots: readonly DeckDevice[], s: DeckState, index: number): DeckAction {
+  if (index === DAW_KEY) return pressable(s, index) ? { kind: "off" } : NONE;
+  const d = index < TOP ? slots[index] : undefined;
+  return d ? { kind: "choose", device: d.label } : NONE;
+}
+
+// ▼ ▲: on the device the keys play, a switch to the next channel or mode; on another, only where Keys → here goes.
+function pressStepOf(i: number, d: DeckDevice, s: DeckState): DeckAction {
+  const a = pressStep(i, d, s);
+  if (a.kind !== "switch" || ownsActive(d, s.active)) return a;
+  const to = d.variants.find((v) => v.target.name === a.target.name && v.channel === a.channel);
+  return to ? { kind: "pick", device: d.label, variant: to.label } : NONE;
+}
+
+function pressKeysHere(d: DeckDevice, s: DeckState): DeckAction {
+  if (ownsActive(d, s.active)) return NONE;
   const to = startOf(d, s);
   return { kind: "switch", target: to.target, channel: to.channel };
 }
 
-export function pressLeft(slots: readonly DeckDevice[], s: DeckState, index: number): DeckAction {
-  if (!pressable(s, index)) return NONE;
-  if (index === DAW_KEY) return { kind: "off" };
-  return index < TOP && slots[index] ? pressDevice(slots[index], s) : NONE;
-}
-
 function pressFor(d: DeckDevice, s: DeckState, index: number): DeckAction {
-  if (index < STEPS) return d.variants.length > 1 ? pressStep(index, d, s) : NONE;
+  if (index < STEPS) return d.variants.length > 1 ? pressStepOf(index, d, s) : NONE;
   if (index === PEDAL) return { kind: "pad" };
+  if (index === KEYS_HERE) return pressKeysHere(d, s);
   return index >= SYNC_FROM && index < TOP ? pressSync(index - SYNC_FROM, d.sync) : NONE;
 }
 
 export function pressRight(slots: readonly DeckDevice[], s: DeckState, index: number): DeckAction {
-  const d = activeDevice(slots, s);
+  const d = chosenDevice(slots, s);
   if (index === EDITOR && d?.editor) return { kind: "editor", editor: d.editor };
   return d && pressable(s, index) ? pressFor(d, s, index) : NONE;
 }
 
 const EMPTY: StripTile = { big: "", tone: "dim" };
 
-// The strips: on the right what the keys play, its sync mode and the H12, as on one deck; the left's is kept for the
-// song (Song Manager).
+// The strips: on the left, with the synths, what the keys play, its sync mode and the H12, as on one deck; the
+// right's is kept for later.
 export const pairTiles = (slots: readonly DeckDevice[], s: DeckState, h12: StripTile): Record<DeckRole, StripTile[]> =>
-  ({ left: [EMPTY, EMPTY, EMPTY], right: stripTiles(slots, s, h12) });
+  ({ left: stripTiles(slots, s, h12), right: [EMPTY, EMPTY, EMPTY] });
 
 export const pairKeys = (slots: readonly DeckDevice[], s: DeckState): Record<DeckRole, KeyView[]> =>
   ({ left: leftKeys(slots, s), right: rightKeys(slots, s) });

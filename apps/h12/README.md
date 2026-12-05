@@ -70,9 +70,10 @@ redraws only the keys that change. Each key carries its maker's colour and lette
 can go in `local/logos/` (gitignored, see docs/h12-deck.md). The Device status tab says whether a deck is connected,
 and sets its brightness.
 
-With two decks, the left one picks the synth and the right one has its keys (channel, pedal, sync, its editor);
-**Swap decks** on the Device status tab swaps them. Choosing the TB-3, JV-2080 or SP-404 opens its editor on the
-Iiyama screen and moves the pointer there. The layout, the protocol and the first-time checks are in
+With two decks, the left one chooses the synth (and its strip shows what the keys play) and the right one has the
+chosen synth's keys: channel, pedal, sync, **Keys → here** (the Launchkey and pedal move only then) and **Editor**,
+which opens the TB-3, JV-2080 or SP-404 editor on the Iiyama screen and moves the pointer there. **Swap decks** on the
+Device status tab swaps the decks. The layout, the protocol and the first-time checks are in
 [docs/h12-deck.md](../../docs/h12-deck.md).
 
 ## Sync modes

@@ -60,9 +60,9 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   written on the hardware, the other modes not yet tried) and a read-only dump with a rule check (read on the hardware; the clock guard ran on it 2026-12-03, all rules pass).
 - The AJAZZ AKP153E deck (`docs/h12-deck.md`) is the hardware switch, over WebHID in the renderer (`src/deck/`):
   the same 15 keys as the Target panel, from `src/core/deckLayout.ts`. A press goes through the same calls as a click.
-  `e2e/fakeDeck.ts` stands in for it (one deck or two). With two, the left picks the synth and the right has its
-  keys (`src/core/deckPair.ts`); the main process tells them apart by serial (`electron/deckRoles.cjs`).
-- Choosing a synth with an editor opens it on the Iiyama (`electron/editors.cjs`): the editors take a single-instance
+  `e2e/fakeDeck.ts` stands in for it (one deck or two). With two, the left chooses the synth and the right has its
+  keys, Keys → here and Editor (`src/core/deckPair.ts`); the main process tells them apart by serial (`electron/deckRoles.cjs`).
+- The right deck's Editor key opens the synth's editor on the Iiyama (`electron/editors.cjs`): the editors take a single-instance
   lock and `--show-on=<screen>` through `packages/editor-window`.
 - Only `src/core/switcher.ts` writes to the H12, and it refuses any setting outside its allowed list:
   `SWITCH_SETTINGS` (`core/targets.ts`) for targets, `SYNC_SETTINGS` (`core/sync.ts`) for sync modes and

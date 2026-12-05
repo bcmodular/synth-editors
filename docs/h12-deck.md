@@ -59,16 +59,20 @@ well enough. Presses on it come in 512-byte input reports.
 
 ## Two decks
 
-With two AJAZZ decks plugged in (built 2026-12-05, `src/core/deckPair.ts`), one picks the synth and the other has
-the keys for it; the Deck tab shows both side by side.
+With two AJAZZ decks plugged in (built 2026-12-05, `src/core/deckPair.ts`), one chooses the synth and the other has
+the keys for it; the Deck tab shows both side by side. Choosing writes nothing: the Launchkey and the pedal move only
+when **Keys → here** is pressed.
 
-- **Left: the synths.** Rows 1–2 the ten devices, as on one deck; row 3 four keys kept for Reaper's instrument
-  plugins, then **DAW** bottom right. Its strip is kept for the song (Song Manager). Pressing a device switches to it
-  as before; pressing the lit device again opens its editor (see **Editors**), or, with none, does nothing new.
+- **Left: the synths.** Rows 1–2 the ten devices, as on one deck: the chosen one lit, and **keys** under the one the
+  keys play (they can differ). Row 3 four keys kept for Reaper's instrument plugins, then **DAW** bottom right, which
+  routes the keys to the DAW straight away. Its strip shows what the keys play: the channel or mode, its sync mode
+  and the H12. Choosing works whatever the H12 is doing.
 - **Right: the chosen synth.** Row 1 **▼**, its channel or mode, **▲** (a device with variants), **Pedal**, and
-  **Editor** (a device with an editor); row 2 its sync modes; row 3 kept for its Reaper track (route the Launchkey,
-  arm for recording). Its strip is the one deck's strip. The pedal's number pad opens on this deck; a press on the
-  left deck closes it and goes ahead.
+  **Editor** (a device with an editor); row 2 its sync modes, then **Keys → here** (lit while the keys play it): the
+  Launchkey and the pedal to it, on the channel or mode shown. On the synth the keys play, ▼ ▲ switch its channel at
+  once; on another, they only pick where Keys → here goes (kept, like the last variant on one deck). Row 3 is kept
+  for its Reaper track (arm for recording). Its strip is kept for later. The pedal's number pad opens on this deck;
+  a press on the left deck closes it and goes ahead.
 - **Which is which:** WebHID doesn't show serial numbers, so the main process hands the decks over
   (`electron/deckRoles.cjs`): the page asks for the left or right one, then for a deck, and `select-hid-device`
   picks it by serial. The left deck's serial is kept in `deck-roles.json` in the app's settings folder (never in the
@@ -77,10 +81,10 @@ the keys for it; the Deck tab shows both side by side.
 
 ## Editors
 
-The TB-3, JV-2080 and SP-404 have editors in this repo (`editor` in deck.json). Choosing one of them on the deck
-(switching from another synth), its **Editor** key, or pressing it again when lit opens its editor on the editor
-screen, the Iiyama (PLE2208HDS, matched by name), and moves the pointer to the middle of that screen
-(`electron/editors.cjs`). With the Iiyama off, the editor opens where it last was and the pointer stays put.
+The TB-3, JV-2080 and SP-404 have editors in this repo (`editor` in deck.json). With two decks, the right deck's
+**Editor** key opens the chosen synth's editor on the editor screen, the Iiyama (PLE2208HDS, matched by name), and
+moves the pointer to the middle of that screen (`electron/editors.cjs`); nothing else opens it. With the Iiyama off,
+the editor opens where it last was and the pointer stays put. One deck has no Editor key.
 
 - The editor goes there itself: it's launched with `--show-on=<screen name>` (`packages/editor-window`), fills that
   screen's work area and comes to the front. Each editor holds a single-instance lock on its profile, so if it's

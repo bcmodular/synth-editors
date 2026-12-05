@@ -137,19 +137,19 @@ test("blanks the deck when the app quits: keys cleared, brightness 0, asleep", a
 // What the window shows of one deck of two.
 const deckOnScreen = (page: Page, name: "Left deck" | "Right deck") => page.getByRole("group", { name, exact: true });
 
-test("a synth with an editor gets it opened when chosen; stepping its channel does not open it again", async () => {
+// The H12 has been read (presses that write count from here): the left deck's H12 tile says Ready.
+const h12Ready = (page: Page) =>
+  expect(deckOnScreen(page, "Left deck").getByRole("img", { name: /H12 Ready/ })).toBeVisible();
+
+test("one deck: choosing a synth with an editor doesn't open it", async () => {
   const r = (running = await start({}, {}));
   await onTb3(r.page);
-  await pressDeck(r.page, at("TR-8S"));
-  await expect(keyOnScreen(r.page, /^TR-8S /)).toHaveAttribute("aria-pressed", "true");
   await pressDeck(r.page, at("JV-2080"));
   await expect(keyOnScreen(r.page, /^JV-2080 /)).toHaveAttribute("aria-pressed", "true");
-  await pressDeck(r.page, 12); // ▲: the same synth, so no editor again
-  await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7$/)).toHaveAttribute("aria-pressed", "true");
-  expect(await editorsOpened(r.page)).toEqual(["tb3", "jv2080"]);
+  expect(await editorsOpened(r.page)).toEqual([]);
 });
 
-test("two decks: the synths on the left, the chosen synth's keys on the right, and Swap decks", async () => {
+test("two decks: choose on the left, Keys → here and Editor on the right, the strip on the left, Swap decks", async () => {
   const r = (running = await start({}, { count: 2 }));
   await expect(status(r.page)).toContainText("Decks: two");
   await expect(deckOnScreen(r.page, "Left deck")).toBeVisible();
@@ -158,28 +158,46 @@ test("two decks: the synths on the left, the chosen synth's keys on the right, a
     await expect.poll(async () => new Set((await deckCommandsN(r.page, n)).filter((c) => c.startsWith("BAT"))).size)
       .toBe(18);
   }
-  await pressDeckN(r.page, { deck: 0, key: at("JV-2080") });
+  await h12Ready(r.page);
+  const left = deckOnScreen(r.page, "Left deck");
   const right = deckOnScreen(r.page, "Right deck");
-  await expect(right.getByRole("button", { name: /^Up to ch 7/ })).toBeVisible();
-  await pressDeckN(r.page, { deck: 1, key: 2 }); // ▲ on the right deck
-  await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7$/)).toHaveAttribute("aria-pressed", "true");
-  await expect(right.getByRole("button", { name: "External sync for JV-2080" })).toBeVisible();
-  await pressDeckN(r.page, { deck: 0, key: at("JV-2080") }); // the lit synth again: its editor
-  await expect.poll(() => editorsOpened(r.page)).toEqual(["jv2080", "jv2080"]);
+  // The keys to the TB-3, from the window: chosen on the left, Keys → here on the right (unless already there).
+  await keyOnScreen(r.page, /^TB-3 /).click();
+  const toTb3 = right.getByRole("button", { name: "Keys to TB-3" });
+  if (await toTb3.count()) await toTb3.click();
+  await expect(keyOnScreen(r.page, /^TB-3 .*the keys play it$/)).toBeVisible();
+
+  // Choosing the JV-2080 shows it on the right and writes nothing: the keys still play the TB-3.
+  await pressDeckN(r.page, { deck: 0, key: at("JV-2080") });
+  await expect(keyOnScreen(r.page, /^JV-2080 /)).toHaveAttribute("aria-pressed", "true");
+  await expect(keyOnScreen(r.page, /^TB-3 .*the keys play it$/)).toBeVisible();
+  await expect(right.getByRole("button", { name: "Keys to JV-2080" })).toBeVisible();
+  await pressDeckN(r.page, { deck: 1, key: 2 }); // ▲: where Keys → here goes, still nothing written
+  await expect(right.getByRole("button", { name: /^Up to ch 8/ })).toBeVisible();
+  await expect(keyOnScreen(r.page, /^TB-3 .*the keys play it$/)).toBeVisible();
+
+  // Keys → here routes the keys to the JV-2080 on that channel; the left strip shows it.
+  await pressDeckN(r.page, { deck: 1, key: 8 });
+  await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7, the keys play it$/)).toBeVisible();
+  await expect(right.getByRole("button", { name: "Keys play JV-2080" })).toHaveAttribute("aria-pressed", "true");
+  await expect(left.getByRole("img").first()).toHaveAttribute("aria-label", /ch 7/);
+  expect(await editorsOpened(r.page)).toEqual([]);
+  await pressDeckN(r.page, { deck: 1, key: 4 }); // Editor
+  await expect.poll(() => editorsOpened(r.page)).toEqual(["jv2080"]);
 
   // Swapped: deck 1 is now the left one, with the synths.
   await openTab(r.page, "Device status");
   await status(r.page).getByRole("button", { name: "Swap decks" }).click();
   await expect(status(r.page)).toContainText("Decks: two");
   await openTab(r.page, "Deck");
-  await pressDeckN(r.page, { deck: 1, key: at("TB-3") });
-  await expect(keyOnScreen(r.page, /^TB-3 /)).toHaveAttribute("aria-pressed", "true");
+  await pressDeckN(r.page, { deck: 1, key: at("S-1") });
+  await expect(keyOnScreen(r.page, /^S-1 /)).toHaveAttribute("aria-pressed", "true");
 });
 
 test("the pedal's number pad opens on the right deck, and a press on the left closes it", async () => {
   const r = (running = await start({}, { count: 2 }));
   await expect(status(r.page)).toContainText("Decks: two");
-  await expect(keyOnScreen(r.page, /^TB-3 /)).toBeEnabled(); // the H12 read: presses count from here
+  await h12Ready(r.page);
   await pressDeckN(r.page, { deck: 0, key: at("TB-3") });
   await expect(keyOnScreen(r.page, /^TB-3 /)).toHaveAttribute("aria-pressed", "true");
   await pressDeckN(r.page, { deck: 1, key: 3 }); // Pedal

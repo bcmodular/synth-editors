@@ -1,7 +1,8 @@
 // The keys (core/deckLayout.ts, or core/deckPair.ts with two decks) and the strips beside them (core/deckStrip.ts)
 // over the app's target switching, sync modes and pedal CC: what each deck shows now, and a press that does what the
 // key says. The pedal key turns a deck into a number pad for the CC (core/deckPad.ts) until Set or Cancel: the one
-// deck, or the right one of two. A synth with an editor gets it opened on the editor screen when it's chosen
+// deck, or the right one of two. With two decks, choosing a synth on the left only changes what the right one shows;
+// its Keys → here routes the keys, and its Editor key opens the synth's editor on the editor screen
 // (mainProcess.ts). The window's Deck tab and the AJAZZ decks (deck/useDeck.ts) both use this, so a press on either
 // does the same thing and both show the H12 as read back.
 
@@ -19,25 +20,26 @@ import { useLastVariants } from "./useLastVariants";
 import type { Sync } from "../sync/useSync";
 import type { Targets } from "../targets/useTargets";
 
-// What the deck's presses change besides the H12: which way row 3 is flipped, and the number pad.
+// What the deck's presses change besides the H12: which way row 3 is flipped, the number pad, the synth chosen on
+// the left deck, and the variant Keys → here goes to.
 interface Local {
   setRow3: (r: Row3) => void;
   setDraft: (d: string | undefined) => void;
+  choose: (device: string) => void;
+  pick: (device: string, variant: string) => void;
 }
 
-// The device a switch goes to.
-const deviceOf = (slots: readonly DeckDevice[], a: DeckAction) =>
-  (a.kind === "switch" ? slots.find((d) => d.variants.some((v) => v.target.name === a.target.name)) : undefined);
-
-// The editor to open for a press: the one asked for, or that of a synth chosen in place of another.
-function editorFor(a: DeckAction, slots: readonly DeckDevice[], now: DeckDevice | undefined): string | undefined {
-  if (a.kind === "editor") return a.editor;
-  const to = deviceOf(slots, a);
-  return to && to !== now ? to.editor : undefined;
+function openEditor(editor: string): void {
+  void mainProcess()?.openEditor(editor).catch(() => undefined); // it says what went wrong in its terminal
 }
 
-function openEditor(editor: string | undefined): void {
-  if (editor) void mainProcess()?.openEditor(editor).catch(() => undefined); // it says what went wrong in its terminal
+// A press that changes only the app.
+function runLocal(a: DeckAction, local: Local): void {
+  if (a.kind === "row3") local.setRow3(a.row3);
+  else if (a.kind === "pad") local.setDraft("");
+  else if (a.kind === "choose") local.choose(a.device);
+  else if (a.kind === "pick") local.pick(a.device, a.variant);
+  else if (a.kind === "editor") openEditor(a.editor);
 }
 
 // A press that writes to the H12.
@@ -47,13 +49,12 @@ function write(a: DeckAction, t: Targets, s: Sync): void {
   else if (a.kind === "sync") s.setDeviceMode(a.device, a.mode);
 }
 
-function run(a: DeckAction, t: Targets, s: Sync, local: Local): void {
-  if (a.kind === "row3") local.setRow3(a.row3);
-  else if (a.kind === "pad") local.setDraft("");
-  else write(a, t, s);
-}
-
 const WRITES: ReadonlySet<DeckAction["kind"]> = new Set(["switch", "off", "sync"]);
+
+function run(a: DeckAction, t: Targets, s: Sync, local: Local): void {
+  if (WRITES.has(a.kind)) write(a, t, s);
+  else runLocal(a, local);
+}
 
 // The key pressed for a write ("left:3"), until the write is done: it shows as pending, as the H12 takes a moment.
 // Cleared when the write ends, or soon if none starts (already on: nothing to write).
@@ -138,8 +139,10 @@ export function useDeckModel(t: Targets, s: Sync, pair = false) {
   const parsed = useMemo(() => parseDeck(deckJson, t.targets), [t.targets]);
   const slots: DeckDevice[] = "slots" in parsed ? parsed.slots : [];
   const [row3, setRow3] = useState<Row3>("variants");
+  const [chosen, choose] = useState<string>();
   const read = stateOf(t, s, row3);
-  const state: DeckState = { ...read, last: useLastVariants(slots, read) };
+  const { last, pick } = useLastVariants(slots, read);
+  const state: DeckState = { ...read, last, chosen };
   const pad = usePad(t, state);
 
   // A new device starts on its variants.
@@ -153,9 +156,8 @@ export function useDeckModel(t: Targets, s: Sync, pair = false) {
     pad.setDraft(undefined);
     const a = actionOf(role, slots, state, index);
     if (WRITES.has(a.kind)) setPending(`${role}:${index}`);
-    openEditor(editorFor(a, slots, device));
-    run(a, t, s, { setRow3, setDraft: pad.setDraft });
-  }, [slots, state, device, t, s, setPending, pad]);
+    run(a, t, s, { setRow3, setDraft: pad.setDraft, choose, pick });
+  }, [slots, state, t, s, setPending, pad, pick]);
 
   const h12 = h12Tile({ problem: t.readProblem, ready: t.ready, busy: state.busy });
   const facts: Faces = { slots, state, pad: pad.pad, pending, h12 };

@@ -1,7 +1,8 @@
 // Which variant each device with variants was last on (the JV-2080's channel, the SP-404's mode), so pressing its
-// key goes back there (core/deckLayout.ts › startOf). Kept in local storage, so it outlasts a restart.
+// key goes back there (core/deckLayout.ts › startOf). With two decks, ▼ ▲ on a device the keys don't play set it
+// too (pick), for Keys → here. Kept in local storage, so it outlasts a restart.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { activeDevice, variantIndex, type DeckDevice, type DeckState } from "../core/deckLayout";
 
 const KEY = "h12.lastVariant";
@@ -32,18 +33,17 @@ function playing(slots: readonly DeckDevice[], s: DeckState): [string, string] |
   return d && v ? [d.label, v.label] : undefined;
 }
 
-export function useLastVariants(slots: readonly DeckDevice[], s: DeckState): Last {
+export function useLastVariants(slots: readonly DeckDevice[], s: DeckState) {
   const [last, setLast] = useState<Last>(saved);
-  const now = playing(slots, s);
-  const [device, variant] = now ?? [];
+  const pick = useCallback((device: string, variant: string) => setLast((l) => {
+    if (l[device] === variant) return l;
+    const next = { ...l, [device]: variant };
+    save(next);
+    return next;
+  }), []);
+  const [device, variant] = playing(slots, s) ?? [];
   useEffect(() => {
-    if (!device || !variant) return;
-    setLast((l) => {
-      if (l[device] === variant) return l;
-      const next = { ...l, [device]: variant };
-      save(next);
-      return next;
-    });
-  }, [device, variant]);
-  return last;
+    if (device && variant) pick(device, variant);
+  }, [device, variant, pick]);
+  return { last, pick };
 }

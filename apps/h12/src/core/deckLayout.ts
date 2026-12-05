@@ -84,11 +84,12 @@ export interface DeckState {
   row3: Row3;
   pedalCc: number;
   last?: Readonly<Record<string, string>>; // per device with variants: the label of the variant it was last on
+  chosen?: string; // with two decks: the device the right deck shows (its label), if chosen; else the one played
 }
 
 export type Row3 = "variants" | "sync";
 
-export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "blank";
+export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "keys" | "blank";
 
 export interface KeyView {
   kind: KeyKind;
@@ -119,6 +120,10 @@ export const startOf = (d: DeckDevice, s: DeckState): Variant =>
 // Which of its variants the device plays now.
 export const variantIndex = (d: DeckDevice, s: DeckState): number => d.variants.findIndex((v) => isVariant(v, s.active));
 
+// The variant ▼ ▲ step from: the one playing, or for a device the keys don't play (two decks), the one it's set to.
+const shownIndex = (d: DeckDevice, s: DeckState): number =>
+  (ownsActive(d, s.active) ? variantIndex(d, s) : d.variants.indexOf(startOf(d, s)));
+
 // Whether row 3 shows the sync modes: always for a device without variants, else when flipped.
 const showsSync = (d: DeckDevice, s: DeckState) => d.variants.length === 1 || s.row3 === "sync";
 
@@ -145,7 +150,7 @@ const STEPS: Readonly<Record<number, { by: number; label: string; word: string }
 };
 
 function stepKey(d: DeckDevice, s: DeckState, step: { by: number; label: string; word: string }): KeyView {
-  const to = d.variants[variantIndex(d, s) + step.by];
+  const to = d.variants[shownIndex(d, s) + step.by];
   const { label, word } = step;
   return { kind: "step", label, sub: to?.label, brand: d.brand, lit: false, enabled: s.ready && !s.busy && !!to,
     dead: !to, hint: to ? `to ${to.label}` : `no further`,
@@ -154,7 +159,7 @@ function stepKey(d: DeckDevice, s: DeckState, step: { by: number; label: string;
 
 // ▼, the variant it plays (shown, not pressed), ▲: none past either end.
 export function stepKeys(d: DeckDevice, s: DeckState): KeyView[] {
-  const now = d.variants[variantIndex(d, s)]?.label ?? "";
+  const now = d.variants[shownIndex(d, s)]?.label ?? "";
   const shown: KeyView = { kind: "now", label: now, brand: d.brand, lit: false, enabled: false,
     name: `Now ${now}, ${d.label}` };
   return [stepKey(d, s, STEPS[0]!), shown, stepKey(d, s, STEPS[2]!)];
@@ -199,6 +204,8 @@ export type DeckAction =
   | { kind: "row3"; row3: Row3 }
   | { kind: "pad" } // open the number pad for the pedal's CC
   | { kind: "editor"; editor: string } // open a device's editor on the editor screen
+  | { kind: "choose"; device: string } // two decks: the device the right deck shows (writes nothing)
+  | { kind: "pick"; device: string; variant: string } // two decks: the variant Keys → here goes to (writes nothing)
   | { kind: "none" };
 
 export const NONE: DeckAction = { kind: "none" };
@@ -217,7 +224,7 @@ export function pressSync(i: number, sync: SyncDevice | undefined): DeckAction {
 
 export function pressStep(i: number, d: DeckDevice, s: DeckState): DeckAction {
   const step = STEPS[i];
-  const to = step && d.variants[variantIndex(d, s) + step.by];
+  const to = step && d.variants[shownIndex(d, s) + step.by];
   return to ? { kind: "switch", target: to.target, channel: to.channel } : NONE;
 }
 

@@ -92,12 +92,20 @@ export const playH12 = (page: Page, cable: number, ...bytes: number[]): Promise<
   page.evaluate(([c, b]) => (window as unknown as { __fakeH12: { playH12: (c: number, b: number[]) => void } })
     .__fakeH12.playH12(c as number, b as number[]), [cable, bytes] as const);
 
+// One of two fake decks: what the harness uses of it.
+interface OneFakeDeck {
+  commands: string[];
+  press: (index: number) => void;
+}
+
 interface FakeDeck {
   commands: string[];
   images: Map<number, number[]>;
   sizes: number[];
+  editors: string[];
   press: (index: number, pressed?: boolean) => void;
   plug: (on: boolean) => void;
+  deck: (n: DeckNo) => OneFakeDeck;
 }
 
 // The commands the app sent the fake deck, oldest first: "DIS", "LIG 70", "BAT 13" (key id 13), "STP"…
@@ -119,3 +127,24 @@ export const pressDeck = (page: Page, index: number, pressed = true): Promise<vo
 
 export const plugDeck = (page: Page, on: boolean): Promise<void> =>
   page.evaluate((o) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.plug(o), on);
+
+// One of two fake decks, as the fake numbers them (not left or right: that's the main process's choice).
+export type DeckNo = 0 | 1;
+
+// A key on one of two fake decks, as numbered on that deck.
+export interface DeckKey {
+  deck: DeckNo;
+  key: number;
+}
+
+// With two fake decks: presses a key on one of them.
+export const pressDeckN = (page: Page, k: DeckKey): Promise<void> =>
+  page.evaluate((at) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.deck(at.deck).press(at.key), k);
+
+// The commands deck `n` was sent.
+export const deckCommandsN = (page: Page, n: DeckNo): Promise<string[]> =>
+  page.evaluate((d) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.deck(d).commands.slice(), n);
+
+// The editors the page asked the main process to open, in order.
+export const editorsOpened = (page: Page): Promise<string[]> => page.evaluate(() =>
+  (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.editors.slice());

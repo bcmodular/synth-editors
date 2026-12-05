@@ -3,7 +3,7 @@
 
 import { ClockPanel } from "../clock/ClockPanel";
 import type { ClockForward } from "../clock/useClockForward";
-import type { Deck } from "../deck/useDeck";
+import type { Decks } from "../deck/useDeck";
 import { DeckStatus } from "../deck/DeckStatus";
 import { DumpPanel } from "../dump/DumpPanel";
 import type { ClockGuard } from "../dump/useClockGuard";
@@ -14,7 +14,7 @@ import type { Sync } from "../sync/useSync";
 import type { Targets } from "../targets/useTargets";
 import { BackupLine } from "./BackupLine";
 
-function AjazzDeck({ d }: { d: Deck }) {
+function AjazzDeck({ d }: { d: Decks }) {
   return (
     <section className="panel ajazz">
       <header>
@@ -29,7 +29,7 @@ export interface DeviceStatusProps {
   hub: { state: HubState; recheck: () => void };
   t: Targets;
   s: Sync;
-  deck: Deck;
+  deck: Decks;
   clock: ClockForward;
   dump: DumpState;
   guard: ClockGuard;

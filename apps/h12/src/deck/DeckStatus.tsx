@@ -1,12 +1,21 @@
-// The deck's line under the key grid: whether the AJAZZ deck is connected, a way to connect it, and its brightness.
+// The decks' line on the Device status tab: whether the AJAZZ decks are connected (one, or two as left and right, with
+// a way to swap them), a way to connect one, and their brightness.
 
-import type { Deck } from "./useDeck";
+import type { Decks } from "./useDeck";
 
-function Status({ d }: { d: Deck }) {
+function Status({ d }: { d: Decks }) {
   const s = d.status;
   if (s.kind === "unavailable") return <span className="dim">No WebHID here: the deck can't connect.</span>;
-  if (s.kind === "connected") return <span>Deck: <strong>{s.name}</strong>, showing these keys.</span>;
   if (s.kind === "problem") return <span className="bad" role="alert">{s.text}</span>;
+  if (s.kind === "connected" && s.pair) {
+    return (
+      <>
+        <span>Decks: two <strong>{s.name}</strong>, left (the synths) and right (the chosen synth).</span>{" "}
+        <button onClick={() => void d.swap()}>Swap decks</button>
+      </>
+    );
+  }
+  if (s.kind === "connected") return <span>Deck: <strong>{s.name}</strong>, showing these keys.</span>;
   return (
     <>
       <span className="dim">No deck. Plug in the AJAZZ deck (and quit AJAZZ's Stream Dock app), or</span>{" "}
@@ -15,7 +24,7 @@ function Status({ d }: { d: Deck }) {
   );
 }
 
-export function DeckStatus({ d }: { d: Deck }) {
+export function DeckStatus({ d }: { d: Decks }) {
   return (
     <div className="deck-status">
       <Status d={d} />

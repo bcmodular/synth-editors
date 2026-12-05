@@ -209,6 +209,22 @@ button.on {
   padding: 0;
 }
 
+/* One deck, or two side by side (left: the synths, right: the chosen synth); they wrap on a narrow window. */
+.decks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+
+.decks .deck {
+  flex: 1 1 560px;
+}
+
+/* Two decks: wider than the other tabs' panels, as far as the window allows. */
+.decks:has(.deck.left) {
+  width: min(1460px, calc(100vw - 48px));
+}
+
 .deck {
   display: flex;
   gap: 22px;

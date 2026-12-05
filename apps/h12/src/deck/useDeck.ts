@@ -1,19 +1,19 @@
-// The AJAZZ deck as the app's hardware switch (docs/h12-deck.md): finds it over WebHID (Electron grants it, see
-// electron/main.cjs), shows the same 15 keys as the screen (deck/useDeckModel.ts), and a press on the deck does what
-// a click does. Both ways: the keys show the H12 as read back, so a change made in the app shows on the deck too.
-// AJAZZ's own Stream Dock app must be closed: macOS gives the deck to one app at a time.
+// The AJAZZ decks as the app's hardware switch (docs/h12-deck.md): finds them over WebHID (Electron grants them, see
+// electron/main.cjs), shows each the keys its face has (deck/useDeckModel.ts), and a press on a deck does what a click
+// does. One deck shows the one-deck layout; with two, the main process hands them over as left and right by their
+// serial numbers (mainProcess.ts), and Swap decks swaps them. AJAZZ's own Stream Dock app must be closed: macOS gives
+// a deck to one app at a time.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deckInfo, HID_FILTERS, USAGE_PAGE } from "../core/deckProtocol";
+import { mainProcess, type FaceRole } from "../mainProcess";
 import { HidDeck, type DeckHandlers } from "./hidDeck";
 import { keyJpeg } from "./keyImage";
 import { logosFor } from "./logos";
 import { asShown, keyId, tileId } from "./pictures";
 import { tileJpeg } from "./stripImage";
-import type { KeyView } from "../core/deckLayout";
-import type { StripTile } from "../core/deckStrip";
 import type { DeckModelInfo } from "../core/deckProtocol";
-import type { DeckModel } from "./useDeckModel";
+import type { DeckFace } from "./useDeckModel";
 
 const BRIGHTNESS_KEY = "h12.deckBrightness";
 const DEFAULT_BRIGHTNESS = 70;
@@ -21,8 +21,10 @@ const DEFAULT_BRIGHTNESS = 70;
 export type DeckStatus =
   | { kind: "unavailable" } // no WebHID
   | { kind: "none" }
-  | { kind: "connected"; name: string }
+  | { kind: "connected"; name: string; pair: boolean }
   | { kind: "problem"; text: string };
+
+type Held = Partial<Record<FaceRole, HidDeck>>;
 
 // The collection of a known deck that takes the commands.
 const isDeck = (d: HIDDevice) =>
@@ -45,14 +47,12 @@ function saveBrightness(v: number) {
   }
 }
 
-// Asks for a deck the app hasn't been given yet (Electron picks it without a dialog).
-async function requestDeck(): Promise<HIDDevice | undefined> {
-  const found = await navigator.hid?.requestDevice({ filters: HID_FILTERS });
-  return found?.[0];
+// The deck for a role (Electron picks it without a dialog, by the role the main process was told).
+async function requestDeck(hid: HID, role: FaceRole): Promise<HIDDevice | undefined> {
+  await mainProcess()?.wantDeck(role);
+  const found = await hid.requestDevice({ filters: HID_FILTERS });
+  return found[0];
 }
-
-const statusOf = (d: HidDeck | string): DeckStatus =>
-  (typeof d === "string" ? { kind: "problem", text: d } : { kind: "connected", name: d.info.name });
 
 // Opens a device as a deck: the deck, or what went wrong.
 async function openDeck(device: HIDDevice, handlers: DeckHandlers, brightness: number): Promise<HidDeck | string> {
@@ -65,97 +65,149 @@ async function openDeck(device: HIDDevice, handlers: DeckHandlers, brightness: n
   }
 }
 
-// Calls `found` with a deck that's there at start-up or plugged in later, and `gone` with one that's unplugged.
-function useHidDevices(found: (d: HIDDevice) => void, gone: (d: HIDDevice) => void) {
-  useEffect(() => {
-    const hid = navigator.hid;
-    if (!hid) return;
-    const onConnect = (e: HIDConnectionEvent) => { if (isDeck(e.device)) found(e.device); };
-    const onDisconnect = (e: HIDConnectionEvent) => gone(e.device);
-    hid.addEventListener("connect", onConnect);
-    hid.addEventListener("disconnect", onDisconnect);
-    void hid.getDevices().then((all) => { const d = all.find(isDeck); if (d) found(d); });
-    return () => {
-      hid.removeEventListener("connect", onConnect);
-      hid.removeEventListener("disconnect", onDisconnect);
-    };
-  }, [found, gone]);
+// The roles for `count` decks: left and right only when the main process can tell two apart.
+const rolesFor = (count: number): FaceRole[] => {
+  if (count >= 2 && mainProcess()) return ["left", "right"];
+  return count >= 1 ? ["single"] : [];
+};
+
+const sameRoles = (held: Held, roles: FaceRole[]) => {
+  const have = Object.keys(held);
+  return have.length === roles.length && roles.every((r) => held[r]?.device.opened);
+};
+
+function statusOf(held: Held, problem: string | undefined): DeckStatus {
+  if (problem) return { kind: "problem", text: problem };
+  const decks = Object.values(held);
+  if (decks.length === 0) return { kind: "none" };
+  return { kind: "connected", name: decks[0]!.info.name, pair: decks.length > 1 };
 }
 
-// Opens a deck and keeps it while it's plugged in; reconnects when it comes back.
-function useConnection(press: (index: number) => void, brightness: number) {
-  const [deck, setDeck] = useState<HidDeck>();
+interface Attach {
+  hid: HID;
+  roles: FaceRole[];
+  handlers: (role: FaceRole) => DeckHandlers;
+  brightness: number;
+}
+
+// Opens a deck for each role, in turn (the main process hands them over one request at a time).
+async function attachAll(a: Attach): Promise<{ held: Held; problem?: string }> {
+  const held: Held = {};
+  let problem: string | undefined;
+  for (const role of a.roles) {
+    const device = await requestDeck(a.hid, role);
+    const d = device ? await openDeck(device, a.handlers(role), a.brightness) : undefined;
+    if (typeof d === "string") problem = d;
+    else if (d) held[role] = d;
+  }
+  return { held, problem };
+}
+
+// Opens the decks and keeps them while they're plugged in: whenever one comes or goes, the decks are handed over
+// again in their roles (one deck, or left and right).
+function useConnections(press: (role: FaceRole, index: number) => void, brightness: number) {
+  const [held, setHeld] = useState<Held>({});
   const [status, setStatus] = useState<DeckStatus>(navigator.hid ? { kind: "none" } : { kind: "unavailable" });
-  const held = useRef<HIDDevice>(undefined); // the device opened or being opened: one deck at a time
+  const current = useRef<Held>({});
+  const chain = useRef<Promise<void>>(Promise.resolve());
   const latest = useRef({ press, brightness });
   latest.current = { press, brightness };
 
-  const attach = useCallback(async (device: HIDDevice) => {
-    if (held.current) return;
-    held.current = device;
-    const handlers = { press: (i: number) => latest.current.press(i), problem: (text: string) => setStatus({ kind: "problem", text }) };
-    const d = await openDeck(device, handlers, latest.current.brightness);
-    const opened = typeof d === "string" ? undefined : d;
-    if (!opened) held.current = undefined;
-    setDeck(opened);
-    setStatus(statusOf(d));
-  }, []);
-  const gone = useCallback((device: HIDDevice) => {
-    if (held.current !== device) return;
-    held.current = undefined;
-    setDeck(undefined);
-    setStatus({ kind: "none" });
-  }, []);
-  useHidDevices(attach, gone);
-  useEffect(() => () => void deck?.close(), [deck]);
+  const handlers = useCallback((role: FaceRole): DeckHandlers => ({
+    press: (i) => latest.current.press(role, i), problem: (text) => setStatus({ kind: "problem", text }) }), []);
 
-  const connect = useCallback(() => requestDeck().then((d) => d && attach(d)), [attach]);
+  // `force`: hand them over again even if nothing changed (Swap decks, Connect deck); `atLeast`: try for that many.
+  const refresh = useCallback((force = false, atLeast = 0) => {
+    const hid = navigator.hid;
+    if (!hid) return Promise.resolve();
+    chain.current = chain.current.then(async () => {
+      const count = Math.max(atLeast, (await hid.getDevices()).filter(isDeck).length);
+      const roles = rolesFor(count);
+      if (!force && sameRoles(current.current, roles)) return;
+      await Promise.all(Object.values(current.current).map((d) => d.close()));
+      const { held, problem } = await attachAll({ hid, roles, handlers, brightness: latest.current.brightness });
+      current.current = held;
+      setHeld(held);
+      setStatus(statusOf(held, problem));
+    }).catch((e: unknown) => setStatus({ kind: "problem", text: `The decks: ${String(e)}` }));
+    return chain.current;
+  }, [handlers]);
 
-  return { deck, status, connect };
+  useEffect(() => {
+    const hid = navigator.hid;
+    if (!hid) return;
+    const changed = () => void refresh();
+    hid.addEventListener("connect", changed);
+    hid.addEventListener("disconnect", changed);
+    changed();
+    return () => {
+      hid.removeEventListener("connect", changed);
+      hid.removeEventListener("disconnect", changed);
+    };
+  }, [refresh]);
+  useEffect(() => () => Object.values(current.current).forEach((d) => void d.close()), []);
+
+  const connect = useCallback(() => refresh(true, 1), [refresh]);
+  const swap = useCallback(async () => {
+    await mainProcess()?.swapDecks();
+    await refresh(true);
+  }, [refresh]);
+  return { held, status, connect, swap };
 }
 
-// Image `i` of the deck: a key, or past the keys, a tile of the strip.
-async function drawAt(info: DeckModelInfo, keys: KeyView[], strip: StripTile[], i: number): Promise<Uint8Array> {
+// Image `i` of a deck: a key, or past the keys, a tile of the strip.
+async function drawAt(info: DeckModelInfo, face: DeckFace, i: number): Promise<Uint8Array> {
+  const { keys, strip } = face;
   if (i >= keys.length) return tileJpeg(strip[i - keys.length]!, info.stripPx);
   return keyJpeg(keys[i]!, info.keyPx, await logosFor(keys[i]!));
 }
 
-export function useDeck(m: DeckModel) {
-  const [brightness, setBrightnessState] = useState(savedBrightness);
-  const { deck, status, connect } = useConnection(m.press, brightness);
+// A face as its deck shows it: keys greyed only while the H12 isn't ready (deck/pictures.ts).
+const shownFace = (f: DeckFace, ready: boolean): DeckFace => ({ ...f, keys: asShown(f.keys, ready) });
+const idsOf = (f: DeckFace) => [...f.keys.map(keyId), ...f.strip.map(tileId)];
 
-  const keys = asShown(m.keys, m.ready);
-  // The keys, then the strip's tiles (indexes 15–17).
-  const ids = [...keys.map(keyId), ...m.strip.map(tileId)];
-  const shown = ids.join("|");
-  const latest = useRef({ keys, strip: m.strip });
-  latest.current = { keys, strip: m.strip };
+// Sends each held deck its face's keys and tiles (only those that changed: HidDeck.show).
+function useDrawing(held: Held, faces: DeckFace[], ready: boolean) {
+  const shown = faces.map((f) => shownFace(f, ready));
+  const all = shown.map((f) => `${f.role}=${idsOf(f).join("|")}`).join("\n");
+  const latest = useRef(shown);
+  latest.current = shown;
   useEffect(() => {
-    if (!deck) return;
-    const { keys, strip } = latest.current;
-    void deck.show(ids.map((id) => ({ id })), (i) => drawAt(deck.info, keys, strip, i));
-    // `shown` stands for `ids`, so the effect runs when what the keys show changes.
-  }, [deck, shown]); // eslint-disable-line react-hooks/exhaustive-deps
+    for (const face of latest.current) {
+      const deck = held[face.role];
+      if (deck) void deck.show(idsOf(face).map((id) => ({ id })), (i) => drawAt(deck.info, face, i));
+    }
+    // `all` stands for the faces, so the effect runs when what a deck shows changes.
+  }, [held, all]); // eslint-disable-line react-hooks/exhaustive-deps
+}
 
-  // For the main process as the app quits: blank the deck before the page goes (electron/main.cjs).
+// The decks connected now: two means the model lays them out as a pair.
+export function useDecks(press: (role: FaceRole, index: number) => void) {
+  const [brightness, setBrightnessState] = useState(savedBrightness);
+  const { held, status, connect, swap } = useConnections(press, brightness);
+
+  // For the main process as the app quits: blank the decks before the page goes (electron/main.cjs).
   useEffect(() => {
     const w = window as { __h12BlankDeck?: () => Promise<boolean> };
     // true once a deck has been blanked (the main process says so in the terminal), false with none connected.
     w.__h12BlankDeck = async () => {
-      if (!deck) return false;
-      await deck.blank();
-      return true;
+      const decks = Object.values(held);
+      await Promise.all(decks.map((d) => d.blank()));
+      return decks.length > 0;
     };
     return () => { delete w.__h12BlankDeck; };
-  }, [deck]);
+  }, [held]);
 
   const setBrightness = useCallback((v: number) => {
     setBrightnessState(v);
     saveBrightness(v);
-    void deck?.setBrightness(v);
-  }, [deck]);
+    Object.values(held).forEach((d) => void d.setBrightness(v));
+  }, [held]);
 
-  return { status, connect, brightness, setBrightness };
+  return { held, pair: !!held.left && !!held.right, status, connect, swap, brightness, setBrightness };
 }
 
-export type Deck = ReturnType<typeof useDeck>;
+export type Decks = ReturnType<typeof useDecks>;
+
+// The decks showing the model's faces.
+export const useDeckFaces = (decks: Decks, faces: DeckFace[], ready: boolean) => useDrawing(decks.held, faces, ready);

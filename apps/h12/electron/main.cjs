@@ -1,8 +1,10 @@
 // Electron main process for the H12 target switcher: one window (its position remembered), with Web MIDI and SysEx
 // granted to our own page. All H12 traffic goes through Web MIDI in the renderer (src/hub/). The AJAZZ deck goes
-// through WebHID in the renderer too (src/deck/): granted here, for the known decks only, with no picker.
-const { app, BrowserWindow, session } = require("electron");
+// through WebHID in the renderer too (src/deck/): granted here, for the known decks only, with no picker; with two,
+// each is handed over as left or right by its serial number (deckRoles.cjs).
+const { app, BrowserWindow, ipcMain, session } = require("electron");
 const path = require("node:path");
+const { deckRoles } = require("./deckRoles.cjs");
 const { keepWindowState, loadWindowState } = require("./windowState.cjs");
 
 // End-to-end tests set this so the app can never reach the real H12: MIDI is refused, and the tests' fake Web MIDI
@@ -61,7 +63,7 @@ function createWindow() {
     backgroundColor: "#121214",
     autoHideMenuBar: process.platform !== "darwin",
     show: false,
-    webPreferences: { backgroundThrottling: !HIDDEN },
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), backgroundThrottling: !HIDDEN },
   });
   // macOS caps a new window's size at the main display's: on a taller display the saved height was lost. Set again
   // once the window exists, it's kept (moved up only if it would run off that display).
@@ -81,11 +83,15 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(allowed(permission)));
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowed(permission));
   // WebHID: the known decks only, granted without asking (the tests never reach a real one), and requestDevice()
-  // picks the first known deck without showing a chooser.
+  // picks a known deck without showing a chooser: the only one, or the left or right one as the page asked.
+  const roles = deckRoles(path.join(app.getPath("userData"), "deck-roles.json"));
+  ipcMain.handle("deck:want", (_e, role) => roles.want(role));
+  ipcMain.handle("deck:swap", () => roles.swap());
+  ipcMain.handle("editor:open", () => "Opening editors isn't built yet");
   session.defaultSession.setDevicePermissionHandler((d) => !NO_REAL_MIDI && d.deviceType === "hid" && isDeck(d.device));
   session.defaultSession.on("select-hid-device", (event, details, callback) => {
     event.preventDefault();
-    callback(NO_REAL_MIDI ? "" : (details.deviceList.find(isDeck)?.deviceId ?? ""));
+    callback(NO_REAL_MIDI ? "" : roles.pick(details.deviceList.filter(isDeck)));
   });
   // A download (Save JSON) asks where to save, starting in Downloads.
   session.defaultSession.on("will-download", (_e, item) => {

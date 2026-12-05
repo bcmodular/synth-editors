@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { keyId } from "../src/core/deckProtocol";
 import {
-  deckCommands, deckImageStarts, deckReportSizes, deckResult, finish, plugDeck, pressDeck, start, type H12App,
+  deckCommands, deckCommandsN, deckImageStarts, deckReportSizes, deckResult, editorsOpened, finish, openTab, plugDeck,
+  pressDeck, pressDeckN, start, type H12App,
 } from "./h12";
 
 let running: H12App | undefined;
@@ -131,4 +132,61 @@ test("blanks the deck when the app quits: keys cleared, brightness 0, asleep", a
   expect(await r.page.evaluate(() => (window as unknown as { __h12BlankDeck: () => Promise<boolean> }).__h12BlankDeck()))
     .toBe(true);
   expect((await deckCommands(r.page)).slice(before)).toEqual(["CLE", "STP", "LIG 0", "HAN"]);
+});
+
+// What the window shows of one deck of two.
+const deckOnScreen = (page: Page, name: "Left deck" | "Right deck") => page.getByRole("group", { name, exact: true });
+
+test("a synth with an editor gets it opened when chosen; stepping its channel does not open it again", async () => {
+  const r = (running = await start({}, {}));
+  await onTb3(r.page);
+  await pressDeck(r.page, at("TR-8S"));
+  await expect(keyOnScreen(r.page, /^TR-8S /)).toHaveAttribute("aria-pressed", "true");
+  await pressDeck(r.page, at("JV-2080"));
+  await expect(keyOnScreen(r.page, /^JV-2080 /)).toHaveAttribute("aria-pressed", "true");
+  await pressDeck(r.page, 12); // ▲: the same synth, so no editor again
+  await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7$/)).toHaveAttribute("aria-pressed", "true");
+  expect(await editorsOpened(r.page)).toEqual(["tb3", "jv2080"]);
+});
+
+test("two decks: the synths on the left, the chosen synth's keys on the right, and Swap decks", async () => {
+  const r = (running = await start({}, { count: 2 }));
+  await expect(status(r.page)).toContainText("Decks: two");
+  await expect(deckOnScreen(r.page, "Left deck")).toBeVisible();
+  // Both decks are drawn: 15 keys and 3 tiles each.
+  for (const n of [0, 1] as const) {
+    await expect.poll(async () => new Set((await deckCommandsN(r.page, n)).filter((c) => c.startsWith("BAT"))).size)
+      .toBe(18);
+  }
+  await pressDeckN(r.page, { deck: 0, key: at("JV-2080") });
+  const right = deckOnScreen(r.page, "Right deck");
+  await expect(right.getByRole("button", { name: /^Up to ch 7/ })).toBeVisible();
+  await pressDeckN(r.page, { deck: 1, key: 2 }); // ▲ on the right deck
+  await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7$/)).toHaveAttribute("aria-pressed", "true");
+  await expect(right.getByRole("button", { name: "External sync for JV-2080" })).toBeVisible();
+  await pressDeckN(r.page, { deck: 0, key: at("JV-2080") }); // the lit synth again: its editor
+  await expect.poll(() => editorsOpened(r.page)).toEqual(["jv2080", "jv2080"]);
+
+  // Swapped: deck 1 is now the left one, with the synths.
+  await openTab(r.page, "Device status");
+  await status(r.page).getByRole("button", { name: "Swap decks" }).click();
+  await expect(status(r.page)).toContainText("Decks: two");
+  await openTab(r.page, "Deck");
+  await pressDeckN(r.page, { deck: 1, key: at("TB-3") });
+  await expect(keyOnScreen(r.page, /^TB-3 /)).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the pedal's number pad opens on the right deck, and a press on the left closes it", async () => {
+  const r = (running = await start({}, { count: 2 }));
+  await expect(status(r.page)).toContainText("Decks: two");
+  await expect(keyOnScreen(r.page, /^TB-3 /)).toBeEnabled(); // the H12 read: presses count from here
+  await pressDeckN(r.page, { deck: 0, key: at("TB-3") });
+  await expect(keyOnScreen(r.page, /^TB-3 /)).toHaveAttribute("aria-pressed", "true");
+  await pressDeckN(r.page, { deck: 1, key: 3 }); // Pedal
+  const right = deckOnScreen(r.page, "Right deck");
+  await expect(right.getByRole("button", { name: "Digit 7" })).toBeVisible();
+  await expect(deckOnScreen(r.page, "Left deck").getByRole("button", { name: /^S-1 / })).toBeVisible();
+  await pressDeckN(r.page, { deck: 0, key: at("S-1") });
+  await expect(keyOnScreen(r.page, /^S-1 /)).toHaveAttribute("aria-pressed", "true");
+  await expect(right.getByRole("button", { name: "Digit 7" })).toHaveCount(0);
 });

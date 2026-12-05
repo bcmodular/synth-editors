@@ -3,11 +3,13 @@
 // Device status (the H12 check, the deck's connection, the Launchkey's clock and the read-only dump). Every hook runs
 // whichever tab is shown, and every tab stays mounted (hidden), so nothing is lost by switching.
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useClockForward } from "./clock/useClockForward";
 import { MONITOR_PORT } from "./core/targets";
-import { useDeck } from "./deck/useDeck";
+import { useDeckFaces, useDecks } from "./deck/useDeck";
 import { useDeckModel } from "./deck/useDeckModel";
+import type { FaceRole } from "./mainProcess";
+import type { Sync } from "./sync/useSync";
 import { useClockGuard } from "./dump/useClockGuard";
 import { useDump } from "./dump/useDump";
 import { useHub } from "./hub/useHub";
@@ -53,6 +55,17 @@ function whyNot(t: Targets): string | undefined {
   return t.busy ? "Writing…" : undefined;
 }
 
+// The AJAZZ decks and what they show: the layout follows how many are connected (one, or left and right), and a press
+// on a deck goes to the model, which needs that layout first; hence the press through a ref.
+function useDeckWiring(targets: Targets, sync: Sync) {
+  const press = useRef<(role: FaceRole, index: number) => void>(() => undefined);
+  const decks = useDecks(useCallback((role: FaceRole, index: number) => press.current(role, index), []));
+  const model = useDeckModel(targets, sync, decks.pair);
+  press.current = model.press;
+  useDeckFaces(decks, model.faces, model.ready);
+  return { model, decks };
+}
+
 const copyOf = (t: Targets) => ({ on: t.active?.monitor ?? false, why: whyNot(t), set: t.setMonitor, port: MONITOR_PORT });
 
 export function App() {
@@ -61,8 +74,7 @@ export function App() {
   const monitor = useMonitor(midi);
   const targets = useTargets(hub.state, monitor.note);
   const sync = useSync(hub.state, monitor.note);
-  const deck = useDeckModel(targets, sync);
-  const hardware = useDeck(deck);
+  const { model: deck, decks: hardware } = useDeckWiring(targets, sync);
   const dump = useDump(hub.state);
   const guard = useClockGuard(hub.state, monitor.note);
   const clock = useClockForward(midi);

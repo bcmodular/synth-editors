@@ -62,8 +62,9 @@ shows). PRM-only data (sequence, chop grid, …) is always "backup" and read-onl
 | Library | A folder of backups and single `.PRM` patterns, browsed as in the TB-3 (`LibraryBrowser`) |
 | Writing PRM files | **Not in v1.** v1 only copies PRM files the S-1 itself wrote back to it (restore). Generated or edited PRMs come later, after a round-trip test on the hardware |
 | Pacing | Every send goes through a pacer like `editor/pacer.ts`. The S-1's USB tolerance is unknown; start with a few ms between CCs on SEND ALL (S1Utility uses 5 ms) and measure |
-| CC64 (hold) | Never sent by SEND ALL, recall or morph |
-| Look | The TB-3's: dark panels, section-coloured headers (the S-1's own green / orange / white knob colours), Archivo, fixed design size zoomed to fit |
+| CC64 (hold) | Never sent by SEND ALL or recall |
+| Look | The TB-3's design language: dark panels, Archivo, fixed design size zoomed to fit, and the TB-3's encoders (`ui/Knob.tsx`) with each section's encoders, buttons and drawings in its own colour (the TB-3's palette: LFO red, oscillator green, draw / chop cyan, filter orange, env yellow, voice pink, effects azure). Accents (selection, lit buttons, the playing pattern, edit marks, the meter) are the AIRA green, never yellow or orange |
+| Morph | Dropped for now (2026-12-05) |
 | Tests | Vitest for `core/`; Playwright against a fake S-1 (a fake MIDI port that answers CCs and sends PCs, and a temp folder standing in for the drive) |
 
 ## Protocol summary
@@ -135,13 +136,15 @@ record.
 ## Layout
 
 Same frame as the TB-3 ([tb3-phase3-design.md](tb3-phase3-design.md)): one window, ~1952 px wide, zoomed to fit.
-Mockup: [s1-mockups/1-layout.html](s1-mockups/1-layout.html). In it, a value from the backup has a blue **B** beside
-its fader, an unknown one is grey with **?**, and one the S-1 takes but never sends (pan, transpose) has an **S**.
-The right-hand column is the USB audio meter, as in the P-6 mockup.
+Mockup: [s1-mockups/1-layout.html](s1-mockups/1-layout.html). In it, an encoder whose value is from the backup has a
+paler ring and a **B** tag, an unknown one a grey cap and **?**, one the S-1 takes but never sends (pan, transpose)
+an **S** tag, and a PRM-only one (no CC, read-only) a dimmed cap. The right-hand column is the USB audio meter, as in
+the P-6 mockup.
 
 - **Left sidebar**: PATTERN (name `1-04` and the snapshot it came from, live / backup / unknown counts, SEND ALL,
   SAVE AS… `.PRM` later), PATTERNS (the 64 slots as 4 rows of 16, or 8 × 8 to match the Launchpad: which is to be
-  tried in the mockup; the playing one lit, ones changed since the last backup marked), MORPH, LIBRARY.
+  tried in the mockup; one row colour per bank, the playing one green, ones changed since the last backup with a green
+  corner), LIBRARY.
 - **Top strip**: links (MIDI, DRIVE, AUDIO), the S-1 drive's state with how to mount it, IMPORT BACKUP, EJECT, UNDO,
   REDO, CC learn, SETTINGS.
 - **Main panel**, in the S-1's own order: LFO (with a drawn wave shape), OSCILLATOR (levels as a mixer, a drawn
@@ -158,11 +161,10 @@ The right-hand column is the USB audio meter, as in the P-6 mockup.
    `fixtures/local/` if it holds factory patterns) and IMPORT BACKUP; the honest-state marks. Check on the hardware:
    which CCs the S-1 really sends, whether moving a knob sends while a pattern plays, whether a pattern change
    sends anything besides the PC, and the drive's file list.
-2. **Edit**: faders send CCs through the pacer; SEND ALL; undo / redo; per-pattern session record. Check every
+2. **Edit**: encoders send CCs through the pacer; SEND ALL; undo / redo; per-pattern session record. Check every
    encoding on the S-1's display (as [p6-hardware-test.md](p6-hardware-test.md) planned for the P-6).
 3. **Slots and controllers**: the 64-pattern grid selects patterns by PC; Launchpad 8 × 8 (`packages/launchpad`)
-   lit from the grid; CC learn (`packages/cc-learn`); morph between the live tone and another pattern's backup
-   tone (CCs only; switch-type values snap at halfway), marked experimental as on the TB-3.
+   lit from the grid; CC learn (`packages/cc-learn`).
 4. **LIVE audio**: waveform and meter from the S-1's USB audio, as the TB-3.
 5. **Restore**: copy S-1-written PRMs back through `RESTORE/`, after testing a one-pattern restore.
 6. **Later, if wanted**: the sequence view and MIDI export; writing PRMs (the CC values edited in the app folded

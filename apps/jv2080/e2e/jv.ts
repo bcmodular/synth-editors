@@ -177,6 +177,10 @@ export const panelEdit = (page: Page, e: PanelEdit) =>
     (window as unknown as { __fakeJv: { panel(at: number, b: number[]): void } }).__fakeJv.panel(at as number, b as number[]),
   [addrToInt(PATCH_BLOCKS[e.block]!.addr) + e.offset, e.bytes] as const);
 
+// A patch chosen on the fake JV's own panel, by program number in PR-A.
+export const choosePatchOnJv = (page: Page, program: number) =>
+  page.evaluate((p) => (window as unknown as { __fakeJv: { choose(p: number): void } }).__fakeJv.choose(p), program);
+
 // Messages sent to the fake JV since the last call.
 export async function takeSent(page: Page): Promise<number[][]> {
   return page.evaluate(() => (window as unknown as { __fakeJv: { sent: number[][] } }).__fakeJv.sent.splice(0));

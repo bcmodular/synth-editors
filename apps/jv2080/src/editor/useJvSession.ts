@@ -11,6 +11,7 @@ import {
 } from "../core/patch";
 import type { ParamDef } from "../core/params";
 import { dt1, parseDt1 } from "../core/sysex";
+import { choosesPatch } from "../core/system";
 import { readPatch } from "../link/readPatch";
 import type { JvLink } from "../link/useJvLink";
 import { demoPatch } from "./demoPatch";
@@ -33,6 +34,7 @@ function useIncomingEdits(link: JvLink, busy: boolean, { store, sender: { holds 
     const cur = rules.currentPatch(store.ref.current);
     if (!dt?.checksumOk || !cur) return;
     const next = applyDt1(cur, dt.addr, dt.data);
+    if (next === cur) return; // not the temporary patch (eg. the System block)
     holds(next);
     store.commit(rules.replaceCurrent(store.ref.current, next));
   }), [link.subscribe, busy, store, holds, previewing]);
@@ -42,18 +44,21 @@ function useIncomingEdits(link: JvLink, busy: boolean, { store, sender: { holds 
 // undefined when the read didn't complete (or offline).
 function useReadFromJv(link: JvLink, offline: boolean, setBusy: (b: boolean) => void) {
   const [readFailed, setReadFailed] = useState(false);
+  const reading = useRef(false); // as busy, but current inside MIDI handlers
   const read = useCallback(async (): Promise<Patch | undefined> => {
     if (offline) return undefined;
+    reading.current = true;
     setBusy(true);
     const buffer = emptyPatch();
     const ok = await readPatch(link, buffer, () => {});
     const patch = ok ? bufferToPatch(buffer) : undefined;
     setReadFailed(!patch);
     link.note(patch ? `read "${patchName(patch)}"` : "read incomplete");
+    reading.current = false;
     setBusy(false);
     return patch;
   }, [link, offline, setBusy]);
-  return { read, readFailed };
+  return { read, readFailed, reading };
 }
 
 // Edits to the active patch: each is an undo step (merged while a drag or a run of CCs goes on) and a DT1.
@@ -114,7 +119,35 @@ function useSync(link: JvLink, { store, sender, undo }: SessionCore, read: () =>
     await loadRead(`Load ${bank.name} ${number}`);
   }, [link.channel, loadRead, send]);
 
-  return { syncFromJv, resync, syncToJv, loadFromBank };
+  return { syncFromJv, resync, syncToJv, loadFromBank, loadRead };
+}
+
+const isPatchChoice = (msg: number[]) => {
+  const dt = parseDt1(msg);
+  return Boolean(dt?.checksumOk && choosesPatch(dt));
+};
+
+const PANEL_SETTLE_MS = 250; // stepping through patches on the JV sends one message per step: read once it settles
+
+// A patch chosen on the JV's own panel (core/system.ts) is read in as the buffer, an undo step like a bank load. Not
+// during an audition, nor during a read: the JV says the same when the bank browser's program change reaches it.
+function usePanelPatchChoice(link: JvLink, previewing: { current: boolean }, reading: { current: boolean },
+  loadRead: (label: string) => Promise<void>) {
+  const latest = useRef(loadRead); // the effect stays put across renders, so a re-render can't cancel the wait
+  latest.current = loadRead;
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const off = link.subscribe((msg) => {
+      const ignore = previewing.current || reading.current;
+      if (ignore || !isPatchChoice(msg)) return;
+      clearTimeout(timer);
+      timer = setTimeout(() => void latest.current("Patch chosen on the JV"), PANEL_SETTLE_MS);
+    });
+    return () => {
+      clearTimeout(timer);
+      off();
+    };
+  }, [link.subscribe, previewing, reading]);
 }
 
 // The session survives quitting (sessionPersist.ts): saved shortly after each change, and on unload. Demo mode starts
@@ -145,11 +178,12 @@ export function useJvSession(link: JvLink, { demo, onError }: { demo: boolean; o
   const previewing = useRef(false);
   const sender = useJvSender(link, offline);
   const undo = useUndo({ session: store, sendPatch: sender.sendPatch, previewing, onError });
-  const { read, readFailed } = useReadFromJv(link, offline, setBusy);
+  const { read, readFailed, reading } = useReadFromJv(link, offline, setBusy);
   const core: SessionCore = { store, sender, undo, previewing };
   useIncomingEdits(link, busy, core);
   const edits = usePatchEdits(core, link.device);
-  const sync = useSync(link, core, read);
+  const { loadRead, ...sync } = useSync(link, core, read);
+  usePanelPatchChoice(link, previewing, reading, loadRead);
   const setEdits = useSetEdits(core);
   const { state } = store;
   const patchNow = useCallback(() => rules.currentPatch(store.ref.current), [store.ref]);

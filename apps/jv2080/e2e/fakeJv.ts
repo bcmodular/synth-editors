@@ -2,7 +2,9 @@
 // fakeTb3.ts). It replaces navigator.requestMIDIAccess with one input and one output named `name`. The output records
 // every message and keeps the JV's memory by address: DT1s write into it, and an RQ1 is answered with one DT1 of the
 // bytes asked for, as the JV answers (a tone's 129 bytes in one message). A program change copies a preset into the
-// temporary patch, as the JV loads a patch. With `silent`, nothing is answered (the JV off, or a wrong device ID).
+// temporary patch, as the JV loads a patch, and (as with Tx Edit Data on) sends the patch's number as a DT1 of System
+// Common 02–05; __fakeJv.choose() does the same as choosing a patch on its panel. With `silent`, nothing is answered
+// (the JV off, or a wrong device ID).
 // A second input, `${name} controller`, stands in for a controller: the tests send CCs from it with __fakeJv.cc().
 //
 // Playwright serialises this function into the page, so it must not use anything from outside it.
@@ -74,10 +76,16 @@ export function installFakeJv(init: FakeJvInit) {
     const body = [...toAddr(at), ...bytes];
     deliver([...HEADER, 0x12, ...body, checksum(body), 0xf7]);
   };
+  // The JV loads the patch, and tells: group type 0 (internal), group ID 2 (PR-A), the number as two nibbles.
+  const choose = (prog: number) => {
+    const preset = init.presets?.[prog];
+    if (preset) write(preset);
+    const body = [0, 0, 0, 2, 0, 2, prog >> 4, prog & 0x0f];
+    if (!state.silent) setTimeout(() => deliver([...HEADER, 0x12, ...body, checksum(body), 0xf7]), 1);
+  };
   const program = (m: Message) => {
     programs.push(m[1]!);
-    const preset = init.presets?.[m[1]!];
-    if (preset) write(preset);
+    choose(m[1]!);
   };
 
   const output = {
@@ -102,5 +110,5 @@ export function installFakeJv(init: FakeJvInit) {
   Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
   // What the tests read: the memory a range at a time, everything sent, the programs chosen.
   const read = (at: Location, size: number) => Array.from({ length: size }, (_, i) => mem.get(at + i) ?? 0);
-  (window as unknown as { __fakeJv: unknown }).__fakeJv = { read, sent, programs, state, cc, panel };
+  (window as unknown as { __fakeJv: unknown }).__fakeJv = { read, sent, programs, state, cc, panel, choose };
 }

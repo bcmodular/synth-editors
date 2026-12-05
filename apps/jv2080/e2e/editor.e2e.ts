@@ -5,7 +5,7 @@ import { getParam, setParam } from "../src/core/patch";
 import { EFX_TYPES, efxParamOffset, efxStartValue } from "../src/core/efx";
 import { param } from "../src/core/paramValue";
 import {
-  FAKE_ONLY, HW, cutoffOf, expectJv, finish, knob, panelEdit, PATCHES, patchTitle, PATCH_CHANNEL, PRESET_PROGRAM, programsChosen, readJv, start,
+  FAKE_ONLY, HW, choosePatchOnJv, cutoffOf, expectJv, finish, knob, panelEdit, PATCHES, patchTitle, PATCH_CHANNEL, PRESET_PROGRAM, programsChosen, readJv, start,
   type JvApp,
 } from "./jv";
 
@@ -90,4 +90,16 @@ test("the controllers: a destination for tone 1 and an EFX source go to the JV",
   await pop.getByRole("button", { name: "EFX", exact: true }).click();
   await pop.locator(".ct-efx select").first().selectOption({ label: "AFTERTOUCH" });
   await expect.poll(async () => getParam(await readJv(page), param("efxCtrlSource1"))).toBe(10);
+});
+
+test("a patch chosen on the JV's panel is read in; undo goes back", async () => {
+  test.skip(HW, FAKE_ONLY);
+  const { page } = (running = await start());
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await choosePatchOnJv(page, PRESET_PROGRAM);
+  await expect(patchTitle(page)).toHaveText("A PRESET");
+  await expect(page.getByRole("button", { name: "UNDO" })).toHaveAttribute("title", /Patch chosen on the JV/);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await expectJv(page, PATCHES.jv, "the patch from before");
 });

@@ -65,11 +65,8 @@ From the open questions in [jv2080-not-in-editor.md](jv2080-not-in-editor.md#ope
 
 1. ~~**Patch files:** a library like the TB-3's, or Save / Open dialogs?~~ Built as a library like the TB-3's, with
    one patch per `.syx`, while you were out (2026-11-16). Whole USER bank files are still open.
-2. **Writing to USER memory** (out of scope in v1 so far). If it comes in:
-   - the slot chooser;
-   - the confirmation;
-   - an automatic backup first, and where backups go;
-   - whether to select the slot afterwards.
+2. **Writing to USER memory** (out of scope in v1 so far). Designed 2026-12-06, not built: see "USER patches:
+   backup and writes" below.
 3. **Preset scan** for a patch browser. It takes 2–3 minutes and changes the JV's sound while it runs. Should it
    restore the patch afterwards, and should the browser list USER patches and files too?
 4. **Structure diagrams:** words only, or flow diagrams? Drawing them needs the JV's Structure page checked.
@@ -141,6 +138,36 @@ Things to know:
   offer to set it.
 - **Part 10** is normally the rhythm part.
 - To check on the bench: whether the part areas take DT1s while the JV is in Patch mode, or only in Performance mode.
+
+### USER patches: backup and writes (designed 2026-12-06, not built)
+
+The answer to decision 2. It's little data: a patch is 74 + 4 × 129 bytes (about 590), so all 128 USER patches are
+about 75 KB, and every backup can be kept.
+
+- **Reading USER is silent.** USER patches have their own addresses (`11 nn 00 00`), so RQ1 reads them without a
+  program change: the temporary patch and the sound are untouched. A full pull is about 1,150 RQ1s, likely a minute or
+  so. It also gives the preset picker the real USER names.
+- **Back up USER.** A button pulls the bank and saves it to the library (eg. `JV backups/USER 2026-12-06.syx`, a
+  standard bank dump). The first backup is kept as the original. The app pulls a fresh one before any write.
+- **A record per slot.** The app keeps the bytes it last read or wrote for each slot. The picker marks a slot as the
+  same as the original, written from the editor, or changed since the app last saw it (eg. a WRITE on the JV's panel).
+  It re-scans on connect or on request, and compares.
+- **Write to USER nn…** A confirmation naming the patch being replaced, the write, then a read-back to check it
+  landed, and the record updated.
+- **Restore single patches** from any backup, with the same write and read-back. **No whole-bank restore:** the JV's
+  factory reset puts back the original USER bank (manual p. 176).
+
+To check on the bench first:
+- that a DT1 to `11 nn` writes straight into USER memory (believed battery-backed RAM, so no wear), and whether the JV
+  needs a pause between patches;
+- whether the JV sends anything on a panel WRITE with Tx Edit Data on, so the app could follow writes live.
+
+### Named preset picker (suggested 2026-12-06, not built)
+
+The JV BANK browser in the top strip sends bank select and a program change, then reads the patch, but by number
+only. The preset names are in the manual (Factory Settings, p. 176–179: USER as shipped, PR-A, PR-B, PR-C, GM, PR-E),
+scanned but readable. Transcribe them into a table in `core/`, and make the browser a named list with a filter; ‹ ›
+still step. USER names come from the silent USER scan above. Check the transcription against the JV.
 
 ## 8. Docs housekeeping ✅
 

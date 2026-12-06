@@ -3,11 +3,12 @@
 import { patternName, PATTERNS } from "../core/prm";
 import { counts, currentTone, editedSinceBackup, type Session } from "../core/session";
 import type { Library } from "../link/useLibrary";
+import type { Editing } from "./useEditing";
 
 // One colour per bank, from the TB-3's slot row colours (apps/tb3/src/editor/slotColours.ts).
 const BANK_COLOURS = ["#4cc9f0", "#6f8cff", "#b483ff", "#ff72c4"];
 
-function PatternBlock({ session }: { session: Session }) {
+function PatternBlock({ session, editing }: { session: Session; editing: Editing }) {
   const c = counts(currentTone(session));
   const name = session.current === null ? "?" : patternName(session.current);
   return (
@@ -24,8 +25,14 @@ function PatternBlock({ session }: { session: Session }) {
       </div>
       <span className="note">
         {session.backupName ? `Backup: ${session.backupName}. ` : "No backup in use. "}
-        LIVE = heard from the S-1 since it was switched on.
+        LIVE = heard from or sent to the S-1 since it was switched on.
       </span>
+      <div className="row actions">
+        <button className="btn" disabled={!editing.canUndo} onClick={editing.undo} title="Undo (⌘Z)">UNDO</button>
+        <button className="btn" disabled={!editing.canRedo} onClick={editing.redo} title="Redo (⇧⌘Z)">REDO</button>
+        <button className="btn push" onClick={editing.sendAll}
+          title="Send every known value that has a CC, so the S-1 matches what's shown">SEND ALL</button>
+      </div>
     </section>
   );
 }
@@ -85,10 +92,17 @@ function LibraryBlock({ library }: { library: Library }) {
 
 const root = (l: Library) => Boolean(l.root);
 
-export function Sidebar({ session, library, onSelect }: { session: Session; library: Library; onSelect: (i: number) => void }) {
+interface SidebarProps {
+  session: Session;
+  library: Library;
+  editing: Editing;
+  onSelect: (i: number) => void;
+}
+
+export function Sidebar({ session, library, editing, onSelect }: SidebarProps) {
   return (
     <aside className="side">
-      <PatternBlock session={session} />
+      <PatternBlock session={session} editing={editing} />
       <PatternGrid session={session} onSelect={onSelect} />
       <LibraryBlock library={library} />
     </aside>

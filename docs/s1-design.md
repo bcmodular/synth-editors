@@ -173,6 +173,16 @@ the P-6 mockup.
    - the drive watcher and IMPORT with the real drive (hold ▶ at power-on), and EJECT.
 2. **Edit**: encoders send CCs through the pacer; SEND ALL; undo / redo; per-pattern session record. Check every
    encoding on the S-1's display (as [p6-hardware-test.md](p6-hardware-test.md) planned for the P-6).
+
+   *Built (2026-12-06), not yet tried on the S-1.* Knobs and switches with a CC send it on the synth channel
+   (`link/useS1Link.ts`: one CC per parameter per frame while dragging, every message 3 ms apart, `core/pacer.ts`)
+   and make the value live, rounded to what the CC carries (`core/edits.ts`). Parameters without a CC stay read-only.
+   Undo and redo (⌘Z, ⇧⌘Z, or the buttons under PATTERN) work per pattern, since a CC only reaches the pattern that's
+   playing (`core/history.ts`); they send the value back, and the S-1 restarting clears them. SEND ALL sends every
+   known value with a CC. Still to check on the S-1:
+   - every parameter's CC scaling against the S-1's display (the CHECKs in `core/params.ts`);
+   - whether SEND ALL arrives whole at 3 ms apart (the gap is a guess from the TB-3);
+   - whether the S-1 echoes a CC it receives (harmless now: it arrives as the value just sent).
 3. **Slots and controllers**: the 64-pattern grid selects patterns by PC; Launchpad 8 × 8 (`packages/launchpad`)
    lit from the grid; CC learn (`packages/cc-learn`).
 4. **LIVE audio**: waveform and meter from the S-1's USB audio, as the TB-3.

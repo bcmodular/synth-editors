@@ -16,6 +16,7 @@ export function installFakeS1(init: FakeS1Init) {
   type Listener = (e: { data: Uint8Array; timeStamp: number }) => void;
   const listeners = new Set<Listener>();
   const sent: number[][] = [];
+  const sentAt: number[] = []; // each message's send time (Web MIDI's timestamp, or now)
   const state = { pattern: 0, connected: true };
   const port = (id: string, type: string) => ({
     id, name: init.name, manufacturer: "test", type, state: "connected", connection: "open", onstatechange: null,
@@ -36,9 +37,10 @@ export function installFakeS1(init: FakeS1Init) {
   const output = {
     ...port("fake-s1-out", "output"),
     clear: () => undefined,
-    send(data: ArrayLike<number>) {
+    send(data: ArrayLike<number>, timestamp?: number) {
       const m = Array.from(data);
       sent.push(m);
+      sentAt.push(timestamp ?? performance.now());
       if (m[0] === (0xc0 | (init.pcChannel - 1))) state.pattern = m[1]!;
     },
   };
@@ -70,5 +72,5 @@ export function installFakeS1(init: FakeS1Init) {
     access.onstatechange?.();
   };
   Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
-  (window as unknown as { __fakeS1: unknown }).__fakeS1 = { sent, state, cc, pattern, clock, unplug, plug };
+  (window as unknown as { __fakeS1: unknown }).__fakeS1 = { sent, sentAt, state, cc, pattern, clock, unplug, plug };
 }

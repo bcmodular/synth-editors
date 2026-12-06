@@ -57,5 +57,5 @@ export function useSession(link: S1Link, library: Library) {
     setSession((s) => choosePattern(s, pattern));
   }, [link]);
 
-  return { session, select, tempo: useClock(link) };
+  return { session, setSession, select, tempo: useClock(link) };
 }

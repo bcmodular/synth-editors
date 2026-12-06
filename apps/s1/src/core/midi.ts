@@ -17,6 +17,8 @@ export function decode(bytes: ArrayLike<number>): S1Message {
   return { kind: "other" };
 }
 
+export const controlChange = (channel: number, cc: number, value: number) => [0xb0 | (channel - 1), cc & 0x7f, value & 0x7f];
+
 export const programChange = (channel: number, program: number) => [0xc0 | (channel - 1), program & 0x7f];
 
 // Tempo from MIDI clock: 24 ticks to the beat. Feed it each tick's time (ms); it gives BPM once it has a beat's worth.

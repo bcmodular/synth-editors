@@ -1,7 +1,7 @@
 // What the app knows about the S-1, pattern by pattern, and where each value came from.
 //
 // - backup: read from the chosen backup's file for the pattern, not confirmed since;
-// - live: heard from the S-1 as a CC (or sent by the app) since the S-1 was last switched on;
+// - live: heard from the S-1 as a CC, or sent to it by the app, since the S-1 was last switched on;
 // - unknown: no backup for this pattern, and not heard.
 //
 // The S-1 keeps unsaved edits per pattern until it's switched off, so values heard for a pattern stay with it when
@@ -78,7 +78,7 @@ export function choosePattern(s: Session, pattern: number): Session {
 // The tone being heard: the current pattern's, or the scratch one until the pattern is known.
 export const currentTone = (s: Session): Tone => s.tones[s.current ?? UNKNOWN_PATTERN]!;
 
-function setValue(s: Session, p: Param, value: number): Session {
+export function setValue(s: Session, p: Param, value: number): Session {
   const i = s.current ?? UNKNOWN_PATTERN;
   const tones = s.tones.slice();
   tones[i] = { ...tones[i]!, [p.key]: { value, source: "live" } };

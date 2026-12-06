@@ -73,7 +73,8 @@ button, select { font: inherit; color: inherit; }
 .seg { display: inline-flex; flex-wrap: wrap; }
 .seg .btn + .btn { margin-left: -1px; }
 .seg .btn.sel { position: relative; z-index: 1; }
-.seg .btn { cursor: default; } /* switches only show the S-1's setting in this build */
+span.btn { cursor: default; } /* a switch with no CC only shows the backup's setting */
+.row.actions { margin-top: 8px; }
 
 .lbl { color: var(--dim); font-size: var(--text-m); letter-spacing: 0.04em; white-space: nowrap; }
 .note { color: var(--dim); font-stretch: 100%; word-spacing: normal; font-size: var(--text-s); }

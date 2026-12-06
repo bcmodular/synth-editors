@@ -1,7 +1,7 @@
 // An encoder, as the TB-3's (apps/tb3/src/ui/Knob.tsx): a cap in the section's colour with a dark pointer, a ring
 // showing the value (from the centre for bipolar ones), the label and value under it. Values are in the parameter's
 // own range (min–max). A mark beside the value says where it came from (core/session.ts): B from the backup, ? not
-// known, none when it's live. Without onChange it only shows the value (build step 1: nothing is sent yet).
+// known, none when it's live. Without onChange it only shows the value (a parameter with no CC).
 import { knobArc } from "./knobArc";
 import { useValueDrag } from "./useValueDrag";
 
@@ -21,7 +21,7 @@ export interface KnobProps {
 
 const MARK_TEXT: Record<Mark, string> = { live: "", backup: "B", unknown: "", readonly: "B" };
 const MARK_TITLE: Record<Mark, string> = {
-  live: "Live: heard from the S-1 since this pattern was chosen",
+  live: "Live: heard from or sent to the S-1 since it was switched on",
   backup: "From the backup: not heard from the S-1 since",
   unknown: "Not known: no backup for this pattern, and not heard from the S-1",
   readonly: "From the backup. It has no CC: set it on the S-1",

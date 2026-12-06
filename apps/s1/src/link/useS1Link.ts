@@ -4,8 +4,9 @@
 // mode), which loses its unsaved edits: `restarts` counts them.
 
 import { findInputByName, findOutputByName, listInputs, listOutputs, requestMidi, toHex, type PortInfo } from "@synth-editors/midi";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { decode, programChange, type S1Message } from "../core/midi";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { controlChange, decode, programChange, type S1Message } from "../core/midi";
+import { createEditQueue, createPacer } from "../core/pacer";
 import { useStored } from "./stored";
 
 export type MessageListener = (m: S1Message, at: number) => void;
@@ -64,11 +65,16 @@ export function useS1Link() {
     };
   }, [access, inName, note, present]);
 
+  // Everything to the S-1 goes through the pacer (core/pacer.ts).
+  const pacer = useRef(createPacer()).current;
   const send = useCallback((bytes: number[], label: string) => {
     const out = access && findOutputByName(access, outName);
     note(`out ${label}: ${toHex(bytes)}${out ? "" : "  (no output chosen, not sent)"}`);
-    out?.send(bytes);
-  }, [access, outName, note]);
+    out?.send(bytes, pacer.at());
+  }, [access, outName, note, pacer]);
+
+  // Edits: one CC per parameter per frame while dragging, the last value always sent.
+  const queue = useMemo(() => createEditQueue((m) => send(m, `cc ${m[1]}`)), [send]);
 
   const subscribe = useCallback((fn: MessageListener) => {
     listeners.current.add(fn);
@@ -76,13 +82,15 @@ export function useS1Link() {
   }, []);
 
   const pcChannel = Number(pcChannelText);
+  const channel = Number(channelText);
+  const sendCc = useCallback((cc: number, value: number) => queue.push(String(cc), controlChange(channel, cc, value)), [queue, channel]);
   const selectPattern = useCallback((pattern: number) => send(programChange(pcChannel, pattern), `pattern ${pattern + 1}`), [send, pcChannel]);
 
   return {
     inputs, outputs, outName, setOutName, inName, setInName, connected: present,
-    channel: Number(channelText), setChannel: (c: number) => setChannel(String(c)),
+    channel, setChannel: (c: number) => setChannel(String(c)),
     pcChannel, setPcChannel: (c: number) => setPcChannel(String(c)),
-    restarts, subscribe, selectPattern,
+    restarts, subscribe, selectPattern, sendCc,
   };
 }
 

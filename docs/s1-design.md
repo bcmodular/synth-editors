@@ -55,7 +55,7 @@ shows). PRM-only data (sequence, chop grid, …) is always "backup" and read-onl
 | Where | `apps/s1`, next to `apps/tb3`; scaffolded from the TB-3 or JV-2080 app (Electron main, port picker, e2e harness) |
 | Connection | The S-1's own USB-C port to the Mac: MIDI both ways, the drive, and audio on one cable. AIRA LINK must be off (manual p. 61). The H12 keeps playing it on MIDI Out 3, channel 3, over DIN; the app doesn't use that route |
 | Channels | Synth channel 3 (the S-1's default, and the H12 target's), program change channel 16. Both set in Settings, matching the S-1's `CH` and `PcCh` menus |
-| S-1 settings the app needs | Tx Program Change **On** and Rx Program Change **On** (`tHPc`, `rHPc`, menu p. 68), MIDI Thru Off. The app checks by asking the user once; it can't read them |
+| S-1 settings the app needs | Tx Program Change **On** and Rx Program Change **On** (`txPc`, `rxPc`, menu p. 68; ours were Off until 2026-12-06, so a click on the grid did nothing), MIDI Thru Off. The app checks by asking the user once; it can't read them |
 | Patch model | A **pattern** = the PRM file: tone + sequence + motions. The editor edits the tone's CC parameters live; everything else rides along untouched |
 | Slots | The S-1's own 64 patterns are the slots: 4 banks × 16, shown 8 × 8 (two rows per bank, one colour per bank) so the screen and the Launchpad match (decided 2026-12-05). Selecting a slot sends program change, so the S-1 switches pattern (at the end of the current one if playing) |
 | Library | A folder of backups and single `.PRM` patterns, browsed as in the TB-3 (`LibraryBrowser`) |

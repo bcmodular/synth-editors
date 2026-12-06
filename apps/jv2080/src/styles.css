@@ -293,6 +293,12 @@ input {
 .top .port .pick {
   max-width: 170px;
 }
+.top .bank .patch {
+  width: 150px;
+}
+.top .bank .find {
+  width: 130px;
+}
 .top .bank .lbl {
   font-size: var(--text-m);
   color: var(--dim);

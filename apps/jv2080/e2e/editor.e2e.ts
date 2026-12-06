@@ -38,8 +38,8 @@ test("the bank browser chooses the patch on the JV and reads it in; undo goes ba
   test.skip(HW, FAKE_ONLY);
   const { page } = (running = await start());
   await expect(patchTitle(page)).toHaveText("ON THE JV");
-  await page.locator(".bank input.num").fill(String(PRESET_PROGRAM + 1));
-  await page.locator(".bank").getByRole("button", { name: "LOAD" }).click();
+  await expect(page.getByRole("combobox", { name: "Patch" })).toContainText("005 Piano Thang"); // PR-A's names
+  await page.getByRole("combobox", { name: "Patch" }).selectOption(String(PRESET_PROGRAM + 1));
   await expect(patchTitle(page)).toHaveText("A PRESET");
   expect(await programsChosen(page)).toEqual([PRESET_PROGRAM]);
   const sent = await page.evaluate(() => (window as unknown as { __fakeJv: { sent: number[][] } }).__fakeJv.sent);
@@ -47,6 +47,17 @@ test("the bank browser chooses the patch on the JV and reads it in; undo goes ba
   await page.keyboard.press("ControlOrMeta+z");
   await expect(patchTitle(page)).toHaveText("ON THE JV");
   await expectJv(page, PATCHES.jv, "the patch from before the load");
+});
+
+test("finding a preset by name chooses it on the JV", async () => {
+  test.skip(HW, FAKE_ONLY);
+  const { page } = (running = await start());
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await page.getByRole("combobox", { name: "Find a preset" }).fill("PR-A 005 Piano Thang");
+  await expect(patchTitle(page)).toHaveText("A PRESET");
+  expect(await programsChosen(page)).toEqual([PRESET_PROGRAM]);
+  await expect(page.getByRole("combobox", { name: "Patch" })).toHaveValue(String(PRESET_PROGRAM + 1));
+  await expect(page.getByRole("combobox", { name: "Find a preset" })).toHaveValue("");
 });
 
 test("a new EFX type goes to the JV with its start values", async () => {

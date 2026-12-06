@@ -1,9 +1,10 @@
-// Title, MIDI ports, sync with the JV, the bank browser (bank select + program change, then read the patch) and the
-// MIDI settings. A read that doesn't complete is flagged beside the patch name.
+// Title, MIDI ports, sync with the JV, the bank browser (presets by name; bank select + program change, then read the
+// patch) and the MIDI settings. A read that doesn't complete is flagged beside the patch name.
 
 import type { PortInfo } from "@synth-editors/midi";
 import { useState, type ReactNode } from "react";
-import { BANKS, PATCHES_PER_BANK } from "../core/banks";
+import { BANKS, PATCHES_PER_BANK, type Bank } from "../core/banks";
+import { findPreset, presetName, PRESETS, type PresetRef } from "../core/presetNames";
 import type { JvLink } from "../link/useJvLink";
 import { MidiSettings } from "./MidiSettings";
 import { PatchName } from "./PatchName";
@@ -21,31 +22,60 @@ function PortSelect(p: { label: string; ports: PortInfo[]; value: string; onChan
   );
 }
 
-function BankBrowser({ session }: { session: JvSession }) {
-  const [bank, setBank] = useState(1);
-  const [number, setNumber] = useState(1);
-  const go = (n: number) => {
-    const next = ((n - 1 + PATCHES_PER_BANK) % PATCHES_PER_BANK) + 1;
-    setNumber(next);
-    void session.loadFromBank(BANKS[bank]!, next);
+const PATCH_NUMBERS = Array.from({ length: PATCHES_PER_BANK }, (_, i) => i + 1);
+
+// The patch list's entries: "005 Piano Thang", or "005" in USER (no names known).
+const patchOption = (bank: Bank, n: number) => {
+  const name = presetName(bank, n);
+  const num = String(n).padStart(3, "0");
+  return name ? `${num} ${name}` : num;
+};
+
+// Search every preset by name (or bank and number): picking one from the list chooses it.
+function PresetSearch({ onPick, disabled }: { onPick: (p: PresetRef) => void; disabled: boolean }) {
+  const [text, setText] = useState("");
+  const pick = (value: string) => {
+    const found = findPreset(value);
+    setText(found ? "" : value);
+    if (found) onPick(found);
   };
+  return (
+    <>
+      <input className="pick find" placeholder="Find a preset…" list="jv-presets" value={text} disabled={disabled}
+        aria-label="Find a preset" onChange={(e) => pick(e.target.value)} />
+      <datalist id="jv-presets">
+        {PRESETS.map((p) => <option key={p.label} value={p.label} />)}
+      </datalist>
+    </>
+  );
+}
+
+// Choosing a patch (from the list, the arrows, LOAD or the search) sends bank select and a program change, then reads
+// the patch in.
+function BankBrowser({ session }: { session: JvSession }) {
+  const [at, setAt] = useState<PresetRef>({ bank: 1, patch: 1 });
+  const bank = BANKS[at.bank]!;
+  const load = (p: PresetRef) => {
+    const patch = ((p.patch - 1 + PATCHES_PER_BANK) % PATCHES_PER_BANK) + 1;
+    setAt({ bank: p.bank, patch });
+    void session.loadFromBank(BANKS[p.bank]!, patch);
+  };
+  const busy = session.busy;
   return (
     <div className="row tight bank">
       <span className="lbl">JV BANK</span>
-      <select className="pick" value={bank} onChange={(e) => setBank(Number(e.target.value))}>
+      <select className="pick" value={at.bank} aria-label="Bank"
+        onChange={(e) => setAt({ bank: Number(e.target.value), patch: at.patch })}>
         {BANKS.map((b, i) => <option key={b.name} value={i}>{b.name}</option>)}
       </select>
-      <input
-        className="pick num"
-        type="number"
-        min={1}
-        max={PATCHES_PER_BANK}
-        value={number}
-        onChange={(e) => setNumber(Math.max(1, Math.min(PATCHES_PER_BANK, Number(e.target.value) || 1)))}
-      />
-      <button className="btn" disabled={session.busy} onClick={() => go(number - 1)}>‹</button>
-      <button className="btn" disabled={session.busy} onClick={() => go(number + 1)}>›</button>
-      <button className="btn" disabled={session.busy} onClick={() => go(number)}>LOAD</button>
+      <select className="pick patch" value={at.patch} disabled={busy} aria-label="Patch"
+        onChange={(e) => load({ bank: at.bank, patch: Number(e.target.value) })}>
+        {PATCH_NUMBERS.map((n) => <option key={n} value={n}>{patchOption(bank, n)}</option>)}
+      </select>
+      <button className="btn" disabled={busy} onClick={() => load({ ...at, patch: at.patch - 1 })}>‹</button>
+      <button className="btn" disabled={busy} onClick={() => load({ ...at, patch: at.patch + 1 })}>›</button>
+      <button className="btn" disabled={busy} onClick={() => load(at)}>LOAD</button>
+      <PresetSearch onPick={load} disabled={busy} />
     </div>
   );
 }

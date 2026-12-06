@@ -162,12 +162,13 @@ To check on the bench first:
   needs a pause between patches;
 - whether the JV sends anything on a panel WRITE with Tx Edit Data on, so the app could follow writes live.
 
-### Named preset picker (suggested 2026-12-06, not built)
+### Named preset picker ✅ (built 2026-12-06)
 
-The JV BANK browser in the top strip sends bank select and a program change, then reads the patch, but by number
-only. The preset names are in the manual (Factory Settings, p. 176–179: USER as shipped, PR-A, PR-B, PR-C, GM, PR-E),
-scanned but readable. Transcribe them into a table in `core/`, and make the browser a named list with a filter; ‹ ›
-still step. USER names come from the silent USER scan above. Check the transcription against the JV.
+The JV BANK browser in the top strip lists each bank's patches by name, and **Find a preset…** searches all 640
+presets (bank, number or name). Choosing one sends bank select and a program change, then reads the patch in, as
+before. The names are in `core/presetNames.ts`, transcribed from the manual (p. 177–179); PR-E was checked against
+the factory USER list's cross-references. USER shows numbers only until the USER scan above can name them.
+- [ ] Check a few names on the JV's display, eg. in each bank.
 
 ## 8. Docs housekeeping ✅
 

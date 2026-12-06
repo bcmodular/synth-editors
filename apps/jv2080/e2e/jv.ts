@@ -67,13 +67,15 @@ async function launchElectron(profile: string) {
 
 // Point the app at the JV and reload. The first load of a fresh profile has no ports chosen, so nothing is sent before
 // the fake is in place (or, on the real JV, before the test patch is there).
-async function connect(page: Page, opts: { library?: string; silent?: boolean }) {
+async function connect(page: Page, opts: StartOptions & { library?: string }) {
   if (!HW) {
     const init: FakeJvInit = {
       name: FAKE_PORT,
       temp: blocksOf(PATCHES.jv),
       presets: { [PRESET_PROGRAM]: blocksOf(PATCHES.preset) },
+      patchChannel: PATCH_CHANNEL,
       silent: opts.silent,
+      ignoresPrograms: opts.ignoresPrograms,
     };
     await page.addInitScript(installFakeJv, init);
   }
@@ -82,7 +84,7 @@ async function connect(page: Page, opts: { library?: string; silent?: boolean })
     localStorage.setItem("jv2080.in", port!);
     localStorage.setItem("jv2080.channel", channel!);
     if (library) localStorage.setItem("jv2080.libraryRoot", library);
-  }, [HW ? HW_PORT : FAKE_PORT, opts.library, String(PATCH_CHANNEL)]);
+  }, [HW ? HW_PORT : FAKE_PORT, opts.library, String(opts.channel ?? PATCH_CHANNEL)]);
   await page.reload();
   await page.locator(".top").waitFor();
   expect(await page.evaluate(() => "__fakeJv" in window)).toBe(!HW);
@@ -97,8 +99,14 @@ async function prepareReal(page: Page): Promise<Patch | undefined> {
   return original;
 }
 
+export interface StartOptions {
+  silent?: boolean; // the fake JV answers nothing
+  ignoresPrograms?: boolean; // the fake JV's Receive Program Change is off
+  channel?: number; // the editor's patch channel to begin with (0-based), if not the JV's
+}
+
 // Launch on a fresh profile with a library holding "Test set.jvset" (A, B, C in slots 1–3) and "Audition.syx".
-export async function start(opts: { silent?: boolean } = {}): Promise<JvApp> {
+export async function start(opts: StartOptions = {}): Promise<JvApp> {
   const profile = await mkdtemp(path.join(tmpdir(), "jv-e2e-profile-"));
   const library = await mkdtemp(path.join(tmpdir(), "jv-e2e-library-"));
   const slots: (Slot | null)[] = [...emptySlots()];
@@ -111,7 +119,7 @@ export async function start(opts: { silent?: boolean } = {}): Promise<JvApp> {
   let original: Patch | undefined;
   try {
     original = await prepareReal(page);
-    await connect(page, { library, silent: opts.silent });
+    await connect(page, { ...opts, library });
   } catch (e) {
     if (original) await sendReal(page, HW_PORT, original).catch(() => undefined);
     await app.close();

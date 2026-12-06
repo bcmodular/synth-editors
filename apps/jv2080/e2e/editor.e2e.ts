@@ -74,6 +74,31 @@ test("USER patches show their factory names until a load reads back another, kep
   await expect(lib.locator(".wl-wave", { hasText: "USER 004" })).toContainText("Adrenaline");
 });
 
+test("the patch library chooses on the JV's own patch channel, whatever the editor's was, and MIDI ▾ follows it", async () => {
+  test.skip(HW, FAKE_ONLY);
+  const { page } = (running = await start({ channel: 0 }));
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  const lib = await openPatchLibrary(page);
+  await lib.getByRole("textbox", { name: "Search patches" }).fill("piano thang");
+  await lib.locator(".wl-wave", { hasText: "PR-A 005" }).click();
+  await expect(patchTitle(page)).toHaveText("A PRESET");
+  expect(await programsChosen(page)).toEqual([PRESET_PROGRAM]);
+  expect(await page.evaluate(() => localStorage.getItem("jv2080.channel"))).toBe(String(PATCH_CHANNEL));
+});
+
+test("a JV that ignores program changes: an error, the patch kept, and nothing learnt about the patch", async () => {
+  test.skip(HW, FAKE_ONLY);
+  const { page } = (running = await start({ ignoresPrograms: true }));
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  const lib = await openPatchLibrary(page);
+  await lib.getByRole("group", { name: "Bank" }).getByRole("button", { name: "USER" }).click();
+  await lib.locator(".wl-wave", { hasText: "USER 005" }).click();
+  await expect(page.locator(".toast")).toContainText("ignores program changes");
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await expect(lib.locator(".wl-wave", { hasText: "USER 005" })).toContainText("Rich Dynapad");
+  expect(await page.evaluate(() => localStorage.getItem("jv2080.learntNames"))).toBeNull();
+});
+
 test("a new EFX type goes to the JV with its start values", async () => {
   const { page } = (running = await start());
   await expect(patchTitle(page)).toHaveText("ON THE JV");

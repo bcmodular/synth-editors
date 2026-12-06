@@ -172,14 +172,21 @@ chooses and closes.
   PR-E patches, and the manual gives each one's PR-E number: all 128 agree, which checks both lists.
 - **Categories** (`core/patchCategories.ts`) are guesses: the manual gives none, so each preset bank is a set of ranges
   chosen by hand from its layout, GM follows the GM families, and factory USER patches take their PR-E patch's.
+- **Choosing a patch** (`link/choosePatch.ts`) reads System Common first: Rx Program Change and Rx Bank Select must
+  be on, and the program change goes on the JV's own Patch Receive Channel (MIDI ▾ follows it). Then the JV must say
+  it holds the patch asked for (System Common 02–05) before it's read in; otherwise an error, and nothing is read or
+  learnt. Group IDs, read from the JV on 2026-12-06 (not in the manual): USER 1, PR-A 3, PR-B 4, PR-C 5, GM 6, PR-E 7,
+  with Patch Group Type 0. (Before this, the editor sent on channel 1 by default while the studio JV takes channel
+  6: nothing changed, and every patch clicked was "learnt" as the one already loaded.)
 - **What a load reads back is learnt** and kept (`editor/useKnownPatches.ts`): a USER patch's name where it differs
-  from the factory's (`jv2080.userNames`), and any patch's Category byte unless NO ASSIGN (`jv2080.patchCategories`).
-  The silent USER scan above would name every USER slot at once.
-- [ ] Load a few presets on the JV: do they carry a Category? If they all do, a one-off preset scan (decision 3) could
-      replace the guesses everywhere.
-- [ ] A patch chosen on the JV's panel (Tx Edit Data) isn't learnt from yet: it would need the patch-choice DT1's
-      group and number decoded (System Common 02–05), checked on the bench.
-- [ ] Check a few names on the JV's display, eg. in each bank.
+  from the factory's (`jv2080.learntNames`), and any patch's Category byte unless NO ASSIGN (`jv2080.learntCategories`).
+  The keys from before the check are dropped. The silent USER scan above would name every USER slot at once.
+- [x] Do presets carry a Category? Yes (2026-12-06): eg. Phripphuzz DIST.GUITAR, Trombone AC.BRASS, E.Piano 2
+      EL.PIANO. So a one-off preset scan (decision 3) would replace every guess with the JV's own categories.
+- [ ] A patch chosen on the JV's panel (Tx Edit Data) isn't learnt from yet: its DT1 names the bank and number (group
+      IDs above), so it could be.
+- [ ] Check a few names on the JV's display, eg. in each bank. (USER 002, PR-A 003, PR-B 004, PR-C 005, GM 006 and
+      PR-E 007 match, 2026-12-06.)
 
 ## 8. Docs housekeeping ✅
 

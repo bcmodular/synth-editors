@@ -1,10 +1,12 @@
 // A stand-in JV-2080 for the end-to-end tests, installed in the page before the app loads (after apps/tb3/e2e/
 // fakeTb3.ts). It replaces navigator.requestMIDIAccess with one input and one output named `name`. The output records
 // every message and keeps the JV's memory by address: DT1s write into it, and an RQ1 is answered with one DT1 of the
-// bytes asked for, as the JV answers (a tone's 129 bytes in one message). A program change copies a preset into the
-// temporary patch, as the JV loads a patch, and (as with Tx Edit Data on) sends the patch's number as a DT1 of System
-// Common 02–05; __fakeJv.choose() does the same as choosing a patch on its panel. With `silent`, nothing is answered
-// (the JV off, or a wrong device ID).
+// bytes asked for, as the JV answers (a tone's 129 bytes in one message). Its System Common holds the patch it has
+// chosen (02–05), Receive Program Change and Bank Select (on, unless `ignoresPrograms`) and the patch channel (1D).
+// A program change on that channel copies a preset into the temporary patch, as the JV loads a patch, notes the bank
+// and number in System Common (group IDs as the real JV's, core/banks.ts) and (as with Tx Edit Data on) sends them as
+// a DT1; __fakeJv.choose() does the same as choosing a patch on its panel. Presets are by program number whatever the
+// bank. With `silent`, nothing is answered (the JV off, or a wrong device ID).
 // A second input, `${name} controller`, stands in for a controller: the tests send CCs from it with __fakeJv.cc().
 //
 // Playwright serialises this function into the page, so it must not use anything from outside it.
@@ -12,7 +14,9 @@ export interface FakeJvInit {
   name: string;
   temp: Record<number, number[]>; // the temporary patch's blocks, by their address as one number
   presets?: Record<number, Record<number, number[]>>; // by program number (0–127), as `temp`
+  patchChannel: number; // 0–15
   silent?: boolean;
+  ignoresPrograms?: boolean; // Receive Program Change off
 }
 
 type Message = number[]; // a MIDI message's bytes
@@ -24,6 +28,9 @@ export function installFakeJv(init: FakeJvInit) {
   const write = (blocks: Record<number, number[]>) =>
     Object.entries(blocks).forEach(([at, bytes]) => bytes.forEach((b, i) => mem.set(Number(at) + i, b)));
   write(init.temp);
+  // System Common: PR-A 001 chosen; Receive Program Change, Bank Select; the patch channel.
+  write({ 0x02: [0, 3, 0, 0], 0x14: [init.ignoresPrograms ? 0 : 1, 1], 0x1d: [init.patchChannel] });
+  const bank = { msb: 81, lsb: 0 };
   const toNum = (a: Message) => (a[0]! << 21) | (a[1]! << 14) | (a[2]! << 7) | a[3]!;
   const toAddr = (n: Location) => [(n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127];
   const checksum = (b: Message) => (128 - (b.reduce((s, x) => s + x, 0) % 128)) % 128;
@@ -76,16 +83,26 @@ export function installFakeJv(init: FakeJvInit) {
     const body = [...toAddr(at), ...bytes];
     deliver([...HEADER, 0x12, ...body, checksum(body), 0xf7]);
   };
-  // The JV loads the patch, and tells: group type 0 (internal), group ID 2 (PR-A), the number as two nibbles.
+  // The JV loads the patch, and tells: group type 0, the bank's group ID (USER 1, PR-A 3 …), the number as two nibbles.
+  const groupId = () => (bank.msb === 80 ? 1 : 3 + bank.lsb);
   const choose = (prog: number) => {
     const preset = init.presets?.[prog];
     if (preset) write(preset);
-    const body = [0, 0, 0, 2, 0, 2, prog >> 4, prog & 0x0f];
+    const choice = [0, groupId(), prog >> 4, prog & 0x0f];
+    write({ 0x02: choice });
+    const body = [0, 0, 0, 2, ...choice];
     if (!state.silent) setTimeout(() => deliver([...HEADER, 0x12, ...body, checksum(body), 0xf7]), 1);
   };
+  const onPatchChannel = (m: Message) => (m[0]! & 0x0f) === mem.get(0x1d);
   const program = (m: Message) => {
+    if (!onPatchChannel(m) || !mem.get(0x14)) return;
     programs.push(m[1]!);
     choose(m[1]!);
+  };
+  const control = (m: Message) => {
+    if (!onPatchChannel(m) || !mem.get(0x15)) return;
+    if (m[1] === 0) bank.msb = m[2]!;
+    if (m[1] === 32) bank.lsb = m[2]!;
   };
 
   const output = {
@@ -96,6 +113,7 @@ export function installFakeJv(init: FakeJvInit) {
       sent.push(m);
       if (m[0] === 0xf0) sysex(m);
       else if ((m[0]! & 0xf0) === 0xc0) program(m);
+      else if ((m[0]! & 0xf0) === 0xb0) control(m);
     },
   };
 

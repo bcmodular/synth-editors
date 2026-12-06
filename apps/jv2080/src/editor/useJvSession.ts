@@ -86,7 +86,7 @@ function usePatchEdits({ store, sender, undo, previewing }: SessionCore, device:
   return { setValue, setName };
 }
 
-// Reads and writes of the whole patch: SYNC FROM / TO JV, the bank browser, and the quiet re-read after a change the
+// Reads and writes of the whole patch: SYNC FROM / TO JV, the patch library, and the quiet re-read after a change the
 // JV may answer with values of its own.
 function useSync(link: JvLink, { store, sender, undo }: SessionCore, read: () => Promise<Patch | undefined>) {
   const { holds, sendWhole, send } = sender;
@@ -132,7 +132,7 @@ const isPatchChoice = (msg: number[]) => {
 const PANEL_SETTLE_MS = 250; // stepping through patches on the JV sends one message per step: read once it settles
 
 // A patch chosen on the JV's own panel (core/system.ts) is read in as the buffer, an undo step like a bank load. Not
-// during an audition, nor during a read: the JV says the same when the bank browser's program change reaches it.
+// during an audition, nor during a read: the JV says the same when the patch library's program change reaches it.
 function usePanelPatchChoice(link: JvLink, previewing: { current: boolean }, reading: { current: boolean },
   loadRead: (label: string) => Promise<unknown>) {
   const latest = useRef(loadRead); // the effect stays put across renders, so a re-render can't cancel the wait

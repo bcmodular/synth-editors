@@ -116,8 +116,8 @@ The sections below describe the first design; where they differ, the list above 
 the 8 × 2 slots, NEW / SAVE / SAVE AS…), LIBRARY (tree of `.syx` and `.jvset` files, search, ▶ audition).
 Morph is left out of v1; see Open questions.
 
-**Top strip**: JV-2080, UNDO / REDO, CC, MIDI · SYNC FROM JV / SYNC TO JV · JV BANK browser (bank + number,
-‹ ›, LOAD = program change then RQ1).
+**Top strip**: JV-2080, UNDO / REDO, CC, MIDI · SYNC FROM JV / SYNC TO JV · BROWSE (the patch library:
+every bank's patches by name and category; choosing one = bank select and program change, then RQ1).
 
 **Common row**:
 - **PATCH COMMON**: level, pan, octave, bend up / down, POLY / SOLO, LEGATO, PORTA + time.
@@ -184,7 +184,7 @@ Follows the TB-3's split:
    tests against `.syx` dumps captured from the JV (`fixtures/local/jv2080/`, skipped when absent).
 3. **Editor** ✅ — the redesign above. It reads the JV's patch when the ports are set, edits send DT1s (coalesced per
    address), edits from the JV's panel come back in (with SYSTEM › MIDI › Tx Edit Data on; a patch chosen on its panel
-   is read in, as it only sends the patch's number: `core/system.ts`), SYNC FROM / TO JV and the bank browser work. **Undo / redo**
+   is read in, as it only sends the patch's number: `core/system.ts`), SYNC FROM / TO JV and the bank browser (now the patch library) work. **Undo / redo**
    (2026-11-16): UNDO / REDO in the top strip, ⌘Z / ⇧⌘Z; everything one pointer gesture does is one step (a drag, a
    new EFX type with its start values, an envelope reset), other edits merge per parameter
    (`editor/undoGesture.ts`); a restored patch goes to the JV as the bytes that differ from what it holds
@@ -233,7 +233,7 @@ Need the JV-2080 on the bench:
   128, Reverb Send) set Tone 1's Reverb Send to 127 and read back as 127, with the other tones unchanged.
 - ~~How long after a program change before an RQ1 is answered.~~ Answered on the bench (2026-11-14): no wait is
   needed. An RQ1 sent straight after bank select + program change (0 ms) returns the new patch, so the JV handles
-  incoming MIDI in order. The bank browser's LOAD can send the PC and the RQ1s back to back.
+  incoming MIDI in order. The patch library can send the PC and the RQ1s back to back.
 
 To decide:
 

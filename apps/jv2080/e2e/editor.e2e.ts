@@ -1,11 +1,11 @@
 // The editor against the fake JV: reading its patch, edits and undo, the bank browser, a new EFX type's start values,
 // and a JV that doesn't answer.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator } from "@playwright/test";
 import { getParam, setParam } from "../src/core/patch";
 import { EFX_TYPES, efxParamOffset, efxStartValue } from "../src/core/efx";
 import { param } from "../src/core/paramValue";
 import {
-  FAKE_ONLY, HW, choosePatchOnJv, cutoffOf, expectJv, finish, knob, panelEdit, PATCHES, patchTitle, PATCH_CHANNEL, PRESET_PROGRAM, programsChosen, readJv, relaunch, start,
+  FAKE_ONLY, HW, choosePatchOnJv, cutoffOf, expectJv, finish, knob, panelEdit, PATCHES, patchTitle, PATCH_CHANNEL, PRESET_PROGRAM, openPatchLibrary, programsChosen, readJv, relaunch, start,
   type JvApp,
 } from "./jv";
 
@@ -34,43 +34,11 @@ test("an edit goes to the JV, and undo and redo put it back", async () => {
   await expectJv(page, edited, "the edit again");
 });
 
-test("the bank browser chooses the patch on the JV and reads it in; undo goes back", async () => {
+test("the patch library: a category, a bank and a search narrow the list, a click chooses the patch on the JV and reads it in; undo goes back", async () => {
   test.skip(HW, FAKE_ONLY);
   const { page } = (running = await start());
   await expect(patchTitle(page)).toHaveText("ON THE JV");
-  await expect(page.getByRole("combobox", { name: "Patch", exact: true })).toContainText("005 Piano Thang"); // PR-A's names
-  await page.getByRole("combobox", { name: "Patch", exact: true }).selectOption(String(PRESET_PROGRAM + 1));
-  await expect(patchTitle(page)).toHaveText("A PRESET");
-  expect(await programsChosen(page)).toEqual([PRESET_PROGRAM]);
-  const sent = await page.evaluate(() => (window as unknown as { __fakeJv: { sent: number[][] } }).__fakeJv.sent);
-  expect(sent.find((m) => (m[0]! & 0xf0) === 0xc0)?.[0]).toBe(0xc0 | PATCH_CHANNEL);
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect(patchTitle(page)).toHaveText("ON THE JV");
-  await expectJv(page, PATCHES.jv, "the patch from before the load");
-});
-
-test("USER patches show their factory names until a load reads back another, kept after a relaunch", async () => {
-  test.skip(HW, FAKE_ONLY);
-  let t = (running = await start());
-  const patchList = (page: typeof t.page) => page.getByRole("combobox", { name: "Patch", exact: true });
-  await expect(patchTitle(t.page)).toHaveText("ON THE JV");
-  await t.page.getByRole("combobox", { name: "Bank" }).selectOption("USER");
-  await expect(patchList(t.page)).toContainText("005 Rich Dynapad");
-  await patchList(t.page).selectOption(String(PRESET_PROGRAM + 1)); // the fake ignores the bank: it plays "A PRESET"
-  await expect(patchTitle(t.page)).toHaveText("A PRESET");
-  await expect(patchList(t.page)).toContainText("005 A PRESET");
-  t = running = await relaunch(t);
-  await t.page.getByRole("combobox", { name: "Bank" }).selectOption("USER");
-  await expect(patchList(t.page)).toContainText("005 A PRESET");
-  await expect(patchList(t.page)).toContainText("004 Adrenaline");
-});
-
-test("the patch library: a category and a search narrow the list, a click chooses the patch on the JV", async () => {
-  test.skip(HW, FAKE_ONLY);
-  const { page } = (running = await start());
-  await expect(patchTitle(page)).toHaveText("ON THE JV");
-  await page.locator(".bank").getByRole("button", { name: "BROWSE" }).click();
-  const lib = page.getByRole("dialog", { name: "JV PATCHES" });
+  const lib = await openPatchLibrary(page);
   await expect(lib.locator(".wl-count")).toHaveText("768 patches");
   await lib.locator(".wl-cat", { hasText: "AC.PIANO" }).click();
   await lib.getByRole("group", { name: "Bank" }).getByRole("button", { name: "PR-A" }).click();
@@ -79,10 +47,31 @@ test("the patch library: a category and a search narrow the list, a click choose
   await lib.locator(".wl-wave", { hasText: "Piano Thang" }).click();
   await expect(patchTitle(page)).toHaveText("A PRESET");
   expect(await programsChosen(page)).toEqual([PRESET_PROGRAM]);
+  const sent = await page.evaluate(() => (window as unknown as { __fakeJv: { sent: number[][] } }).__fakeJv.sent);
+  expect(sent.find((m) => (m[0]! & 0xf0) === 0xc0)?.[0]).toBe(0xc0 | PATCH_CHANNEL);
   await expect(lib.locator(".wl-wave.on")).toHaveText(/Piano Thang/);
-  await expect(page.getByRole("combobox", { name: "Patch", exact: true })).toHaveValue(String(PRESET_PROGRAM + 1));
   await page.keyboard.press("Escape");
   await expect(lib).toHaveCount(0);
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await expectJv(page, PATCHES.jv, "the patch from before the load");
+});
+
+test("USER patches show their factory names until a load reads back another, kept after a relaunch", async () => {
+  test.skip(HW, FAKE_ONLY);
+  let t = (running = await start());
+  await expect(patchTitle(t.page)).toHaveText("ON THE JV");
+  const user5 = (lib: Locator) => lib.locator(".wl-wave", { hasText: "USER 005" });
+  let lib = await openPatchLibrary(t.page);
+  await lib.getByRole("group", { name: "Bank" }).getByRole("button", { name: "USER" }).click();
+  await expect(user5(lib)).toContainText("Rich Dynapad");
+  await user5(lib).click(); // the fake ignores the bank: it plays "A PRESET"
+  await expect(patchTitle(t.page)).toHaveText("A PRESET");
+  await expect(user5(lib)).toContainText("A PRESET");
+  t = running = await relaunch(t);
+  lib = await openPatchLibrary(t.page);
+  await expect(user5(lib)).toContainText("A PRESET");
+  await expect(lib.locator(".wl-wave", { hasText: "USER 004" })).toContainText("Adrenaline");
 });
 
 test("a new EFX type goes to the JV with its start values", async () => {

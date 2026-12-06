@@ -1,10 +1,10 @@
-// Title, MIDI ports, sync with the JV, the bank browser (patches by name, and the patch library; bank select + program
-// change, then read the patch) and the MIDI settings. A read that doesn't complete is flagged beside the patch name.
+// Title, MIDI ports, sync with the JV, the patch library (BROWSE: bank select + program change, then read the patch)
+// and the MIDI settings. A read that doesn't complete is flagged beside the patch name.
 
 import type { PortInfo } from "@synth-editors/midi";
 import { useState, type ReactNode } from "react";
-import { BANKS, PATCHES_PER_BANK, type Bank } from "../core/banks";
-import { presetName, type PresetRef, type UserNames } from "../core/presetNames";
+import { BANKS } from "../core/banks";
+import type { PresetRef } from "../core/presetNames";
 import type { JvLink } from "../link/useJvLink";
 import { MidiSettings } from "./MidiSettings";
 import { PatchLibrary } from "./PatchLibrary";
@@ -24,51 +24,26 @@ function PortSelect(p: { label: string; ports: PortInfo[]; value: string; onChan
   );
 }
 
-const PATCH_NUMBERS = Array.from({ length: PATCHES_PER_BANK }, (_, i) => i + 1);
-
-// The patch list's entries: "005 Piano Thang".
-const patchOption = (bank: Bank, n: number, seen: UserNames) => {
-  const name = presetName(bank, n, seen);
-  const num = String(n).padStart(3, "0");
-  return name ? `${num} ${name}` : num;
-};
-
-// Choosing a patch (from the list, the arrows, LOAD or the patch library) sends bank select and a program change, then
-// reads the patch in. What a load reads back is learnt (useKnownPatches.ts): a USER patch's name, and any patch's
-// category, for the lists and the library.
-function BankBrowser({ session }: { session: JvSession }) {
+// BROWSE opens the patch library: choosing a patch there sends bank select and a program change, then reads the patch
+// in. What a load reads back is learnt (useKnownPatches.ts): a USER patch's name, and any patch's category.
+function PatchBrowser({ session }: { session: JvSession }) {
   const [at, setAt] = useState<PresetRef>({ bank: 1, patch: 1 });
   const [browsing, setBrowsing] = useState(false);
   const { known, saw } = useKnownPatches();
-  const bank = BANKS[at.bank]!;
   const load = async (to: PresetRef) => {
-    const patch = ((to.patch - 1 + PATCHES_PER_BANK) % PATCHES_PER_BANK) + 1;
-    const chosen = BANKS[to.bank]!;
-    setAt({ bank: to.bank, patch });
-    const read = await session.loadFromBank(chosen, patch);
-    if (read) saw(chosen, patch, read);
+    const bank = BANKS[to.bank]!;
+    setAt(to);
+    const read = await session.loadFromBank(bank, to.patch);
+    if (read) saw(bank, to.patch, read);
   };
-  const busy = session.busy;
   return (
-    <div className="row tight bank">
-      <span className="lbl">JV BANK</span>
-      <select className="pick" value={at.bank} aria-label="Bank"
-        onChange={(e) => setAt({ bank: Number(e.target.value), patch: at.patch })}>
-        {BANKS.map((b, i) => <option key={b.name} value={i}>{b.name}</option>)}
-      </select>
-      <select className="pick patch" value={at.patch} disabled={busy} aria-label="Patch"
-        onChange={(e) => void load({ bank: at.bank, patch: Number(e.target.value) })}>
-        {PATCH_NUMBERS.map((n) => <option key={n} value={n}>{patchOption(bank, n, known.names)}</option>)}
-      </select>
-      <button className="btn" disabled={busy} onClick={() => void load({ ...at, patch: at.patch - 1 })}>‹</button>
-      <button className="btn" disabled={busy} onClick={() => void load({ ...at, patch: at.patch + 1 })}>›</button>
-      <button className="btn" disabled={busy} onClick={() => void load(at)}>LOAD</button>
-      <button className={`btn ${browsing ? "sel" : ""}`} title="Browse the JV's patches by category"
+    <>
+      <button className={`btn ${browsing ? "sel" : ""}`} title="Choose one of the JV's patches, by category and bank"
         onClick={() => setBrowsing(true)}>BROWSE</button>
       {browsing && (
         <PatchLibrary known={known} current={at} onPick={(to) => void load(to)} onClose={() => setBrowsing(false)} />
       )}
-    </div>
+    </>
   );
 }
 
@@ -103,7 +78,7 @@ export function TopStrip(p: { link: JvLink; session: JvSession; sideOpen: boolea
       <PortSelect label="IN" ports={link.inputs} value={link.inName} onChange={link.setInName} />
       <button className="btn" disabled={session.busy} onClick={() => void session.syncFromJv()}>SYNC FROM JV</button>
       <button className="btn" disabled={session.busy || !session.patch} onClick={() => void session.syncToJv()}>SYNC TO JV</button>
-      <BankBrowser session={session} />
+      <PatchBrowser session={session} />
       <div className="row tight end">
         {p.cc}
         <MidiSettings link={link} />

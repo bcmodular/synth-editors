@@ -21,7 +21,7 @@ Phases 3, 4 and 5 are done. The editor has:
 
 Much of the recent work has only been tested in demo mode or against the manual. A pass with the JV connected:
 
-- [ ] Reads after the spike's removal: SYNC FROM JV, the bank browser, and **NO REPLY FROM THE JV** when the
+- [ ] Reads after the spike's removal: SYNC FROM JV, the patch library, and **NO REPLY FROM THE JV** when the
       interface is off.
 - [ ] MIDI ▾: Device ID and patch channel carried over, and changing them works.
 - [x] A new EFX type sends neutral start values, and the read-back agrees (hardware tests, 2026-11-25).
@@ -164,8 +164,8 @@ To check on the bench first:
 
 ### Named patches and the patch library ✅ (built 2026-12-06)
 
-The JV BANK browser in the top strip lists each bank's patches by name. **BROWSE** opens the patch library, the
-wave library's panel (`ui/PickerPanel.tsx`) for all 768 patches: a search, the JV's own patch categories with counts,
+**BROWSE** in the top strip opens the patch library (it replaced the JV BANK drop-downs, arrows and LOAD): the wave
+library's panel (`ui/PickerPanel.tsx`) over the whole editor, with larger text, for all 768 patches: a search, the JV's own patch categories with counts,
 and bank chips. A click chooses the patch on the JV and reads it in (an undo step, as a bank load); a double-click
 chooses and closes.
 - The names are in `core/presetNames.ts`, transcribed from the manual (p. 176–179). The factory USER patches are all

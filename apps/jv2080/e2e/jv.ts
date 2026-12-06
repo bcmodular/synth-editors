@@ -194,6 +194,12 @@ export const slot = (page: Page, i: number) => page.locator(".slotgrid .slot").n
 export const patchTitle = (page: Page) => page.locator(".top .name");
 export const knob = (page: Page, label: string, n = 0) => page.getByRole("slider", { name: label, exact: true }).nth(n);
 
+// BROWSE in the top strip: the patch library.
+export async function openPatchLibrary(page: Page) {
+  await page.locator(".top").getByRole("button", { name: "BROWSE" }).click();
+  return page.getByRole("dialog", { name: "JV PATCHES" });
+}
+
 export async function openTestSet(page: Page) {
   await page.locator(".librow.set", { hasText: "Test set" }).dblclick();
   await expect(page.locator(".slotgrid .slot.filled")).toHaveCount(3);

@@ -1,10 +1,10 @@
 // The names of the JV-2080's patches, transcribed from the owner's manual (Factory Settings, p. 176–179), one per line
 // in patch order. USER's are the factory's: what it holds now is whatever was last written to it, so names seen on the
 // JV (a UserNames record, kept by the editor) take their place. Names are as the JV shows them (up to 12 characters),
-// so a search matches what's on its display. The factory USER patches are all PR-E patches (the manual gives each one's
+// so the library's search matches what's on its display. The factory USER patches are all PR-E patches (the manual gives each one's
 // PR-E number), which checks both lists.
 
-import { BANKS, patchLabel, PATCHES_PER_BANK, type Bank } from "./banks";
+import { PATCHES_PER_BANK, type Bank } from "./banks";
 
 const list = (names: string) => names.trim().split("\n");
 
@@ -799,25 +799,10 @@ const isUser = (bank: Bank) => bank.name === "USER";
 export const presetName = (bank: Bank, patch: number, seen: UserNames = {}): string | undefined =>
   (isUser(bank) ? seen[patch] : undefined) ?? PRESET_NAMES[bank.name]?.[patch - 1];
 
-// A patch in the search's list: "PR-A 005 Piano Thang".
-export const presetLabel = (bank: Bank, patch: number, seen: UserNames = {}) => {
-  const name = presetName(bank, patch, seen);
-  return name ? `${patchLabel(bank, patch)} ${name}` : patchLabel(bank, patch);
-};
-
 export interface PresetRef {
   bank: number; // index in BANKS
   patch: number; // 1–128
 }
-
-export type Preset = PresetRef & { label: string };
-
-// Every named patch, for the search: its label and where it is.
-export const presetList = (seen: UserNames = {}): Preset[] => BANKS.flatMap((bank, b) =>
-  Array.from({ length: PATCHES_PER_BANK }, (_, i) => ({ bank: b, patch: i + 1, label: presetLabel(bank, i + 1, seen) })));
-
-export const findPreset = (presets: readonly Preset[], label: string): PresetRef | undefined =>
-  presets.find((p) => p.label === label);
 
 // A name seen on the JV for a USER patch: recorded where it differs from what's known (the factory's or seen before).
 export function sawName(seen: UserNames, bank: Bank, patch: number, name: string): UserNames {

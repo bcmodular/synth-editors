@@ -1044,6 +1044,15 @@ input {
   opacity: 0.65;
 }
 
+/* The patch library (editor/PatchLibrary.tsx): the wave library's panel, with bank chips beside the search. */
+.patchlib .wl-cats {
+  flex-basis: 190px;
+}
+.pl-banks {
+  display: flex;
+  gap: 3px;
+}
+
 /* A part of a tone column (PITCH, FILTER, AMP, LFO): its name in a thin strip on the left, reading upwards. */
 .block {
   display: flex;

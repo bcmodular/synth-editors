@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BANKS, PATCHES_PER_BANK } from "./banks";
-import { findPreset, PRESET_NAMES, presetLabel, presetList, presetName, sawName, userNamesFrom } from "./presetNames";
+import { PRESET_NAMES, presetName, sawName, userNamesFrom } from "./presetNames";
 
 const bank = (name: string) => BANKS.find((b) => b.name === name)!;
 const USER = bank("USER");
@@ -26,22 +26,12 @@ describe("preset names", () => {
     const prE = PRESET_NAMES["PR-E"]!;
     expect(new Set(PRESET_NAMES.USER!.map((n) => prE.indexOf(n))).size).toBe(PATCHES_PER_BANK);
   });
-
-  it("labels and finds a patch", () => {
-    expect(presetLabel(bank("PR-A"), 5)).toBe("PR-A 005 Piano Thang");
-    const all = presetList();
-    expect(all).toHaveLength(BANKS.length * PATCHES_PER_BANK);
-    expect(findPreset(all, "PR-C 066 D-50 Heaven")).toMatchObject({ bank: BANKS.indexOf(bank("PR-C")), patch: 66 });
-    expect(findPreset(all, "D-50 Heaven")).toBeUndefined();
-  });
 });
 
 describe("USER names seen on the JV", () => {
   it("take the factory name's place once seen", () => {
     const seen = sawName({}, USER, 2, "MY PAD");
     expect(presetName(USER, 2, seen)).toBe("MY PAD");
-    expect(presetLabel(USER, 2, seen)).toBe("USER 002 MY PAD");
-    expect(findPreset(presetList(seen), "USER 002 MY PAD")).toMatchObject({ patch: 2 });
     expect(presetName(bank("PR-E"), 2, seen)).toBe("Upright Pno"); // only USER
   });
 

@@ -1,16 +1,16 @@
-// Title, MIDI ports, sync with the JV, the bank browser (presets by name; bank select + program change, then read the
-// patch) and the MIDI settings. A read that doesn't complete is flagged beside the patch name.
+// Title, MIDI ports, sync with the JV, the bank browser (patches by name, and the patch library; bank select + program
+// change, then read the patch) and the MIDI settings. A read that doesn't complete is flagged beside the patch name.
 
 import type { PortInfo } from "@synth-editors/midi";
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { BANKS, PATCHES_PER_BANK, type Bank } from "../core/banks";
-import { patchName } from "../core/patch";
-import { findPreset, presetList, presetName, type PresetRef, type UserNames } from "../core/presetNames";
+import { presetName, type PresetRef, type UserNames } from "../core/presetNames";
 import type { JvLink } from "../link/useJvLink";
 import { MidiSettings } from "./MidiSettings";
+import { PatchLibrary } from "./PatchLibrary";
 import { PatchName } from "./PatchName";
 import type { JvSession } from "./useJvSession";
-import { useUserNames } from "./useUserNames";
+import { useKnownPatches } from "./useKnownPatches";
 
 function PortSelect(p: { label: string; ports: PortInfo[]; value: string; onChange: (v: string) => void }) {
   return (
@@ -33,38 +33,20 @@ const patchOption = (bank: Bank, n: number, seen: UserNames) => {
   return name ? `${num} ${name}` : num;
 };
 
-// Search every patch by name (or bank and number): picking one from the list chooses it.
-function PresetSearch(p: { seen: UserNames; onPick: (at: PresetRef) => void; disabled: boolean }) {
-  const [text, setText] = useState("");
-  const presets = useMemo(() => presetList(p.seen), [p.seen]);
-  const pick = (value: string) => {
-    const found = findPreset(presets, value);
-    setText(found ? "" : value);
-    if (found) p.onPick(found);
-  };
-  return (
-    <>
-      <input className="pick find" placeholder="Find a patch…" list="jv-presets" value={text} disabled={p.disabled}
-        aria-label="Find a patch" onChange={(e) => pick(e.target.value)} />
-      <datalist id="jv-presets">
-        {presets.map((at) => <option key={at.label} value={at.label} />)}
-      </datalist>
-    </>
-  );
-}
-
-// Choosing a patch (from the list, the arrows, LOAD or the search) sends bank select and a program change, then reads
-// the patch in. USER patches show their factory names until a load reads back another (useUserNames.ts).
+// Choosing a patch (from the list, the arrows, LOAD or the patch library) sends bank select and a program change, then
+// reads the patch in. What a load reads back is learnt (useKnownPatches.ts): a USER patch's name, and any patch's
+// category, for the lists and the library.
 function BankBrowser({ session }: { session: JvSession }) {
   const [at, setAt] = useState<PresetRef>({ bank: 1, patch: 1 });
-  const { seen, saw } = useUserNames();
+  const [browsing, setBrowsing] = useState(false);
+  const { known, saw } = useKnownPatches();
   const bank = BANKS[at.bank]!;
   const load = async (to: PresetRef) => {
     const patch = ((to.patch - 1 + PATCHES_PER_BANK) % PATCHES_PER_BANK) + 1;
     const chosen = BANKS[to.bank]!;
     setAt({ bank: to.bank, patch });
     const read = await session.loadFromBank(chosen, patch);
-    if (read) saw(chosen, patch, patchName(read));
+    if (read) saw(chosen, patch, read);
   };
   const busy = session.busy;
   return (
@@ -76,12 +58,16 @@ function BankBrowser({ session }: { session: JvSession }) {
       </select>
       <select className="pick patch" value={at.patch} disabled={busy} aria-label="Patch"
         onChange={(e) => void load({ bank: at.bank, patch: Number(e.target.value) })}>
-        {PATCH_NUMBERS.map((n) => <option key={n} value={n}>{patchOption(bank, n, seen)}</option>)}
+        {PATCH_NUMBERS.map((n) => <option key={n} value={n}>{patchOption(bank, n, known.names)}</option>)}
       </select>
       <button className="btn" disabled={busy} onClick={() => void load({ ...at, patch: at.patch - 1 })}>‹</button>
       <button className="btn" disabled={busy} onClick={() => void load({ ...at, patch: at.patch + 1 })}>›</button>
       <button className="btn" disabled={busy} onClick={() => void load(at)}>LOAD</button>
-      <PresetSearch seen={seen} onPick={(to) => void load(to)} disabled={busy} />
+      <button className={`btn ${browsing ? "sel" : ""}`} title="Browse the JV's patches by category"
+        onClick={() => setBrowsing(true)}>BROWSE</button>
+      {browsing && (
+        <PatchLibrary known={known} current={at} onPick={(to) => void load(to)} onClose={() => setBrowsing(false)} />
+      )}
     </div>
   );
 }

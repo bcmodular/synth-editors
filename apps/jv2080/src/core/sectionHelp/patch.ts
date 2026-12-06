@@ -46,7 +46,7 @@ export const PATCH_HELP: SectionHelp = {
     { label: "Priority", ids: ["voicePriority"], text: "When the JV runs out of its 64 voices: LAST keeps the newest notes, LOUDEST the loudest." },
     { label: "Stretch", ids: ["stretchTune"], text: "Piano-style stretched tuning: the bass a little flat and the treble a little sharp, as a tuner would set a piano. 3 is the most." },
     { label: "Analog Feel", ids: ["analogFeel"], text: "A slow, natural drift in pitch, like an analogue synth's instability." },
-    { label: "Category", ids: ["patchCategory"], text: "The patch's category, used by the JV's patch search (and by this editor's patch browser, to come)." },
+    { label: "Category", ids: ["patchCategory"], text: "The patch's category, used by the JV's patch search, and by this editor's patch library (BROWSE in the top strip)." },
   ],
   notes: [
     "SOLO with Legato and a short portamento is the classic monosynth lead: overlapping notes glide, separate ones restart.",

@@ -65,15 +65,24 @@ test("USER patches show their factory names until a load reads back another, kep
   await expect(patchList(t.page)).toContainText("004 Adrenaline");
 });
 
-test("finding a preset by name chooses it on the JV", async () => {
+test("the patch library: a category and a search narrow the list, a click chooses the patch on the JV", async () => {
   test.skip(HW, FAKE_ONLY);
   const { page } = (running = await start());
   await expect(patchTitle(page)).toHaveText("ON THE JV");
-  await page.getByRole("combobox", { name: "Find a patch" }).fill("PR-A 005 Piano Thang");
+  await page.locator(".bank").getByRole("button", { name: "BROWSE" }).click();
+  const lib = page.getByRole("dialog", { name: "JV PATCHES" });
+  await expect(lib.locator(".wl-count")).toHaveText("768 patches");
+  await lib.locator(".wl-cat", { hasText: "AC.PIANO" }).click();
+  await lib.getByRole("group", { name: "Bank" }).getByRole("button", { name: "PR-A" }).click();
+  await lib.getByRole("textbox", { name: "Search patches" }).fill("thang");
+  await expect(lib.locator(".wl-wave")).toHaveCount(1);
+  await lib.locator(".wl-wave", { hasText: "Piano Thang" }).click();
   await expect(patchTitle(page)).toHaveText("A PRESET");
   expect(await programsChosen(page)).toEqual([PRESET_PROGRAM]);
+  await expect(lib.locator(".wl-wave.on")).toHaveText(/Piano Thang/);
   await expect(page.getByRole("combobox", { name: "Patch", exact: true })).toHaveValue(String(PRESET_PROGRAM + 1));
-  await expect(page.getByRole("combobox", { name: "Find a patch" })).toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(lib).toHaveCount(0);
 });
 
 test("a new EFX type goes to the JV with its start values", async () => {

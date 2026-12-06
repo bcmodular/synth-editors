@@ -1,12 +1,11 @@
-// The wave library: a panel over the editor for one tone, with search, the instrument categories
+// The wave library: a panel over the editor for one tone (ui/PickerPanel.tsx), with search, the instrument categories
 // (core/waveCategories.ts) and the waves as a grid. A click sets the wave on the JV straight away, so you hear it, and
-// leaves the panel open to try others; a double-click picks and closes. Escape or a press outside closes it.
+// leaves the panel open to try others; a double-click picks and closes.
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
+import { useMemo, useState } from "react";
 import { findWaves, WAVE_CATEGORIES, type WaveEntry } from "../core/waveCategories";
 import type { WaveGroup } from "../core/waves";
-import { useDismiss } from "../ui/useDismiss";
+import { FilterList, PickerPanel } from "../ui/PickerPanel";
 
 export interface WaveLibraryProps {
   title: string;
@@ -17,57 +16,27 @@ export interface WaveLibraryProps {
 }
 
 const ALL = "All";
-
-function CategoryList({ query, category, onCategory }: { query: string; category: string; onCategory: (c: string) => void }) {
-  return (
-    <div className="wl-cats">
-      {[ALL, ...WAVE_CATEGORIES].map((c) => {
-        const count = findWaves(query, c === ALL ? undefined : c).length;
-        return (
-          <button key={c} className={`wl-cat ${c === category ? "on" : ""}`} disabled={count === 0} onClick={() => onCategory(c)}>
-            <span>{c}</span>
-            <em>{count}</em>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const only = (c: string) => (c === ALL ? undefined : c);
 
 export function WaveLibrary({ title, colour, current, onPick, onClose }: WaveLibraryProps) {
-  const panel = useRef<HTMLDivElement>(null);
-  const search = useRef<HTMLInputElement>(null);
-  useDismiss(panel, onClose);
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
-  const waves = useMemo(() => findWaves(query, category === ALL ? undefined : category), [query, category]);
-  useEffect(() => search.current?.focus(), []);
-  const host = document.querySelector<HTMLElement>(".editor") ?? document.body;
-  const isCurrent = (w: WaveEntry) => w.group === current.group && w.number === current.number;
-  return createPortal(
-    <div className="wavelib" ref={panel} role="dialog" aria-label={title} style={{ ["--acc" as string]: colour }}>
-      <div className="wl-head">
-        <span className="wl-title">{title}</span>
-        <input ref={search} className="pick wl-search" placeholder="Search waves" value={query}
-          onChange={(e) => setQuery(e.target.value)} />
-        <span className="wl-count">{waves.length} waves</span>
-      </div>
-      <div className="wl-body">
-        <CategoryList query={query} category={category} onCategory={setCategory} />
-        <div className="wl-grid">
-          {waves.map((w) => (
-            <button key={`${w.group}-${w.number}`} className={`wl-wave ${isCurrent(w) ? "on" : ""}`}
-              onClick={() => onPick(w)} onDoubleClick={() => { onPick(w); onClose(); }}>
-              <span className="wl-name">{w.name.replace(/^REV /, "")}</span>
-              <span className="wl-tags">
-                {w.reversed && <i>REV</i>}
-                <i>{w.group} {String(w.number + 1).padStart(3, "0")}</i>
-              </span>
-            </button>
-          ))}
-        </div>
-      </div>
-    </div>,
-    host,
+  const waves = useMemo(() => findWaves(query, only(category)), [query, category]);
+  const filters = [ALL, ...WAVE_CATEGORIES].map((name) => ({ name, count: findWaves(query, only(name)).length }));
+  const describe = (w: WaveEntry) => ({
+    key: `${w.group}-${w.number}`,
+    name: w.name.replace(/^REV /, ""),
+    current: w.group === current.group && w.number === current.number,
+    tags: (
+      <>
+        {w.reversed && <i>REV</i>}
+        <i>{w.group} {String(w.number + 1).padStart(3, "0")}</i>
+      </>
+    ),
+  });
+  return (
+    <PickerPanel title={title} colour={colour} search={{ query, onQuery: setQuery, placeholder: "Search waves" }}
+      count={`${waves.length} waves`} filters={<FilterList filters={filters} on={category} onChoose={setCategory} />}
+      items={waves} describe={describe} onPick={onPick} onClose={onClose} />
   );
 }

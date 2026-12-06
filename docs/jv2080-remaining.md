@@ -162,16 +162,23 @@ To check on the bench first:
   needs a pause between patches;
 - whether the JV sends anything on a panel WRITE with Tx Edit Data on, so the app could follow writes live.
 
-### Named preset picker ✅ (built 2026-12-06)
+### Named patches and the patch library ✅ (built 2026-12-06)
 
-The JV BANK browser in the top strip lists each bank's patches by name, and **Find a patch…** searches all 768
-(bank, number or name). Choosing one sends bank select and a program change, then reads the patch in, as before.
+The JV BANK browser in the top strip lists each bank's patches by name. **BROWSE** opens the patch library, the
+wave library's panel (`ui/PickerPanel.tsx`) for all 768 patches: a search, the JV's own patch categories with counts,
+and bank chips. A click chooses the patch on the JV and reads it in (an undo step, as a bank load); a double-click
+chooses and closes.
 - The names are in `core/presetNames.ts`, transcribed from the manual (p. 176–179). The factory USER patches are all
   PR-E patches, and the manual gives each one's PR-E number: all 128 agree, which checks both lists.
-- **USER** shows the factory names until a load reads back a different name; that name is kept (`jv2080.userNames`,
-  `editor/useUserNames.ts`) and shown from then on. The silent USER scan above would name every slot at once.
-- [ ] A patch chosen on the JV's panel (Tx Edit Data) doesn't record its name yet: it would need the patch-choice
-      DT1's group and number decoded (System Common 02–05), checked on the bench.
+- **Categories** (`core/patchCategories.ts`) are guesses: the manual gives none, so each preset bank is a set of ranges
+  chosen by hand from its layout, GM follows the GM families, and factory USER patches take their PR-E patch's.
+- **What a load reads back is learnt** and kept (`editor/useKnownPatches.ts`): a USER patch's name where it differs
+  from the factory's (`jv2080.userNames`), and any patch's Category byte unless NO ASSIGN (`jv2080.patchCategories`).
+  The silent USER scan above would name every USER slot at once.
+- [ ] Load a few presets on the JV: do they carry a Category? If they all do, a one-off preset scan (decision 3) could
+      replace the guesses everywhere.
+- [ ] A patch chosen on the JV's panel (Tx Edit Data) isn't learnt from yet: it would need the patch-choice DT1's
+      group and number decoded (System Common 02–05), checked on the bench.
 - [ ] Check a few names on the JV's display, eg. in each bank.
 
 ## 8. Docs housekeeping ✅

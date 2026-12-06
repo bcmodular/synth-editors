@@ -1,6 +1,7 @@
 // The internal waves sorted into instrument categories for the wave library. The manual's list (pp.182–183) has no
 // categories, but it keeps instruments together, so each category is a set of ranges of panel numbers (1-based).
 
+import { matchesQuery } from "./search";
 import { waveCount, waveName, WAVE_GROUPS, type WaveGroup } from "./waves";
 
 type Ranges = readonly (readonly [first: number, last: number])[];
@@ -61,11 +62,8 @@ export const ALL_WAVES: readonly WaveEntry[] = WAVE_GROUPS.flatMap((group) =>
   }),
 );
 
-// The waves in a category (or all of them) whose name contains every word of the query, ignoring case and spaces
-// inside words ("ac piano" finds "Ac Piano1 A"; "rhodes" finds "SA Rhodes 2B").
+// The waves in a category (or all of them) whose name matches the query (core/search.ts).
 export function findWaves(query: string, category?: string): WaveEntry[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
-  const squash = (s: string) => s.toLowerCase().replace(/[\s.]/g, "");
-  return ALL_WAVES.filter((w) =>
-    (!category || w.category === category) && words.every((word) => squash(w.name).includes(squash(word))));
+  const matches = matchesQuery(query);
+  return ALL_WAVES.filter((w) => (!category || w.category === category) && matches(w.name));
 }

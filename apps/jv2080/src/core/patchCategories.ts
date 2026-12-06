@@ -1,6 +1,7 @@
 // The patches of every bank sorted into the JV's own patch categories (Patch Common's Category, core/paramsMore.ts) for
 // the patch library. The manual doesn't give the presets' categories, but its lists keep instruments together, so each
-// preset bank is a set of ranges of patch numbers (1-based), chosen by hand from the names; GM follows the GM families.
+// preset bank is a set of ranges of patch numbers (1-based), chosen by hand from the names (and corrected where a
+// patch read from the JV said otherwise, 2026-12-06); GM follows the GM families.
 // The factory USER patches take the category of the PR-E patch each one is. They are guesses: a category read from a
 // loaded patch (a PatchCategories record, kept by the editor) takes their place.
 
@@ -14,8 +15,8 @@ type Ranges = readonly (readonly [first: number, last: number, category: string]
 const PRESET_RANGES: Readonly<Record<string, Ranges>> = {
   "PR-A": [
     [1, 13, "AC.PIANO"], [14, 32, "EL.PIANO"], [33, 45, "KEYBOARDS"], [46, 61, "ORGAN"], [62, 80, "OTHER SYNTH"],
-    [81, 89, "BELL"], [90, 99, "MALLET"], [100, 107, "ETHNIC"], [108, 115, "AC.GUITAR"], [116, 124, "EL.GUITAR"],
-    [125, 128, "DIST.GUITAR"],
+    [81, 88, "BELL"], [89, 89, "OTHER SYNTH"], [90, 99, "MALLET"], [100, 107, "ETHNIC"], [108, 115, "AC.GUITAR"],
+    [116, 124, "EL.GUITAR"], [125, 128, "DIST.GUITAR"],
   ],
   "PR-B": [
     [1, 8, "DIST.GUITAR"], [9, 21, "BASS"], [22, 48, "SYNTH BASS"], [49, 65, "TECHNO SYNTH"], [66, 69, "SYNTH FX"],
@@ -37,11 +38,12 @@ const PRESET_RANGES: Readonly<Record<string, Ranges>> = {
     [97, 104, "SYNTH FX"], [105, 112, "ETHNIC"], [113, 120, "PERCUSSION"], [121, 128, "SOUND FX"],
   ],
   "PR-E": [
-    [1, 3, "AC.PIANO"], [4, 10, "EL.PIANO"], [11, 16, "ORGAN"], [17, 17, "KEYBOARDS"], [18, 25, "BELL"],
-    [26, 29, "OTHER SYNTH"], [30, 33, "EL.GUITAR"], [34, 39, "DIST.GUITAR"], [40, 43, "ETHNIC"], [44, 49, "SYNTH BASS"],
-    [50, 51, "ORCHESTRA"], [52, 53, "FLUTE"], [54, 54, "SAX"], [55, 59, "AC.BRASS"], [60, 62, "SYNTH BRASS"],
-    [63, 77, "TECHNO SYNTH"], [78, 83, "PULSATING"], [84, 89, "SOFT LEAD"], [90, 93, "OTHER SYNTH"], [94, 100, "SOFT PAD"],
-    [101, 118, "BRIGHT PAD"], [119, 128, "SYNTH FX"],
+    [1, 3, "AC.PIANO"], [4, 10, "EL.PIANO"], [11, 16, "ORGAN"], [17, 17, "KEYBOARDS"], [18, 18, "MALLET"],
+    [19, 24, "BELL"], [25, 25, "ETHNIC"], [26, 29, "OTHER SYNTH"], [30, 33, "EL.GUITAR"], [34, 39, "DIST.GUITAR"],
+    [40, 43, "ETHNIC"], [44, 49, "SYNTH BASS"], [50, 51, "ORCHESTRA"], [52, 53, "FLUTE"], [54, 54, "SAX"],
+    [55, 59, "AC.BRASS"], [60, 62, "SYNTH BRASS"], [63, 77, "TECHNO SYNTH"], [78, 83, "PULSATING"],
+    [84, 89, "SOFT LEAD"], [90, 93, "OTHER SYNTH"], [94, 100, "SOFT PAD"], [101, 105, "BRIGHT PAD"],
+    [106, 106, "SOFT PAD"], [107, 118, "BRIGHT PAD"], [119, 128, "SYNTH FX"],
   ],
 };
 

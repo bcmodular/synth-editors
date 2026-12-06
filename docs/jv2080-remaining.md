@@ -181,6 +181,9 @@ chooses and closes.
 - **What a load reads back is learnt** and kept (`editor/useKnownPatches.ts`): a USER patch's name where it differs
   from the factory's (`jv2080.learntNames`), and any patch's Category byte unless NO ASSIGN (`jv2080.learntCategories`).
   The keys from before the check are dropped. The silent USER scan above would name every USER slot at once.
+- While the library is open its list stays put: a patch whose category a load reveals stays where it was found,
+  tagged "→ ETHNIC" (say), until a filter changes. Guesses the JV disproved were corrected (PR-A 089, PR-E 018, 025,
+  106).
 - [x] Do presets carry a Category? Yes (2026-12-06): eg. Phripphuzz DIST.GUITAR, Trombone AC.BRASS, E.Piano 2
       EL.PIANO. So a one-off preset scan (decision 3) would replace every guess with the JV's own categories.
 - [ ] A patch chosen on the JV's panel (Tx Edit Data) isn't learnt from yet: its DT1 names the bank and number (group

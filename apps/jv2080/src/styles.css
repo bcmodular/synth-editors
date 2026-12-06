@@ -1087,6 +1087,13 @@ input {
   display: flex;
   gap: 4px;
 }
+.patchlib .wl-tags i.pl-moved {
+  opacity: 1;
+  color: var(--alt);
+}
+.patchlib .wl-wave.on .wl-tags i.pl-moved {
+  color: #000;
+}
 .pl-banks .btn {
   font-size: var(--text-l);
   padding: 5px 10px;

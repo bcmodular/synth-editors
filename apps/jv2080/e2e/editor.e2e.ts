@@ -74,6 +74,22 @@ test("USER patches show their factory names until a load reads back another, kep
   await expect(lib.locator(".wl-wave", { hasText: "USER 004" })).toContainText("Adrenaline");
 });
 
+test("the patch library keeps a patch in view when a load shows it belongs in another category", async () => {
+  test.skip(HW, FAKE_ONLY);
+  const { page } = (running = await start());
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  const lib = await openPatchLibrary(page);
+  await lib.locator(".wl-cat", { hasText: "AC.PIANO" }).click();
+  await lib.getByRole("group", { name: "Bank" }).getByRole("button", { name: "PR-A" }).click();
+  const thang = lib.locator(".wl-wave", { hasText: "PR-A 005" });
+  await thang.click();
+  await expect(patchTitle(page)).toHaveText("A PRESET");
+  await expect(thang).toContainText("→ EL.PIANO"); // still listed under AC.PIANO, tagged
+  await lib.locator(".wl-cat", { hasText: "EL.PIANO" }).click(); // a new filter files it where it belongs
+  await expect(thang).toBeVisible();
+  await expect(thang).not.toContainText("→");
+});
+
 test("the patch library chooses on the JV's own patch channel, whatever the editor's was, and MIDI ▾ follows it", async () => {
   test.skip(HW, FAKE_ONLY);
   const { page } = (running = await start({ channel: 0 }));

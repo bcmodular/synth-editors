@@ -11,6 +11,7 @@ import type { ElectronApplication, Page } from "@playwright/test";
 import { getParam, PATCH_BLOCKS, setParam, setPatchName, type Patch } from "../src/core/patch";
 import { emptySlots, patchToBytes, setToJson, type Slot } from "../src/core/patchSet";
 import { param } from "../src/core/paramValue";
+import { PATCH_CATEGORIES } from "../src/core/paramsMore";
 import { addrToInt } from "../src/core/sysex";
 import { demoPatch } from "../src/editor/demoPatch";
 import { installFakeJv, type FakeJvInit } from "./fakeJv";
@@ -38,7 +39,9 @@ export const PATCHES = {
   b: named({ name: "SLOT B", cutoff: 20 }),
   c: named({ name: "SLOT C", cutoff: 30 }),
   file: named({ name: "FROM A FILE", cutoff: 40 }),
-  preset: named({ name: "A PRESET", cutoff: 50 }),
+  // PR-A 005: filed under AC.PIANO by its bank's layout, but the patch itself says EL.PIANO.
+  preset: setParam(named({ name: "A PRESET", cutoff: 50 }), param("patchCategory"),
+    PATCH_CATEGORIES.indexOf("EL.PIANO")),
 };
 export const PRESET_PROGRAM = 4; // PR-A 005
 

@@ -112,6 +112,7 @@ describe("pressRight", () => {
     expect(pressRight(SLOTS, on("JV-2080", 8), 1)).toEqual({ kind: "none" }); // Keys → here: already there
     expect(pressRight(SLOTS, on("JV-2080", 8), 3)).toEqual({ kind: "pad" });
     expect(pressRight(SLOTS, { ...on("JV-2080", 8), busy: true }, 4)).toEqual({ kind: "editor", editor: "jv2080" });
+    expect(pressRight(SLOTS, on("S-1"), 4)).toEqual({ kind: "editor", editor: "s1" });
   });
 
   it("on a chosen device the keys don't play: ▼ ▲ pick the channel, and Keys → here switches to it", () => {

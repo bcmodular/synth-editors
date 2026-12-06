@@ -1,4 +1,4 @@
-// Opens a synth's editor (TB-3, JV-2080, SP-404) on the editor screen, the Iiyama, and moves the pointer there.
+// Opens a synth's editor (TB-3, JV-2080, SP-404, S-1) on the editor screen, the Iiyama, and moves the pointer there.
 // The editor goes there itself: it's launched with --show-on=<the screen's name> (packages/editor-window), and if
 // it's already running, that launch hands the argument to the running one and quits. A run from this checkout: a
 // running editor gets the hand-over at once; else, if its build (dist/) is older than its sources, it's built first
@@ -9,7 +9,7 @@ const path = require("node:path");
 const { app, screen } = require("electron");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
-const EDITORS = new Set(["tb3", "jv2080", "sp404"]); // apps/<id>, workspace @synth-editors/<id>
+const EDITORS = new Set(["tb3", "jv2080", "sp404", "s1"]); // apps/<id>, workspace @synth-editors/<id>
 const EDITOR_SCREEN = /PLE2208|iiyama/i;
 // What the editor mustn't inherit from this app's run: its dev server, and its tests' switches.
 const NOT_PASSED_ON = ["VITE_DEV_SERVER_URL", "E2E_HIDDEN", "ELECTRON_RUN_AS_NODE"];

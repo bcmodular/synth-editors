@@ -91,12 +91,14 @@ function usePatchEdits({ store, sender, undo, previewing }: SessionCore, device:
 function useSync(link: JvLink, { store, sender, undo }: SessionCore, read: () => Promise<Patch | undefined>) {
   const { holds, sendWhole, send } = sender;
   const { remember } = undo;
+  // Resolves to the patch read, or undefined if the read didn't complete.
   const loadRead = useCallback(async (label: string) => {
     const patch = await read();
-    if (!patch) return;
+    if (!patch) return undefined;
     holds(patch);
     remember(label);
     store.commit(rules.loadBuffer(store.ref.current, patch, null));
+    return patch;
   }, [holds, read, remember, store]);
 
   const syncFromJv = useCallback(() => loadRead("Sync from JV"), [loadRead]);
@@ -113,10 +115,10 @@ function useSync(link: JvLink, { store, sender, undo }: SessionCore, read: () =>
     if (cur) await sendWhole(cur);
   }, [sendWhole, store]);
 
-  // The JV handles MIDI in order, so the read can follow the program change straight away.
+  // The JV handles MIDI in order, so the read can follow the program change straight away. Resolves to the patch read.
   const loadFromBank = useCallback(async (bank: Bank, number: number) => {
     programChange(bank, number, link.channel).forEach((m, i) => send(m, ["bank MSB", "bank LSB", "program"][i]!));
-    await loadRead(`Load ${bank.name} ${number}`);
+    return loadRead(`Load ${bank.name} ${number}`);
   }, [link.channel, loadRead, send]);
 
   return { syncFromJv, resync, syncToJv, loadFromBank, loadRead };
@@ -132,7 +134,7 @@ const PANEL_SETTLE_MS = 250; // stepping through patches on the JV sends one mes
 // A patch chosen on the JV's own panel (core/system.ts) is read in as the buffer, an undo step like a bank load. Not
 // during an audition, nor during a read: the JV says the same when the bank browser's program change reaches it.
 function usePanelPatchChoice(link: JvLink, previewing: { current: boolean }, reading: { current: boolean },
-  loadRead: (label: string) => Promise<void>) {
+  loadRead: (label: string) => Promise<unknown>) {
   const latest = useRef(loadRead); // the effect stays put across renders, so a re-render can't cancel the wait
   latest.current = loadRead;
   useEffect(() => {

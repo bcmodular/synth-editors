@@ -164,10 +164,14 @@ To check on the bench first:
 
 ### Named preset picker ✅ (built 2026-12-06)
 
-The JV BANK browser in the top strip lists each bank's patches by name, and **Find a preset…** searches all 640
-presets (bank, number or name). Choosing one sends bank select and a program change, then reads the patch in, as
-before. The names are in `core/presetNames.ts`, transcribed from the manual (p. 177–179); PR-E was checked against
-the factory USER list's cross-references. USER shows numbers only until the USER scan above can name them.
+The JV BANK browser in the top strip lists each bank's patches by name, and **Find a patch…** searches all 768
+(bank, number or name). Choosing one sends bank select and a program change, then reads the patch in, as before.
+- The names are in `core/presetNames.ts`, transcribed from the manual (p. 176–179). The factory USER patches are all
+  PR-E patches, and the manual gives each one's PR-E number: all 128 agree, which checks both lists.
+- **USER** shows the factory names until a load reads back a different name; that name is kept (`jv2080.userNames`,
+  `editor/useUserNames.ts`) and shown from then on. The silent USER scan above would name every slot at once.
+- [ ] A patch chosen on the JV's panel (Tx Edit Data) doesn't record its name yet: it would need the patch-choice
+      DT1's group and number decoded (System Common 02–05), checked on the bench.
 - [ ] Check a few names on the JV's display, eg. in each bank.
 
 ## 8. Docs housekeeping ✅

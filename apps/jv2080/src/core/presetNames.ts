@@ -1,12 +1,144 @@
-// The names of the JV-2080's preset patches, transcribed from the owner's manual (Factory Settings, p. 177–179), one
-// per line in patch order. USER has none here: what it holds is whatever was last written to it. Names are as the JV
-// shows them (up to 12 characters), so a search matches what's on its display.
+// The names of the JV-2080's patches, transcribed from the owner's manual (Factory Settings, p. 176–179), one per line
+// in patch order. USER's are the factory's: what it holds now is whatever was last written to it, so names seen on the
+// JV (a UserNames record, kept by the editor) take their place. Names are as the JV shows them (up to 12 characters),
+// so a search matches what's on its display. The factory USER patches are all PR-E patches (the manual gives each one's
+// PR-E number), which checks both lists.
 
 import { BANKS, patchLabel, PATCHES_PER_BANK, type Bank } from "./banks";
 
 const list = (names: string) => names.trim().split("\n");
 
 export const PRESET_NAMES: Readonly<Record<string, readonly string[]>> = {
+  USER: list(`
+2 0 8 0
+Keep :-)
+Temple of JV
+Adrenaline
+Rich Dynapad
+Morning Lite
+Rain Forest
+Str + Winds
+Booster Bips
+Jupiterings
+Sm.Brass Grp
+Techno Dream
+Trancing Pad
+Mental Chord
+Feed Me!
+3 Osc Brass
+Planet Asia
+PieceOfCheez
+December Sky
+East Europe
+RiversOfTime
+RD-1000
+Civilization
+Pulsatronic
+Ring E.Piano
+Creamy
+Echo Rhodes
+202 Rude Bs
+HolidayCheer
+Glider
+Atmos Harp
+Phobos
+VintagePlunk
+Dirty Organ
+X..? Whistle
+Acid TB
+Rotodreams
+Analog Drama
+Cyber Dreams
+P5 Polymod
+Clear Guitar
+Progresso Ld
+pp Harmonium
+Blue Notes
+RingSequence
+Enlighten
+Brass Mutes
+FM BellPiano
+SH-2000
+Shadows
+Far East
+Tube Smoke
+Organizer
+Full Orchest
+B'on d'moov!
+Prefab Chime
+Player's EP
+BandPass Mod
+4pole Bass
+Octapad
+Wire Pad
+Warm Pipe
+Spectrum Mod
+D-50 Rhodes
+Solo Strat
+Dist TB-303
+Soap Opera
+Pilgrimage
+Sax Choir
+Dimensional
+Stacc.Heaven
+PhaseBlipper
+Pure Pipe
+Afterlife
+JUNO Power!
+See-Thru EP
+JX SqrCarpet
+Phaser MC
+Harpsy Clav
+Blusey OD
+Belfry Chime
+Scat Flute
+Soundtraque
+House Chord
+Glass Blower
+DesertCrystl
+Breathy Brs
+Jay Vee Solo
+Upright Pno
+Darkshine
+Exotic Velo
+Surf's Up!
+Grindstone
+Stringsheen
+2pole Bass
+D50FantaPerc
+Resojuice
+Silicon Str
+Cyber Swing
+Royale
+Echo Piano
+Sequalog
+Translucence
+Organesque
+Solo Steel
+Ballad Trump
+Dulcitar
+2.2 Bell Pad
+Flute 2080
+Plik-Plok
+Triumph Brs
+Sweep Clav
+GR500 TmpDly
+Unearthly
+Gluey Pad
+Innocent EP
+Earth Blow
+D'light
+Perky Noize
+Mod DirtyWav
+Miniphaser
+Sci-Fi Str
+OD 5ths
+Glistening
+Droplet
+Silky Way
+Helium Queen
+Sci-Fi FX x4
+`),
   "PR-A": list(`
 64voicePiano
 Bright Piano
@@ -659,11 +791,17 @@ Rain Forest
 `),
 };
 
-export const presetName = (bank: Bank, patch: number): string | undefined => PRESET_NAMES[bank.name]?.[patch - 1];
+// USER names seen on the JV, by patch number (1–128).
+export type UserNames = Readonly<Record<number, string>>;
 
-// A patch in the bank browser's list: "PR-A 005 Piano Thang", or "USER 005".
-export const presetLabel = (bank: Bank, patch: number) => {
-  const name = presetName(bank, patch);
+const isUser = (bank: Bank) => bank.name === "USER";
+
+export const presetName = (bank: Bank, patch: number, seen: UserNames = {}): string | undefined =>
+  (isUser(bank) ? seen[patch] : undefined) ?? PRESET_NAMES[bank.name]?.[patch - 1];
+
+// A patch in the search's list: "PR-A 005 Piano Thang".
+export const presetLabel = (bank: Bank, patch: number, seen: UserNames = {}) => {
+  const name = presetName(bank, patch, seen);
   return name ? `${patchLabel(bank, patch)} ${name}` : patchLabel(bank, patch);
 };
 
@@ -672,8 +810,24 @@ export interface PresetRef {
   patch: number; // 1–128
 }
 
-// Every named preset, for the search: its label and where it is.
-export const PRESETS: readonly (PresetRef & { label: string })[] = BANKS.flatMap((bank, b) =>
-  PRESET_NAMES[bank.name] ? Array.from({ length: PATCHES_PER_BANK }, (_, i) => ({ bank: b, patch: i + 1, label: presetLabel(bank, i + 1) })) : []);
+export type Preset = PresetRef & { label: string };
 
-export const findPreset = (label: string): PresetRef | undefined => PRESETS.find((p) => p.label === label);
+// Every named patch, for the search: its label and where it is.
+export const presetList = (seen: UserNames = {}): Preset[] => BANKS.flatMap((bank, b) =>
+  Array.from({ length: PATCHES_PER_BANK }, (_, i) => ({ bank: b, patch: i + 1, label: presetLabel(bank, i + 1, seen) })));
+
+export const findPreset = (presets: readonly Preset[], label: string): PresetRef | undefined =>
+  presets.find((p) => p.label === label);
+
+// A name seen on the JV for a USER patch: recorded where it differs from what's known (the factory's or seen before).
+export function sawName(seen: UserNames, bank: Bank, patch: number, name: string): UserNames {
+  if (!isUser(bank) || presetName(bank, patch, seen) === name) return seen;
+  return { ...seen, [patch]: name };
+}
+
+// A record read back from storage; anything that isn't a name for patch 1–128 is dropped.
+export function userNamesFrom(json: unknown): UserNames {
+  if (!json || typeof json !== "object") return {};
+  const ok = ([k, v]: [string, unknown]) => typeof v === "string" && Number(k) >= 1 && Number(k) <= PATCHES_PER_BANK;
+  return Object.fromEntries(Object.entries(json).filter(ok));
+}

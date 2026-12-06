@@ -165,8 +165,8 @@ To check on the bench first:
 ### Named patches and the patch library ✅ (built 2026-12-06)
 
 **BROWSE** in the top strip opens the patch library (it replaced the JV BANK drop-downs, arrows and LOAD): the wave
-library's panel (`ui/PickerPanel.tsx`) over the whole editor, with larger text, for all 768 patches: a search, the JV's own patch categories with counts,
-and bank chips. A click chooses the patch on the JV and reads it in (an undo step, as a bank load); a double-click
+library's panel (`ui/PickerPanel.tsx`) over the whole editor, with larger text, for all 768 patches: a search, the
+JV's own patch categories with counts, and bank chips. A click chooses the patch on the JV and reads it in (an undo step, as a bank load); a double-click
 chooses and closes.
 - The names are in `core/presetNames.ts`, transcribed from the manual (p. 176–179). The factory USER patches are all
   PR-E patches, and the manual gives each one's PR-E number: all 128 agree, which checks both lists.

@@ -67,8 +67,9 @@ From the open questions in [jv2080-not-in-editor.md](jv2080-not-in-editor.md#ope
    one patch per `.syx`, while you were out (2026-11-16). Whole USER bank files are still open.
 2. **Writing to USER memory** (out of scope in v1 so far). Designed 2026-12-06, not built: see "USER patches:
    backup and writes" below.
-3. **Preset scan** for a patch browser. It takes 2–3 minutes and changes the JV's sound while it runs. Should it
-   restore the patch afterwards, and should the browser list USER patches and files too?
+3. ~~**Preset scan** for a patch browser.~~ Done once, 2026-12-06 (3 minutes, the JV's patch put back after): every
+   preset's name and category is now a table in the editor (`core/presetNames.ts`, `core/presetCategories.ts`), so
+   the patch library needs no scan of its own.
 4. **Structure diagrams:** words only, or flow diagrams? Drawing them needs the JV's Structure page checked.
 5. **FILTER's VEL knob** sits in the LFO row's free slot. Keep it there?
 6. **The "⋯" popovers**, or an expanded single-tone view (the JV's Palette idea)?
@@ -170,8 +171,10 @@ JV's own patch categories with counts, and bank chips. A click chooses the patch
 chooses and closes.
 - The names are in `core/presetNames.ts`, transcribed from the manual (p. 176–179). The factory USER patches are all
   PR-E patches, and the manual gives each one's PR-E number: all 128 agree, which checks both lists.
-- **Categories** (`core/patchCategories.ts`) are guesses: the manual gives none, so each preset bank is a set of ranges
-  chosen by hand from its layout, GM follows the GM families, and factory USER patches take their PR-E patch's.
+- **Categories** (`core/patchCategories.ts`) are the JV's own: a one-off scan of all 640 presets (2026-12-06) read
+  each one's Category byte into `core/presetCategories.ts` (none is NO ASSIGN). Factory USER patches take their PR-E
+  patch's. The scan also checked the names: 637 matched the transcription, three differed in spacing or case
+  (PR-B 028 "101  Bass", PR-B 043 "HI-Ring Bass", PR-E 119 "2  0  8  0") and are now as the JV has them.
 - **Choosing a patch** (`link/choosePatch.ts`) reads System Common first: Rx Program Change and Rx Bank Select must
   be on, and the program change goes on the JV's own Patch Receive Channel (MIDI ▾ follows it). Then the JV must say
   it holds the patch asked for (System Common 02–05) before it's read in; otherwise an error, and nothing is read or
@@ -181,15 +184,12 @@ chooses and closes.
 - **What a load reads back is learnt** and kept (`editor/useKnownPatches.ts`): a USER patch's name where it differs
   from the factory's (`jv2080.learntNames`), and any patch's Category byte unless NO ASSIGN (`jv2080.learntCategories`).
   The keys from before the check are dropped. The silent USER scan above would name every USER slot at once.
-- While the library is open its list stays put: a patch whose category a load reveals stays where it was found,
-  tagged "→ ETHNIC" (say), until a filter changes. Guesses the JV disproved were corrected (PR-A 089, PR-E 018, 025,
-  106).
-- [x] Do presets carry a Category? Yes (2026-12-06): eg. Phripphuzz DIST.GUITAR, Trombone AC.BRASS, E.Piano 2
-      EL.PIANO. So a one-off preset scan (decision 3) would replace every guess with the JV's own categories.
+- While the library is open its list stays put: a patch whose category a load reveals (now only a changed USER
+  patch) stays where it was found, tagged "→ ETHNIC" (say), until a filter changes.
+- [x] Do presets carry a Category? Yes, every one (the scan above).
 - [ ] A patch chosen on the JV's panel (Tx Edit Data) isn't learnt from yet: its DT1 names the bank and number (group
       IDs above), so it could be.
-- [ ] Check a few names on the JV's display, eg. in each bank. (USER 002, PR-A 003, PR-B 004, PR-C 005, GM 006 and
-      PR-E 007 match, 2026-12-06.)
+- [x] The names, checked against the JV by the scan above.
 
 ## 8. Docs housekeeping ✅
 

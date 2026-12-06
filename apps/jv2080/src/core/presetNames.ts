@@ -1,5 +1,6 @@
-// The names of the JV-2080's patches, transcribed from the owner's manual (Factory Settings, p. 176–179), one per line
-// in patch order. USER's are the factory's: what it holds now is whatever was last written to it, so names seen on the
+// The names of the JV-2080's patches, transcribed from the owner's manual (Factory Settings, p. 176–179) and checked
+// against the JV (a scan of every preset, 2026-12-06: three differed in spacing or case, now as the JV has them), one
+// per line in patch order. USER's are the factory's: what it holds now is whatever was last written to it, so names seen on the
 // JV (a UserNames record, kept by the editor) take their place. Names are as the JV shows them (up to 12 characters),
 // so the library's search matches what's on its display. The factory USER patches are all PR-E patches (the manual gives each one's
 // PR-E number), which checks both lists.
@@ -10,7 +11,7 @@ const list = (names: string) => names.trim().split("\n");
 
 export const PRESET_NAMES: Readonly<Record<string, readonly string[]>> = {
   USER: list(`
-2 0 8 0
+2  0  8  0
 Keep :-)
 Temple of JV
 Adrenaline
@@ -297,7 +298,7 @@ House Bass
 Mondo Bass
 Clk AnalogBs
 Bass In Face
-101 Bass
+101  Bass
 Noiz Bass
 Super Jup Bs
 Occitan Bass
@@ -312,7 +313,7 @@ Wonder Bass
 Deep Bass
 Super JX Bs
 W<RED>-Bass
-Hi-Ring Bass
+HI-Ring Bass
 Euro Bass
 SinusoidRave
 Alternative
@@ -778,7 +779,7 @@ Rotodreams
 Blue Notes
 RiversOfTime
 Phobos
-2 0 8 0
+2  0  8  0
 Unearthly
 Glistening
 Sci-Fi Str

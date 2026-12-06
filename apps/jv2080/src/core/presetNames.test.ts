@@ -18,8 +18,8 @@ describe("preset names", () => {
     expect(presetName(bank("PR-A"), 1)).toBe("64voicePiano");
     expect(presetName(bank("PR-B"), 128)).toBe("Mute TP mod");
     expect(presetName(bank("GM"), 1)).toBe("Piano 1");
-    expect(presetName(bank("PR-E"), 119)).toBe("2 0 8 0");
-    expect(presetName(USER, 1)).toBe("2 0 8 0");
+    expect(presetName(bank("PR-E"), 119)).toBe("2  0  8  0"); // as the JV has it
+    expect(presetName(USER, 1)).toBe("2  0  8  0");
   });
 
   it("has the factory USER patches among PR-E's, each once", () => {

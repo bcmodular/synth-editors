@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { BANKS, PATCHES_PER_BANK } from "./banks";
 import {
-  allPatches, findPatches, patchCategoriesFrom, patchCategory, RANGED_BANKS, sawCategory,
+  allPatches, findPatches, patchCategoriesFrom, patchCategory, sawCategory,
 } from "./patchCategories";
+import { PRESET_CATEGORIES } from "./presetCategories";
 import { PATCH_CATEGORIES } from "./paramsMore";
 
 const bank = (name: string) => BANKS.find((b) => b.name === name)!;
@@ -10,16 +11,20 @@ const numbers = Array.from({ length: PATCHES_PER_BANK }, (_, i) => i + 1);
 
 describe("patch categories", () => {
   it("files every patch of every bank under one of the JV's categories", () => {
-    expect(RANGED_BANKS.sort()).toEqual(["GM", "PR-A", "PR-B", "PR-C", "PR-E"]);
+    expect(Object.keys(PRESET_CATEGORIES).sort()).toEqual(["GM", "PR-A", "PR-B", "PR-C", "PR-E"]);
+    for (const c of Object.values(PRESET_CATEGORIES)) expect(c).toHaveLength(PATCHES_PER_BANK);
     for (const b of BANKS) {
       for (const n of numbers) expect(PATCH_CATEGORIES, `${b.name} ${n}`).toContain(patchCategory(b, n));
     }
   });
 
-  it("guesses from the bank's layout, and USER from the PR-E patch each factory patch is", () => {
+  it("files presets as the JV does, and USER by the PR-E patch each factory patch is", () => {
+    // As read from the JV on 2026-12-06.
     expect(patchCategory(bank("PR-A"), 1)).toBe("AC.PIANO");
-    expect(patchCategory(bank("PR-B"), 9)).toBe("BASS");
-    expect(patchCategory(bank("GM"), 41)).toBe("STRINGS");
+    expect(patchCategory(bank("PR-B"), 4)).toBe("DIST.GUITAR"); // Phripphuzz
+    expect(patchCategory(bank("PR-C"), 5)).toBe("AC.BRASS"); // Trombone
+    expect(patchCategory(bank("GM"), 6)).toBe("EL.PIANO"); // E.Piano 2
+    expect(patchCategory(bank("USER"), 2)).toBe("TECHNO SYNTH"); // Keep :-), PR-E 074
     expect(patchCategory(bank("USER"), 49)).toBe(patchCategory(bank("PR-E"), 86)); // SH-2000
   });
 

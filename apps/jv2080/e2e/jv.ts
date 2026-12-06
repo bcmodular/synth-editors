@@ -39,7 +39,7 @@ export const PATCHES = {
   b: named({ name: "SLOT B", cutoff: 20 }),
   c: named({ name: "SLOT C", cutoff: 30 }),
   file: named({ name: "FROM A FILE", cutoff: 40 }),
-  // PR-A 005: filed under AC.PIANO by its bank's layout, but the patch itself says EL.PIANO.
+  // PR-A 005: AC.PIANO on the real JV (core/presetCategories.ts), but this one says EL.PIANO, as a changed patch might.
   preset: setParam(named({ name: "A PRESET", cutoff: 50 }), param("patchCategory"),
     PATCH_CATEGORIES.indexOf("EL.PIANO")),
 };

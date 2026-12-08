@@ -2463,7 +2463,7 @@ input {
 .pf-drums {
   font-size: var(--text-l);
   height: 53px;
-  margin-bottom: 31px; /* where FROM EDITOR sits on the other parts */
+  margin-bottom: 22px; /* where FROM EDITOR sits on the other parts */
 }
 /* Where the part goes: one button per destination, lit in the destination's colour. */
 .pf-route {

@@ -115,6 +115,7 @@ interface RowCtx {
   activate: (e: LibEntry) => void; // double-click
   openMenu: (ev: ReactMouseEvent, e: LibEntry) => void;
   session: Session;
+  audition: boolean; // patches have a ▶ (not on the Performance tab, where the JV isn't playing the editor's patch)
 }
 
 const classes = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
@@ -158,13 +159,16 @@ function PlayButton(p: { entry: LibEntry; session: Session }) {
   );
 }
 
+const KIND_ICON: Record<LibEntry["kind"], string> = { dir: "", set: "▦", performance: "▤", patch: "♪" };
+const KIND_TAG: Partial<Record<LibEntry["kind"], string>> = { set: "SET", performance: "PERF" };
+
 function EntryLabel(p: { entry: LibEntry }) {
   const e = p.entry;
   return (
     <>
-      {e.kind !== "dir" && <span className="icon">{e.kind === "set" ? "▦" : "♪"}</span>}
+      {e.kind !== "dir" && <span className="icon">{KIND_ICON[e.kind]}</span>}
       <span className="name">{displayName(e)}</span>
-      {e.kind === "set" && <span className="tag">SET</span>}
+      {KIND_TAG[e.kind] && <span className="tag">{KIND_TAG[e.kind]}</span>}
       {e.error && <span className="tag bad">INVALID</span>}
     </>
   );
@@ -218,7 +222,7 @@ function LibRow(p: { entry: LibEntry; depth: number; ctx: RowCtx }) {
       >
         {twist}
         <EntryLabel entry={e} />
-        {isPlayable(e) && <PlayButton entry={e} session={ctx.session} />}
+        {isPlayable(e) && ctx.audition && <PlayButton entry={e} session={ctx.session} />}
       </div>
       {open && e.children?.map((c) => <LibRow key={c.path} entry={c} depth={p.depth + 1} ctx={ctx} />)}
     </div>
@@ -251,6 +255,9 @@ export function LibraryBrowser(p: {
   folder: string;
   onFolder: (dir: string) => void;
   onError: (msg: string) => void;
+  onOpenPerformance: (path: string) => void;
+  // On the Performance tab a patch's double-click puts it on the selected part instead of in the editor.
+  onPatch?: (e: LibEntry) => void;
 }) {
   const { library: lib, session: s } = p;
   const ops = useLibraryOps(lib, s, p);
@@ -260,13 +267,15 @@ export function LibraryBrowser(p: {
   const { dropOn, dropTarget } = useDropTargets(ops.move);
   const q = query.trim().toLowerCase();
   const tree = useMemo(() => (q ? filterTree(lib.tree, q) : lib.tree), [lib.tree, q]);
-  const load = (e: LibEntry) => e.patch && s.load(e.patch, nameFromPath(e.name));
+  const load = p.onPatch ?? ((e: LibEntry) => e.patch && s.load(e.patch, nameFromPath(e.name)));
+  const loadLabel = p.onPatch ? "Use on the selected part" : "Load into editor";
 
   // The first menu item and the double-click action depend on the kind of entry.
   const kindItem: Record<LibEntry["kind"], (e: LibEntry) => MenuItem> = {
     dir: (e) => ({ label: "New folder…", onClick: () => ops.newFolder(e.path) }),
     set: (e) => ({ label: "Open set", onClick: () => p.actions.openSet(e.path) }),
-    patch: (e) => ({ label: "Load into editor", onClick: () => load(e), disabled: !e.patch }),
+    performance: (e) => ({ label: "Open performance", onClick: () => p.onOpenPerformance(e.path) }),
+    patch: (e) => ({ label: loadLabel, onClick: () => load(e), disabled: !e.patch }),
   };
   const menuItems = (e: LibEntry): MenuItem[] => [
     kindItem[e.kind](e),
@@ -277,6 +286,7 @@ export function LibraryBrowser(p: {
   const activations: Record<LibEntry["kind"], (e: LibEntry) => void> = {
     dir: (e) => toggle(e.path),
     set: (e) => p.actions.openSet(e.path),
+    performance: (e) => p.onOpenPerformance(e.path),
     patch: load,
   };
 
@@ -291,6 +301,7 @@ export function LibraryBrowser(p: {
     activate: (e) => activations[e.kind](e),
     openMenu: (ev, e) => setMenu(menuAt(ev, menuItems(e))),
     session: s,
+    audition: !p.onPatch,
   };
   const rootMenu = (ev: ReactMouseEvent) =>
     setMenu(
@@ -347,7 +358,7 @@ function LibraryTree(p: {
 }) {
   const { ctx } = p;
   const open = ctx.isOpen(ROOT);
-  const empty = p.searching ? "Nothing matches." : "This folder has no .syx patches or sets yet.";
+  const empty = p.searching ? "Nothing matches." : "This folder has no .syx patches, sets or performances yet.";
   return (
     <>
       <div

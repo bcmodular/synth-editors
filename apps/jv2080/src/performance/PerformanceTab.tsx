@@ -17,6 +17,8 @@ import { demoPatch } from "../editor/demoPatch";
 import { EditorContext, type EditorApi } from "../editor/EditorContext";
 import { PatchLibrary } from "../editor/PatchLibrary";
 import { ask } from "../link/ask";
+import type { LibEntry } from "../editor/useLibrary";
+import { fileSound, updateFor, type OpenSet } from "./partSounds";
 import type { JvLink } from "../link/useJvLink";
 import { BusStrip, Outputs, Returns } from "./BusStrip";
 import { PartStrip } from "./PartStrip";
@@ -30,14 +32,16 @@ export interface PerformanceTabProps {
   known: Known;
   editorPatch: () => Patch | null; // the patch on the Patch tab, as it is now
   findLibraryPatch: (path: string) => Patch | undefined;
+  libraryTree: LibEntry[];
+  openSet: OpenSet; // the set open on the Patch tab, a source for parts and a tab of the patch chooser
+  selected: number | null; // the part a library patch chosen in the sidebar goes to
+  onSelect: (part: number) => void;
   onError: (msg: string) => void;
 }
 
 const TONES = demoPatch().slice(1); // a bus is edited as a patch; only its Common block means anything
 const busPatch = (perf: Performance, bus: number): Patch => [perf.buses[bus]!, ...TONES];
 const FIRST_BUS_ROUTE = 1;
-
-const fileName = (path: string) => path.split("/").pop()!.replace(/\.syx$/i, "");
 
 // The patch editor's controls, working on a bus: an edit to Patch Common changes the bus.
 function useBusEditor(perf: Performance, bus: number, update: Performances["update"]): EditorApi {
@@ -77,7 +81,13 @@ function Desk(p: PerformanceTabProps & { bus: number; onBus: (b: number) => void
   };
   const dropped = (i: number, path: string) => {
     const patch = p.findLibraryPatch(path);
-    if (patch) change(i)({ sound: { kind: "patch", name: fileName(path).slice(0, 12), patch } });
+    if (patch) change(i)({ sound: fileSound(path, patch) });
+  };
+  const newer = (i: number) => updateFor(perf.parts[i]!.sound, p.libraryTree, p.openSet);
+  const updated = (i: number) => {
+    const sound = perf.parts[i]!.sound;
+    const patch = newer(i);
+    if (sound.kind === "patch" && patch) change(i)({ sound: { ...sound, patch } });
   };
   const copyFrom = async (bus: number, i: number) => {
     const common = await partCommon(p.link, perf.parts[i]!, PART_NUMBERS[i]!);
@@ -91,7 +101,9 @@ function Desk(p: PerformanceTabProps & { bus: number; onBus: (b: number) => void
       {perf.parts.map((part, i) => (
         <PartStrip key={PART_NUMBERS[i]} number={PART_NUMBERS[i]!} part={part} colour={PART_COLOURS[i]!} soloed={solo.has(i)}
           onChange={change(i)} onSolo={() => toggleSolo(i)} onChoose={() => p.onChoose(i)}
-          onFromEditor={() => fromEditor(i)} onDropPatch={(path) => dropped(i, path)} />
+          onFromEditor={() => fromEditor(i)} onDropPatch={(path) => dropped(i, path)}
+          selected={p.selected === i} onSelect={() => p.onSelect(i)} canUpdate={Boolean(newer(i))}
+          onUpdate={() => updated(i)} />
       ))}
       <div className="pf-gap" />
       {BUS_NAMES.map((name, b) => (

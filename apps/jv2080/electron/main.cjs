@@ -15,7 +15,8 @@ const ICON = path.join(__dirname, "..", "build", "icon.png"); // dev only: a pac
 const userData = app.getPath("userData");
 app.setName(APP_NAME);
 app.setPath("userData", userData);
-const LIBRARY_EXTS = new Set([".syx", ".jvset"]);
+const KINDS = { ".syx": "patch", ".jvset": "set", ".jvperf": "performance" };
+const LIBRARY_EXTS = new Set([".syx", ".jvset", ".jvperf"]);
 
 // End-to-end tests set this to keep the window off screen and out of the Dock, painting as if it were shown.
 const HIDDEN = process.env.E2E_HIDDEN === "1";
@@ -105,7 +106,7 @@ async function listDir(dir) {
       const data = ext === ".syx" ? new Uint8Array(await fsp.readFile(p)) : undefined;
       const st = await fsp.stat(p);
       nodes.push({
-        kind: ext === ".syx" ? "patch" : "set",
+        kind: KINDS[ext],
         name: e.name,
         path: relOf(p),
         data,

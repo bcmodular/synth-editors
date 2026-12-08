@@ -2104,6 +2104,9 @@ input {
 .librow.set .icon {
   color: #a8b8ff;
 }
+.librow.performance .icon {
+  color: #f0b86a;
+}
 .librow .name {
   flex: 1;
   overflow: hidden;
@@ -2453,6 +2456,19 @@ input {
   font-size: var(--text-s);
   color: var(--sc);
 }
+.pf-from-row {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+}
+.pf-from-row .pf-from {
+  flex: 1;
+  min-width: 0;
+}
+.pf-update {
+  border-color: var(--sc);
+  color: var(--sc);
+}
 .pf-from,
 .pf-copy,
 .pf-drums {
@@ -2582,4 +2598,56 @@ input {
   font-weight: 600;
   letter-spacing: 0.05em;
   color: var(--tint, #a8b8ff);
+}
+
+/* The Performance tab's sidebar block: its file line, then the library's performance files to open. */
+.pf-files {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 6px;
+  max-height: 140px;
+  overflow-y: auto;
+}
+.pf-file {
+  text-align: left;
+  padding: 3px 8px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-m);
+  cursor: pointer;
+}
+.pf-file:hover {
+  background: #1d1d21;
+}
+.pf-file.on {
+  border-color: #f0b86a;
+  color: #f0b86a;
+}
+.pf-file-name {
+  color: var(--dim);
+  font-size: var(--text-m);
+}
+/* The part a library patch goes to when it is chosen in the sidebar. */
+.pf-select {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  font: inherit;
+  font-size: var(--text-xl);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pf-select:hover {
+  border-color: var(--sc);
+}
+.strip.pf-part.selected {
+  border-color: var(--sc);
+}
+.strip.pf-part.selected .pf-select {
+  background: var(--sc);
+  color: #111;
 }

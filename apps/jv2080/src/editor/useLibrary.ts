@@ -8,7 +8,7 @@ import { patchFromBytes } from "../core/patchSet";
 const ROOT_KEY = "jv2080.libraryRoot";
 
 export interface LibEntry {
-  kind: "dir" | "patch" | "set";
+  kind: "dir" | "patch" | "set" | "performance";
   name: string;
   path: string;
   children?: LibEntry[];
@@ -18,11 +18,11 @@ export interface LibEntry {
   modified?: number;
 }
 
-function parse(nodes: LibraryNode[]): LibEntry[] {
+function parse(nodes: JvLibraryNode[]): LibEntry[] {
   return nodes.map((n) => {
     if (n.kind === "dir") return { kind: n.kind, name: n.name, path: n.path, children: parse(n.children ?? []) };
     const file = { kind: n.kind, name: n.name, path: n.path, created: n.created, modified: n.modified };
-    if (n.kind === "set") return file;
+    if (n.kind !== "patch") return file;
     try {
       return { ...file, patch: patchFromBytes(n.data ?? []) };
     } catch (e) {

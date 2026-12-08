@@ -30,7 +30,11 @@ const ROUTE_BYTES: readonly (readonly [number, number])[] = [[0, 0], [1, 0], [1,
 // What a part plays: one of the JV's patches (or rhythm sets) by group and number, or a patch sent to it whole.
 export type PartSound =
   | { kind: "jv"; groupId: number; number: number; name: string } // number from 1
-  | { kind: "patch"; name: string; patch: Patch };
+  | { kind: "patch"; name: string; patch: Patch; source?: PartSource };
+
+// Where a part's own copy of a patch came from, to offer the source's newer version: a file in the library (its
+// path there) or a slot of the patch set that was open (the set's file, null if it had none, and the slot, from 0).
+export type PartSource = { kind: "file"; path: string } | { kind: "set"; path: string | null; slot: number };
 
 export interface PerfPart {
   on: boolean;
@@ -187,8 +191,9 @@ export interface PerfEdit {
   bulk: number[][]; // patches to send whole, after the edits
 }
 
-const soundChanged = (a: PerfPart, b: PerfPart) =>
-  a.sound !== b.sound && JSON.stringify(a.sound) !== JSON.stringify(b.sound);
+// What the JV is sent of a sound: where a patch came from doesn't go.
+const soundKey = (s: PartSound) => JSON.stringify(s.kind === "patch" ? { ...s, source: undefined } : s);
+const soundChanged = (a: PerfPart, b: PerfPart) => a.sound !== b.sound && soundKey(a.sound) !== soundKey(b.sound);
 
 // What to send to take the JV from one performance to another: the bytes that differ, and any part's patch that is
 // sent whole and whose part now plays something else.

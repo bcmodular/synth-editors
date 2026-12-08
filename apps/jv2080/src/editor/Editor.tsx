@@ -12,8 +12,12 @@ import { EditorContext } from "./EditorContext";
 import { LibraryBrowser } from "./LibraryBrowser";
 import { PatchBlock, SetBlock } from "./PatchesBlock";
 import { ToneColumn } from "./ToneColumn";
+import { setPart } from "../core/performance";
+import { fileSound } from "../performance/partSounds";
+import { PerformanceList } from "../performance/PerformanceList";
 import { PerformanceTab } from "../performance/PerformanceTab";
-import { usePerformances } from "../performance/usePerformances";
+import { usePerformanceFiles } from "../performance/usePerformanceFiles";
+import { usePerformances, type Performances } from "../performance/usePerformances";
 import { usePatchKnowledge } from "./PatchBrowser";
 import { TopStrip, type Tab } from "./TopStrip";
 import { useCcLearn } from "./useCcLearn";
@@ -21,8 +25,9 @@ import { useController } from "./useController";
 import { useFitZoom } from "./useFitZoom";
 import { useJvSession, type JvSession } from "./useJvSession";
 import { useLearnPick } from "./useLearnPick";
-import { useLibrary, walk, type Library } from "./useLibrary";
+import { useLibrary, walk, type LibEntry, type Library } from "./useLibrary";
 import { useSetActions } from "./useSetActions";
+import { useWriteNew } from "./useWriteNew";
 import { useUndoKeys } from "./useUndoKeys";
 
 // What shows before there's a patch to edit.
@@ -98,21 +103,43 @@ function useSidebar() {
 const foldersOf = (library: Library) =>
   ["", ...Array.from(walk(library.tree), (e) => (e.kind === "dir" ? e.path : null)).filter((f): f is string => f !== null)];
 
-function Sidebar(p: { session: JvSession; library: Library; onError: (msg: string) => void }) {
+interface SidebarProps {
+  session: JvSession;
+  library: Library;
+  onError: (msg: string) => void;
+  tab: Tab;
+  onTab: (tab: Tab) => void;
+  performances: Performances;
+  onPatchForPart: (e: LibEntry) => void; // a library patch chosen on the Performance tab
+}
+
+function Sidebar(p: SidebarProps) {
   const { session, library } = p;
   const [folder, setFolder] = useState("");
   const folders = useMemo(() => foldersOf(library), [library]);
   const actions = useSetActions(session, folder, folders, p.onError);
+  const files = usePerformanceFiles(p.performances, useWriteNew(folder, folders), p.onError);
   const findPatch = (path: string) => {
     for (const e of walk(library.tree)) if (e.path === path) return e.patch;
     return undefined;
   };
+  const performing = p.tab === "performance";
+  const openPerformance = (path: string) => {
+    p.onTab("performance");
+    files.open(path);
+  };
   return (
     <aside className="side">
-      <PatchBlock session={session} actions={actions} hasLibrary={Boolean(library.root)} />
-      <SetBlock session={session} actions={actions} findPatch={findPatch} />
+      {performing ? (
+        <PerformanceList performances={p.performances} files={files} library={library} />
+      ) : (
+        <>
+          <PatchBlock session={session} actions={actions} hasLibrary={Boolean(library.root)} />
+          <SetBlock session={session} actions={actions} findPatch={findPatch} />
+        </>
+      )}
       <LibraryBrowser library={library} session={session} actions={actions} folder={folder} onFolder={setFolder}
-        onError={p.onError} />
+        onError={p.onError} onOpenPerformance={openPerformance} onPatch={performing ? p.onPatchForPart : undefined} />
     </aside>
   );
 }
@@ -146,6 +173,14 @@ function EditorApp({ link }: { link: JvLink }) {
     for (const e of walk(library.tree)) if (e.path === path) return e.patch;
     return undefined;
   }, [library.tree]);
+  const [selected, setSelected] = useState<number | null>(null); // the part a library patch goes to (an index)
+  const { update: updatePerformance } = performances;
+  const patchForPart = useCallback((e: LibEntry) => {
+    if (selected === null) return setError("Click a part's name on the desk first, then choose its patch.");
+    if (e.patch) updatePerformance((cur) => setPart(cur, selected, { sound: fileSound(e.path, e.patch!) }));
+  }, [selected, updatePerformance, setError]);
+  const openSet = useMemo(() => ({ path: session.state.setPath, slots: session.state.slots }),
+    [session.state.setPath, session.state.slots]);
 
   const resync = useCallback(() => void (demo || reread()), [demo, reread]);
   const api = useMemo(() => (patch ? { patch, setValue, sendParam, resync } : null), [patch, setValue, sendParam, resync]);
@@ -153,13 +188,15 @@ function EditorApp({ link }: { link: JvLink }) {
     <EditorContext.Provider value={api}>
       <main className={`app ${session.previewKey ? "auditioning" : ""} ${learn.learning === "pick" ? "learning" : ""}`}
         ref={setRoot}>
-        {side.open && <Sidebar session={session} library={library} onError={setError} />}
+        {side.open && <Sidebar session={session} library={library} onError={setError} tab={tab} onTab={setTab}
+          performances={performances} onPatchForPart={patchForPart} />}
         <div className="editor">
           <TopStrip link={link} session={session} sideOpen={side.open} onToggleSide={side.toggle} tell={tell}
             knowledge={knowledge} tab={tab} onTab={setTab} cc={<CcSettings link={link} learn={learn} />} />
           {tab === "performance" ? (
             <PerformanceTab link={link} performances={performances} known={knowledge.known} onError={setError}
-              editorPatch={session.patchNow} findLibraryPatch={findLibraryPatch} />
+              editorPatch={session.patchNow} findLibraryPatch={findLibraryPatch} libraryTree={library.tree}
+              openSet={openSet} selected={selected} onSelect={setSelected} />
           ) : api ? (
             <>
               <CommonRow />

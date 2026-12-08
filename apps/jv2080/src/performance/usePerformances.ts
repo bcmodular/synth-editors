@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   newPerformance, performanceDiff, performanceDt1s, setPart, type Performance,
 } from "../core/performance";
-import { performanceFrom } from "../core/performanceFile";
+import { performanceFrom, performanceToJson } from "../core/performanceFile";
 import { PRESET_NAMES } from "../core/presetNames";
 import { demoPatch } from "../editor/demoPatch";
 import { createEditQueue } from "../editor/editQueue";
@@ -15,26 +15,31 @@ import { sendPaced, sleep } from "../link/readPatch";
 import { PATCH_MODE, PERFORMANCE_MODE, setSoundMode } from "../link/soundMode";
 import type { JvLink } from "../link/useJvLink";
 
-const KEY = "jv2080.performances";
+const KEY = "jv2080.performance";
 const MANY_EDITS = 16; // more changes than this (another performance chosen) and the whole performance is sent, paced
 const AFTER_EDITS_MS = 60; // a part's new patch number lands before the patch sent whole after it
 
+// The performance being worked on, the file it came from or was saved to (none yet for a new one), and what that file
+// holds, as text: the performance has unsaved changes when it differs.
 interface Kept {
-  list: readonly Performance[];
-  at: number;
+  perf: Performance;
+  path: string | null;
+  saved: string;
 }
 
-const fresh = (name: string) => newPerformance(name, demoPatch()[0]!, PRESET_NAMES["PR-A"]!.slice(0, 4));
+export const DEFAULT_NAME = "PERFORM 1";
+const fresh = (): Performance => newPerformance(DEFAULT_NAME, demoPatch()[0]!, PRESET_NAMES["PR-A"]!.slice(0, 4));
+const keptNew = (): Kept => ({ perf: fresh(), path: null, saved: performanceToJson(fresh()) });
 
 function restore(): Kept {
   try {
-    const json = JSON.parse(localStorage.getItem(KEY) ?? "null") as { list?: unknown[]; at?: number } | null;
-    const list = (json?.list ?? []).map(performanceFrom).filter((p): p is Performance => Boolean(p));
-    if (list.length) return { list, at: Math.min(Math.max(0, json?.at ?? 0), list.length - 1) };
+    const json = JSON.parse(localStorage.getItem(KEY) ?? "null") as Partial<Kept> | null;
+    const perf = performanceFrom(json?.perf);
+    if (perf) return { perf, path: typeof json?.path === "string" ? json.path : null, saved: String(json?.saved ?? "") };
   } catch {
     // Start afresh.
   }
-  return { list: [fresh("PERFORM 1")], at: 0 };
+  return keptNew();
 }
 
 function keep(kept: Kept) {
@@ -45,15 +50,7 @@ function keep(kept: Kept) {
   }
 }
 
-const unusedName = (list: readonly Performance[], base: string) => {
-  const names = new Set(list.map((p) => p.name));
-  for (let n = 1; ; n++) {
-    const name = `${base} ${n}`.slice(0, 12);
-    if (!names.has(name)) return name;
-  }
-};
-
-// The list and the current performance, with the edits that change them.
+// The performance and its file, with the edits that change them.
 function useKept() {
   const [kept, setKept] = useState(restore);
   useEffect(() => {
@@ -65,19 +62,15 @@ function useKept() {
     window.addEventListener("beforeunload", flush);
     return () => window.removeEventListener("beforeunload", flush);
   }, []);
-  const update = useCallback((fn: (p: Performance) => Performance) =>
-    setKept((k) => ({ ...k, list: k.list.map((p, i) => (i === k.at ? fn(p) : p)) })), []);
-  const choose = useCallback((at: number) => setKept((k) => ({ ...k, at })), []);
-  const add = useCallback((from?: Performance) => setKept((k) => {
-    const base = from ? from.name.replace(/\s*\d+$/, "").trim() || "PERFORM" : "PERFORM";
-    const made = { ...(from ?? fresh("")), name: unusedName(k.list, base) };
-    return { list: [...k.list, made], at: k.list.length };
-  }), []);
-  const remove = useCallback(() => setKept((k) => {
-    if (k.list.length < 2) return k;
-    return { list: k.list.filter((_, i) => i !== k.at), at: Math.max(0, k.at - 1) };
-  }), []);
-  return { kept, update, choose, add, remove };
+  const update = useCallback((fn: (p: Performance) => Performance) => setKept((k) => ({ ...k, perf: fn(k.perf) })), []);
+  // A performance opened from a file, or a new one.
+  const open = useCallback((perf: Performance, path: string) =>
+    setKept({ perf, path, saved: performanceToJson(perf) }), []);
+  const startNew = useCallback(() => setKept(keptNew()), []);
+  const markSaved = useCallback((path: string, saved: Performance) =>
+    setKept((k) => ({ ...k, path, saved: performanceToJson(saved) })), []);
+  const dirty = useMemo(() => performanceToJson(kept.perf) !== kept.saved, [kept.perf, kept.saved]);
+  return { kept, dirty, update, open, startNew, markSaved };
 }
 
 export interface PerformanceOptions {
@@ -176,7 +169,7 @@ function useJvPerformance(want: Performance, { link, offline, showing, guard, on
 
 export function usePerformances(options: PerformanceOptions) {
   const { kept, ...edits } = useKept();
-  const perf = kept.list[kept.at]!;
+  const perf = kept.perf;
   const [solo, setSolo] = useState<ReadonlySet<number>>(new Set());
   const want = useMemo(() => audible(perf, solo), [perf, solo]);
   const jv = useJvPerformance(want, options);
@@ -185,7 +178,7 @@ export function usePerformances(options: PerformanceOptions) {
     if (!next.delete(part)) next.add(part);
     return next;
   }), []);
-  return { perf, list: kept.list, at: kept.at, solo, toggleSolo, ...edits, ...jv };
+  return { perf, path: kept.path, solo, toggleSolo, ...edits, ...jv };
 }
 
 export type Performances = ReturnType<typeof usePerformances>;

@@ -4,9 +4,9 @@ import { setParam, setPatchName } from "./patch";
 import { param } from "./paramValue";
 import {
   busFromPatch, commonBytes, newPerformance, partBytes, performanceDiff, performanceDt1s, RHYTHM_SETS,
-  ROUTES, setBus, setPart, soundLabel, type Performance,
+  ROUTES, setBus, setPart, soundLabel, type PartSound, type PartSource, type Performance,
 } from "./performance";
-import { performanceFrom } from "./performanceFile";
+import { performanceFrom, performanceFromJson, performanceToJson } from "./performanceFile";
 import { parseDt1 } from "./sysex";
 
 const bus = demoPatch()[0]!;
@@ -164,6 +164,30 @@ describe("keeping a performance", () => {
   it("round-trips through JSON", () => {
     const p = setPart(perf(), 3, { sound: { kind: "patch", name: "MY PAD", patch: libraryPatch }, on: false });
     expect(performanceFrom(JSON.parse(JSON.stringify(p)))).toEqual(p);
+  });
+
+  it("keeps where a library patch came from, and drops a source that makes no sense", () => {
+    const from = (source: unknown) => ({ kind: "patch", name: "X", patch: libraryPatch, source });
+    const read = (source: unknown) => performanceFrom({ ...perf(), parts: perf().parts.map((x, i) => (i ? x : { ...x, sound: from(source) })) })!;
+    const at = (source: unknown) => (read(source).parts[0]!.sound as { source?: unknown }).source;
+    expect(at({ kind: "file", path: "Pads/Warm.syx" })).toEqual({ kind: "file", path: "Pads/Warm.syx" });
+    expect(at({ kind: "set", path: null, slot: 3 })).toEqual({ kind: "set", path: null, slot: 3 });
+    expect(at({ kind: "set", path: "A.jvset", slot: 1.5 })).toBeUndefined();
+    expect(at({ kind: "file", path: 7 })).toBeUndefined();
+  });
+
+  it("reads a file's text, or says it isn't a performance", () => {
+    const p = perf();
+    expect(performanceFromJson(performanceToJson(p))).toEqual(p);
+    expect(performanceFromJson("not json")).toBeUndefined();
+    expect(performanceFromJson("{}")).toBeUndefined();
+  });
+
+  it("sends nothing to the JV when only a patch's source changes", () => {
+    const sound = (source?: PartSource): PartSound => ({ kind: "patch", name: "X", patch: libraryPatch, ...(source && { source }) });
+    const before = setPart(perf(), 0, { sound: sound() });
+    const after = setPart(before, 0, { sound: sound({ kind: "file", path: "a.syx" }) });
+    expect(performanceDiff(before, after, 0x10)).toEqual({ edits: [], bulk: [] });
   });
 
   it("refuses what isn't one", () => {

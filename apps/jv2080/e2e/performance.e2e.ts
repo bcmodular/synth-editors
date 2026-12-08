@@ -1,6 +1,10 @@
 // The Performance tab against the fake JV: the JV's mode follows the tab, the performance goes to the temporary
 // performance, and each control sends its bytes. Fake only: on the real JV this changes its mode.
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { performanceFromJson } from "../src/core/performanceFile";
 import { FAKE_ONLY, HW, finish, PATCHES, patchTitle, readFake, relaunch, start, takeSent, type JvApp } from "./jv";
 
 let running: JvApp | undefined;
@@ -99,25 +103,66 @@ test("bus A's effect goes to Performance Common, bus B's to part 15's patch; cho
   await expect.poll(async () => (await readFake(page, [1, 0, 0, 0x29], 1))[0]).toBe(reverbLevel - 1);
 });
 
-test("performances are kept by the editor: new, duplicate, rename, and still there after a relaunch", async () => {
+const dialog = (page: Page) => page.locator(".dialog");
+const side = (page: Page) => page.locator(".side .pflist");
+
+async function saveAs(page: Page, name: string) {
+  await side(page).getByRole("button", { name: "SAVE AS…" }).click();
+  await dialog(page).locator("input").fill(name);
+  await dialog(page).getByRole("button", { name: "SAVE" }).click();
+}
+
+test("a performance is a .jvperf file in the library: save as, edit, save, open another, and it is still the one open after a relaunch", async () => {
   let t = (running = await start());
   let { page } = t;
   await openPerformance(page);
+  await expect(side(page).locator(".setline .v")).toHaveText("Unsaved performance");
   await page.locator(".pf-head .name-btn").click();
   await page.getByLabel("Performance name").fill("LIVE SET");
   await page.keyboard.press("Enter");
   await expect.poll(async () => text(await readFake(page, [1, 0, 0, 0], 12))).toBe("LIVE SET    ");
-  await page.locator(".pf-head").getByRole("button", { name: "DUPLICATE" }).click();
-  await expect(page.locator(".pf-head .name-btn")).toHaveText("LIVE SET 1");
-  await page.locator(".pf-head").getByRole("button", { name: "NEW" }).click();
-  await expect(page.getByLabel("Performance", { exact: true }).locator("option")).toHaveText(["LIVE SET", "LIVE SET 1", "PERFORM 1"]);
-  await page.getByLabel("Performance", { exact: true }).selectOption({ label: "LIVE SET" });
+  await expect(side(page).locator(".setline .v")).toHaveText("Unsaved performance ●");
+
+  await saveAs(page, "Gig");
+  await expect.poll(() => existsSync(path.join(t.library, "Gig.jvperf"))).toBe(true);
+  expect(performanceFromJson(await readFile(path.join(t.library, "Gig.jvperf"), "utf8"))?.name).toBe("LIVE SET");
+  await expect(side(page).locator(".setline .v")).toHaveText("Gig");
+  await expect(side(page).getByRole("listitem", { name: "Gig" })).toHaveClass(/on/);
+
+  await part(page, "PART 6").getByRole("button", { name: "MUTE" }).click();
+  await expect(side(page).locator(".setline .v")).toHaveText("Gig ●");
+  await side(page).getByRole("button", { name: "SAVE", exact: true }).click();
+  await expect(side(page).locator(".setline .v")).toHaveText("Gig");
+
+  // NEW with nothing unsaved asks nothing; the one just made is the one that is open.
+  await side(page).getByRole("button", { name: "NEW" }).click();
+  await expect(page.locator(".pf-head .name-btn")).toHaveText("PERFORM 1");
+  await expect.poll(async () => text(await readFake(page, [1, 0, 0, 0], 12))).toBe("PERFORM 1   ");
+  await side(page).getByRole("listitem", { name: "Gig" }).click();
+  await expect(page.locator(".pf-head .name-btn")).toHaveText("LIVE SET");
   await expect.poll(async () => text(await readFake(page, [1, 0, 0, 0], 12))).toBe("LIVE SET    ");
   await page.waitForTimeout(500);
 
   t = running = await relaunch(t);
   page = t.page;
   await openPerformance(page);
-  await expect(page.getByLabel("Performance", { exact: true }).locator("option")).toHaveText(["LIVE SET", "LIVE SET 1", "PERFORM 1"]);
   await expect(page.locator(".pf-head .name-btn")).toHaveText("LIVE SET");
+  await expect(side(page).locator(".setline .v")).toHaveText("Gig");
+});
+
+test("opening or starting a performance with unsaved changes asks first", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  await saveAs(page, "Kept");
+  await part(page, "PART 7").getByRole("button", { name: "MUTE" }).click();
+  await expect(side(page).locator(".setline .v")).toHaveText("Kept ●");
+  await side(page).getByRole("button", { name: "NEW" }).click();
+  await expect(dialog(page)).toContainText("The performance has unsaved changes.");
+  await dialog(page).getByRole("button", { name: "CANCEL" }).click();
+  await expect(side(page).locator(".setline .v")).toHaveText("Kept ●");
+  await side(page).getByRole("button", { name: "NEW" }).click();
+  await dialog(page).getByRole("button", { name: "DISCARD" }).click();
+  await expect(side(page).locator(".setline .v")).toHaveText("Unsaved performance");
+  await side(page).getByRole("listitem", { name: "Kept" }).click();
+  expect((await partBlock(page, 7))[0]).toBe(1); // the saved one has part 7 on
 });

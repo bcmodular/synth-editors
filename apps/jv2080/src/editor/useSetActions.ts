@@ -5,45 +5,17 @@ import { useCallback } from "react";
 import { PATCH_EXT, SET_EXT, emptySlots, nameFromPath, patchToBytes, setFromJson, setToJson } from "../core/patchSet";
 import type { Patch } from "../core/patch";
 import { confirmed, useDialog } from "../ui/dialogs";
-import { joinPath } from "./useLibrary";
+import { useWriteNew } from "./useWriteNew";
 import type { JvSession as Session } from "./useJvSession";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
-const isExists = (e: unknown) => message(e).includes("EXISTS:");
 
 // folders: every folder in the library, "" for the library folder itself.
 export function useSetActions(session: Session, folder: string, folders: string[], onError: (msg: string) => void) {
   const ask = useDialog();
   const files = window.jvFiles;
 
-  // Write a new file, asking for its name and folder, and before replacing one with the same name.
-  const writeNew = useCallback(
-    async (title: string, initial: string, ext: string, data: Uint8Array | string): Promise<string | null> => {
-      if (!files) return null;
-      const r = await ask({
-        title,
-        input: initial,
-        choice: {
-          label: "FOLDER",
-          options: folders.map((f) => ({ value: f, label: `/${f}` })),
-          value: folders.includes(folder) ? folder : "",
-        },
-        buttons: ["SAVE"],
-      });
-      const name = r?.value;
-      if (!name) return null;
-      const path = joinPath(r.choice, name.endsWith(ext) ? name : name + ext);
-      try {
-        await files.write(path, data);
-      } catch (e) {
-        if (!isExists(e)) throw e;
-        if (!(await confirmed(ask, "File exists", `Replace ${path}?`))) return null;
-        await files.write(path, data, true);
-      }
-      return path;
-    },
-    [ask, files, folder, folders],
-  );
+  const writeNew = useWriteNew(folder, folders);
 
   const guard = useCallback(
     <A extends unknown[]>(fn: (...a: A) => Promise<unknown>) =>

@@ -23,6 +23,10 @@ export interface PartStripProps {
   onChoose: () => void; // open the patch library for this part
   onFromEditor: () => void; // take the patch on the Patch tab
   onDropPatch: (path: string) => void; // a library patch dragged on from the sidebar
+  selected: boolean; // the part a library patch chosen in the sidebar goes to
+  onSelect: () => void;
+  canUpdate: boolean; // the patch the sound was copied from has changed
+  onUpdate: () => void;
 }
 
 type Field = Exclude<keyof PerfPart, "on" | "sound">;
@@ -81,8 +85,14 @@ function Sound(p: PartStripProps) {
         <b>{sound.name.trim() || "(no name)"}</b>
         <i>{soundLabel(sound)}</i>
       </button>
-      <button className="btn pf-from" title="Use the patch on the Patch tab for this part, as it is now"
-        onClick={p.onFromEditor}>FROM EDITOR</button>
+      <div className="pf-from-row">
+        <button className="btn pf-from" title="Use the patch on the Patch tab for this part, as it is now"
+          onClick={p.onFromEditor}>FROM EDITOR</button>
+        {p.canUpdate && (
+          <button className="btn pf-from pf-update" title="The patch this was copied from has changed: take the new one"
+            onClick={p.onUpdate}>UPDATE</button>
+        )}
+      </div>
     </>
   );
 }
@@ -102,9 +112,10 @@ export function PartStrip(p: PartStripProps) {
   const { part, onChange } = p;
   const name = p.number === DRUM_PART ? "DRUMS 10" : `PART ${p.number}`;
   return (
-    <div className={`strip pf-part ${part.on ? "" : "off"}`} style={{ ["--sc" as string]: p.colour }} role="group"
-      aria-label={name}>
-      <div className="st-head">{name}</div>
+    <div className={`strip pf-part ${part.on ? "" : "off"} ${p.selected ? "selected" : ""}`}
+      style={{ ["--sc" as string]: p.colour }} role="group" aria-label={name}>
+      <button className="st-head pf-select" aria-pressed={p.selected} onClick={p.onSelect}
+        title="Select this part: a patch chosen in the library goes to it">{name}</button>
       <Sound {...p} />
       <Routing part={part} onChange={onChange} />
       <div className="pf-knobs">

@@ -151,6 +151,38 @@ function registerLibraryIpc() {
   ipcMain.handle("lib:reveal", (_e, rel) => shell.showItemInFolder(abs(rel)));
 }
 
+// --- USER backups ---------------------------------------------------------------------------
+// The JV's USER patches as the editor read them, kept in the app's own folder (not the library, where a file is
+// easily deleted): the original, which is written once and never replaced, and what the editor keeps beside it.
+
+const BACKUPS = path.join(userData, "USER backups");
+const BACKUP_NAME = /^[\w .-]+\.(syx|json)$/;
+const ORIGINAL = /^USER original/;
+
+function backupPath(name) {
+  if (typeof name !== "string" || !BACKUP_NAME.test(name) || name.includes("..")) throw new Error(`Not a backup name: ${name}`);
+  return path.join(BACKUPS, name);
+}
+
+function registerBackupIpc() {
+  ipcMain.handle("backup:read", async (_e, name) => {
+    const p = backupPath(name);
+    return (await exists(p)) ? new Uint8Array(await fsp.readFile(p)) : null;
+  });
+  ipcMain.handle("backup:write", async (_e, name, data) => {
+    const p = backupPath(name);
+    if (ORIGINAL.test(name) && (await exists(p))) throw new Error(`EXISTS: ${name}`);
+    await fsp.mkdir(BACKUPS, { recursive: true });
+    const tmp = `${p}.tmp`;
+    await fsp.writeFile(tmp, typeof data === "string" ? data : Buffer.from(data));
+    await fsp.rename(tmp, p);
+  });
+  ipcMain.handle("backup:reveal", async () => {
+    await fsp.mkdir(BACKUPS, { recursive: true });
+    await shell.openPath(BACKUPS);
+  });
+}
+
 // The standard menus, with Settings… (⌘,) in the app menu on the Mac and in File on Windows. The page opens its
 // settings window when told (preload.cjs onSettings).
 function buildMenu() {
@@ -190,6 +222,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(PERMISSIONS.has(permission)));
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => PERMISSIONS.has(permission));
   registerLibraryIpc();
+  registerBackupIpc();
   createWindow();
   showAsAsked(win);
 });

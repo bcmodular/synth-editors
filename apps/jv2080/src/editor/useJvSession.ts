@@ -214,6 +214,8 @@ export function useJvSession(link: JvLink, { demo, onError }: { demo: boolean; o
     patchNow, // the active patch as it is this moment, ahead of the next render
     currentName: rules.currentName(state),
     busy,
+    offline, // demo mode: nothing goes to the JV
+    guard, // runs reads and writes with the editor marked busy
     readFailed, // the last read from the JV didn't complete
     sendParam: sender.sendParam, // to the JV only, the patch unchanged (eg. solo)
     undo: undo.undo,

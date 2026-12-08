@@ -3,17 +3,21 @@
 // chooses the patch on the JV and reads it in, so you hear it, and leaves the panel open to try others; a double-click
 // chooses and closes.
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type MouseEvent } from "react";
 import { BANKS, PATCHES_PER_BANK } from "../core/banks";
 import { allPatches, findPatches, type Known, type PatchEntry } from "../core/patchCategories";
 import { PATCH_CATEGORIES } from "../core/paramsMore";
 import type { PresetRef } from "../core/presetNames";
+import { slotMark, type UserBankState } from "../core/userBank";
 import { FilterList, PickerPanel } from "../ui/PickerPanel";
 import { MASTER_COLOUR } from "./colours";
+import { MarkTag } from "./WriteLibrary";
 
 export interface PatchLibraryProps {
   known: Known;
   current: PresetRef;
+  user?: UserBankState; // the USER bank's backup, once there is one: USER slots that have changed are marked
+  onMenu?: (p: PatchEntry, e: MouseEvent) => void;
   onPick: (at: PresetRef) => void;
   onClose: () => void;
 }
@@ -46,7 +50,13 @@ function useSteadyList(known: Known) {
   return { listed, now, refile };
 }
 
-export function PatchLibrary({ known, current, onPick, onClose }: PatchLibraryProps) {
+// A USER slot that isn't the original any more (the original ones aren't tagged here: that's nearly all of them).
+function changedMark(user: UserBankState | undefined, p: PatchEntry) {
+  const mark = user && p.bankName === "USER" ? slotMark(user, p.patch) : undefined;
+  return mark === "original" ? undefined : mark;
+}
+
+export function PatchLibrary({ known, current, user, onPick, onMenu, onClose }: PatchLibraryProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
   const [bank, setBank] = useState(ALL);
@@ -67,6 +77,7 @@ export function PatchLibrary({ known, current, onPick, onClose }: PatchLibraryPr
         <>
           <i>{p.bankName} {String(p.patch).padStart(3, "0")}</i>
           {p.category !== listedAs.category && <i className="pl-moved">→ {p.category}</i>}
+          <MarkTag mark={changedMark(user, p)} />
         </>
       ),
     };
@@ -76,6 +87,7 @@ export function PatchLibrary({ known, current, onPick, onClose }: PatchLibraryPr
       search={{ query, onQuery: refile(setQuery), placeholder: "Search patches" }} count={`${shown.length} patches`}
       head={<BankChips bank={bank} onBank={refile(setBank)} />}
       filters={<FilterList filters={filters} on={category} onChoose={refile(setCategory)} />}
-      items={shown} describe={describe} onPick={(p) => onPick({ bank: p.bank, patch: p.patch })} onClose={onClose} />
+      items={shown} describe={describe} onPick={(p) => onPick({ bank: p.bank, patch: p.patch })} onMenu={onMenu}
+      onClose={onClose} />
   );
 }

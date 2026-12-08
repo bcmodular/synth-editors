@@ -1094,6 +1094,38 @@ input {
 .patchlib .wl-wave.on .wl-tags i.pl-moved {
   color: #000;
 }
+/* How a USER slot stands against the backup (editor/WriteLibrary.tsx). */
+.patchlib .wl-tags i.pl-mark {
+  opacity: 0.45;
+  letter-spacing: 0.04em;
+}
+.patchlib .wl-tags i.pl-mark.written {
+  opacity: 1;
+  color: var(--acc);
+}
+.patchlib .wl-tags i.pl-mark.changed {
+  opacity: 1;
+  color: var(--alt);
+}
+.patchlib .wl-wave.on .wl-tags i.pl-mark {
+  color: #000;
+}
+.pl-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-xl);
+  color: var(--dim);
+}
+.pl-name input {
+  width: 13.5ch;
+  font-size: var(--text-2xl);
+  padding: 6px 10px;
+  font-family: inherit;
+}
+.pl-name input:focus {
+  outline: 1px solid var(--acc);
+}
 .pl-banks .btn {
   font-size: var(--text-l);
   padding: 5px 10px;
@@ -2222,6 +2254,11 @@ input {
   color: #ffd2c4;
   font-size: var(--text-m);
   cursor: pointer;
+}
+.toast.good {
+  background: #16301f;
+  border-color: #6ad08a;
+  color: #cdf3d8;
 }
 
 /* --- CC learn (editor/CcSettings.tsx, useLearnPick.ts; after apps/tb3/src/styles.css) --- */

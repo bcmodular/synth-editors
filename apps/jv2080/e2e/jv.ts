@@ -157,6 +157,30 @@ export async function readJv(page: Page): Promise<Patch> {
   }, ranges);
 }
 
+// A USER slot (1–128) in the fake JV's memory.
+const userRanges = (slot: number) =>
+  PATCH_BLOCKS.map((b) => [addrToInt([0x11, slot - 1, b.addr[2], b.addr[3]]), b.size] as const);
+
+export async function readUserSlot(page: Page, slot: number): Promise<Patch> {
+  return page.evaluate((ranges) => {
+    const jv = (window as unknown as { __fakeJv: { read(at: number, size: number): number[] } }).__fakeJv;
+    return ranges.map(([at, size]) => jv.read(at, size));
+  }, userRanges(slot));
+}
+
+// A patch stored in a USER slot from the fake JV's own panel: nothing is sent.
+export async function storeOnJv(page: Page, slot: number, patch: Patch) {
+  const blocks = userRanges(slot).map(([at], i) => [at, [...patch[i]!]] as const);
+  await page.evaluate((blocks) => {
+    const jv = (window as unknown as { __fakeJv: { store(at: number, bytes: number[]): void } }).__fakeJv;
+    blocks.forEach(([at, bytes]) => jv.store(at, [...bytes]));
+  }, blocks);
+}
+
+// Whether writes to the fake JV's USER memory land.
+export const protectUser = (page: Page, on: boolean) =>
+  page.evaluate((on) => void ((window as unknown as { __fakeJv: { state: { protect: boolean } } }).__fakeJv.state.protect = on), on);
+
 // Wait until the JV holds `want` (sends are paced, so they trail the click).
 export async function expectJv(page: Page, want: Patch, what: string) {
   await expect.poll(async () => JSON.stringify(await readJv(page)), { message: `the JV should hold ${what}`, timeout: 5000 })

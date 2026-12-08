@@ -30,6 +30,14 @@ export function installFakeJv(init: FakeJvInit) {
   write(init.temp);
   // System Common: PR-A 001 chosen; Receive Program Change, Bank Select; the patch channel.
   write({ 0x02: [0, 3, 0, 0], 0x14: [init.ignoresPrograms ? 0 : 1, 1], 0x1d: [init.patchChannel] });
+  // USER memory: every slot a copy of the temporary patch, named "USER 001" … "USER 128".
+  const USER = 0x11 << 21;
+  const TEMP = 0x03 << 21;
+  for (let slot = 0; slot < 128; slot++) {
+    const base = USER + (slot << 14);
+    Object.entries(init.temp).forEach(([at, bytes]) => write({ [base + Number(at) - TEMP]: bytes }));
+    write({ [base]: [...`USER ${String(slot + 1).padStart(3, "0")}    `].map((c) => c.charCodeAt(0)) });
+  }
   const bank = { msb: 81, lsb: 0 };
   const toNum = (a: Message) => (a[0]! << 21) | (a[1]! << 14) | (a[2]! << 7) | a[3]!;
   const toAddr = (n: Location) => [(n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127];
@@ -38,7 +46,7 @@ export function installFakeJv(init: FakeJvInit) {
   const programs: number[] = [];
   type Listener = (e: { data: Uint8Array; timeStamp: number }) => void;
   const listeners = new Set<Listener>();
-  const state = { silent: init.silent ?? false };
+  const state = { silent: init.silent ?? false, protect: false }; // protect: writes to USER memory don't land
 
   const port = (id: string, type: string, name = init.name) => ({
     id, name, manufacturer: "test", type, state: "connected", connection: "open", onstatechange: null,
@@ -71,7 +79,7 @@ export function installFakeJv(init: FakeJvInit) {
   const sysex = (m: Message) => {
     if (!HEADER.every((b, i) => m[i] === b)) return;
     const at = toNum(m.slice(5, 9));
-    if (m[4] === 0x12) m.slice(9, -2).forEach((b, i) => mem.set(at + i, b));
+    if (m[4] === 0x12 && !(state.protect && at >= USER)) m.slice(9, -2).forEach((b, i) => mem.set(at + i, b));
     if (m[4] !== 0x11 || state.silent) return;
     const size = toNum(m.slice(9, 13));
     const body = [...toAddr(at), ...Array.from({ length: size }, (_, i) => mem.get(at + i) ?? 0)];
@@ -128,5 +136,7 @@ export function installFakeJv(init: FakeJvInit) {
   Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
   // What the tests read: the memory a range at a time, everything sent, the programs chosen.
   const read = (at: Location, size: number) => Array.from({ length: size }, (_, i) => mem.get(at + i) ?? 0);
-  (window as unknown as { __fakeJv: unknown }).__fakeJv = { read, sent, programs, state, cc, panel, choose };
+  // `store` puts bytes in memory and says nothing, as WRITE on the JV's panel does.
+  const store = (at: Location, bytes: number[]) => write({ [at]: bytes });
+  (window as unknown as { __fakeJv: unknown }).__fakeJv = { read, sent, programs, state, cc, panel, choose, store };
 }

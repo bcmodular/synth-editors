@@ -1,16 +1,12 @@
-// Title, MIDI ports, sync with the JV, the patch library (BROWSE: bank select + program change, then read the patch)
-// and the MIDI settings. A read that doesn't complete is flagged beside the patch name.
+// Title, MIDI ports, sync with the JV, the patch library and writing to USER (PatchBrowser.tsx) and the MIDI settings. A read that doesn't complete is flagged beside the patch name.
 
 import type { PortInfo } from "@synth-editors/midi";
-import { useState, type ReactNode } from "react";
-import { BANKS } from "../core/banks";
-import type { PresetRef } from "../core/presetNames";
+import type { ReactNode } from "react";
 import type { JvLink } from "../link/useJvLink";
 import { MidiSettings } from "./MidiSettings";
-import { PatchLibrary } from "./PatchLibrary";
+import { PatchBrowser, type Tell } from "./PatchBrowser";
 import { PatchName } from "./PatchName";
 import type { JvSession } from "./useJvSession";
-import { useKnownPatches } from "./useKnownPatches";
 
 function PortSelect(p: { label: string; ports: PortInfo[]; value: string; onChange: (v: string) => void }) {
   return (
@@ -21,29 +17,6 @@ function PortSelect(p: { label: string; ports: PortInfo[]; value: string; onChan
         {p.ports.map((port) => <option key={port.id} value={port.name}>{port.name}</option>)}
       </select>
     </label>
-  );
-}
-
-// BROWSE opens the patch library: choosing a patch there sends bank select and a program change, then reads the patch
-// in. What a load reads back is learnt (useKnownPatches.ts): a USER patch's name, and any patch's category.
-function PatchBrowser({ session }: { session: JvSession }) {
-  const [at, setAt] = useState<PresetRef>({ bank: 1, patch: 1 });
-  const [browsing, setBrowsing] = useState(false);
-  const { known, saw } = useKnownPatches();
-  const load = async (to: PresetRef) => {
-    const bank = BANKS[to.bank]!;
-    setAt(to);
-    const read = await session.loadFromBank(bank, to.patch);
-    if (read) saw(bank, to.patch, read);
-  };
-  return (
-    <>
-      <button className={`btn ${browsing ? "sel" : ""}`} title="Choose one of the JV's patches, by category and bank"
-        onClick={() => setBrowsing(true)}>BROWSE</button>
-      {browsing && (
-        <PatchLibrary known={known} current={at} onPick={(to) => void load(to)} onClose={() => setBrowsing(false)} />
-      )}
-    </>
   );
 }
 
@@ -60,7 +33,16 @@ function UndoButtons({ session }: { session: JvSession }) {
   );
 }
 
-export function TopStrip(p: { link: JvLink; session: JvSession; sideOpen: boolean; onToggleSide: () => void; cc: ReactNode }) {
+export interface TopStripProps {
+  link: JvLink;
+  session: JvSession;
+  sideOpen: boolean;
+  onToggleSide: () => void;
+  cc: ReactNode;
+  tell: Tell;
+}
+
+export function TopStrip(p: TopStripProps) {
   const { link, session } = p;
   return (
     <header className="top">
@@ -78,7 +60,7 @@ export function TopStrip(p: { link: JvLink; session: JvSession; sideOpen: boolea
       <PortSelect label="IN" ports={link.inputs} value={link.inName} onChange={link.setInName} />
       <button className="btn" disabled={session.busy} onClick={() => void session.syncFromJv()}>SYNC FROM JV</button>
       <button className="btn" disabled={session.busy || !session.patch} onClick={() => void session.syncToJv()}>SYNC TO JV</button>
-      <PatchBrowser session={session} />
+      <PatchBrowser link={link} session={session} tell={p.tell} />
       <div className="row tight end">
         {p.cc}
         <MidiSettings link={link} />

@@ -25,4 +25,10 @@ interface Window {
     reveal(path: string): Promise<void>;
     onChanged(cb: () => void): () => void;
   };
+  // The app's USER backups folder. A name starting "USER original" can be written once only ("EXISTS: …" after).
+  jvBackups?: {
+    read(name: string): Promise<Uint8Array | null>; // null if there's no such file
+    write(name: string, data: Uint8Array | string): Promise<void>;
+    reveal(): Promise<void>;
+  };
 }

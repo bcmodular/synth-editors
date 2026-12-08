@@ -56,15 +56,18 @@ function useEscape(session: JvSession) {
   }, [mode, setMode]);
 }
 
-// An error message for a few seconds (a file that wouldn't save or open, an undo step that failed).
+// A message for a few seconds: an error (a file that wouldn't save or open, an undo step that failed) or a notice
+// that something was done (a patch written to the JV).
 function useToast() {
-  const [error, setError] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ text: string; good: boolean } | null>(null);
   useEffect(() => {
-    if (!error) return;
-    const t = setTimeout(() => setError(null), 6000);
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 6000);
     return () => clearTimeout(t);
-  }, [error]);
-  return { error, setError };
+  }, [toast]);
+  const setError = useCallback((text: string | null) => setToast(text ? { text, good: false } : null), []);
+  const setNotice = useCallback((text: string) => setToast({ text, good: true }), []);
+  return { toast, setError, setNotice };
 }
 
 const SIDE_KEY = "jv2080.sidebar";
@@ -113,7 +116,8 @@ function Sidebar(p: { session: JvSession; library: Library; onError: (msg: strin
 
 function EditorApp({ link }: { link: JvLink }) {
   const [demo] = useState(isDemo);
-  const { error, setError } = useToast();
+  const { toast, setError, setNotice } = useToast();
+  const tell = useMemo(() => ({ onError: setError, onNotice: setNotice }), [setError, setNotice]);
   const session = useJvSession(link, { demo, onError: setError });
   const { patch, setValue, sendParam, resync: reread } = session;
   const ready = useFirstContact(link, demo, session);
@@ -136,7 +140,7 @@ function EditorApp({ link }: { link: JvLink }) {
         ref={setRoot}>
         {side.open && <Sidebar session={session} library={library} onError={setError} />}
         <div className="editor">
-          <TopStrip link={link} session={session} sideOpen={side.open} onToggleSide={side.toggle}
+          <TopStrip link={link} session={session} sideOpen={side.open} onToggleSide={side.toggle} tell={tell}
             cc={<CcSettings link={link} learn={learn} />} />
           {api ? (
             <>
@@ -151,7 +155,7 @@ function EditorApp({ link }: { link: JvLink }) {
         </div>
       </main>
       <LearnBar learn={learn} />
-      {error && <div className="toast" onClick={() => setError(null)}>{error}</div>}
+      {toast && <div className={`toast ${toast.good ? "good" : ""}`} onClick={() => setError(null)}>{toast.text}</div>}
     </EditorContext.Provider>
   );
 }

@@ -4,7 +4,9 @@
 // read from a loaded patch (a PatchCategories record, kept by the editor) takes their place.
 
 import { BANKS, patchLabel, PATCHES_PER_BANK, type Bank } from "./banks";
+import { getParam, patchName, type Patch } from "./patch";
 import { PATCH_CATEGORIES } from "./paramsMore";
+import { param } from "./paramValue";
 import { PRESET_CATEGORIES } from "./presetCategories";
 import { PRESET_NAMES, presetName, type UserNames } from "./presetNames";
 import { matchesQuery } from "./search";
@@ -51,6 +53,20 @@ export interface PatchEntry {
 export interface Known {
   names?: UserNames;
   categories?: PatchCategories;
+}
+
+// What a read of the USER bank adds: every slot's name and category as the JV has them.
+export function knownWithUser(known: Known, user: readonly (Patch | undefined)[] | undefined): Known {
+  if (!user) return known;
+  const bank = BANKS.find((b) => b.name === "USER")!;
+  const names: Record<number, string> = { ...known.names };
+  let categories = known.categories ?? {};
+  user.forEach((p, i) => {
+    if (!p) return;
+    names[i + 1] = patchName(p);
+    categories = sawCategory(categories, bank, i + 1, getParam(p, param("patchCategory")));
+  });
+  return { names, categories };
 }
 
 export function allPatches({ names, categories }: Known = {}): PatchEntry[] {

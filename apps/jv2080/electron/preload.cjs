@@ -18,3 +18,10 @@ contextBridge.exposeInMainWorld("jvFiles", {
     return () => ipcRenderer.removeListener("lib:changed", listener);
   },
 });
+
+// The USER backups folder (main.cjs): files by name; the original can be written once only.
+contextBridge.exposeInMainWorld("jvBackups", {
+  read: (name) => ipcRenderer.invoke("backup:read", name),
+  write: (name, data) => ipcRenderer.invoke("backup:write", name, data),
+  reveal: () => ipcRenderer.invoke("backup:reveal"),
+});

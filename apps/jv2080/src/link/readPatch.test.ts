@@ -45,3 +45,31 @@ describe("readPatch", () => {
     expect(jv.notes).toEqual([expect.stringMatching(/^Common: 0\/74 bytes in 0 packet/)]);
   });
 });
+
+describe("readPatch at another address", () => {
+  it("reads a USER slot, asking at its address and ignoring the temporary patch's DT1s", async () => {
+    const blocks = PATCH_BLOCKS.map((b) => new Array<number>(b.size).fill(7));
+    const asked: number[][] = [];
+    const listeners = new Set<SysexListener>();
+    const base = addrToInt([0x11, 0x10, 0, 0]) - addrToInt([0x03, 0, 0, 0]);
+    const jv = {
+      device: 0x10,
+      note: () => {},
+      subscribe: (fn: SysexListener) => {
+        listeners.add(fn);
+        return () => void listeners.delete(fn);
+      },
+      send: (bytes: number[]) => {
+        const addr = bytes.slice(5, 9) as unknown as Address;
+        asked.push([...addr]);
+        const i = PATCH_BLOCKS.findIndex((b) => addrToInt(b.addr) + base === addrToInt(addr));
+        const stray = dt1Packets(PATCH_BLOCKS[i]!.addr, [1]); // an edit on the JV's panel meanwhile
+        for (const p of [...stray, ...dt1Packets(addr, blocks[i]!)]) setTimeout(() => listeners.forEach((fn) => fn(p, 0)), 1);
+      },
+    };
+    const patch = emptyPatch();
+    expect(await readPatch(jv, patch, () => {}, [0x11, 0x10, 0, 0])).toBe(true);
+    expect(asked.map((a) => a.slice(0, 2))).toEqual(new Array(5).fill([0x11, 0x10]));
+    expect(patch.blocks.every((b) => b.every((v) => v === 7))).toBe(true);
+  });
+});

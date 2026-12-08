@@ -33,6 +33,7 @@ interface PanelProps {
   side: ReactNode;
   sideStyle?: CSSProperties;
   tint?: string; // the section's colour, for the panel's headings, highlights and drawing
+  stacked?: boolean; // the copy above the panel instead of beside it, for a wide section (the Performance desk)
   onClose: () => void;
 }
 
@@ -50,7 +51,7 @@ function Rows({ rows, hot, hover }: { rows: readonly HelpRow[]; hot: ReadonlySet
   );
 }
 
-function HelpPanel({ useContent, side, sideStyle, tint, onClose }: PanelProps) {
+function HelpPanel({ useContent, side, sideStyle, tint, stacked, onClose }: PanelProps) {
   const panel = useRef<HTMLDivElement>(null);
   useDismiss(panel, onClose, ".chooser, .wavelib, .popover");
   const content = useContent();
@@ -58,7 +59,7 @@ function HelpPanel({ useContent, side, sideStyle, tint, onClose }: PanelProps) {
   const hover = (names: readonly string[]) => setHot(new Set(names));
   const host = document.querySelector<HTMLElement>(".editor") ?? document.body;
   return createPortal(
-    <div className="info-overlay" ref={panel} style={tint ? { ["--tint" as string]: tint } : undefined}>
+    <div className={`info-overlay ${stacked ? "stacked" : ""}`} ref={panel} style={tint ? { ["--tint" as string]: tint } : undefined}>
       <HotContext.Provider value={{ active: true, hot, hover }}>
         <div className="info-side" style={sideStyle}>{side}</div>
       </HotContext.Provider>

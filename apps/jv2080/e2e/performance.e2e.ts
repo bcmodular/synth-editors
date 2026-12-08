@@ -215,3 +215,32 @@ test("a part offers UPDATE when the library's patch it was copied from has chang
   await expect.poll(async () => text(await readFake(page, [2, 5, 0, 0], 12)), { timeout: 5000 }).toBe(patchNameOf(PATCHES.c));
   await expect(part(page, "PART 6").getByRole("button", { name: "UPDATE" })).toHaveCount(0);
 });
+
+test("the desk's (i) explains the routing with a live drawing that follows the part's output", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  await page.getByRole("button", { name: "About the performance desk" }).click();
+  const help = page.getByRole("dialog", { name: "About the performance desk" });
+  await expect(help).toContainText("Where the part's sound goes");
+  const paths = help.locator("svg.flow .fl-edge");
+  const dry = await paths.count();
+  // The copy of the desk beside it works: part 7 to EFX A changes the drawing.
+  await page.locator(".info-side").getByRole("group", { name: "PART 7" }).getByRole("button", { name: "A", exact: true }).click();
+  await expect(help.locator("svg.flow")).toContainText("EFX A");
+  expect(await paths.count()).not.toBe(0);
+  expect(dry).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(help).toHaveCount(0);
+  expect((await partBlock(page, 7))[10]).toBe(1); // part 7's Output Assign is EFX
+});
+
+test("the buses' and the returns' (i) open their help beside a copy of those strips", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  await page.locator(".pf-fx-bus").getByRole("button", { name: "About the EFX buses" }).click();
+  await expect(page.getByRole("dialog", { name: "About the EFX buses" })).toContainText("EFX B and C are carried");
+  await expect(page.locator(".info-side").getByRole("group", { name: "EFX B" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "About the chorus and reverb returns" }).click();
+  await expect(page.getByRole("dialog", { name: "About the chorus and reverb" })).toContainText("one chorus and one reverb");
+});

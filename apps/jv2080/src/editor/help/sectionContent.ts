@@ -19,7 +19,7 @@ function rangeOf(def: ParamDef): string {
 }
 
 // A patch parameter as a flow reads it, described the way the EFX parameters are (centred ones as signed amounts).
-function flowValue(def: ParamDef, value: number, name: string): FlowValue {
+export function flowValue(def: ParamDef, value: number, name: string): FlowValue {
   const centred = def.center !== undefined;
   const p: EfxParamDef = {
     slot: 0, name, full: def.name, range: rangeOf(def), max: def.max - def.min,

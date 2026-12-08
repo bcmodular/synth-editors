@@ -1,6 +1,7 @@
 // The desk's right-hand side: the three EFX buses, the chorus and reverb returns, and the outputs. A bus strip shows
 // its effect, where it goes and its level and sends; choosing it puts its effect in the editor under the desk.
 
+import type { ReactNode } from "react";
 import { getParam, type Patch } from "../core/patch";
 import { efxType } from "../core/efx";
 import { param } from "../core/paramValue";
@@ -62,7 +63,7 @@ export function BusStrip(p: BusStripProps) {
 }
 
 // Chorus and reverb levels, as the patch mixer's returns.
-export function Returns({ patch, onSet }: Pick<BusStripProps, "patch" | "onSet">) {
+export function Returns({ patch, onSet, help }: Pick<BusStripProps, "patch" | "onSet"> & { help?: ReactNode }) {
   const fader = (id: string, title: string, colour: string) => {
     const value = getParam(patch, param(id));
     return (
@@ -77,6 +78,7 @@ export function Returns({ patch, onSet }: Pick<BusStripProps, "patch" | "onSet">
     <div className="strip ret pf-ret">
       {fader("chorusLevel", "CHORUS", SECTION_COLOURS.chorus)}
       {fader("reverbLevel", "REVERB", SECTION_COLOURS.reverb)}
+      {help && <div className="pf-ret-help">{help}</div>}
     </div>
   );
 }

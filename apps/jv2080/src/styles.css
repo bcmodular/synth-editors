@@ -2651,3 +2651,23 @@ input {
   background: var(--sc);
   color: #111;
 }
+
+/* The Performance desk's help: the copy of the desk above the panel, the panel's drawing and rows below it. */
+.info-overlay.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  max-height: calc(var(--fit-h, 100vh) - 80px);
+  overflow-y: auto;
+}
+.info-overlay.stacked .info-side {
+  overflow-x: auto;
+}
+.info-overlay.stacked .info-panel {
+  max-height: none;
+  overflow-y: visible;
+}
+.pf-ret-help {
+  display: flex;
+  justify-content: center;
+  padding-top: 4px;
+}

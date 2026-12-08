@@ -23,7 +23,8 @@ export interface WriteLibraryProps {
   bank: UserBankState;
   known: Known;
   name: string; // the edited patch's name, to start from
-  onWrite: (slot: PatchEntry, name: string) => void;
+  category: number; // and its category (raw, 0 = NO ASSIGN)
+  onWrite: (slot: PatchEntry, name: string, category: number) => void;
   onMenu: (slot: PatchEntry, e: MouseEvent) => void;
   onClose: () => void;
 }
@@ -38,13 +39,27 @@ function NameField(p: { name: string; onName: (n: string) => void }) {
   );
 }
 
-export function WriteLibrary({ bank, known, name: initial, onWrite, onMenu, onClose }: WriteLibraryProps) {
+// The category the patch is filed under in the slot: the JV's list, as the Patch tab's Category.
+function CategoryField(p: { category: number; onCategory: (c: number) => void }) {
+  return (
+    <label className="pl-name">
+      CATEGORY
+      <select className="pick" value={p.category} aria-label="Category to write"
+        onChange={(e) => p.onCategory(Number(e.target.value))}>
+        {PATCH_CATEGORIES.map((c, i) => <option key={c} value={i}>{c}</option>)}
+      </select>
+    </label>
+  );
+}
+
+export function WriteLibrary({ bank, known, name: initial, category: initialCategory, onWrite, onMenu, onClose }: WriteLibraryProps) {
   const [query, setQuery] = useState("");
-  const [category, setCategory] = useState(ALL);
+  const [filter, setFilter] = useState(ALL);
   const [name, setName] = useState(initial);
+  const [category, setCategory] = useState(initialCategory);
   const slots = useMemo(() => allPatches(known).filter((p) => p.bankName === "USER"), [known]);
   const found = findPatches(slots, { query });
-  const shown = category === ALL ? found : found.filter((p) => p.category === category);
+  const shown = filter === ALL ? found : found.filter((p) => p.category === filter);
   const filters = [ALL, ...CATEGORIES].map((c) => ({
     name: c,
     count: c === ALL ? found.length : found.filter((p) => p.category === c).length,
@@ -63,8 +78,13 @@ export function WriteLibrary({ bank, known, name: initial, onWrite, onMenu, onCl
   return (
     <PickerPanel title="WRITE TO USER" colour={MASTER_COLOUR} className="patchlib writelib" staysOpen
       search={{ query, onQuery: setQuery, placeholder: "Search USER slots" }} count="Click the slot to replace"
-      head={<NameField name={name} onName={setName} />}
-      filters={<FilterList filters={filters} on={category} onChoose={setCategory} />}
-      items={shown} describe={describe} onPick={(p) => onWrite(p, name)} onMenu={onMenu} onClose={onClose} />
+      head={(
+        <>
+          <NameField name={name} onName={setName} />
+          <CategoryField category={category} onCategory={setCategory} />
+        </>
+      )}
+      filters={<FilterList filters={filters} on={filter} onChoose={setFilter} />}
+      items={shown} describe={describe} onPick={(p) => onWrite(p, name, category)} onMenu={onMenu} onClose={onClose} />
   );
 }

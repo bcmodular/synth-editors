@@ -5,7 +5,9 @@
 
 import { useMemo, useState, type MouseEvent } from "react";
 import { BANKS } from "../core/banks";
-import { patchName, setPatchName } from "../core/patch";
+import { getParam, patchName, setParam, setPatchName, type Patch } from "../core/patch";
+import { PATCH_CATEGORIES } from "../core/paramsMore";
+import { param } from "../core/paramValue";
 import { knownWithUser, type PatchEntry } from "../core/patchCategories";
 import type { PresetRef } from "../core/presetNames";
 import { slotMark, USER_SLOTS } from "../core/userBank";
@@ -26,21 +28,28 @@ export interface Tell {
 const BACKUP_FIRST = "Before the editor writes to the JV, it reads all 128 USER patches and keeps them, so any of them "
   + "can be put back later. It takes about a minute and doesn't change the sound.";
 
+const CATEGORY = param("patchCategory");
 const slotName = (p: PatchEntry) => `USER ${String(p.patch).padStart(3, "0")} ${p.name.trim()}`;
+
+// The edited patch takes the name and category it is written under, so the editor and the slot agree.
+function renameInEditor(session: JvSession, patch: Patch, name: string, category: number) {
+  if (name !== patchName(patch)) session.setName(name);
+  if (category !== getParam(patch, CATEGORY)) session.setValue(CATEGORY, category);
+}
 
 // Writing and restoring, each after asking, with the outcome shown.
 function useUserWrites(session: JvSession, user: UserBank, tell: Tell) {
   const ask = useDialog();
   const report = (r: { ok: boolean; message: string }) => (r.ok ? tell.onNotice : tell.onError)(r.message);
 
-  const write = async (slot: PatchEntry, name: string) => {
+  const write = async (slot: PatchEntry, name: string, category: number) => {
     const patch = session.patchNow();
     if (!patch) return;
     const sure = await confirmed(ask, `Replace ${slotName(slot)}?`,
-      `"${name.trim()}" is written to the JV's memory in its place. The original stays in the backup.`, "WRITE");
+      `"${name.trim()}" (${PATCH_CATEGORIES[category]}) is written to the JV's memory in its place. The original stays in the backup.`, "WRITE");
     if (!sure) return;
-    if (name !== patchName(patch)) session.setName(name);
-    report(await user.write(slot.patch, setPatchName(patch, name)));
+    renameInEditor(session, patch, name, category);
+    report(await user.write(slot.patch, setParam(setPatchName(patch, name), CATEGORY, category)));
   };
 
   const restore = async (slot: PatchEntry) => {
@@ -126,8 +135,9 @@ export function PatchBrowser({ session, tell, knowledge }: { session: JvSession;
           onClose={close} />
       )}
       {open === "write" && user.state && session.patch && (
-        <WriteLibrary bank={user.state} known={known} name={patchName(session.patch)} onMenu={slotMenu.open}
-          onWrite={(slot, name) => void writes.write(slot, name)} onClose={close} />
+        <WriteLibrary bank={user.state} known={known} name={patchName(session.patch)}
+          category={getParam(session.patch, CATEGORY)} onMenu={slotMenu.open}
+          onWrite={(slot, name, category) => void writes.write(slot, name, category)} onClose={close} />
       )}
       <ContextMenu menu={slotMenu.menu} onClose={slotMenu.close} />
     </>

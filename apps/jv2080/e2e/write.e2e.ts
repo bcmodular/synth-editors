@@ -3,7 +3,9 @@
 import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { patchName, setPatchName } from "../src/core/patch";
+import { getParam, patchName, setPatchName } from "../src/core/patch";
+import { PATCH_CATEGORIES } from "../src/core/paramsMore";
+import { param } from "../src/core/paramValue";
 import { decodeBank } from "../src/core/userBank";
 import {
   FAKE_ONLY, HW, finish, openPatchLibrary, PATCHES, patchTitle, protectUser, readUserSlot, relaunch, start, storeOnJv,
@@ -124,4 +126,19 @@ test("a write that doesn't read back is reported, and the slot isn't marked writ
   await writeTo(page, "USER 020", "NOT STORED");
   await expect(toast(page)).toContainText("didn't read back as written");
   await expect(slotButton(page, "USER 020").first()).toContainText("ORIGINAL");
+});
+
+test("the category chosen is written with the patch and files the slot under it", async () => {
+  const { page } = (running = await start());
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await openWrite(page);
+  const chosen = PATCH_CATEGORIES.indexOf("EL.PIANO");
+  await writePanel(page).getByLabel("Category to write").selectOption({ label: "EL.PIANO" });
+  await writeTo(page, "USER 030", "KEYS");
+  await expect(toast(page)).toHaveText("Written to USER 030.");
+  const written = await readUserSlot(page, 30);
+  expect(patchName(written)).toBe("KEYS");
+  expect(getParam(written, param("patchCategory"))).toBe(chosen);
+  await writePanel(page).getByRole("button", { name: /EL\.PIANO/ }).first().click();
+  await expect(slotButton(page, "KEYS")).toBeVisible();
 });

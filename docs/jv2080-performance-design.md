@@ -229,11 +229,10 @@ all at 127, so those are the defaults: the part's sends scale the patch's own.
 
 ### Different from the design above
 
-- **Performances are kept in the editor's own storage** (`jv2080.performances`), with a drop-down and NEW, DUPLICATE
-  and DELETE above the desk; not yet `.jvperf` files in the library.
+- **Performances are `.jvperf` files in the library** (built 2026-12-09, see "Next" below), not the editor's own
+  storage. The editor remembers the performance that was open (`jv2080.performance`) across runs.
 - **Parts start DRY**, not AS PATCH: with AS PATCH a patch's tones that go to its EFX would meet EFX A's effect
   rather than the patch's own. COPY FROM on a bus brings a patch's own effect over.
-- A library patch in a part shows as LIBRARY with its name; **Update from library** isn't there (drop it on again).
 - Each changed byte goes as its own DT1 (a patch's group and number together); choosing another performance sends
   the whole of it, paced.
 
@@ -243,16 +242,24 @@ all at 127, so those are the defaults: the part's sends scale the patch's own.
       "Three editable buses from one EFX block" applies.
 - [x] The first write to the real JV's USER memory and Restore original on it (USER 128, above). The three checks
       under "To check on the JV first" in section 1 are still open.
-- [ ] Everything under "Next" below: a category on WRITE, `.jvperf` files and the sidebar, assigning patches, help.
 - [ ] Undo on the Performance tab (⌘Z still acts on the patch editor's patch there).
 - [ ] The strip for the JV's mode changed on its panel, and the JV found in Performance mode at start.
-- [ ] Help copy for the tab; the desk's colours following the route.
 - [ ] USER names in the write panel after a panel WRITE on the JV: **Back up again** has no button yet (the hook's
       `backup` does it; a later read of a slot already updates its record).
+- [ ] The desk's colours following the route (the help's drawing does; the strips don't yet).
+- [ ] Renaming or moving a performance file in the library while it is open leaves the open performance pointing at
+      the old path (the same as for sets): SAVE would write the old name again.
+- The backup also gives every USER slot its real name and category at once, in place of learning them load by load.
 
-## Next (designed 2026-12-08, not built)
+## Next (designed 2026-12-08, built 2026-12-09)
 
-Decided with the user. Build in this order; each step leaves the app working.
+Decided with the user, built in this order (each step tested against the fake JV; not yet tried on the real one).
+
+What differs from the plan below: a library patch goes to the selected part on a **double-click** (as on the Patch tab,
+where a single click only picks a folder), not a single click; the performance's **name** (sent to the JV) is edited in
+the tab's header, its **file** name in the sidebar; the help drawing is shared by the three (i)s (desk, EFX buses,
+returns), which differ in their rows and notes; the manual's pp. 28–31 are the source for the routing. The category
+picker was also checked on the real JV only through the write test of 2026-12-08 (without a category).
 
 ### 1. A category when writing to a USER slot
 

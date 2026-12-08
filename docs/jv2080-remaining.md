@@ -65,8 +65,8 @@ From the open questions in [jv2080-not-in-editor.md](jv2080-not-in-editor.md#ope
 
 1. ~~**Patch files:** a library like the TB-3's, or Save / Open dialogs?~~ Built as a library like the TB-3's, with
    one patch per `.syx`, while you were out (2026-11-16). Whole USER bank files are still open.
-2. **Writing to USER memory** (out of scope in v1 so far). Designed 2026-12-06, not built: see "USER patches:
-   backup and writes" below.
+2. **Writing to USER memory.** Designed 2026-12-08, not built: [jv2080-performance-design.md](jv2080-performance-design.md),
+   with the Performance tab.
 3. ~~**Preset scan** for a patch browser.~~ Done once, 2026-12-06 (3 minutes, the JV's patch put back after): every
    preset's name and category is now a table in the editor (`core/presetNames.ts`, `core/presetCategories.ts`), so
    the patch library needs no scan of its own.
@@ -113,6 +113,9 @@ These were left out of v1 on purpose:
 
 ### A patch into a performance part (noted 2026-12-05, not planned yet)
 
+**Superseded 2026-12-08** by [jv2080-performance-design.md](jv2080-performance-design.md), which has the decisions and the
+build order. The notes below are the background.
+
 Feasible, from the address map (manual p. 188–189):
 - **The temporary performance holds a full patch for each part.** Part n's patch is at `02 0n 00 00` (n = part − 1,
   0–15), in the same layout as the patch-mode temporary patch at `03 00 00 00`: Common, then the four tones. So the
@@ -141,6 +144,9 @@ Things to know:
 - To check on the bench: whether the part areas take DT1s while the JV is in Patch mode, or only in Performance mode.
 
 ### USER patches: backup and writes (designed 2026-12-06, not built)
+
+**Superseded 2026-12-08** by [jv2080-performance-design.md](jv2080-performance-design.md), which has the decisions and the
+build order. The notes below are the background.
 
 The answer to decision 2. It's little data: a patch is 74 + 4 × 129 bytes (about 590), so all 128 USER patches are
 about 75 KB, and every backup can be kept.

@@ -1,0 +1,184 @@
+# JV-2080 editor — writing USER patches, and the Performance tab (design)
+
+Decided with the user on 2026-12-08. Nothing here is built yet. It follows [jv2080-design.md](jv2080-design.md) and
+replaces two notes in [jv2080-remaining.md](jv2080-remaining.md): "USER patches: backup and writes" and "A patch
+into a performance part". Addresses are from the manual, p. 188–189.
+
+## Decisions
+
+| Question | Decision |
+|---|---|
+| Parts for channels 6–9 | **Parts 6–9** (part = channel, the JV's default). Drums on channel 10 are **part 10**, the only part that holds a rhythm set. |
+| Where performances live | **In the app.** The chosen one is sent to the JV's temporary performance. The JV's 32 USER performances are never written. |
+| The JV's own performances | **Left out.** They stay reachable from the JV's panel. |
+| Editing a part's sound | **Pick and mix only.** A patch's sound is edited on the Patch tab. |
+| What a part can play | **A JV patch** (bank and number) **or a library patch**, sent whole into the part. |
+| Mixer | **A desk with sub-mixes**, like the SP-404 app's: part strips, EFX A / B / C buses, chorus and reverb, and the MIX, DIR 1 and DIR 2 outputs. |
+| Bus effects | **Edited on the bus**, with the Patch tab's EFX editor. |
+| The JV's mode | **Follows the tab.** |
+| Writing a patch | **WRITE** beside BROWSE: the patch library as a USER slot picker, with a name field. |
+| Backup before writing | **All 128 USER patches read once, up front.** Single patches can be restored; no whole-bank restore (a factory reset does that). |
+
+## 1. Writing a patch to a USER slot
+
+### Backup
+
+- **The first WRITE asks for the backup.** "Before the editor writes to the JV, it reads all 128 USER patches and
+  keeps them. About a minute; the sound doesn't change." Reading USER is silent: the patches have their own
+  addresses (`11 nn 00 00`), so RQ1 reads them without a program change. About 640 RQ1s.
+- The backup is kept in the app's data folder (not the library, so it can't be deleted by accident) as **the
+  original**: 128 patches, about 75 KB, with the date. It is never overwritten. A **Back up again** action adds a
+  dated copy beside it.
+- **A record per slot**: the bytes the app last read or wrote. From it the library marks a USER slot as *original*,
+  *written from the editor*, or *changed on the JV* (differs from the record at the last read).
+- The backup also gives every USER slot its real name and category at once, in place of learning them load by load.
+
+### Write flow
+
+1. **WRITE** in the top strip, beside BROWSE. It opens the patch library (`PatchLibrary`) in a write mode: the title
+   is "WRITE TO USER", the bank chips are gone (USER only), and a **name field** sits at the top: 12 characters,
+   the JV's character set, filled with the patch's current name. Search and categories still work, to find a slot
+   that can go.
+2. Each slot shows its number, its current name and its mark (original / written / changed).
+3. A click asks: **"Replace USER 017 Big Strings with Acid Pad?"** with WRITE and CANCEL.
+4. The app then: reads the slot once more and compares it with its record (if it changed on the JV, it keeps that
+   copy too and says so); sends the patch to `11 nn 00 00` (Common, then four tones, each tone in two packets,
+   20 ms apart); reads it back and compares; updates the record, the learnt name and category.
+5. A toast says "Written to USER 017", or what went wrong. A failed read-back leaves the record alone and says the
+   slot may be half-written.
+
+The name typed is set on the edited patch as well (one undo step), so the editor and the slot agree.
+
+### Restore
+
+A USER slot marked written or changed has **Restore original…** on its right-click menu in the library (browse or
+write mode): the same confirm, write and read-back, from the original backup. Later backups are restored from by
+opening them as a bank (not in the first build).
+
+### To check on the JV first
+
+- A DT1 to `11 nn` writes straight to USER memory, with no WRITE on the panel and no Protect setting in the way.
+- Whether the JV needs a pause between patches, or after a write before the read-back.
+- Whether the slot that is the current patch sounds different straight away, or only after it is chosen again.
+
+## 2. The Performance tab
+
+Two tabs at the left of the top strip: **PATCH** and **PERFORMANCE**. PATCH is the editor as it is now.
+
+### The JV follows the tab
+
+- **To PERFORMANCE:** the app sets Sound Mode (System Common `00 00 00 00`) to PERFORMANCE and sends the current
+  performance to the temporary performance (`01 00 00 00`).
+- **To PATCH:** Sound Mode back to PATCH, and the edited patch is sent to `03 00 00 00` again, since a mode change
+  reloads the JV's stored patch.
+- If the mode is changed on the JV's panel, the app shows a strip "The JV is in Patch mode" with a button to
+  switch it, and doesn't send performance edits meanwhile.
+- With no JV connected the tab works offline, as the Patch tab does.
+
+### A performance, as the app keeps it
+
+- **Name** (12 characters).
+- **Five parts**: 6, 7, 8, 9 and 10. Each: on/off, sound, level, pan, coarse and fine tune, key range (low, high),
+  routing, send level, chorus send, reverb send.
+- **A part's sound** is one of:
+  - a JV patch: bank and number (for part 10: a rhythm set);
+  - a library patch: its 590 bytes, copied into the performance with its name and the library path it came from.
+    Copied, so a performance doesn't change when the library file does; **Update from library** re-copies it.
+- **Three buses** (EFX A, B, C): effect type and its 12 parameters, output, level, chorus send, reverb send.
+- **Chorus** and **reverb** settings.
+- Files: one performance per `.jvperf` (JSON) in the library, in a "Performances" folder by default, listed in the
+  library sidebar when the tab is open. New, Duplicate, Rename and Delete as for patches.
+
+### What is sent
+
+Sending a performance writes, with read-back of nothing (it's all temporary):
+
+- **Performance Common** `01 00 00 00` (0x44 bytes): name, the performance's own EFX block, chorus, reverb, the EFX
+  A / B / C sources, Keyboard Range Switch ON (so key ranges apply), Clock Source SYSTEM.
+- **Parts 6–10** `01 00 15 00` … `01 00 19 00` (0x1A bytes each): Receive Switch, MIDI Channel = the part's number,
+  patch group and number, level, pan, tune, Output Assign, Mix/EFX Send, chorus and reverb send, key range,
+  Output Select (A / B / C).
+- **Every other part** (1–5, 11–16): Receive Switch OFF. Nothing else on them is touched, apart from the two the
+  buses use (below).
+- **Library patches**: the patch to that part's temporary patch, `02 0n 00 00`, after the part's own block.
+
+Edits send only the DT1 for the control moved, through the existing pacer.
+
+### The mixer
+
+The tab is one desk, left to right, in the Patch tab's mixer style (`editor/Mixer.tsx`) and the SP-404 app's
+layout:
+
+```
+ PART 6   PART 7   PART 8   PART 9   DRUMS 10 │  EFX A   EFX B   EFX C  │  CHORUS   REVERB  │  MIX  DIR 1  DIR 2
+```
+
+- **Part strip:** ON; the sound's name (a click opens the patch library to choose; a library patch is dragged on
+  from the sidebar); level fader; pan; chorus and reverb send; **routing** as a segmented switch: DRY (MIX),
+  EFX A, EFX B, EFX C, DIR 1, DIR 2, and PATCH (the tones' own output settings); send level; tune (coarse, fine);
+  key range (two note fields, or drag on a small keyboard). Part 10 is labelled DRUMS and chooses from the rhythm
+  sets.
+- **Bus strip (EFX A / B / C):** the effect's name (a click opens the effect chooser), its parameters in the Patch
+  tab's EFX view under the desk for the selected bus, output (MIX / DIR 1 / DIR 2), level, chorus and reverb send.
+  **Copy from part…** fills the bus from a part's patch EFX.
+- **Chorus and reverb:** the Patch tab's views (`ChorusReverbViews.tsx`) on the performance's settings; chorus
+  output MIX / REVERB / MIX+REV.
+- **Outputs:** MIX, DIR 1 and DIR 2 as end columns that light when something is routed to them. The JV has no
+  output levels to set.
+- Colours follow the route, as on the SP-404 desk: a part strip takes the colour of the bus or output it feeds.
+- Mute and solo per part, done with Receive Switch (solo is not stored).
+
+### Three editable buses from one EFX block
+
+The JV's performance holds **one** set of EFX settings. Each of EFX A, B and C takes its effect from a *source*:
+PERFORM (that one set) or a part's patch (1–9, 11–16). So three different effects need three sources. The app's
+answer:
+
+- **EFX A** = PERFORM: the performance's own block.
+- **EFX B** = part 15's patch, **EFX C** = part 16's patch. Those parts have Receive OFF and play nothing; the app
+  writes only the EFX fields of their temporary patches (`02 0E 00 00`, `02 0F 00 00`, Patch Common EFX type,
+  parameters, output and sends). The user never sees parts 15 and 16.
+
+This rests on a bench check (below). If a silent part can't be an EFX source, the fallback is that B and C borrow
+from two of parts 6–9, shown on the bus as "from PART 7", and editing the bus edits that part's copy of its patch.
+
+### Rhythm sets
+
+Part 10 picks a rhythm set by name: USER 1–2 and the preset sets, names from the manual and checked against the
+JV, in the patch library's panel with a short list. No rhythm editing.
+
+### To check on the JV first
+
+1. Does setting a part's Patch Group / Number by DT1 load that patch into the part, or is a bank select and program
+   change on the part's channel needed? (The part's Receive Program Change Switch covers the second way.)
+2. The group IDs for rhythm sets, read from the JV as the patch ones were.
+3. Does a DT1 to `02 0n` change what part n plays, in Performance mode? And is it replaced if the part's patch
+   number is written afterwards (which fixes the order of sending)?
+4. Can a part with Receive OFF be an EFX source, with its EFX edited through `02 0n`?
+5. What the JV does on a Sound Mode DT1: does it reload its last performance over the temporary one (so the app
+   sends after a pause), and does it send anything with Tx Edit Data on?
+6. Does the JV keep the temporary performance when it's switched to Patch mode and back?
+
+## Build order
+
+Each step leaves the app runnable and is committed on its own.
+
+1. **USER backup:** the silent read of 128 patches, the original kept, the per-slot record, marks in the patch
+   library. Read-only, so safe to try on the JV at once.
+2. **WRITE:** the write mode of the patch library, the name field, confirm, write, read-back; then Restore
+   original. Bench checks first, on one slot the user names.
+3. **Performance core** (`src/core/performance.ts`, pure, with tests): the Common and Part parameter tables from
+   p. 189, encode / decode, the `.jvperf` format, the DT1s for a whole performance and for one edit. The fake JV
+   learns Sound Mode, the temporary performance and the part patch areas.
+4. **Bench checks 1–6**, with a throwaway script, and the design corrected from what they show.
+5. **The tab and the desk:** tabs, mode following, part strips with JV patches, level / pan / sends / routing.
+6. **Buses, chorus and reverb**, reusing the EFX editor and views.
+7. **Library patches in parts**, the performance files in the library sidebar, rhythm sets.
+8. **Tune and key range**, mute and solo, the help copy.
+
+## Not included
+
+- The JV's USER performances and USER rhythm sets (never read or written).
+- Parts other than 6–10 as playable parts; voice reserve; the per-part transmit settings.
+- Editing a part's patch in place, and rhythm set editing.
+- Whole-bank restore.

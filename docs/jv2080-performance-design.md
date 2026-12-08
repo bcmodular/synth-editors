@@ -196,8 +196,10 @@ Each step leaves the app runnable and is committed on its own.
   on the JV when it was replaced.
 - **The real JV's USER bank is backed up**: read through the app on 2026-12-08 (43 s, no DT1 sent) and put in the
   app's backups folder as the original. All 128 names are the factory's.
-- **Nothing has been written to the real JV's USER memory yet.** Write, read-back and restore are tested against the
-  fake JV only (`e2e/write.e2e.ts`, which never runs on the real one).
+- **Written on the real JV, once** (2026-12-08, a slot the user named): USER 128 "Sci-Fi FX x4" was replaced through
+  the app's WRITE under the name "WRITE TEST", read back from the JV with that name, USER 127 was untouched, and
+  Restore original put back bytes identical to those read before. The automated tests (`e2e/write.e2e.ts`) still
+  run against the fake JV only.
 - **The Performance tab** (`core/performance.ts`, `core/performanceFile.ts`, `src/performance/`): tabs in the top
   strip, the JV's mode following the tab, the desk (parts 6–9 and DRUMS 10, EFX A / B / C, chorus and reverb
   returns, outputs), the chosen bus's effect and the chorus and reverb under it in the patch editor's own sections,
@@ -239,11 +241,56 @@ all at 127, so those are the defaults: the part's sends scale the patch's own.
 
 - [ ] **Listen**: EFX B and C from the silent parts 15 and 16 (finding 4). If they don't sound, the fallback in
       "Three editable buses from one EFX block" applies.
-- [ ] **The first write to the real JV's USER memory**, to a slot the user names, then Restore original on it. And
-      the three checks under "To check on the JV first" in section 1.
-- [ ] `.jvperf` files in the library and its sidebar.
+- [x] The first write to the real JV's USER memory and Restore original on it (USER 128, above). The three checks
+      under "To check on the JV first" in section 1 are still open.
+- [ ] Everything under "Next" below: a category on WRITE, `.jvperf` files and the sidebar, assigning patches, help.
 - [ ] Undo on the Performance tab (⌘Z still acts on the patch editor's patch there).
 - [ ] The strip for the JV's mode changed on its panel, and the JV found in Performance mode at start.
 - [ ] Help copy for the tab; the desk's colours following the route.
 - [ ] USER names in the write panel after a panel WRITE on the JV: **Back up again** has no button yet (the hook's
       `backup` does it; a later read of a slot already updates its record).
+
+## Next (designed 2026-12-08, not built)
+
+Decided with the user. Build in this order; each step leaves the app working.
+
+### 1. A category when writing to a USER slot
+
+- The WRITE TO USER panel gets a **category picker** beside the name field: the JV's categories (`PATCH_CATEGORIES`,
+  Patch Common `patchCategory`, byte 0x49), starting at the edited patch's own.
+- The category chosen is written with the patch, and set on the edited patch with the name (one undo step), so the
+  editor and the slot agree. The slot is then filed under it in the patch library (the record already feeds
+  `knownWithUser`).
+
+### 2. Performances as files, and the sidebar
+
+- **One `.jvperf` file per performance in the library folder**, beside `.jvset` files: JSON, read through
+  `performanceFrom`. The performances in the editor's storage (`jv2080.performances`) are dropped, not moved.
+- **Saving is as for sets**: SAVE and SAVE AS, a mark while there are unsaved changes, and Save / Discard / Cancel
+  before another performance is opened.
+- **The sidebar on the Performance tab**: a list of the library's performances at the top (in place of the header's
+  drop-down), then the patch library browser as on the Patch tab. The 16-slot set isn't shown there; it is back on
+  the Patch tab.
+
+### 3. Patches onto parts
+
+- **Drag** a library file onto a part strip.
+- **Click**: with a strip selected, a click on a library file loads it into that part.
+- **The strip's patch chooser gets a SET tab**: the open set's 16 slots, beside the JV's patches and the library.
+- **A part keeps its own copy and remembers its source** (the file's path, or the set and slot). When the source's
+  patch differs from the copy, the strip offers **Update from library**. A source that has moved or gone leaves the
+  copy playing and no offer.
+
+### 4. Help
+
+An (i) on each section, opening its help beside a working copy of the section, as on the Patch tab
+(`editor/help/`). The text is from the manual.
+
+- **Desk**: a **live signal-flow diagram** drawn from the performance as it is now: each part through its output
+  assign (MIX, EFX, DIR 1/2, PATCH) and sends to the buses, chorus, reverb and outputs. It follows route and send
+  edits as they are made, and hovering a part lights its path. With it: parts, channels and modes (Performance and
+  Patch mode, part = channel, key range, what the tab does to the JV on opening and leaving).
+- **Buses**: what EFX A, B and C are, how the JV takes B and C from parts' patches (here parts 15 and 16), and what
+  that costs.
+- **Returns**: the performance's chorus and reverb and their routing, against a patch's own.
+- The outputs section has no help of its own: the desk's diagram ends at the outputs.

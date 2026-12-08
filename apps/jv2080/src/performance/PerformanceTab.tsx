@@ -15,10 +15,10 @@ import { presetName, type PresetRef } from "../core/presetNames";
 import { Chorus, Efx, Reverb } from "../editor/CommonRow";
 import { demoPatch } from "../editor/demoPatch";
 import { EditorContext, type EditorApi } from "../editor/EditorContext";
-import { PatchLibrary } from "../editor/PatchLibrary";
 import { ask } from "../link/ask";
 import type { LibEntry } from "../editor/useLibrary";
-import { fileSound, updateFor, type OpenSet } from "./partSounds";
+import { fileSound, slotSound, updateFor, type OpenSet } from "./partSounds";
+import { PartPicker } from "./PartPicker";
 import type { JvLink } from "../link/useJvLink";
 import { BusStrip, Outputs, Returns } from "./BusStrip";
 import { PartStrip } from "./PartStrip";
@@ -144,6 +144,10 @@ export function PerformanceTab(p: PerformanceTabProps) {
   const pick = (at: PresetRef) => {
     if (choosing !== null) update((cur) => setPart(cur, choosing, { sound: soundOf(p.known, at) }));
   };
+  const pickSlot = (slot: number) => {
+    const s = p.openSet.slots[slot];
+    if (choosing !== null && s) update((cur) => setPart(cur, choosing, { sound: slotSound(p.openSet.path, slot, s.name, s.patch) }));
+  };
   const reverbIsDelay = getParam(busPatch(perf, 0), param("reverbType")) >= 6;
   return (
     <div className={`perf ${reverbIsDelay ? "delay" : ""}`}>
@@ -151,8 +155,8 @@ export function PerformanceTab(p: PerformanceTabProps) {
       <Desk {...p} bus={bus} onBus={setBus_} onChoose={setChoosing} />
       <Effects perf={perf} bus={bus} update={update} />
       {choosing !== null && (
-        <PatchLibrary known={p.known} current={currentRef(perf.parts[choosing]!.sound)} onPick={pick}
-          onClose={() => setChoosing(null)} />
+        <PartPicker known={p.known} current={currentRef(perf.parts[choosing]!.sound)} slots={p.openSet.slots}
+          onJv={pick} onSlot={pickSlot} onClose={() => setChoosing(null)} />
       )}
     </div>
   );

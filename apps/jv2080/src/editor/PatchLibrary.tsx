@@ -3,7 +3,7 @@
 // chooses the patch on the JV and reads it in, so you hear it, and leaves the panel open to try others; a double-click
 // chooses and closes.
 
-import { useMemo, useState, type MouseEvent } from "react";
+import { useMemo, useState, type MouseEvent, type ReactNode } from "react";
 import { BANKS, PATCHES_PER_BANK } from "../core/banks";
 import { allPatches, findPatches, type Known, type PatchEntry } from "../core/patchCategories";
 import { PATCH_CATEGORIES } from "../core/paramsMore";
@@ -20,6 +20,7 @@ export interface PatchLibraryProps {
   onMenu?: (p: PatchEntry, e: MouseEvent) => void;
   onPick: (at: PresetRef) => void;
   onClose: () => void;
+  tabs?: ReactNode; // where the panel is one of several (the Performance tab's patch chooser)
 }
 
 const ALL = "All";
@@ -56,7 +57,7 @@ function changedMark(user: UserBankState | undefined, p: PatchEntry) {
   return mark === "original" ? undefined : mark;
 }
 
-export function PatchLibrary({ known, current, user, onPick, onMenu, onClose }: PatchLibraryProps) {
+export function PatchLibrary({ known, current, user, onPick, onMenu, onClose, tabs }: PatchLibraryProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
   const [bank, setBank] = useState(ALL);
@@ -85,7 +86,7 @@ export function PatchLibrary({ known, current, user, onPick, onMenu, onClose }: 
   return (
     <PickerPanel title="JV PATCHES" colour={MASTER_COLOUR} className="patchlib"
       search={{ query, onQuery: refile(setQuery), placeholder: "Search patches" }} count={`${shown.length} patches`}
-      head={<BankChips bank={bank} onBank={refile(setBank)} />}
+      head={<>{tabs}<BankChips bank={bank} onBank={refile(setBank)} /></>}
       filters={<FilterList filters={filters} on={category} onChoose={refile(setCategory)} />}
       items={shown} describe={describe} onPick={(p) => onPick({ bank: p.bank, patch: p.patch })} onMenu={onMenu}
       onClose={onClose} />

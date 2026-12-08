@@ -1,9 +1,11 @@
 // The Performance tab against the fake JV: the JV's mode follows the tab, the performance goes to the temporary
 // performance, and each control sends its bytes. Fake only: on the real JV this changes its mode.
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
+import { patchName } from "../src/core/patch";
+import { patchToBytes } from "../src/core/patchSet";
 import { performanceFromJson } from "../src/core/performanceFile";
 import { FAKE_ONLY, HW, finish, PATCHES, patchTitle, readFake, relaunch, start, takeSent, type JvApp } from "./jv";
 
@@ -14,6 +16,7 @@ test.afterEach(async () => finish(running));
 const tab = (page: Page, name: string) => page.getByRole("tab", { name });
 const part = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 const partBlock = (page: Page, n: number) => readFake(page, [1, 0, 0x10 + n - 1, 0], 0x1a);
+const patchNameOf = (patch: Parameters<typeof patchName>[0]) => patchName(patch).padEnd(12);
 const text = (bytes: number[]) => String.fromCharCode(...bytes);
 const soundMode = async (page: Page) => (await readFake(page, [0, 0, 0, 0], 1))[0];
 
@@ -165,4 +168,50 @@ test("opening or starting a performance with unsaved changes asks first", async 
   await expect(side(page).locator(".setline .v")).toHaveText("Unsaved performance");
   await side(page).getByRole("listitem", { name: "Kept" }).click();
   expect((await partBlock(page, 7))[0]).toBe(1); // the saved one has part 7 on
+});
+
+const libraryRow = (page: Page, name: string) => page.locator(".librow.patch", { hasText: name });
+
+test("a library patch goes to the selected part on a double-click, and to a part it is dragged on; with no part selected it says so", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  await libraryRow(page, "Audition").dblclick();
+  await expect(page.locator(".toast")).toContainText("Click a part's name");
+
+  await part(page, "PART 7").getByRole("button", { name: "PART 7" }).click();
+  await expect(part(page, "PART 7")).toHaveClass(/selected/);
+  await libraryRow(page, "Audition").dblclick();
+  await expect(part(page, "PART 7").locator(".pf-sound")).toContainText("Audition");
+  await expect.poll(async () => text(await readFake(page, [2, 6, 0, 0], 12)), { timeout: 5000 }).toBe(patchNameOf(PATCHES.file));
+
+  await libraryRow(page, "Audition").dragTo(part(page, "PART 9").locator(".pf-sound"));
+  await expect(part(page, "PART 9").locator(".pf-sound")).toContainText("Audition");
+});
+
+test("the patch chooser's SET tab takes a slot of the open set", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  await page.locator(".librow.set", { hasText: "Test set" }).dblclick();
+  await part(page, "PART 8").locator(".pf-sound").click();
+  await page.getByRole("tab", { name: "SET" }).click();
+  const set = page.getByRole("dialog", { name: "PATCH SET" });
+  await expect(set.locator(".wl-wave")).toHaveCount(3);
+  await set.locator(".wl-wave", { hasText: "B" }).first().dblclick();
+  await expect(part(page, "PART 8").locator(".pf-sound")).toContainText("B");
+  await expect.poll(async () => text(await readFake(page, [2, 7, 0, 0], 12)), { timeout: 5000 }).toBe(patchNameOf(PATCHES.b));
+});
+
+test("a part offers UPDATE when the library's patch it was copied from has changed, and takes the new one", async () => {
+  const t = (running = await start());
+  const { page } = t;
+  await openPerformance(page);
+  await part(page, "PART 6").getByRole("button", { name: "PART 6" }).click();
+  await libraryRow(page, "Audition").dblclick();
+  await expect(part(page, "PART 6").locator(".pf-sound")).toContainText("Audition");
+  await expect(part(page, "PART 6").getByRole("button", { name: "UPDATE" })).toHaveCount(0);
+
+  await writeFile(path.join(t.library, "Audition.syx"), patchToBytes(PATCHES.c));
+  await part(page, "PART 6").getByRole("button", { name: "UPDATE" }).click();
+  await expect.poll(async () => text(await readFake(page, [2, 5, 0, 0], 12)), { timeout: 5000 }).toBe(patchNameOf(PATCHES.c));
+  await expect(part(page, "PART 6").getByRole("button", { name: "UPDATE" })).toHaveCount(0);
 });

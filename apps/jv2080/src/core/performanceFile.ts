@@ -1,0 +1,56 @@
+// A performance read back from where it's kept (the editor's storage, or a file): checked field by field, since what
+// comes back goes to the JV as bytes.
+
+import { COMMON_SIZE, type Patch } from "./patch";
+import { PART_NUMBERS, ROUTES, type PartSound, type Performance, type PerfPart } from "./performance";
+
+type Json = Partial<Record<string, unknown>>;
+
+const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null;
+const isByte = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= 127;
+const isBytes = (v: unknown): v is number[] => Array.isArray(v) && v.every(isByte);
+const isPatch = (v: unknown): v is Patch => Array.isArray(v) && v.length === 5 && v.every(isBytes);
+const isBus = (v: unknown) => isBytes(v) && v.length === COMMON_SIZE;
+
+function jvSound(s: Json, name: string): PartSound | undefined {
+  const { groupId, number } = s;
+  return isByte(groupId) && isByte(number) ? { kind: "jv", groupId, number, name } : undefined;
+}
+
+function soundFrom(v: unknown): PartSound | undefined {
+  if (!isObject(v) || typeof v.name !== "string") return undefined;
+  if (v.kind === "jv") return jvSound(v, v.name);
+  return v.kind === "patch" && isPatch(v.patch) ? { kind: "patch", name: v.name, patch: v.patch } : undefined;
+}
+
+const NUMBER_FIELDS = ["level", "pan", "coarse", "fine", "route", "send", "chorus", "reverb", "keyLow", "keyHigh"] as const;
+type Numbers = Pick<PerfPart, (typeof NUMBER_FIELDS)[number]>;
+
+function numbersFrom(p: Json): Numbers | undefined {
+  const allBytes = NUMBER_FIELDS.every((f) => isByte(p[f]));
+  const numbers = Object.fromEntries(NUMBER_FIELDS.map((f) => [f, p[f]])) as unknown as Numbers;
+  return allBytes && numbers.route < ROUTES.length ? numbers : undefined;
+}
+
+function partFrom(v: unknown): PerfPart | undefined {
+  if (!isObject(v)) return undefined;
+  const sound = soundFrom(v.sound);
+  const numbers = numbersFrom(v);
+  return sound && numbers ? { ...numbers, on: v.on !== false, sound } : undefined;
+}
+
+function partsFrom(v: unknown): PerfPart[] | undefined {
+  if (!Array.isArray(v) || v.length !== PART_NUMBERS.length) return undefined;
+  const parts = v.map(partFrom);
+  return parts.every(Boolean) ? (parts as PerfPart[]) : undefined;
+}
+
+const busesFrom = (v: unknown) => (Array.isArray(v) && v.length === 3 && v.every(isBus) ? (v as number[][]) : undefined);
+
+// A performance, or undefined if it isn't one.
+export function performanceFrom(json: unknown): Performance | undefined {
+  if (!isObject(json) || typeof json.name !== "string") return undefined;
+  const parts = partsFrom(json.parts);
+  const buses = busesFrom(json.buses);
+  return parts && buses ? { name: json.name, parts, buses } : undefined;
+}

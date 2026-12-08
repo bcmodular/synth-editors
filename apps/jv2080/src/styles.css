@@ -2341,3 +2341,245 @@ input {
   outline: 2px solid #3ddc5a !important;
   outline-offset: 2px;
 }
+
+/* --- The Performance tab (src/performance/): a desk of parts, EFX buses, returns and outputs, with the chosen
+   bus's effect and the chorus and reverb under it. --- */
+.top .tabs .btn {
+  font-size: var(--text-l);
+  font-weight: 600;
+  padding: 6px 14px 4px;
+}
+.perf {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pf-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pf-head .port .pick {
+  min-width: 170px;
+  font-size: var(--text-l);
+  padding: 4px 6px;
+}
+.pf-head .name {
+  font-size: var(--text-3xl);
+  font-weight: 600;
+  color: #fff;
+  min-width: 150px;
+  font-family: inherit;
+}
+.pf-head .name-btn {
+  background: none;
+  border: 1px solid transparent;
+  padding: 0 4px;
+  text-align: left;
+  cursor: text;
+}
+.pf-head .name-btn:hover {
+  border-color: var(--edge);
+}
+.pf-head .name-edit {
+  width: 12.5ch;
+  background: var(--well);
+  border: 1px solid var(--rule);
+  padding: 0 4px;
+}
+.pf-note {
+  margin-left: 8px;
+  color: var(--dim);
+  font-size: var(--text-m);
+}
+.desk.pf-desk {
+  height: 600px;
+  gap: 6px;
+}
+.pf-gap {
+  width: 14px;
+}
+.strip.pf-part,
+.strip.pf-bus {
+  width: 178px;
+  gap: 8px;
+  padding: 7px 8px 6px;
+}
+.strip.pf-bus {
+  width: 150px;
+}
+.pf-part .st-head,
+.pf-bus .st-head,
+.pf-outs .st-head {
+  font-size: var(--text-xl);
+}
+.strip.pf-part.off {
+  background: #121214;
+}
+.strip.pf-bus.sel {
+  border-color: var(--sc);
+}
+.strip.pf-bus.idle .pf-sound b {
+  opacity: 0.55;
+}
+/* What a part plays (or a bus's effect): a name over where it comes from. */
+.pf-sound {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 6px 8px 5px;
+  background: color-mix(in srgb, var(--sc) 10%, #0b0b0c);
+  border: 1px solid color-mix(in srgb, var(--sc) 40%, #000);
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+  min-width: 0;
+}
+.pf-sound:hover {
+  border-color: var(--sc);
+}
+.pf-sound b {
+  font-size: var(--text-2xl);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.pf-sound i {
+  font-style: normal;
+  font-size: var(--text-s);
+  color: var(--sc);
+}
+.pf-from,
+.pf-copy,
+.pf-drums {
+  width: 100%;
+  justify-content: center;
+  font-size: var(--text-s);
+}
+.pf-drums {
+  font-size: var(--text-l);
+  height: 53px;
+  margin-bottom: 31px; /* where FROM EDITOR sits on the other parts */
+}
+/* Where the part goes: one button per destination, lit in the destination's colour. */
+.pf-route {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px;
+}
+.pf-route .btn {
+  justify-content: center;
+  padding: 4px 0 2px;
+  font-size: var(--text-xs);
+  letter-spacing: 0;
+}
+.pf-route .btn.wide {
+  grid-column: span 6;
+}
+.pf-route .btn.sel {
+  border-color: var(--rc);
+  background: color-mix(in srgb, var(--rc) 30%, #0b0b0c);
+  color: #fff;
+}
+.pf-knobs {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 4px;
+}
+.pf-knobs.one {
+  grid-template-columns: 1fr;
+}
+.pf-knobs .kn {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 5px;
+  align-items: center;
+  justify-items: start;
+}
+.pf-knobs .kn i {
+  grid-row: span 2;
+  width: 30px;
+  height: 30px;
+}
+.pf-knobs .kn i::after {
+  transform-origin: 50% 13px;
+  height: 10px;
+}
+.pf-knobs .kn .lbl {
+  align-self: end;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.pf-knobs .kn em {
+  align-self: start;
+}
+.pf-part .fader,
+.pf-bus .fader {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.strip.ret.pf-ret {
+  width: 84px;
+}
+.strip.pf-outs {
+  width: 120px;
+  --sc: #d4d5da;
+  gap: 8px;
+  padding: 7px 8px;
+}
+.pf-out {
+  width: 100%;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid #2a2b30;
+  background: #0e0e10;
+  color: var(--dim);
+}
+.pf-out b {
+  font-size: var(--text-2xl);
+}
+.pf-out i {
+  font-style: normal;
+  font-size: var(--text-s);
+}
+.pf-out.lit {
+  border-color: var(--sc);
+  background: color-mix(in srgb, var(--sc) 14%, #0b0b0c);
+  color: var(--sc);
+}
+/* Under the desk: the chosen bus's effect, then chorus and reverb. */
+.pf-fx {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+.pf-fx-bus {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.pf-fx-bus > .sec {
+  flex: 1 1 auto;
+}
+.pf-fx-name {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  z-index: 1;
+  font-size: var(--text-l);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--tint, #a8b8ff);
+}

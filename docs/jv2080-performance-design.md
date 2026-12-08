@@ -1,6 +1,8 @@
 # JV-2080 editor — writing USER patches, and the Performance tab (design)
 
-Decided with the user on 2026-12-08. Nothing here is built yet. It follows [jv2080-design.md](jv2080-design.md) and
+Decided with the user on 2026-12-08. **Built the same day, in a first version: see "Where it stands" at the end**,
+which also has what the JV showed on the bench and what is still to do. Where that section and the design above it
+differ, that section is how it is. It follows [jv2080-design.md](jv2080-design.md) and
 replaces two notes in [jv2080-remaining.md](jv2080-remaining.md): "USER patches: backup and writes" and "A patch
 into a performance part". Addresses are from the manual, p. 188–189.
 
@@ -182,3 +184,66 @@ Each step leaves the app runnable and is committed on its own.
 - Parts other than 6–10 as playable parts; voice reserve; the per-part transmit settings.
 - Editing a part's patch in place, and rhythm set editing.
 - Whole-bank restore.
+
+## Where it stands (2026-12-08)
+
+### Built
+
+- **USER backup, WRITE and Restore original** (`core/userBank.ts`, `link/userBank.ts`, `editor/useUserBank.ts`,
+  `PatchBrowser.tsx`, `WriteLibrary.tsx`), as designed. The backups folder is `USER backups` in the app's data
+  folder: `USER original.syx` (written once; the main process refuses to replace it), `USER record.syx`,
+  `USER written.json`, dated copies from later backups, and `USER nnn before <date>.syx` for a slot that had changed
+  on the JV when it was replaced.
+- **The real JV's USER bank is backed up**: read through the app on 2026-12-08 (43 s, no DT1 sent) and put in the
+  app's backups folder as the original. All 128 names are the factory's.
+- **Nothing has been written to the real JV's USER memory yet.** Write, read-back and restore are tested against the
+  fake JV only (`e2e/write.e2e.ts`, which never runs on the real one).
+- **The Performance tab** (`core/performance.ts`, `core/performanceFile.ts`, `src/performance/`): tabs in the top
+  strip, the JV's mode following the tab, the desk (parts 6–9 and DRUMS 10, EFX A / B / C, chorus and reverb
+  returns, outputs), the chosen bus's effect and the chorus and reverb under it in the patch editor's own sections,
+  JV patches from the patch library, rhythm sets, FROM EDITOR and library patches dropped on a part (sent whole),
+  COPY FROM a part's patch to a bus, mute and solo, tune and key range. Run on the real JV: the mode, the five
+  parts' patches, the other parts off, a level, a route, FROM EDITOR and a bus B edit all read back as sent, and the
+  JV's own temporary performance and mode were put back after.
+
+### Found on the JV (bench, 2026-12-08)
+
+1. **Writing a part's Patch Group ID and Number by DT1 loads the patch into the part.** Group IDs are those of Patch
+   mode (USER 1, PR-A 3, PR-B 4, PR-C 5, GM 6, PR-E 7). Writing the number alone works too.
+2. **Rhythm sets on part 10** use the same group IDs, two per group: USER HouseDrumSet, JazzDrumSet1; PR-A
+   PopDrumSet 1, 2; PR-B PowerDrumSet, RaveDrumSet; PR-C JazzDrumSet2, OrchDrumSet; GM GM Drum Set, BrushDrumSet;
+   PR-E PowerDrmSet2, PowerRaveSet. Group 2 answers "<<No media>>" (the card).
+3. **A DT1 to `02 0n` changes the part's temporary patch**, and it stays through other part edits. Writing the
+   part's patch number again loads the stored patch over it: so a library patch is sent after its part's block.
+4. **The EFX sources take parts 15 and 16** (values 14 and 15) with those parts' Receive off, and the EFX fields of
+   their temporary patches can be written. *Not checked by ear:* whether EFX B and C then sound as set.
+5. **Sound Mode by DT1 works**; the JV answers again within about a second. Reads straight after are right.
+6. **Both temporary areas survive a change of mode and back**: the patch editor's patch is still there after a
+   visit to Performance mode, and the temporary performance after a visit to Patch mode.
+
+Also: Performance Common's EFX, chorus and reverb bytes (0D–2C) are Patch Common's (0C–2B) one byte on, which is
+what lets a bus be edited with the patch editor's sections. A factory part has its Mix/EFX, chorus and reverb sends
+all at 127, so those are the defaults: the part's sends scale the patch's own.
+
+### Different from the design above
+
+- **Performances are kept in the editor's own storage** (`jv2080.performances`), with a drop-down and NEW, DUPLICATE
+  and DELETE above the desk; not yet `.jvperf` files in the library.
+- **Parts start DRY**, not AS PATCH: with AS PATCH a patch's tones that go to its EFX would meet EFX A's effect
+  rather than the patch's own. COPY FROM on a bus brings a patch's own effect over.
+- A library patch in a part shows as LIBRARY with its name; **Update from library** isn't there (drop it on again).
+- Each changed byte goes as its own DT1 (a patch's group and number together); choosing another performance sends
+  the whole of it, paced.
+
+### To do
+
+- [ ] **Listen**: EFX B and C from the silent parts 15 and 16 (finding 4). If they don't sound, the fallback in
+      "Three editable buses from one EFX block" applies.
+- [ ] **The first write to the real JV's USER memory**, to a slot the user names, then Restore original on it. And
+      the three checks under "To check on the JV first" in section 1.
+- [ ] `.jvperf` files in the library and its sidebar.
+- [ ] Undo on the Performance tab (⌘Z still acts on the patch editor's patch there).
+- [ ] The strip for the JV's mode changed on its panel, and the JV found in Performance mode at start.
+- [ ] Help copy for the tab; the desk's colours following the route.
+- [ ] USER names in the write panel after a panel WRITE on the JV: **Back up again** has no button yet (the hook's
+      `backup` does it; a later read of a slot already updates its record).

@@ -12,7 +12,10 @@ import { EditorContext } from "./EditorContext";
 import { LibraryBrowser } from "./LibraryBrowser";
 import { PatchBlock, SetBlock } from "./PatchesBlock";
 import { ToneColumn } from "./ToneColumn";
-import { TopStrip } from "./TopStrip";
+import { PerformanceTab } from "../performance/PerformanceTab";
+import { usePerformances } from "../performance/usePerformances";
+import { usePatchKnowledge } from "./PatchBrowser";
+import { TopStrip, type Tab } from "./TopStrip";
 import { useCcLearn } from "./useCcLearn";
 import { useController } from "./useController";
 import { useFitZoom } from "./useFitZoom";
@@ -132,6 +135,18 @@ function EditorApp({ link }: { link: JvLink }) {
   const [root, setRoot] = useState<HTMLElement | null>(null);
   useFitZoom(root);
 
+  const knowledge = usePatchKnowledge(link, session);
+  const [tab, setTab] = useState<Tab>("patch");
+  const { syncToJv, guard } = session;
+  const backToPatch = useCallback(() => void syncToJv(), [syncToJv]);
+  const performances = usePerformances({
+    link, offline: demo, showing: tab === "performance" && ready, guard, onError: setError, onLeave: backToPatch,
+  });
+  const findLibraryPatch = useCallback((path: string) => {
+    for (const e of walk(library.tree)) if (e.path === path) return e.patch;
+    return undefined;
+  }, [library.tree]);
+
   const resync = useCallback(() => void (demo || reread()), [demo, reread]);
   const api = useMemo(() => (patch ? { patch, setValue, sendParam, resync } : null), [patch, setValue, sendParam, resync]);
   return (
@@ -141,8 +156,11 @@ function EditorApp({ link }: { link: JvLink }) {
         {side.open && <Sidebar session={session} library={library} onError={setError} />}
         <div className="editor">
           <TopStrip link={link} session={session} sideOpen={side.open} onToggleSide={side.toggle} tell={tell}
-            cc={<CcSettings link={link} learn={learn} />} />
-          {api ? (
+            knowledge={knowledge} tab={tab} onTab={setTab} cc={<CcSettings link={link} learn={learn} />} />
+          {tab === "performance" ? (
+            <PerformanceTab link={link} performances={performances} known={knowledge.known} onError={setError}
+              editorPatch={session.patchNow} findLibraryPatch={findLibraryPatch} />
+          ) : api ? (
             <>
               <CommonRow />
               <div className="tones">

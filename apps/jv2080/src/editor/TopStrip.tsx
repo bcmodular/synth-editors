@@ -1,10 +1,11 @@
-// Title, MIDI ports, sync with the JV, the patch library and writing to USER (PatchBrowser.tsx) and the MIDI settings. A read that doesn't complete is flagged beside the patch name.
+// Title, the PATCH and PERFORMANCE tabs, MIDI ports, sync with the JV, the patch library and writing to USER
+// (PatchBrowser.tsx) and the MIDI settings. A read that doesn't complete is flagged beside the patch name.
 
 import type { PortInfo } from "@synth-editors/midi";
 import type { ReactNode } from "react";
 import type { JvLink } from "../link/useJvLink";
 import { MidiSettings } from "./MidiSettings";
-import { PatchBrowser, type Tell } from "./PatchBrowser";
+import { PatchBrowser, type PatchKnowledge, type Tell } from "./PatchBrowser";
 import { PatchName } from "./PatchName";
 import type { JvSession } from "./useJvSession";
 
@@ -40,6 +41,45 @@ export interface TopStripProps {
   onToggleSide: () => void;
   cc: ReactNode;
   tell: Tell;
+  knowledge: PatchKnowledge;
+  tab: Tab;
+  onTab: (t: Tab) => void;
+}
+
+export type Tab = "patch" | "performance";
+
+// PATCH or PERFORMANCE: the JV's mode follows (performance/usePerformances.ts).
+function Tabs({ tab, onTab, busy }: { tab: Tab; onTab: (t: Tab) => void; busy: boolean }) {
+  const button = (t: Tab, label: string, title: string) => (
+    <button className={`btn tab ${tab === t ? "sel" : ""}`} role="tab" aria-selected={tab === t} disabled={busy && tab !== t}
+      title={title} onClick={() => onTab(t)}>{label}</button>
+  );
+  return (
+    <div className="seg tabs" role="tablist">
+      {button("patch", "PATCH", "Edit one patch: the JV in Patch mode")}
+      {button("performance", "PERFORMANCE", "Parts 6–10 on a desk: the JV in Performance mode")}
+    </div>
+  );
+}
+
+// What belongs to the patch being edited: undo, its name, sync, the patch library and WRITE.
+function PatchControls({ session, tell, knowledge }: Pick<TopStripProps, "session" | "tell" | "knowledge">) {
+  return (
+    <>
+      <UndoButtons session={session} />
+      <PatchName patch={session.patch} onRename={session.setName} />
+      {session.readFailed && (
+        <span className="read-failed" title="Check the ports and the MIDI settings, and that the JV is on">
+          NO REPLY FROM THE JV
+        </span>
+      )}
+      <button className="btn" disabled={session.busy} onClick={() => void session.syncFromJv()}>SYNC FROM JV</button>
+      <button className="btn" disabled={session.busy || !session.patch} onClick={() => void session.syncToJv()}>
+        SYNC TO JV
+      </button>
+      <PatchBrowser session={session} tell={tell} knowledge={knowledge} />
+    </>
+  );
 }
 
 export function TopStrip(p: TopStripProps) {
@@ -49,18 +89,10 @@ export function TopStrip(p: TopStripProps) {
       <button className={`btn ${p.sideOpen ? "sel" : ""}`} title="Show or hide the slots and the patch library"
         onClick={p.onToggleSide}>LIBRARY</button>
       <h1>JV-2080</h1>
-      <UndoButtons session={session} />
-      <PatchName patch={session.patch} onRename={session.setName} />
-      {session.readFailed && (
-        <span className="read-failed" title="Check the ports and the MIDI settings, and that the JV is on">
-          NO REPLY FROM THE JV
-        </span>
-      )}
+      <Tabs tab={p.tab} onTab={p.onTab} busy={session.busy} />
+      {p.tab === "patch" && <PatchControls session={session} tell={p.tell} knowledge={p.knowledge} />}
       <PortSelect label="OUT" ports={link.outputs} value={link.outName} onChange={link.setOutName} />
       <PortSelect label="IN" ports={link.inputs} value={link.inName} onChange={link.setInName} />
-      <button className="btn" disabled={session.busy} onClick={() => void session.syncFromJv()}>SYNC FROM JV</button>
-      <button className="btn" disabled={session.busy || !session.patch} onClick={() => void session.syncToJv()}>SYNC TO JV</button>
-      <PatchBrowser link={link} session={session} tell={p.tell} />
       <div className="row tight end">
         {p.cc}
         <MidiSettings link={link} />

@@ -65,8 +65,9 @@ From the open questions in [jv2080-not-in-editor.md](jv2080-not-in-editor.md#ope
 
 1. ~~**Patch files:** a library like the TB-3's, or Save / Open dialogs?~~ Built as a library like the TB-3's, with
    one patch per `.syx`, while you were out (2026-11-16). Whole USER bank files are still open.
-2. **Writing to USER memory.** Designed 2026-12-08, not built: [jv2080-performance-design.md](jv2080-performance-design.md),
-   with the Performance tab.
+2. **Writing to USER memory.** Built 2026-12-08 with the Performance tab
+   ([jv2080-performance-design.md](jv2080-performance-design.md), "Where it stands"): the real JV's USER bank is
+   backed up; nothing has been written to it yet.
 3. ~~**Preset scan** for a patch browser.~~ Done once, 2026-12-06 (3 minutes, the JV's patch put back after): every
    preset's name and category is now a table in the editor (`core/presetNames.ts`, `core/presetCategories.ts`), so
    the patch library needs no scan of its own.

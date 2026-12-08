@@ -47,7 +47,7 @@ function EfxTitle() {
 
 // The type's own view, then where the EFX goes: its output and its sends, on one row. The help panel shows a copy
 // of the section beside it (`inHelp`), without its own (i).
-function Efx({ inHelp = false }: { inHelp?: boolean }) {
+export function Efx({ inHelp = false }: { inHelp?: boolean }) {
   return (
     <Section title={<EfxTitle />} className="efx" extra={inHelp ? undefined : <EfxInfoButton side={<Efx inHelp />} />}>
       <EfxView />
@@ -64,7 +64,7 @@ function Efx({ inHelp = false }: { inHelp?: boolean }) {
 // The chorus and reverb, each with an (i) opening its help beside a working copy of the section (`inHelp`).
 const STACK_SIDE = { width: 342 };
 
-function Chorus({ inHelp = false }: { inHelp?: boolean }) {
+export function Chorus({ inHelp = false }: { inHelp?: boolean }) {
   const help = inHelp ? undefined : (
     <HelpButton label="the chorus" useContent={sectionContentHook(CHORUS_HELP)} side={<Chorus inHelp />} sideStyle={STACK_SIDE} />
   );
@@ -76,7 +76,7 @@ function Chorus({ inHelp = false }: { inHelp?: boolean }) {
   );
 }
 
-function Reverb({ inHelp = false }: { inHelp?: boolean }) {
+export function Reverb({ inHelp = false }: { inHelp?: boolean }) {
   const help = inHelp ? undefined : (
     <HelpButton label="the reverb" useContent={sectionContentHook(REVERB_HELP)} side={<Reverb inHelp />} sideStyle={STACK_SIDE} />
   );

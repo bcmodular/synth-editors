@@ -168,6 +168,12 @@ export async function readUserSlot(page: Page, slot: number): Promise<Patch> {
   }, userRanges(slot));
 }
 
+// Any stretch of the fake JV's memory, by address.
+export const readFake = (page: Page, addr: readonly number[], size: number): Promise<number[]> =>
+  page.evaluate(([at, size]) =>
+    (window as unknown as { __fakeJv: { read(at: number, size: number): number[] } }).__fakeJv.read(at, size),
+  [addrToInt(addr), size] as const);
+
 // A patch stored in a USER slot from the fake JV's own panel: nothing is sent.
 export async function storeOnJv(page: Page, slot: number, patch: Patch) {
   const blocks = userRanges(slot).map(([at], i) => [at, [...patch[i]!]] as const);

@@ -1,0 +1,123 @@
+// The Performance tab against the fake JV: the JV's mode follows the tab, the performance goes to the temporary
+// performance, and each control sends its bytes. Fake only: on the real JV this changes its mode.
+import { expect, test, type Page } from "@playwright/test";
+import { FAKE_ONLY, HW, finish, PATCHES, patchTitle, readFake, relaunch, start, takeSent, type JvApp } from "./jv";
+
+let running: JvApp | undefined;
+test.beforeEach(() => test.skip(HW, FAKE_ONLY));
+test.afterEach(async () => finish(running));
+
+const tab = (page: Page, name: string) => page.getByRole("tab", { name });
+const part = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
+const partBlock = (page: Page, n: number) => readFake(page, [1, 0, 0x10 + n - 1, 0], 0x1a);
+const text = (bytes: number[]) => String.fromCharCode(...bytes);
+const soundMode = async (page: Page) => (await readFake(page, [0, 0, 0, 0], 1))[0];
+
+async function openPerformance(page: Page) {
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await tab(page, "PERFORMANCE").click();
+  await expect(page.locator(".pf-note")).toContainText("The JV is in Performance mode");
+}
+
+test("the tab puts the JV in Performance mode and sends the performance; going back returns it to Patch mode", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  expect(await soundMode(page)).toBe(0);
+  expect(text(await readFake(page, [1, 0, 0, 0], 12))).toBe("PERFORM 1   ");
+  expect(await readFake(page, [1, 0, 0, 0x42], 2)).toEqual([14, 15]); // EFX B and C from parts 15 and 16
+  expect((await partBlock(page, 6)).slice(0, 7)).toEqual([1, 5, 0, 3, 0, 0, 100]); // on, channel 6, PR-A 001
+  expect((await partBlock(page, 10)).slice(0, 6)).toEqual([1, 9, 0, 3, 0, 0]);
+  for (const other of [1, 5, 11, 16]) expect((await partBlock(page, other))[0]).toBe(0);
+
+  await takeSent(page);
+  await tab(page, "PATCH").click();
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await expect.poll(() => soundMode(page)).toBe(1);
+  await expect.poll(async () => (await takeSent(page)).some((m) => m[4] === 0x12 && m[5] === 3)).toBe(true);
+});
+
+test("a part's level, route, mute and solo go to the JV", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  const p7 = part(page, "PART 7");
+  await p7.getByRole("slider", { name: "LEVEL" }).hover();
+  await page.mouse.wheel(0, 100); // one notch down
+  await expect.poll(async () => (await partBlock(page, 7))[6]).toBe(99);
+
+  await p7.getByRole("group", { name: "Output" }).getByRole("button", { name: "C", exact: true }).click();
+  await expect.poll(async () => { const b = await partBlock(page, 7); return [b[0x0a], b[0x19]]; }).toEqual([1, 2]);
+  await expect(page.getByRole("group", { name: "EFX C" })).toContainText("1 part");
+
+  await p7.getByRole("button", { name: "MUTE" }).click();
+  await expect.poll(async () => (await partBlock(page, 7))[0]).toBe(0);
+  await p7.getByRole("button", { name: "MUTE" }).click();
+
+  await part(page, "PART 8").getByRole("button", { name: "SOLO" }).click();
+  await expect.poll(async () => Promise.all([6, 7, 8, 9, 10].map(async (n) => (await partBlock(page, n))[0]))).toEqual([0, 0, 1, 0, 0]);
+  await part(page, "PART 8").getByRole("button", { name: "SOLO" }).click();
+  await expect.poll(async () => Promise.all([6, 7, 8, 9, 10].map(async (n) => (await partBlock(page, n))[0]))).toEqual([1, 1, 1, 1, 1]);
+});
+
+test("a part takes a JV patch from the patch library, a rhythm set, or the patch from the editor sent whole", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  await part(page, "PART 6").locator(".pf-sound").click();
+  const library = page.getByRole("dialog", { name: "JV PATCHES" });
+  await library.getByLabel("Search patches").fill("Temple of JV");
+  await library.locator(".wl-wave", { hasText: "PR-E" }).dblclick();
+  await expect(part(page, "PART 6").locator(".pf-sound")).toContainText("Temple of JV");
+  const number = (await partBlock(page, 6)).slice(2, 6);
+  expect(number.slice(0, 2)).toEqual([0, 7]); // PR-E
+
+  await part(page, "DRUMS 10").getByLabel("Rhythm set").selectOption({ label: "PowerRaveSet" });
+  await expect.poll(async () => (await partBlock(page, 10)).slice(2, 6)).toEqual([0, 7, 0, 1]);
+
+  await part(page, "PART 9").getByRole("button", { name: "FROM EDITOR" }).click();
+  await expect(part(page, "PART 9").locator(".pf-sound")).toContainText("ON THE JV");
+  await expect.poll(async () => text(await readFake(page, [2, 8, 0, 0], 12)), { timeout: 5000 }).toBe("ON THE JV   ");
+  await expect.poll(() => readFake(page, [2, 8, 0x16, 0], 129), { timeout: 5000 }).toEqual([...PATCHES.jv[4]!]);
+  expect(await readFake(page, [2, 8, 0x10, 0], 129)).toEqual([...PATCHES.jv[1]!]);
+  expect(text(await readFake(page, [3, 0, 0, 0], 12))).toBe("ON THE JV   "); // the patch editor's patch is untouched
+});
+
+test("bus A's effect goes to Performance Common, bus B's to part 15's patch; chorus and reverb to Common", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  const busA = page.getByRole("group", { name: "EFX A" });
+  await busA.getByRole("slider", { name: "LEVEL" }).hover();
+  await page.mouse.wheel(0, 100);
+  await expect.poll(async () => (await readFake(page, [1, 0, 0, 0x1b], 1))[0]).toBe(126);
+
+  const busB = page.getByRole("group", { name: "EFX B" });
+  await busB.getByRole("button", { name: "D2" }).click();
+  await expect.poll(async () => (await readFake(page, [2, 14, 0, 0x19], 1))[0]).toBe(2);
+  expect((await readFake(page, [1, 0, 0, 0x1a], 1))[0]).toBe(0); // bus A's output is as it was
+
+  await page.locator(".strip.pf-ret").getByRole("slider", { name: "REVERB" }).hover();
+  const reverbLevel = (await readFake(page, [1, 0, 0, 0x29], 1))[0]!;
+  await page.mouse.wheel(0, 100);
+  await expect.poll(async () => (await readFake(page, [1, 0, 0, 0x29], 1))[0]).toBe(reverbLevel - 1);
+});
+
+test("performances are kept by the editor: new, duplicate, rename, and still there after a relaunch", async () => {
+  let t = (running = await start());
+  let { page } = t;
+  await openPerformance(page);
+  await page.locator(".pf-head .name-btn").click();
+  await page.getByLabel("Performance name").fill("LIVE SET");
+  await page.keyboard.press("Enter");
+  await expect.poll(async () => text(await readFake(page, [1, 0, 0, 0], 12))).toBe("LIVE SET    ");
+  await page.locator(".pf-head").getByRole("button", { name: "DUPLICATE" }).click();
+  await expect(page.locator(".pf-head .name-btn")).toHaveText("LIVE SET 1");
+  await page.locator(".pf-head").getByRole("button", { name: "NEW" }).click();
+  await expect(page.getByLabel("Performance", { exact: true }).locator("option")).toHaveText(["LIVE SET", "LIVE SET 1", "PERFORM 1"]);
+  await page.getByLabel("Performance", { exact: true }).selectOption({ label: "LIVE SET" });
+  await expect.poll(async () => text(await readFake(page, [1, 0, 0, 0], 12))).toBe("LIVE SET    ");
+  await page.waitForTimeout(500);
+
+  t = running = await relaunch(t);
+  page = t.page;
+  await openPerformance(page);
+  await expect(page.getByLabel("Performance", { exact: true }).locator("option")).toHaveText(["LIVE SET", "LIVE SET 1", "PERFORM 1"]);
+  await expect(page.locator(".pf-head .name-btn")).toHaveText("LIVE SET");
+});

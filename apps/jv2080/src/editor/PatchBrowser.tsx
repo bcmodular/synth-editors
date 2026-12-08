@@ -90,12 +90,20 @@ function Buttons(p: { open: Open; user: UserBank; canWrite: boolean; onBrowse: (
   );
 }
 
-export function PatchBrowser({ link, session, tell }: { link: JvLink; session: JvSession; tell: Tell }) {
-  const [at, setAt] = useState<PresetRef>({ bank: 1, patch: 1 });
-  const [open, setOpen] = useState<Open>(null);
+// What the editor knows of the JV's patches: names and categories learnt from loads, and the USER bank's backup.
+export function usePatchKnowledge(link: JvLink, session: JvSession) {
   const { known: learnt, saw } = useKnownPatches();
   const user = useUserBank({ link, guard: session.guard, offline: session.offline });
   const known = useMemo(() => knownWithUser(learnt, user.state?.record), [learnt, user.state]);
+  return { known, saw, user };
+}
+
+export type PatchKnowledge = ReturnType<typeof usePatchKnowledge>;
+
+export function PatchBrowser({ session, tell, knowledge }: { session: JvSession; tell: Tell; knowledge: PatchKnowledge }) {
+  const [at, setAt] = useState<PresetRef>({ bank: 1, patch: 1 });
+  const [open, setOpen] = useState<Open>(null);
+  const { known, saw, user } = knowledge;
   const writes = useUserWrites(session, user, tell);
   const slotMenu = useSlotMenu(user, (p) => void writes.restore(p));
   const close = () => setOpen(null);

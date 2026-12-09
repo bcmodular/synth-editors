@@ -144,6 +144,23 @@ function Sidebar(p: SidebarProps) {
   );
 }
 
+// The part a library patch goes to. Selecting a part also opens its patch (when we hold it) in the Patch tab.
+function usePartSelection(session: JvSession, performances: Performances, onError: (m: string) => void) {
+  const [selected, setSelected] = useState<number | null>(null);
+  const { update, perf } = performances;
+  const { load } = session;
+  const selectPart = useCallback((i: number) => {
+    setSelected(i);
+    const sound = perf.parts[i]?.sound;
+    if (sound?.kind === "patch") load(sound.patch, sound.name);
+  }, [perf, load]);
+  const patchForPart = useCallback((e: LibEntry) => {
+    if (selected === null) return onError("Click a part's name on the desk first, then choose its patch.");
+    if (e.patch) update((cur) => setPart(cur, selected, { sound: fileSound(e.path, e.patch!) }));
+  }, [selected, update, onError]);
+  return { selected, selectPart, patchForPart };
+}
+
 function EditorApp({ link }: { link: JvLink }) {
   const [demo] = useState(isDemo);
   const { toast, setError, setNotice } = useToast();
@@ -173,12 +190,7 @@ function EditorApp({ link }: { link: JvLink }) {
     for (const e of walk(library.tree)) if (e.path === path) return e.patch;
     return undefined;
   }, [library.tree]);
-  const [selected, setSelected] = useState<number | null>(null); // the part a library patch goes to (an index)
-  const { update: updatePerformance } = performances;
-  const patchForPart = useCallback((e: LibEntry) => {
-    if (selected === null) return setError("Click a part's name on the desk first, then choose its patch.");
-    if (e.patch) updatePerformance((cur) => setPart(cur, selected, { sound: fileSound(e.path, e.patch!) }));
-  }, [selected, updatePerformance, setError]);
+  const { selected, selectPart, patchForPart } = usePartSelection(session, performances, setError);
   const openSet = useMemo(() => ({ path: session.state.setPath, slots: session.state.slots }),
     [session.state.setPath, session.state.slots]);
 
@@ -196,7 +208,7 @@ function EditorApp({ link }: { link: JvLink }) {
           {tab === "performance" ? (
             <PerformanceTab link={link} performances={performances} known={knowledge.known} onError={setError}
               editorPatch={session.patchNow} findLibraryPatch={findLibraryPatch} libraryTree={library.tree}
-              openSet={openSet} selected={selected} onSelect={setSelected} />
+              openSet={openSet} selected={selected} onSelect={selectPart} />
           ) : api ? (
             <>
               <CommonRow />

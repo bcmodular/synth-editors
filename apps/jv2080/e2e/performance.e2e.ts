@@ -188,6 +188,17 @@ test("a library patch goes to the selected part on a double-click, and to a part
   await expect(part(page, "PART 9").locator(".pf-sound")).toContainText("Audition");
 });
 
+test("selecting a part opens its patch in the Patch tab for editing", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  await part(page, "PART 7").getByRole("button", { name: "PART 7" }).click();
+  await libraryRow(page, "Audition").dblclick();
+  await part(page, "PART 9").getByRole("button", { name: "PART 9" }).click();
+  await part(page, "PART 7").getByRole("button", { name: "PART 7" }).click();
+  await tab(page, "PATCH").click();
+  await expect(page.locator("button.name-btn")).toHaveText(patchNameOf(PATCHES.file).trim());
+});
+
 test("the patch chooser's SET tab takes a slot of the open set", async () => {
   const { page } = (running = await start());
   await openPerformance(page);

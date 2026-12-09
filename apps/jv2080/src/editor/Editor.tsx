@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JvLink } from "../link/useJvLink";
 import { readPatch } from "../link/readPatch";
-import { bufferToPatch, emptyPatch } from "../core/patch";
+import { bufferToPatch, emptyPatch, type Patch } from "../core/patch";
 import { DialogHost } from "../ui/Dialog";
 import { CcSettings, LearnBar } from "./CcSettings";
 import { CommonRow } from "./CommonRow";
@@ -148,23 +148,29 @@ function Sidebar(p: SidebarProps) {
 
 const RHYTHM_PART = 10; // part 10 plays a rhythm set, which isn't a patch
 
+async function readPartPatch(link: JvLink, number: number): Promise<Patch | undefined> {
+  const buffer = emptyPatch();
+  return (await readPatch(link, buffer, () => {}, [0x02, number - 1, 0x00, 0x00])) ? bufferToPatch(buffer) : undefined;
+}
+
 // Opens a part's patch in the editor: the copy we hold, or for a JV patch the one the JV's part is playing, read from
 // the part's own temporary patch (not part 10: a rhythm set isn't a patch).
 function useOpenPart(link: JvLink, session: JvSession, performances: Performances, onError: (m: string) => void) {
   const { load, guard, offline } = session;
   const { perf } = performances;
-  const readFromJv = useCallback(async (number: number, name: string) => {
-    const buffer = emptyPatch();
-    const ok = await guard(() => readPatch(link, buffer, () => {}, [0x02, number - 1, 0x00, 0x00]));
-    const patch = ok ? bufferToPatch(buffer) : undefined;
+  const latest = useRef(0); // the newest selection: a slower read for an earlier one is dropped
+  const readFromJv = useCallback(async (number: number, name: string, asked: number) => {
+    const patch = await guard(() => readPartPatch(link, number));
+    if (asked !== latest.current) return;
     if (patch) load(patch, name);
     else onError(`Couldn't read part ${number}'s patch from the JV.`);
   }, [link, guard, load, onError]);
   return useCallback((i: number) => {
+    const asked = ++latest.current;
     const sound = perf.parts[i]?.sound;
     const number = PART_NUMBERS[i]!;
     if (sound?.kind === "patch") load(sound.patch, sound.name);
-    else if (sound && number !== RHYTHM_PART && !offline) void readFromJv(number, sound.name);
+    else if (sound && number !== RHYTHM_PART && !offline) void readFromJv(number, sound.name, asked);
   }, [perf, load, offline, readFromJv]);
 }
 

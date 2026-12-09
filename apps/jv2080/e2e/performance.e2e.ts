@@ -8,6 +8,7 @@ import { patchName } from "../src/core/patch";
 import { patchToBytes } from "../src/core/patchSet";
 import { performanceFromJson } from "../src/core/performanceFile";
 import { FAKE_ONLY, HW, finish, PATCHES, patchTitle, readFake, relaunch, start, takeSent, type JvApp } from "./jv";
+import { addrToInt } from "../src/core/sysex";
 
 let running: JvApp | undefined;
 test.beforeEach(() => test.skip(HW, FAKE_ONLY));
@@ -197,6 +198,18 @@ test("selecting a part opens its patch in the Patch tab for editing", async () =
   await part(page, "PART 7").getByRole("button", { name: "PART 7" }).click();
   await tab(page, "PATCH").click();
   await expect(page.locator("button.name-btn")).toHaveText(patchNameOf(PATCHES.file).trim());
+});
+
+test("selecting a part that plays a JV patch reads it from the JV into the Patch tab", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  // what part 6 is playing, as the JV holds it in the part's temporary patch (its name is enough to tell)
+  await page.evaluate(([at, bytes]) =>
+    (window as unknown as { __fakeJv: { store(at: number, b: number[]): void } }).__fakeJv.store(at, bytes),
+  [addrToInt([2, 5, 0, 0]), [...patchNameOf(PATCHES.b)].map((c) => c.charCodeAt(0))] as const);
+  await part(page, "PART 6").getByRole("button", { name: "PART 6" }).click();
+  await tab(page, "PATCH").click();
+  await expect(page.locator("button.name-btn")).toHaveText(patchNameOf(PATCHES.b).trim());
 });
 
 test("the patch chooser's SET tab takes a slot of the open set", async () => {

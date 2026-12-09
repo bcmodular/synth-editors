@@ -4,6 +4,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JvLink } from "../link/useJvLink";
+import { readPatch } from "../link/readPatch";
+import { bufferToPatch, emptyPatch } from "../core/patch";
 import { DialogHost } from "../ui/Dialog";
 import { CcSettings, LearnBar } from "./CcSettings";
 import { CommonRow } from "./CommonRow";
@@ -12,7 +14,7 @@ import { EditorContext } from "./EditorContext";
 import { LibraryBrowser } from "./LibraryBrowser";
 import { PatchBlock, SetBlock } from "./PatchesBlock";
 import { ToneColumn } from "./ToneColumn";
-import { setPart } from "../core/performance";
+import { PART_NUMBERS, setPart } from "../core/performance";
 import { fileSound } from "../performance/partSounds";
 import { PerformanceList } from "../performance/PerformanceList";
 import { PerformanceTab } from "../performance/PerformanceTab";
@@ -144,16 +146,37 @@ function Sidebar(p: SidebarProps) {
   );
 }
 
-// The part a library patch goes to. Selecting a part also opens its patch (when we hold it) in the Patch tab.
-function usePartSelection(session: JvSession, performances: Performances, onError: (m: string) => void) {
+const RHYTHM_PART = 10; // part 10 plays a rhythm set, which isn't a patch
+
+// Opens a part's patch in the editor: the copy we hold, or for a JV patch the one the JV's part is playing, read from
+// the part's own temporary patch (not part 10: a rhythm set isn't a patch).
+function useOpenPart(link: JvLink, session: JvSession, performances: Performances, onError: (m: string) => void) {
+  const { load, guard, offline } = session;
+  const { perf } = performances;
+  const readFromJv = useCallback(async (number: number, name: string) => {
+    const buffer = emptyPatch();
+    const ok = await guard(() => readPatch(link, buffer, () => {}, [0x02, number - 1, 0x00, 0x00]));
+    const patch = ok ? bufferToPatch(buffer) : undefined;
+    if (patch) load(patch, name);
+    else onError(`Couldn't read part ${number}'s patch from the JV.`);
+  }, [link, guard, load, onError]);
+  return useCallback((i: number) => {
+    const sound = perf.parts[i]?.sound;
+    const number = PART_NUMBERS[i]!;
+    if (sound?.kind === "patch") load(sound.patch, sound.name);
+    else if (sound && number !== RHYTHM_PART && !offline) void readFromJv(number, sound.name);
+  }, [perf, load, offline, readFromJv]);
+}
+
+// The part a library patch goes to; selecting a part also opens its patch in the Patch tab.
+function usePartSelection(link: JvLink, session: JvSession, performances: Performances, onError: (m: string) => void) {
   const [selected, setSelected] = useState<number | null>(null);
-  const { update, perf } = performances;
-  const { load } = session;
+  const { update } = performances;
+  const openPart = useOpenPart(link, session, performances, onError);
   const selectPart = useCallback((i: number) => {
     setSelected(i);
-    const sound = perf.parts[i]?.sound;
-    if (sound?.kind === "patch") load(sound.patch, sound.name);
-  }, [perf, load]);
+    openPart(i);
+  }, [openPart]);
   const patchForPart = useCallback((e: LibEntry) => {
     if (selected === null) return onError("Click a part's name on the desk first, then choose its patch.");
     if (e.patch) update((cur) => setPart(cur, selected, { sound: fileSound(e.path, e.patch!) }));
@@ -190,7 +213,7 @@ function EditorApp({ link }: { link: JvLink }) {
     for (const e of walk(library.tree)) if (e.path === path) return e.patch;
     return undefined;
   }, [library.tree]);
-  const { selected, selectPart, patchForPart } = usePartSelection(session, performances, setError);
+  const { selected, selectPart, patchForPart } = usePartSelection(link, session, performances, setError);
   const openSet = useMemo(() => ({ path: session.state.setPath, slots: session.state.slots }),
     [session.state.setPath, session.state.slots]);
 

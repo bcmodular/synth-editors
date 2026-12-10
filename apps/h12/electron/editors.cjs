@@ -1,12 +1,15 @@
 // Opens a synth's editor (TB-3, JV-2080, SP-404, S-1) on the editor screen, the Iiyama, and moves the pointer there.
 // The editor goes there itself: it's launched with --show-on=<the screen's name> (packages/editor-window), and if
-// it's already running, that launch hands the argument to the running one and quits. A run from this checkout: a
-// running editor gets the hand-over at once; else, if its build (dist/) is older than its sources, it's built first
-// (npm start), which takes a few seconds.
+// it's already running, that launch hands the argument to the running one and quits. The editor is the packaged app
+// in /Applications when there is one (scripts/package-local.mjs builds them on each push; a build that was waiting
+// for the app to quit goes in first), so it runs under its own name and icon. Without one it's a run from this
+// checkout: a running editor gets the hand-over at once; else, if its build (dist/) is older than its sources, it's
+// built first (npm start), which takes a few seconds.
 const { execFile, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { app, screen } = require("electron");
+const { readyBinary } = require("../../../scripts/localApps.cjs");
 
 const ROOT = path.resolve(__dirname, "..", "..", "..");
 const EDITORS = new Set(["tb3", "jv2080", "sp404", "s1"]); // apps/<id>, workspace @synth-editors/<id>
@@ -58,11 +61,18 @@ function environment() {
   return env;
 }
 
-function launch(id, args) {
+// The command for a run from this checkout, and whether it builds first.
+function checkoutRun(id, args) {
   const appDir = path.join(ROOT, "apps", id);
-  const build = !running(id) && stale(appDir);
-  const [cmd, argv] = build ? ["npm", ["start", "-w", `@synth-editors/${id}`, "--", ...args]] : [process.execPath, [appDir, ...args]];
-  console.log(`Opening the ${id} editor${build ? " (building it first)" : ""}.`);
+  if (running(id) || !stale(appDir)) return { cmd: process.execPath, argv: [appDir, ...args], note: "" };
+  return { cmd: "npm", argv: ["start", "-w", `@synth-editors/${id}`, "--", ...args], note: " (building it first)" };
+}
+
+function launch(id, args) {
+  const packaged = readyBinary(id);
+  const run = packaged ? { cmd: packaged, argv: args, note: " (the packaged app)" } : checkoutRun(id, args);
+  const { cmd, argv, note } = run;
+  console.log(`Opening the ${id} editor${note}.`);
   const child = spawn(cmd, argv, { cwd: ROOT, env: environment(), detached: true, stdio: "ignore" });
   child.on("error", (e) => console.warn(`Couldn't open the ${id} editor:`, e.message));
   child.unref();

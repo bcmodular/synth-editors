@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- The S-1 Editor's icon, in the TB-3 and JV-2080 Editors' style: a dark panel with a drawn, stepped wave, as the
+       editor's OSC DRAW section shows it (its cyan), and "S-1" in the editor's green. Rendered to icon.png by
+       scripts/makeIcon.mjs. -->
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2b30" />
+      <stop offset="1" stop-color="#141417" />
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0c0e" />
+      <stop offset="1" stop-color="#18191c" />
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#panel)" />
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="3" />
+  <rect x="172" y="206" width="680" height="290" rx="22" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+  <line x1="180" y1="351" x2="844" y2="351" stroke="#ffffff" stroke-opacity="0.06" stroke-width="3" />
+  <path d="M192,351 V300 H272 V244 H352 V276 H432 V332 H512 V404 H592 V458 H672 V426 H752 V376 H832 V351 Z"
+    fill="#8de3ee" fill-opacity="0.22" />
+  <path d="M192,351 V300 H272 V244 H352 V276 H432 V332 H512 V404 H592 V458 H672 V426 H752 V376 H832 V351"
+    fill="none" stroke="#8de3ee" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="512" y="812" text-anchor="middle" font-family="Archivo" font-weight="800" font-stretch="75%" font-size="250"
+    letter-spacing="6" fill="#7be890">S-1</text>
+</svg>

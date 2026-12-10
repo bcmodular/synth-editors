@@ -1,0 +1,7 @@
+#!/bin/sh
+# Repackages the editors a push changes and installs them in /Applications (scripts/package-local.mjs), in the
+# background: the push doesn't wait, and a failed build never stops it. Turned on with:
+#   git config core.hooksPath .githooks
+PATH="/opt/homebrew/bin:$PATH"
+node "$(git rev-parse --show-toplevel)/scripts/package-local.mjs" --pre-push || true
+exit 0

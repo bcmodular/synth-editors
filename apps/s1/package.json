@@ -10,7 +10,8 @@
     "dev": "node scripts/dev.mjs",
     "build": "vite build",
     "start": "vite build && electron .",
-    "e2e": "vite build && playwright test"
+    "e2e": "vite build && playwright test",
+    "package": "vite build && node scripts/package.mjs"
   },
   "dependencies": {
     "@synth-editors/editor-window": "*"
@@ -23,8 +24,52 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
     "electron": "45.2.1",
+    "electron-builder": "^26.18.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.3.5"
+  },
+  "build": {
+    "appId": "com.bcmodular.s1editor",
+    "productName": "S-1 Editor",
+    "artifactName": "S-1-Editor-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "icon": "build/icon.png",
+    "files": [
+      "electron/**",
+      "dist/**",
+      "package.json"
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ],
+      "category": "public.app-category.music",
+      "identity": "-",
+      "hardenedRuntime": false
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
   }
 }

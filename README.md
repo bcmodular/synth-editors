@@ -41,6 +41,17 @@ To install the TB-3 Editor without Node, or to package a release, see
 every feature. SP40MORE, the SP-404 MK2 editor, has its own [README](apps/sp404/README.md) (installing, releasing) and
 [user guide](apps/sp404/docs/user-guide.md).
 
+On a Mac, the four editors can also be installed in `/Applications` as apps with their own names and icons (a run
+from the checkout shows as "Electron"), and kept up to date on every push:
+
+```bash
+git config core.hooksPath .githooks   # once: each push repackages the editors it changes, in the background
+npm run package:local                 # all four now (or: npm run package:local -- tb3 sp404)
+```
+
+A running editor is never replaced: its new build waits and goes in once the app has quit, the next time a push
+packages or the H12 app's Editor key opens it. The log is `~/Library/Logs/synth-editors-package.log`.
+
 `npm run dev:browser -w @synth-editors/tb3` serves the renderer on its own for use in Chrome,
 which asks for MIDI + SysEx permission on first load.
 

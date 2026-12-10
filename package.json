@@ -29,7 +29,9 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "package:tb3": "npm run package -w @synth-editors/tb3",
     "package:sp404": "npm run package -w @synth-editors/sp404",
-    "package:jv2080": "npm run package -w @synth-editors/jv2080"
+    "package:jv2080": "npm run package -w @synth-editors/jv2080",
+    "package:s1": "npm run package -w @synth-editors/s1",
+    "package:local": "node scripts/package-local.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

@@ -37,6 +37,12 @@ TB3_PORT="H12MIDI-Pro Port 4" npm run test:tb3    # Playwright against the real 
 npm run test:jv2080                               # the same against the real JV-2080 (JV_PORT, default H12 Port 5)
 ```
 
+The four editors are also installed in `/Applications` as packaged apps (TB-3 Editor, JV-2080 Editor, SP40MORE,
+S-1 Editor), which the H12 deck's Editor key opens. `.githooks/pre-push` (`git config core.hooksPath .githooks`)
+repackages the editors a push changes, in the background (`scripts/package-local.mjs`, log in
+`~/Library/Logs/synth-editors-package.log`); `npm run package:local` does all four at once. A running editor keeps
+its old build until it has quit.
+
 The e2e tests run with the window hidden and out of the Dock; `E2E_SHOW=1` shows it, to watch a test.
 A change is done when all four pass (the last only if the TB-3 is connected). The user often has `npm run dev:tb3`
 open and tests on the hardware as work goes along, so keep the app runnable between commits.

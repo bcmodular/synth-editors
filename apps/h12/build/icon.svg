@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- The H12 Target Switcher's icon, in the editors' style: a dark panel with the deck's fifteen keys, the chosen
+       target lit in the app's blue, and "H12" in the same blue. Rendered to icon.png by scripts/makeIcon.mjs. -->
+  <defs>
+    <linearGradient id="panel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a2b30" />
+      <stop offset="1" stop-color="#141417" />
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0c0e" />
+      <stop offset="1" stop-color="#18191c" />
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#panel)" />
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#ffffff" stroke-opacity="0.08" stroke-width="3" />
+  <g>
+    <rect x="172.0" y="206.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="311.6" y="206.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="451.2" y="206.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="590.8" y="206.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="730.4" y="206.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="172.0" y="308.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="311.6" y="308.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="451.2" y="308.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="590.8" y="308.0" width="121.6" height="84" rx="16" fill="#39b5ff" />
+    <rect x="730.4" y="308.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="172.0" y="410.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="311.6" y="410.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="451.2" y="410.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="590.8" y="410.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+    <rect x="730.4" y="410.0" width="121.6" height="84" rx="16" fill="url(#screen)" stroke="#000" stroke-opacity="0.6" stroke-width="3" />
+  </g>
+  <text x="512" y="812" text-anchor="middle" font-family="Archivo" font-weight="800" font-stretch="75%" font-size="250"
+    letter-spacing="6" fill="#39b5ff">H12</text>
+</svg>

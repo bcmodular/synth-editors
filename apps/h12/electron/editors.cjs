@@ -9,9 +9,10 @@ const { execFile, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { app, screen } = require("electron");
-const { readyBinary } = require("../../../scripts/localApps.cjs");
 
-const ROOT = path.resolve(__dirname, "..", "..", "..");
+// The checkout the editors are built from. A packaged H12 app has it from its build (scripts/package-local.mjs
+// records it in package.json); one built any other way has none, and can't open editors.
+const ROOT = app.isPackaged ? require("../package.json").checkout : path.resolve(__dirname, "..", "..", "..");
 const EDITORS = new Set(["tb3", "jv2080", "sp404", "s1"]); // apps/<id>, workspace @synth-editors/<id>
 const EDITOR_SCREEN = /PLE2208|iiyama/i;
 // What the editor mustn't inherit from this app's run: its dev server, and its tests' switches.
@@ -61,15 +62,27 @@ function environment() {
   return env;
 }
 
-// The command for a run from this checkout, and whether it builds first.
+// The installed editor's program (scripts/localApps.cjs, read from the checkout), if it's installed.
+function packagedBinary(id) {
+  try {
+    return require(path.join(ROOT, "scripts", "localApps.cjs")).readyBinary(id);
+  } catch (e) {
+    console.warn("Couldn't look for the packaged editor:", e.message);
+    return undefined;
+  }
+}
+
+// The command for a run from the checkout, and whether it builds first. Electron itself can only start it from a
+// checkout run of this app: the packaged app's program is this app, so that one always goes through npm start.
 function checkoutRun(id, args) {
   const appDir = path.join(ROOT, "apps", id);
-  if (running(id) || !stale(appDir)) return { cmd: process.execPath, argv: [appDir, ...args], note: "" };
+  const direct = !app.isPackaged && (running(id) || !stale(appDir));
+  if (direct) return { cmd: process.execPath, argv: [appDir, ...args], note: "" };
   return { cmd: "npm", argv: ["start", "-w", `@synth-editors/${id}`, "--", ...args], note: " (building it first)" };
 }
 
 function launch(id, args) {
-  const packaged = readyBinary(id);
+  const packaged = packagedBinary(id);
   const run = packaged ? { cmd: packaged, argv: args, note: " (the packaged app)" } : checkoutRun(id, args);
   const { cmd, argv, note } = run;
   console.log(`Opening the ${id} editor${note}.`);
@@ -89,6 +102,7 @@ function pointerTo({ bounds: b }) {
 // Opens editor `id` on the editor screen (or where it last was, with that screen off). A message if it can't.
 function openEditor(id) {
   if (!EDITORS.has(id)) return `No editor called ${id}`;
+  if (!ROOT) return "This build of the app doesn't know where the editors are";
   const display = editorScreen();
   launch(id, display ? [`--show-on=${display.label}`] : []);
   if (display) pointerTo(display);

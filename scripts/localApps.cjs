@@ -1,14 +1,15 @@
-// The editors as packaged Mac apps on this computer: where a build waits (the stage), where it is installed, and the
-// move from one to the other. scripts/package-local.mjs builds them (the pre-push hook runs it), and the H12 app's
-// Editor key opens them (apps/h12/electron/editors.cjs). A running app is never replaced: its build waits on the
-// stage until the app has quit, and goes in the next time either of those two runs.
+// The editors and the H12 app as packaged Mac apps on this computer: where a build waits (the stage), where it is
+// installed, and the move from one to the other. scripts/package-local.mjs builds them (the pre-push hook runs it),
+// and the H12 app's Editor key opens the editors (apps/h12/electron/editors.cjs). A running app is never replaced:
+// its build waits on the stage until the app has quit, and goes in the next time either of those two runs.
 const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
-const EDITORS = ["tb3", "jv2080", "sp404", "s1"]; // apps/<id>
+const EDITORS = ["tb3", "jv2080", "sp404", "s1"]; // apps/<id>: what the H12 app's Editor key opens
+const APPS = [...EDITORS, "h12"]; // everything packaged
 const APPS_DIR = process.env.SYNTH_EDITORS_APPS ?? "/Applications";
 // Outside Documents: signing fails in a folder that syncs with iCloud.
 const STAGE = process.env.SYNTH_EDITORS_STAGE ?? path.join(os.homedir(), "Library", "Caches", "synth-editors");
@@ -62,4 +63,6 @@ function readyBinary(id) {
   return fs.existsSync(binary(id)) ? binary(id) : undefined;
 }
 
-module.exports = { EDITORS, ROOT, STAGE, appDir, productName, stageDir, installedApp, installStaged, readyBinary };
+module.exports = {
+  APPS, EDITORS, ROOT, STAGE, appDir, productName, stageDir, installedApp, installStaged, readyBinary,
+};

@@ -1,10 +1,11 @@
-// Packages the editors as Mac apps for this computer and installs them in /Applications, so they run under their
-// own names and icons (a run from the checkout shows as "Electron").
+// Packages the editors and the H12 app as Mac apps for this computer and installs them in /Applications, so they run
+// under their own names and icons (a run from the checkout shows as "Electron"). Each build records where this
+// checkout is (package.json › checkout), which the packaged H12 app needs to find the editors (electron/editors.cjs).
 //
-//   node scripts/package-local.mjs              all four editors
+//   node scripts/package-local.mjs              all of them
 //   node scripts/package-local.mjs tb3 sp404    just these
 //   node scripts/package-local.mjs --pre-push   what .githooks/pre-push runs: reads git's list of pushed refs, works
-//                                               out which editors the push changes, and builds those in the
+//                                               out which apps the push changes, and builds those in the
 //                                               background, so the push doesn't wait
 //
 // One build at a time (a lock on the stage). Progress goes to ~/Library/Logs/synth-editors-package.log in the
@@ -17,12 +18,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const local = createRequire(import.meta.url)("./localApps.cjs");
-const { EDITORS, ROOT, STAGE } = local;
+const { APPS, ROOT, STAGE } = local;
 const LOG = path.join(os.homedir(), "Library", "Logs", "synth-editors-package.log");
 const LOCK = path.join(STAGE, "lock");
 const LOCK_STALE_MS = 15 * 60_000;
 const NO_COMMIT = /^0+$/;
-const SHARED = /^(packages\/|package-lock\.json$|scripts\/(localApps|package-local)\.)/; // these change every editor
+const SHARED = /^(packages\/|package-lock\.json$|scripts\/(localApps|package-local)\.)/; // these change every app
 const OUTCOME = {
   installed: "installed",
   current: "already current",
@@ -45,13 +46,13 @@ function pushedFiles(line) {
   }
 }
 
-const editorsFor = (files) =>
-  files.some((f) => SHARED.test(f)) ? EDITORS : EDITORS.filter((id) => files.some((f) => f.startsWith(`apps/${id}/`)));
+const appsFor = (files) =>
+  files.some((f) => SHARED.test(f)) ? APPS : APPS.filter((id) => files.some((f) => f.startsWith(`apps/${id}/`)));
 
-// The editors a push changes, from the lines git gives a pre-push hook.
-function editorsPushed(stdin) {
+// The apps a push changes, from the lines git gives a pre-push hook.
+function appsPushed(stdin) {
   const lists = stdin.split("\n").filter(Boolean).map(pushedFiles);
-  return lists.includes(undefined) ? EDITORS : editorsFor(lists.flat());
+  return lists.includes(undefined) ? APPS : appsFor(lists.flat());
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -78,12 +79,13 @@ function run(cmd, args, cwd) {
   if (r.status !== 0) throw new Error(`${cmd} ${args[0]} failed`);
 }
 
-// Builds one editor's page and its app bundle onto the stage, then installs it. Returns what happened, in words.
-function packageEditor(id) {
+// Builds one app's page and its bundle onto the stage, then installs it. Returns what happened, in words.
+function packageApp(id) {
   const cwd = local.appDir(id);
   const arch = process.arch === "arm64" ? "--arm64" : "--x64";
   const out = `-c.directories.output=${local.stageDir(id)}`;
-  const builder = ["electron-builder", "--mac", "dir", arch, "--publish", "never", out];
+  const checkout = `-c.extraMetadata.checkout=${ROOT}`;
+  const builder = ["electron-builder", "--mac", "dir", arch, "--publish", "never", out, checkout];
   try {
     fs.utimesSync(LOCK, new Date(), new Date()); // still alive
     run("npx", ["vite", "build"], cwd);
@@ -99,12 +101,25 @@ function notify(text) {
   spawnSync("osascript", ["-e", script], { stdio: "ignore" });
 }
 
+// Puts in any builds that were waiting for their apps to quit (the ones about to be rebuilt can wait for that).
+function installWaiting(ids) {
+  for (const id of APPS.filter((a) => !ids.includes(a))) {
+    try {
+      const went = local.installStaged(id) === "installed";
+      if (went) say(`${local.productName(id)}: installed the build that was waiting`);
+    } catch (e) {
+      say(`${local.productName(id)}: couldn't install the waiting build (${e.message})`);
+    }
+  }
+}
+
 async function packageAll(ids, background) {
   await takeLock();
   try {
+    installWaiting(ids);
     const lines = ids.map((id) => {
       say(`Packaging ${local.productName(id)}`);
-      const line = `${local.productName(id)}: ${packageEditor(id)}`;
+      const line = `${local.productName(id)}: ${packageApp(id)}`;
       say(line);
       return line;
     });
@@ -124,7 +139,7 @@ function inBackground(ids) {
 }
 
 function prePush() {
-  const ids = editorsPushed(fs.readFileSync(0, "utf8"));
+  const ids = appsPushed(fs.readFileSync(0, "utf8"));
   if (!ids.length) return;
   inBackground(ids);
   console.log(`Repackaging ${ids.map(local.productName).join(", ")} in the background (log: ${LOG}).`);
@@ -135,9 +150,9 @@ async function main(args) {
   if (args[0] === "--pre-push") return prePush();
   const background = args[0] === "--background";
   const ids = args.filter((a) => !a.startsWith("--"));
-  const unknown = ids.filter((id) => !EDITORS.includes(id));
-  if (unknown.length) throw new Error(`No editor called ${unknown.join(", ")} (there are: ${EDITORS.join(", ")})`);
-  const ok = await packageAll(ids.length ? ids : EDITORS, background);
+  const unknown = ids.filter((id) => !APPS.includes(id));
+  if (unknown.length) throw new Error(`No app called ${unknown.join(", ")} (there are: ${APPS.join(", ")})`);
+  const ok = await packageAll(ids.length ? ids : APPS, background);
   process.exitCode = ok ? 0 : 1;
 }
 

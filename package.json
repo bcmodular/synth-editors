@@ -31,7 +31,8 @@
     "package:sp404": "npm run package -w @synth-editors/sp404",
     "package:jv2080": "npm run package -w @synth-editors/jv2080",
     "package:s1": "npm run package -w @synth-editors/s1",
-    "package:local": "node scripts/package-local.mjs"
+    "package:local": "node scripts/package-local.mjs",
+    "package:h12": "npm run package -w @synth-editors/h12"
   },
   "devDependencies": {
     "@types/node": "^26.6.6",

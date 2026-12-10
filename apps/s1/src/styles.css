@@ -31,7 +31,10 @@
 html, body { margin: 0; background: var(--body); color: var(--text); overflow: hidden; }
 button, select { font: inherit; color: inherit; }
 
-.app { width: 1700px; padding: 10px 14px; display: grid; grid-template-columns: 320px 1fr; gap: 14px; }
+/* A fixed height as well as width: the fit zoom (ui/useFitZoom.ts) divides the window by the root's size, and text
+   wraps a little differently at each zoom, so a content-sized root could change height with the zoom, change the
+   zoom again, and never settle (it did on a 1920 × 1050 screen). */
+.app { width: 1700px; height: 940px; overflow: hidden; padding: 10px 14px; display: grid; grid-template-columns: 320px 1fr; gap: 14px; }
 .side { display: flex; flex-direction: column; gap: 12px; border-right: 1px solid var(--edge); padding-right: 14px; }
 .main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 

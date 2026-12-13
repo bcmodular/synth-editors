@@ -29,6 +29,17 @@ export interface RigSource {
   sockets: number[]; // user-in source values, one per strip; empty for FX returns
   phantom: string | null; // a note: never written
   notes: string | null;
+  takeover: RigTakeover | null; // another input that can use these channels instead
+}
+
+// An input with no channel of its own that can take over a source's channels (an extra TR-8S output on a DAW return's
+// channel): its socket, name, colour and icon replace the source's while it's on.
+export interface RigTakeover {
+  name: string;
+  colour: number | null;
+  icon: number | null;
+  sockets: number[]; // one per strip of the source it takes over
+  notes: string | null;
 }
 
 // A device a shared bus can be switched to (the Sampler bus: the SP-404 or the iPad).
@@ -117,17 +128,19 @@ export function parseStrips(f: Field): Strip[] {
 
 const SOCKETS: [RegExp, number][] = [
   [/^xlr\s+(.+)$/i, USER_SOURCE.local],
+  [/^aes50-?a\s+(.+)$/i, USER_SOURCE.aes50a],
+  [/^aes50-?b\s+(.+)$/i, USER_SOURCE.aes50b],
   [/^aux in\s+(.+)$/i, USER_SOURCE.aux],
   [/^card\s+(.+)$/i, USER_SOURCE.card],
 ];
 
-// "XLR 9-10", "aux in 5", "card 1" → user-in source values.
+// "XLR 9-10", "AES50-A 1-2" (a stagebox's inputs), "aux in 5", "card 1" → user-in source values.
 export function parseSockets(f: Field): number[] {
   for (const [pattern, base] of SOCKETS) {
     const m = pattern.exec(textOf(f));
     if (m) return parseRange(sub(f, m[1])).map((n) => base + n);
   }
-  return fail(f, `"${textOf(f)}" isn't a socket like "XLR 9-10", "aux in 5" or "card 1"`);
+  return fail(f, `"${textOf(f)}" isn't a socket like "XLR 9-10", "AES50-A 1-2", "aux in 5" or "card 1"`);
 }
 
 const OUTPUTS: [RegExp, Logical["kind"]][] = [
@@ -181,6 +194,18 @@ function onePer<T>(f: Field, items: T[], count: number): T[] {
   return items;
 }
 
+function parseTakeover(f: Field, sockets: number[]): RigTakeover | null {
+  if (f.value === undefined) return null;
+  const t = f.value as Json;
+  const at = (value: unknown): Field => ({ value, where: `${f.where}, takeover "${String(t.name)}"` });
+  if (!sockets.length) fail(f, "only a source with a socket can be taken over");
+  if (t.socket === undefined) fail(at(t.socket), "a takeover needs a socket");
+  return {
+    name: nameOf(at(t.name)), colour: colourOf(at(t.colour)), icon: iconOf(at(t.icon)),
+    sockets: onePer(at(t.socket), parseSockets(at(t.socket)), sockets.length), notes: noteOf(t.notes),
+  };
+}
+
 function parseSource(j: Json, i: number): RigSource {
   const at = (value: unknown): Field => ({ value, where: `sources[${i}] (${String(j.name ?? j.strip)})` });
   const strips = parseStrips(at(j.strip));
@@ -188,7 +213,7 @@ function parseSource(j: Json, i: number): RigSource {
   if (sockets.length && strips[0]!.kind !== "ch") fail(at(j.socket), "only channels take a socket");
   return {
     strips, name: nameOf(at(j.name)), colour: colourOf(at(j.colour)), icon: iconOf(at(j.icon)), sockets,
-    phantom: noteOf(j.phantom), notes: noteOf(j.notes),
+    phantom: noteOf(j.phantom), notes: noteOf(j.notes), takeover: parseTakeover(at(j.takeover), sockets),
   };
 }
 

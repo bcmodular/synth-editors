@@ -7,6 +7,7 @@ import { loadPresetPlan } from "./presetPlanner";
 import type { PathRequest } from "./pathCheck";
 import { recallPlan, saveSnippetPlan } from "./show";
 import { includeEffects, removeSend, sendTo, type Plan, type PlanContext, type SendMode } from "./planner";
+import { takeoverPlan } from "./takeover";
 
 export interface ToolOutcome {
   text: string;
@@ -118,6 +119,11 @@ export const TOOLS: Anthropic.Tool[] = [
     }),
   },
   {
+    name: "take_over",
+    description: "Put an extra input (one with no channel of its own, like TR-8S Out 3 or JV-2080 Dir1) on the channels a DAW return normally uses (on true), or put the DAW return back (on false). Changes the channels' input, name, colour and icon. get_state lists the extra inputs and which is on.",
+    input_schema: object({ input: name("The extra input's name, or the DAW return's"), on: { type: "boolean" } }),
+  },
+  {
     name: "check_rig",
     description: "Read the desk and compare it with the rig file (the studio's intended setup): what differs, by area. Writes nothing; the Setup panel's Apply puts it right.",
     input_schema: object({}),
@@ -154,6 +160,7 @@ const RUNNERS: Record<string, (host: ToolHost, input: Input) => Promise<ToolOutc
   undo: (host) => host.undo(),
   check_path: async (host, input) => host.check({ source: str(input.source), destination: str(input.destination) }),
   check_rig: (host) => host.checkRig(),
+  take_over: (host, input) => host.run((ctx) => takeoverPlan(ctx, { input: str(input.input), on: input.on === true })),
   trace_signal: (host, input) =>
     host.trace({ source: str(input.source), destination: str(input.destination), seconds: typeof input.seconds === "number" ? input.seconds : 3 }),
   recall: (host, input) => host.run((ctx) => recallPlan(ctx, { kind: input.kind === "snippet" ? "snippet" : "scene", name: str(input.name) })),

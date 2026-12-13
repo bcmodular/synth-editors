@@ -11,5 +11,6 @@ export async function checkRigNow(desk: Desk): Promise<{ text: string; kind: str
   if ("error" in loaded) return { text: loaded.error, kind: "error" };
   if (!desk.client || desk.link !== "connected") return { text: "The desk isn't connected.", kind: "offline" };
   await readAll(desk.client, loaded.targets.map((t) => t.param));
-  return { text: driftText(planSetup(loaded.targets, (a) => desk.cache.get(a))), kind: "state" };
+  const get = (a: string) => desk.cache.get(a);
+  return { text: driftText(planSetup(loaded.live(get), get)), kind: "state" };
 }

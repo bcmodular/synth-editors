@@ -18,7 +18,7 @@ addresses and value tables are in [docs/x32-osc-reference.md](../../docs/x32-osc
 ## What it does
 
 The **Desk** panel is always at the top. Below it, the **Play** tab has what's used day to day (Chat, Tempo and
-Sends), and the **Setup** tab has the rest (Set up from rig file and Rig).
+Sends and Extra inputs), and the **Setup** tab has the rest (Set up from rig file and Rig).
 
 - **Desk:** finds the X32 on the network by broadcast, connects, and shows the model, firmware and link state.
 - **Chat:** requests in plain language. The model plans each one with the same tools as the panels below:
@@ -30,7 +30,8 @@ Sends), and the **Setup** tab has the rest (Set up from rig file and Rig).
     mute groups, faders and DCAs, the send, the bus, and where the bus goes; and, while the source plays, from the
     desk's meters along the path ("trace the TB-3 to the reverb, it's playing");
   - whether the desk still matches the rig file ("is everything still set up right?");
-  - scenes and snippets: recall one by name, or save the routing as a snippet ("save this as TR-8S into SP-404").
+  - scenes and snippets: recall one by name, or save the routing as a snippet ("save this as TR-8S into SP-404");
+  - extra inputs ("bring in the JV-2080's direct outs"), as in the Extra inputs panel.
 
   Plans that only add a send, or save a new snippet, are applied at once. Anything that turns a send down, switches
   something off, changes an insert or an effect, loads a preset, or loads a scene or snippet waits for **Apply**. **Undo** reverses
@@ -42,6 +43,10 @@ Sends), and the **Setup** tab has the rest (Set up from rig file and Rig).
   free: the button leaves it alone, and the chat can set its time.
 - **Sends:** the same send plans from drop-downs, without the model. A button is applied at once, with no Apply step
   (still guarded, read back and undoable). Stopping a send turns it down to -∞ and leaves it switched on.
+- **Extra inputs:** outputs with no channel of their own (the TR-8S's assignable outs 3-6 on the SD16, the JV-2080's
+  direct outs), each of which can take over a DAW return's channels: a row per channel or pair, with the DAW return
+  and the extra input to choose between. Pressing one switches the channels' input, name, colour and icon at once;
+  Undo in the Sends panel puts it back. The rig file's `takeover` entries say which input can take which channels.
 - **Set up from rig file:** *Check against rig file* reads the desk and lists every setting that differs from the rig
   file, by area, plus the steps only a person can do (phantom power, gain). *Apply* saves a dated backup scene, writes
   the ticked areas (routing first, names last), reads everything back, and saves a "Studio base" scene.
@@ -53,7 +58,8 @@ Sends), and the **Setup** tab has the rest (Set up from rig file and Rig).
 - **Never:** phantom power, preamp gain, channel or main faders, the main and monitor sections, network or MIDI
   settings, scene safes. Every write is checked against an allowed list before anything is sent:
   - setup: `SETUP_ALLOWED` in [src/core/applier.ts](src/core/applier.ts);
-  - chat and Sends: `chatAllowed` in [src/core/operator.ts](src/core/operator.ts).
+  - chat, Sends and Extra inputs: `chatAllowed` in [src/core/operator.ts](src/core/operator.ts) (for extra inputs, only
+    the input, name, colour and icon of the channels the rig file lets them take over).
 - **Loop guards** ([src/core/guards.ts](src/core/guards.ts)), checked on the desk as the plan would leave it:
   - a device's return is never sent to its own feed;
   - an FX return is never sent back into its own effect;
@@ -115,7 +121,7 @@ with where it is.
 
 | Section | Each entry |
 |---|---|
-| `sources` | `strip` ("ch 7-8", "aux 3", "fxrtn 1-2"), `name` (12 characters at most), `colour` (OFF, RD, GN, YE, BL, MG, CY, WH), `icon` (a name from `ICONS` in [src/core/enums.ts](src/core/enums.ts)), `socket` ("XLR 11-12", "aux in 5", "card 1"), and optional `phantom` and `notes` |
+| `sources` | `strip` ("ch 7-8", "aux 3", "fxrtn 1-2"), `name` (12 characters at most), `colour` (OFF, RD, GN, YE, BL, MG, CY, WH), `icon` (a name from `ICONS` in [src/core/enums.ts](src/core/enums.ts)), `socket` ("XLR 11-12", "AES50-A 1-2" for the SD16's inputs, "aux in 5", "card 1"), and optional `phantom`, `notes` and `takeover` (an extra input that can use the channels instead: `name`, `colour`, `icon`, `socket`, `notes`) |
 | `unused` | `strips` to leave unnamed (aux strips are also muted), and a `colour` for them |
 | `spare` | channels that keep a socket but no name |
 | `unused` | also `outputs` ("XLR out 1-4", "aux out 1-5") with nothing plugged in: the USB card takes what it needs of them, the rest are off |

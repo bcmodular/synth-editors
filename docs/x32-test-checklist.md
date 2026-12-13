@@ -15,6 +15,12 @@ the most useful thing to send me.
 - [ ] Re-cable for the 29 Nov layout (every socket on the channel with its number; the cabling steps are in
       docs/x32-spec.md, "Decided 29 Nov (routing review)"), then **Apply** everything in the Setup panel. Afterwards ch 15-16 are the TB-3, ch 11 the TR-8S
       kick, bus 11-12 "To SP-404" on XLR out 7-8 and bus 13-14 "To iPad" on XLR out 5-6.
+- [ ] With the SD16 on AES50-A (13 Dec layout, docs/x32-spec.md, "Decided 13 Dec"): **Apply** in the Setup panel.
+      Afterwards ch 7-8 (SP-404), 9-12 (TR-8S), 14 (guitar), 15-16 (TB-3), 17-19 (S-1, TD-3-MO) read the SD16, and
+      ch 3-4 the JV-2080's MIX OUT on XLR in 9-10. Each is heard on its channel.
+- [ ] Play tab, **Extra inputs**: switch ch 25-26 to **JV-2080 Dir1** (a JV part set to Output Assign DIR1 is heard on
+      ch 25-26), and ch 29 to **TR-8S Out 3** (a TR-8S instrument on assignable out 3). Switch back; **Undo** works too.
+      Then the Setup check shows no drift for a channel left taken over.
 - [ ] Note: on 25 Nov the main fader was at -∞, and the TB-3's channel too. Raise them before the tests that listen.
 
 ## 1. Sends

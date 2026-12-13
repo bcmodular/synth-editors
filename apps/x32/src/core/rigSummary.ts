@@ -8,12 +8,24 @@ import { formatDb } from "./faderLaw";
 import { sameName } from "./names";
 import { busName, deriveRig, stripLabel, type Destination, type FxSlot, type Lookup, type Rig, type Source } from "./rig";
 import { liveTarget, type SharedBus } from "./shared";
+import type { RigSource } from "./rigFile";
 import { showSlots } from "./show";
+import { isTakenOver, takeovers } from "./takeover";
 
 export interface SummaryRequest {
   get: Lookup;
   shared: SharedBus[];
   names?: string[]; // only these sources and destinations; all when empty
+  takeovers?: RigSource[]; // the rig file's sources an extra input can take over
+}
+
+// Which extra input can take which channels, and which is on now.
+function takeoverText(req: SummaryRequest): string {
+  const lines = takeovers({ sources: req.takeovers ?? [] } as Parameters<typeof takeovers>[0]).map((s) => {
+    const on = isTakenOver(req.get, s);
+    return `- ${s.takeover.name} can take ${s.strips.map((x) => `ch ${x.n}`).join("-")} from ${s.name}: ${on ? `${s.takeover.name} is on` : `${s.name} is on`}`;
+  });
+  return lines.length ? `Extra inputs:\n${lines.join("\n")}` : "";
 }
 
 // One entry per destination: a send to a stereo bus is one send.
@@ -63,6 +75,12 @@ function showText(req: SummaryRequest): string {
 const wanted = (req: SummaryRequest, d: { name: string }, extra: string[] = []): boolean =>
   !req.names?.length || req.names.some((n) => [d.name, ...extra].some((x) => sameName(x, n)));
 
+// What only the whole-desk summary has: the FX slots, scenes and snippets, and the extra inputs.
+function wholeDesk(rig: Rig, req: SummaryRequest): string[] {
+  const fx = `FX slots:\n${rig.fx.map((f) => fxLine(rig, f, req.get)).join("\n")}`;
+  return [fx, showText(req), takeoverText(req)].filter(Boolean);
+}
+
 export function rigSummary(req: SummaryRequest): string {
   const rig = deriveRig(req.get);
   const sharedOf = (d: Destination) => req.shared.find((s) => s.buses[0] === d.numbers[0]);
@@ -70,8 +88,7 @@ export function rigSummary(req: SummaryRequest): string {
   const sources = rig.sources.filter((s) => wanted(req, s)).map((s) => sourceLine(rig, s));
   const destinations = rig.destinations.filter((d) => wanted(req, d, targetsOf(d))).map((d) => destinationLine(d, req));
   const parts = [`Sources:\n${sources.join("\n") || "- (none matched)"}`, `Destinations:\n${destinations.join("\n") || "- (none matched)"}`];
-  if (!req.names?.length) parts.push(`FX slots:\n${rig.fx.map((f) => fxLine(rig, f, req.get)).join("\n")}`);
-  if (!req.names?.length) parts.push(showText(req));
+  if (!req.names?.length) parts.push(...wholeDesk(rig, req));
   if (rig.oddities.length) parts.push(`Oddities:\n${rig.oddities.map((o) => `- ${o}`).join("\n")}`);
   return parts.join("\n\n");
 }

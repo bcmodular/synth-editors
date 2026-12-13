@@ -28,6 +28,8 @@ describe("rig file parts", () => {
     expect(parseSockets({ value: "XLR 9-10", where: "x" })).toEqual([9, 10]);
     expect(parseSockets({ value: "aux in 5", where: "x" })).toEqual([165]);
     expect(parseSockets({ value: "card 1", where: "x" })).toEqual([129]);
+    expect(parseSockets({ value: "AES50-A 1-2", where: "x" })).toEqual([33, 34]); // the SD16's inputs 1-2
+    expect(parseSockets({ value: "AES50-B 48", where: "x" })).toEqual([128]);
   });
 
   it("says where a mistake is", () => {
@@ -44,6 +46,9 @@ describe("rig file parts", () => {
     expect(one({ strip: "ch 1", name: "Kick", icon: "Theremin" })).toThrow('icon "Theremin"');
     expect(one({ strip: "ch 1-2", name: "Kick", socket: "XLR 1" })).toThrow("doesn't match the number");
     expect(one({ strip: "aux 1", name: "Kick", socket: "XLR 1" })).toThrow("only channels take a socket");
+    expect(one({ strip: "ch 29", name: "DAW 9", takeover: { name: "Out 3", socket: "XLR 1" } })).toThrow("only a source with a socket");
+    expect(one({ strip: "ch 29", name: "DAW 9", socket: "card 9", takeover: { name: "Out 3" } })).toThrow("a takeover needs a socket");
+    expect(one({ strip: "ch 25-26", name: "DAW 5-6", socket: "card 5-6", takeover: { name: "Dir1", socket: "XLR 11" } })).toThrow("doesn't match the number");
     expect(() => parseRigFile({ buses: [{ bus: "3-4", name: "Reverb", level: "loud" }] })).toThrow('level "loud"');
     const shared = (targets: unknown, extra = {}) => () => parseRigFile({ buses: [{ bus: "11-12", name: "Sampler", targets, ...extra }] });
     expect(shared([])).toThrow("targets must be a list");
@@ -58,9 +63,14 @@ describe("the studio rig file", () => {
 
   it("parses", () => {
     expect(rig.sources.find((s) => s.name === "TB-3")).toMatchObject({
-      strips: [{ kind: "ch", n: 15 }, { kind: "ch", n: 16 }], sockets: [15, 16], colour: 2, icon: 31,
+      strips: [{ kind: "ch", n: 15 }, { kind: "ch", n: 16 }], sockets: [35, 36], colour: 2, icon: 31, // SD16 inputs 3-4
     });
-    expect(rig.sources.find((s) => s.name === "TR-8S Kick")).toMatchObject({ strips: [{ kind: "ch", n: 11 }], sockets: [11] });
+    expect(rig.sources.find((s) => s.name === "TR-8S Kick")).toMatchObject({ strips: [{ kind: "ch", n: 11 }], sockets: [43] }); // SD16 11
+    expect(rig.sources.find((s) => s.name === "JV-2080")).toMatchObject({ sockets: [9, 10], takeover: null });
+    expect(rig.sources.filter((s) => s.takeover).map((s) => [s.name, s.takeover!.name, s.takeover!.sockets])).toEqual([
+      ["DAW 5-6", "JV-2080 Dir1", [11, 12]], ["DAW 7-8", "JV-2080 Dir2", [13, 14]],
+      ["DAW 9", "TR-8S Out 3", [45]], ["DAW 10", "TR-8S Out 4", [46]], ["DAW 11", "TR-8S Out 5", [47]], ["DAW 12", "TR-8S Out 6", [48]],
+    ]);
     expect(rig.unused.map(stripName)).toEqual(["auxin 1", "auxin 2", "auxin 3", "auxin 4", "auxin 5", "auxin 6", "bus 10", "bus 15", "bus 16"]);
     expect(rig.unusedColour).toBe(7);
     expect(rig.unusedOutputs).toHaveLength(9); // aux out 1-5, XLR out 1-4
@@ -74,8 +84,9 @@ describe("the studio rig file", () => {
     expect(rig.cardOut.at(-1)).toEqual({ card: 32, source: { kind: "main", side: "R" }, tap: "post" });
   });
 
-  it("gives every socket the channel with its number, and each device's feed and return the same numbers", () => {
-    for (const src of rig.sources.filter((x) => x.sockets.length && x.sockets.every((n) => n <= 16))) expect(src.sockets).toEqual(src.strips.map((x) => x.n));
+  it("gives each device's feed and return the same numbers, and every socket to one channel at most", () => {
+    const sockets = rig.sources.flatMap((s) => [...s.sockets, ...(s.takeover?.sockets ?? [])]);
+    expect(new Set(sockets).size).toBe(sockets.length);
     const outs = Object.fromEntries(rig.buses.filter((b) => b.outputs.length).map((b) => [b.name, b.outputs.map((o) => o.n)]));
     expect(outs).toEqual({ "To King Rat": [6], "To SP-404": [7, 8], "To iPad": [5, 6] });
   });

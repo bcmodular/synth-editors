@@ -19,7 +19,8 @@ works at once and shows up as drift until it's applied or written back into the 
 
 ## Context
 
-- **Mixer:** Behringer X32 Rack, firmware 4.x (user routing), on the local network.
+- **Mixer:** Behringer X32 Rack, firmware 4.x (user routing), on the local network, with a Behringer SD16 stagebox on
+  AES50-A (since 13 Dec) for 16 more inputs.
 - **Other clients:** X32-Edit on a laptop or iPad runs at the same time. This app must work alongside it.
 - **Rig:** `apps/x32/rig/studio.json` describes how the desk *should* be set up. The app reads how it *is* set up.
 - **Tempo bridge:** not built yet. It's built in this app (phase 5), reading
@@ -146,6 +147,7 @@ All take names as the desk shows them, never channel numbers. All return a plan 
 | `removeInsert(source)` | Switch the insert off and free the slot |
 | `setFxParam(destinationOrSlot, param, value)` | Change one effect parameter. Refuses the delay time of a synced slot (the bridge owns it) |
 | `recall(kind, name)` | Recall a scene or snippet by name |
+| `takeOver(input, on)` | Put an extra input (one with no channel of its own) on a DAW return's channels, or put the DAW return back |
 | `undo()` | Reverse the last applied plan |
 
 `setSync` from the first draft is gone: a delay's note value lives on the desk (see Tempo bridge).
@@ -201,8 +203,10 @@ file is the desired state, the desk is the actual state, and the app applies the
 
 - `apps/x32/rig/studio.json`, in the repo (the device list isn't private), checked by a schema in `core/rigFile.ts`.
   It is the only description of the desired setup, and changes are reviewed as diffs.
-- Per source (channel, aux in, FX return): name, colour, icon, stereo link, the socket that feeds it (input routing),
-  and optional `phantom` and `gain` notes (shown as manual steps, never written).
+- Per source (channel, aux in, FX return): name, colour, icon, stereo link, the socket that feeds it (input routing:
+  "XLR 9-10", "AES50-A 1-2" for the SD16's inputs, "aux in 6", "card 1"), and optional `phantom` and `gain` notes
+  (shown as manual steps, never written). A source's `takeover` is an extra input that can use its channels instead:
+  its own socket, name, colour and icon. The Setup check accepts either.
 - Per bus: name, colour, link, tap point (pre for the sampler feeds, post otherwise), and `notes` for the device it
   feeds (e.g. "Turn input monitoring off on the SP-404"), used by the signal trace.
 - `outputs`: the source of each XLR out and aux out. `fx`: type and starting parameters for slots the file defines, and
@@ -569,5 +573,19 @@ From the addendum (set up from rig file and trace signal):
 - **Decided 30 Nov (DAW returns):** the DAW returns start with the stereo pairs: "DAW 1-2" … "DAW 7-8" on ch 21-28
   (card 1-8), then "DAW 9"-"DAW 12" mono on ch 29-32 (card 9-12). The computer's own audio (Roon and the like) plays
   on its first two outputs, so it lands on a stereo pair.
+- **Decided 13 Dec (SD16 stagebox):** a Behringer SD16 on AES50-A takes the synths near it: S-1 on SD16 1-2, TB-3 3-4,
+  SP-404 5-6, TD-3-MO 7, the guitar's DI 8, and all eight TR-8S outputs on 9-16 (MIX OUT, then assignable outs 1-6).
+  The JV-2080's six outputs go into the Rack's XLR in 9-14 (MIX OUT, DIR1, DIR2). Every source keeps its channel (and
+  DAW track): only the sockets change, so cable and channel numbers no longer match. The mic, not connected yet, moves
+  to XLR in 15. Outputs don't change, and nothing is plugged into the SD16's outputs.
+  The extra outputs have no channel of their own: the TR-8S's assignable outs 3-6 (SD16 13-16) can each take over a
+  mono DAW return (ch 29-32, DAW 9-12), and the JV-2080's DIR1 and DIR2 (XLR 11-12, 13-14) the last two DAW pairs
+  (ch 25-28, DAW 5-6 and 7-8). Taking over rewrites the channels' user-in slots, names, colours and icons, so the desk
+  shows which is on; the Play tab's **Extra inputs** panel does it at once, the chat (`take_over`) after Apply, and
+  undo puts it back. An extra input isn't recorded on its own while it's on (card outs 1-20 carry ch 1-20 only).
+  The app now reads the input routing on connect, so a takeover's state, and its undo, are known.
+
+  **Cabling, 13 Dec** (done by hand): S-1 → SD16 1-2, TB-3 → SD16 3-4, SP-404 outputs → SD16 5-6, TD-3-MO → SD16 7,
+  TR-8S's eight outputs → SD16 9-16, JV-2080's six outputs → XLR in 9-14, the SD16 on the Rack's AES50-A port.
 - **Decided 24 Nov:** the chat creates snippets as well as recalling them (phase 8); a delay can opt out of the tempo
   bridge (phase 6); no Launchpad Pro pads for scene recall.

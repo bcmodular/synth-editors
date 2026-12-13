@@ -1,5 +1,5 @@
 {
-  "about": "An example rig: the desired setup of one studio's X32 Rack. Every socket feeds the channel with its number (XLR 1-16 on ch 1-16, aux in 3-6 on ch 17-20), and each outboard device's feed and return share numbers. FX buses first (1-8 feed FX 1-4: an ambience, a plate and a hall reverb, and a delay, each with its default type and settings), then a bus each to the King Rat, the SP-404 and the iPad, and 12 DAW returns from ch 21 (4 stereo pairs, the first for the computer's own audio, then 4 mono). The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
+  "about": "An example rig: the desired setup of one studio's X32 Rack, with a Behringer SD16 stagebox on AES50-A. Sockets are on the Rack (XLR, aux in) or the SD16 (AES50-A n is the SD16's input n), and each source keeps its channel wherever it's plugged in. Each outboard device's feed and return share numbers. FX buses first (1-8 feed FX 1-4: an ambience, a plate and a hall reverb, and a delay, each with its default type and settings), then a bus each to the King Rat, the SP-404 and the iPad, and 12 DAW returns from ch 21 (4 stereo pairs, the first for the computer's own audio, then 4 mono). Extra outputs with no channel of their own (the JV-2080's direct outs, the TR-8S's assignable outs 3-6) can take over the last two DAW pairs and the four mono DAW returns. The app's Setup panel checks the desk against this file and applies the difference (docs/x32-spec.md, 'Set up from the rig file'). Anything not listed here is left alone.",
   "sources": [
     {
       "strip": "ch 1",
@@ -22,7 +22,8 @@
       "name": "JV-2080",
       "colour": "GN",
       "icon": "Keyboard",
-      "socket": "XLR 3-4"
+      "socket": "XLR 9-10",
+      "notes": "Its MIX OUT. The direct outs DIR1 (XLR 11-12) and DIR2 (XLR 13-14) have no channel of their own: they can take over ch 25-28 (see DAW 5-6 and DAW 7-8)."
     },
     {
       "strip": "ch 5-6",
@@ -37,67 +38,73 @@
       "name": "SP-404",
       "colour": "CY",
       "icon": "Synthesizer 3",
-      "socket": "XLR 7-8"
+      "socket": "AES50-A 5-6",
+      "notes": "SD16 inputs 5-6"
     },
     {
       "strip": "ch 9-10",
       "name": "TR-8S",
       "colour": "RD",
       "icon": "Drum Kit",
-      "socket": "XLR 9-10"
+      "socket": "AES50-A 9-10",
+      "notes": "SD16 inputs 9-10: the TR-8S's MIX OUT. Its assignable outs 1-6 are on SD16 11-16: 1 and 2 on ch 11-12, 3-6 can take over ch 29-32 (see DAW 9-12)."
     },
     {
       "strip": "ch 11",
       "name": "TR-8S Kick",
       "colour": "RD",
       "icon": "Kick Front",
-      "socket": "XLR 11",
-      "notes": "TR-8S assignable out 1, set to the kick: a key for sidechain compression (set a compressor's key source to ch 11 in X32-Edit). If the kick leaves the TR-8S mix when assigned, this is where it's heard."
+      "socket": "AES50-A 11",
+      "notes": "TR-8S assignable out 1 (SD16 input 11), set to the kick: a key for sidechain compression (set a compressor's key source to ch 11 in X32-Edit). If the kick leaves the TR-8S mix when assigned, this is where it's heard."
     },
     {
       "strip": "ch 12",
       "name": "TR-8S Out 2",
       "colour": "RD",
       "icon": "Drum Kit",
-      "socket": "XLR 12",
-      "notes": "TR-8S assignable out 2, if connected: any instrument on its own channel."
+      "socket": "AES50-A 12",
+      "notes": "TR-8S assignable out 2 (SD16 input 12): any instrument on its own channel."
     },
     {
       "strip": "ch 13",
       "name": "Mic",
       "colour": "MG",
       "icon": "Handheld Mic",
-      "socket": "XLR 13",
-      "phantom": "check: only if the mic is a condenser"
+      "socket": "XLR 15",
+      "phantom": "check: only if the mic is a condenser",
+      "notes": "Not connected yet: XLR 15 is free on the Rack."
     },
     {
       "strip": "ch 14",
       "name": "Guitar",
       "colour": "MG",
       "icon": "Les Paul Guitar",
-      "socket": "XLR 14",
-      "notes": "Through the DI box"
+      "socket": "AES50-A 8",
+      "notes": "Through the DI box into SD16 input 8"
     },
     {
       "strip": "ch 15-16",
       "name": "TB-3",
       "colour": "GN",
       "icon": "Synthesizer 1",
-      "socket": "XLR 15-16"
+      "socket": "AES50-A 3-4",
+      "notes": "SD16 inputs 3-4"
     },
     {
       "strip": "ch 17-18",
       "name": "S-1",
       "colour": "GN",
       "icon": "Synthesizer 2",
-      "socket": "aux in 3-4"
+      "socket": "AES50-A 1-2",
+      "notes": "SD16 inputs 1-2"
     },
     {
       "strip": "ch 19",
       "name": "TD-3-MO",
       "colour": "GN",
       "icon": "Synthesizer 1",
-      "socket": "aux in 5"
+      "socket": "AES50-A 7",
+      "notes": "SD16 input 7"
     },
     {
       "strip": "ch 20",
@@ -150,42 +157,84 @@
       "name": "DAW 5-6",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 5-6"
+      "socket": "card 5-6",
+      "takeover": {
+        "name": "JV-2080 Dir1",
+        "colour": "GN",
+        "icon": "Keyboard",
+        "socket": "XLR 11-12",
+        "notes": "The JV-2080's DIR1 output: tones or the EFX set to Output Assign DIR1."
+      }
     },
     {
       "strip": "ch 27-28",
       "name": "DAW 7-8",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 7-8"
+      "socket": "card 7-8",
+      "takeover": {
+        "name": "JV-2080 Dir2",
+        "colour": "GN",
+        "icon": "Keyboard",
+        "socket": "XLR 13-14",
+        "notes": "The JV-2080's DIR2 output: tones or the EFX set to Output Assign DIR2."
+      }
     },
     {
       "strip": "ch 29",
       "name": "DAW 9",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 9"
+      "socket": "card 9",
+      "takeover": {
+        "name": "TR-8S Out 3",
+        "colour": "RD",
+        "icon": "Drum Kit",
+        "socket": "AES50-A 13",
+        "notes": "TR-8S assignable out 3 (SD16 input 13)."
+      }
     },
     {
       "strip": "ch 30",
       "name": "DAW 10",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 10"
+      "socket": "card 10",
+      "takeover": {
+        "name": "TR-8S Out 4",
+        "colour": "RD",
+        "icon": "Drum Kit",
+        "socket": "AES50-A 14",
+        "notes": "TR-8S assignable out 4 (SD16 input 14)."
+      }
     },
     {
       "strip": "ch 31",
       "name": "DAW 11",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 11"
+      "socket": "card 11",
+      "takeover": {
+        "name": "TR-8S Out 5",
+        "colour": "RD",
+        "icon": "Drum Kit",
+        "socket": "AES50-A 15",
+        "notes": "TR-8S assignable out 5 (SD16 input 15)."
+      }
     },
     {
       "strip": "ch 32",
       "name": "DAW 12",
       "colour": "YE",
       "icon": "Computer",
-      "socket": "card 12"
+      "socket": "card 12",
+      "takeover": {
+        "name": "TR-8S Out 6",
+        "colour": "RD",
+        "icon": "Drum Kit",
+        "socket": "AES50-A 16",
+        "notes": "TR-8S assignable out 6 (SD16 input 16)."
+      }
     }
   ],
   "unused": {
@@ -195,7 +244,7 @@
       "bus 15-16"
     ],
     "colour": "WH",
-    "notes": "Unnamed and white. The aux strips are also muted: their sockets now feed channels through user routing, or those sources would be heard twice. Bus 10 (next to the mono King Rat bus) and 15-16 are spare. Nothing is plugged into aux out 1-5 or XLR out 1-4 (the speakers and phones are on the monitor outs): the USB card takes what it needs of them for card outs 17-32 (the Rack's card can only take a signal through an output), and the rest are off.",
+    "notes": "Unnamed and white. The aux strips are also muted: their sockets now feed channels through user routing (aux in 6, the King Rat) or have nothing plugged in. Bus 10 (next to the mono King Rat bus) and 15-16 are spare. Nothing is plugged into aux out 1-5 or XLR out 1-4 (the speakers and phones are on the monitor outs), nor into the SD16's outputs: the USB card takes what it needs of the Rack's for card outs 17-32 (the Rack's card can only take a signal through an output), and the rest are off.",
     "outputs": [
       "aux out 1-5",
       "XLR out 1-4"
@@ -250,7 +299,7 @@
       "tap": "pre",
       "level": "0 dB",
       "output": "XLR out 7-8",
-      "notes": "Feeds the SP-404's inputs, the same numbers as its return (XLR in 7-8, ch 7-8). Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB: raise the bus level if samples come in low. Turn input monitoring off on the SP-404."
+      "notes": "Feeds the SP-404's inputs, the same numbers as its return channel (ch 7-8; the SP-404's outputs are on SD16 inputs 5-6). Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB: raise the bus level if samples come in low. Turn input monitoring off on the SP-404."
     },
     {
       "bus": "13-14",
@@ -330,14 +379,16 @@
         "tap": "post"
       }
     ],
-    "notes": "Each source records to the DAW as you hear it (post-fader), the effect returns in stereo, and the main mix as a reference. Card outs 21-22 are free."
+    "notes": "Each source records to the DAW as you hear it (post-fader), the effect returns in stereo, and the main mix as a reference. Card outs 21-22 are free. An extra input that takes over a DAW return's channel isn't recorded on its own (it's in the main mix)."
   },
   "manual": [
+    "The SD16 is on AES50-A, with the X32 as the clock master. Its preamps are set from the X32 like the Rack's own (gain on the AES50-A inputs); phantom power on SD16 input 8 only if the guitar's DI box is an active one that wants it.",
     "Set each line-level synth's preamp gain low, and save it in the scenes (the app never sets gain).",
     "Turn input monitoring off on the SP-404 and in the iPad app.",
     "In the DAW, keep track monitoring off, listen through the X32, and match the X32's sample rate.",
     "Use scene safes to keep preamp gains and the monitor level out of scene changes.",
-    "On the TR-8S, set assignable out 1 to the kick (ch 11) and out 2 to whatever you want on ch 12.",
-    "After a factory reset, Apply this setup before turning the SP-404 on: a reset desk sends the main mix out of XLR out 7-8 (marked \"Main\" on the back), straight into the SP-404, which comes back on ch 7-8 in the main mix. With its input monitoring on, that's a feedback loop."
+    "On the TR-8S, set assignable out 1 to the kick (ch 11) and out 2 to whatever you want on ch 12. Outs 3-6 are heard only when they take over ch 29-32 (the Play tab's Extra inputs, or the chat).",
+    "After a factory reset, Apply this setup before turning the SP-404 on: a reset desk sends the main mix out of XLR out 7-8 (marked \"Main\" on the back), straight into the SP-404, which comes back on ch 7-8 in the main mix. With its input monitoring on, that's a feedback loop.",
+    "On the JV-2080, send a part to DIR1 or DIR2 (Output Assign) only while it takes over ch 25-28, or it isn't heard."
   ]
 }

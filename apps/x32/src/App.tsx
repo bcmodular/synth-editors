@@ -1,5 +1,5 @@
 // X32 chat control (docs/x32-spec.md): the connection to the desk, then two tabs. Play has what's used day to day (the
-// chat, tempo and sends); Setup has setting the desk up from the rig file, and the rig the app works out from the desk.
+// chat, tempo, sends and extra inputs); Setup has setting the desk up from the rig file, and the rig the app works out from the desk.
 // Both tabs stay mounted, so a setup plan or the chat survives switching between them.
 
 import { useState } from "react";
@@ -13,6 +13,7 @@ import { useRig } from "./rig/useRig";
 import { SetupPanel } from "./setup/SetupPanel";
 import { useSetup } from "./setup/useSetup";
 import { SendsPanel } from "./sends/SendsPanel";
+import { TakeoverPanel } from "./takeover/TakeoverPanel";
 import { TempoPanel } from "./tempo/TempoPanel";
 import { useTempoBridge } from "./tempo/useTempoBridge";
 
@@ -46,6 +47,7 @@ export function App() {
         <ChatPanel chat={chat} connected={connected} />
         <TempoPanel tempo={tempo} plans={plans} connected={connected} />
         <SendsPanel rig={rig} plans={plans} connected={connected} />
+        <TakeoverPanel rig={rig} plans={plans} connected={connected} />
       </div>
       <div className="tab" role="tabpanel" aria-label="Setup" hidden={tab !== "Setup"}>
         <SetupPanel desk={desk} setup={setup} />

@@ -344,3 +344,32 @@ select,
 .tempo .delays li.free {
   color: var(--dim);
 }
+
+.takeover .choices {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.takeover .choices li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.takeover .where {
+  width: 64px;
+  color: var(--dim);
+}
+
+.takeover [aria-pressed="true"] {
+  border-color: var(--cap);
+  color: var(--cap);
+}
+
+.takeover [aria-pressed="true"]:disabled {
+  opacity: 1;
+  cursor: default;
+}

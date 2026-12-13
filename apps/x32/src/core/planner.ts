@@ -15,7 +15,7 @@ import { label, outputLabel } from "./targets";
 import type { PresetLoad } from "./library";
 import type { ShowCommand } from "./show";
 import type { LibPreset } from "./presets";
-import type { RigFx } from "./rigFile";
+import type { RigFx, RigSource } from "./rigFile";
 import { busSource, liveTarget, type SharedBus } from "./shared";
 
 export interface PlanChange extends Write {
@@ -43,6 +43,7 @@ export interface PlanContext {
   feeds?: RigFx[]; // the rig file's FX feeds, put back when an insert that took a fed slot is removed
   presets?: LibPreset[]; // the preset catalogue, matched to the desk's FX library
   freeDelays?: number[]; // FX slots whose delay runs free: the tempo button leaves them, and the chat may set their Time
+  takeovers?: RigSource[]; // the rig file's sources whose channels an extra input can take over
 }
 
 export type SendMode = "add" | "replace";

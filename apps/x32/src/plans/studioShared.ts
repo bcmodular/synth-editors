@@ -4,6 +4,7 @@
 import studio from "../../rig/studio.json";
 import { parseRigFile, type RigFile } from "../core/rigFile";
 import { sharedBuses, type SharedBus } from "../core/shared";
+import { takeovers } from "../core/takeover";
 
 function load(): RigFile | null {
   try {
@@ -16,3 +17,4 @@ function load(): RigFile | null {
 const rig = load();
 export const studioShared: SharedBus[] = rig ? sharedBuses(rig) : [];
 export const studioFeeds = rig?.fx ?? [];
+export const studioTakeovers = rig ? takeovers(rig) : [];

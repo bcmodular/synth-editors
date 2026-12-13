@@ -13,7 +13,7 @@ import { rigSummary } from "../core/rigSummary";
 import type { ToolHost } from "../core/tools";
 import { addUsage, ZERO_USAGE } from "../core/usage";
 import type { Desk } from "../desk/useDesk";
-import { studioShared } from "../plans/studioShared";
+import { studioShared, studioTakeovers } from "../plans/studioShared";
 import type { Message, Plans } from "../plans/useOperator";
 import { claudeStatus, createMessage, logChat, type ClaudeStatus } from "./relay";
 
@@ -53,7 +53,7 @@ function useHost(desk: Desk, plans: Plans): ToolHost {
   const deskRef = useRef(desk);
   deskRef.current = desk; // its link changes; the host doesn't
   return useMemo(() => ({
-    state: (names: string[]) => rigSummary({ get: (a) => desk.cache.get(a), shared: studioShared, names }),
+    state: (names: string[]) => rigSummary({ get: (a) => desk.cache.get(a), shared: studioShared, names, takeovers: studioTakeovers }),
     presets: (query: string) => presetsText(latest.current.context().presets ?? [], query),
     check: (req) => checkOutcome(latest.current.context(), req),
     checkRig: () => checkRigNow(deskRef.current),
@@ -75,7 +75,7 @@ export function useChat(desk: Desk, plans: Plans): Chat {
   useEffect(() => void claudeStatus().then(setStatus), []);
   useEffect(() => setConversation(model ? new Conversation({ model, create: createMessage, host }) : null), [model, host]);
 
-  const summary = useCallback(() => rigSummary({ get: (a) => desk.cache.get(a), shared: studioShared }), [desk.cache]);
+  const summary = useCallback(() => rigSummary({ get: (a) => desk.cache.get(a), shared: studioShared, takeovers: studioTakeovers }), [desk.cache]);
   const base = useCallback((): Pick<ChatEntry, "time" | "desk" | "rig"> =>
     ({ time: new Date().toISOString(), desk: deskKind(desk.host), rig: rigHash(summary()) }), [desk.host, summary]);
   const add = (more: ChatItem[]) => setItems((all) => [...all, ...more]);

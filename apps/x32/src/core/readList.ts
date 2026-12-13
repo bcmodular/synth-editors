@@ -9,7 +9,7 @@ import { READ_PARAMS } from "./effects";
 import { libraryParams } from "./library";
 import { showParams } from "./show";
 import { LOCAL_OUTPUTS } from "./enums";
-import { output } from "./routing";
+import { IN_BLOCKS, output, routingIn, userIn, USER_IN_SLOTS } from "./routing";
 
 const INPUTS: StripKind[] = ["ch", "auxin", "fxrtn"];
 // Only channels have an insert point (aux inputs don't, on the real desk).
@@ -49,6 +49,9 @@ const outputs = (): Param[] => [
   ...numbers(LOCAL_OUTPUTS.aux).map((n) => output({ kind: "aux", n })),
 ];
 
+// Where each channel's input comes from: the blocks, and the user-in slots they read (extra inputs switch these).
+const inputRouting = (): Param[] => [...IN_BLOCKS.map(routingIn), ...numbers(USER_IN_SLOTS).map(userIn)];
+
 // What the signal check follows: mutes, faders, main assign, DCA and mute groups, and the main bus.
 const levels = (kind: StripKind): Param[] => strips(kind).flatMap((s) => {
   const own = [stripOn(s), fader(s)];
@@ -70,6 +73,7 @@ export function deskReadList(): Param[] {
     ...ALL.flatMap(stripConfig),
     ...fxSlots(),
     ...outputs(),
+    ...inputRouting(),
     ...WITH_INSERTS.flatMap(inserts),
     ...INPUTS.flatMap(sends),
   ];

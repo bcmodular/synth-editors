@@ -4,10 +4,12 @@ import { useCallback, useMemo, useState } from "react";
 import studio from "../../rig/studio.json";
 import { desiredTargets } from "../core/desired";
 import { readAll } from "../core/reader";
-import { parseRigFile } from "../core/rigFile";
+import { parseRigFile, type RigFile } from "../core/rigFile";
 import { sceneParams, sceneSlots, type SceneSlot } from "../core/scenes";
 import { runSetup, type SetupResult } from "../core/setup";
 import { manualSteps, planSetup, type SetupPlan } from "../core/setupPlan";
+import type { Lookup } from "../core/rig";
+import { liveRig } from "../core/takeover";
 import type { Area, Target } from "../core/targets";
 import type { Desk } from "../desk/useDesk";
 
@@ -25,10 +27,12 @@ export interface Setup {
   apply: (areas: Area[]) => Promise<void>;
 }
 
-export function loadTargets(): { targets: Target[]; manual: string[] } | { error: string } {
+// The rig file's targets, and the same as the desk should be now (a channel taken over by an extra input wants that
+// input's socket and name: not drift).
+export function loadTargets(): { targets: Target[]; manual: string[]; live: (get: Lookup) => Target[] } | { error: string } {
   try {
-    const rig = parseRigFile(studio);
-    return { targets: desiredTargets(rig), manual: manualSteps(rig) };
+    const rig: RigFile = parseRigFile(studio);
+    return { targets: desiredTargets(rig), manual: manualSteps(rig), live: (get) => desiredTargets(liveRig(rig, get)) };
   } catch (e) {
     return { error: (e as Error).message };
   }
@@ -46,7 +50,7 @@ export function useSetup(desk: Desk): Setup {
     const params = [...loaded.targets.map((t) => t.param), ...sceneParams()];
     setState({ kind: "checking", done: 0, total: params.length });
     await readAll(desk.client, params, (p) => setState({ kind: "checking", done: p.done, total: p.total }));
-    setState({ kind: "planned", plan: planSetup(loaded.targets, get, loaded.manual), slots: sceneSlots(get) });
+    setState({ kind: "planned", plan: planSetup(loaded.live(get), get, loaded.manual), slots: sceneSlots(get) });
   }, [loaded, desk.client, get]);
 
   const apply = useCallback(async (areas: Area[]) => {

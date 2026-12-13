@@ -53,7 +53,7 @@ export const libFx = (n: number) => {
 };
 
 // User routing sources (`/config/userrout/in|out/NN`): base + n. Outputs, P16 and aux outs are for out slots only.
-export const USER_SOURCE = { local: 0, card: 128, aux: 160, outputs: 168, p16: 184, auxOut: 200 } as const;
+export const USER_SOURCE = { local: 0, aes50a: 32, aes50b: 80, card: 128, aux: 160, outputs: 168, p16: 184, auxOut: 200 } as const;
 
 // `/config/routing/IN/…` blocks reading user-in slots 1-8 … 25-32.
 export const IN_USER_BLOCK: Record<Block, number> = { "1-8": 20, "9-16": 21, "17-24": 22, "25-32": 23 };

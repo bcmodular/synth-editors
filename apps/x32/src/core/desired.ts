@@ -6,15 +6,20 @@ import { cardTargets } from "./cardRouting";
 import { formatParam, fxParam, PARAM_TOLERANCE } from "./effects";
 import { TAPS } from "./enums";
 import { formatDb } from "./faderLaw";
-import { IN_BLOCKS, IN_USER_BLOCK, output, OUTPUT_SOURCE, routingIn, userIn, USER_IN_SLOTS } from "./routing";
+import { IN_BLOCKS, IN_USER_BLOCK, output, OUTPUT_SOURCE, routingIn, userIn, USER_IN_SLOTS, USER_SOURCE } from "./routing";
 import type { RigBus, RigFile, RigFx, RigSource } from "./rigFile";
 import { at, label, outputLabel, type Area, type Target } from "./targets";
 
-function socketName(value: number): string {
+// A user-in source value as the rig file writes it: "XLR 9", "AES50-A 3", "card in 1", "aux in 6".
+const SOCKET_NAMES: [number, string][] = [
+  [USER_SOURCE.aux, "aux in"], [USER_SOURCE.card, "card in"], [USER_SOURCE.aes50b, "AES50-B"], [USER_SOURCE.aes50a, "AES50-A"],
+  [USER_SOURCE.local, "XLR"],
+];
+
+export function socketName(value: number): string {
   if (value === 0) return "nothing";
-  if (value > 160) return `aux in ${value - 160}`;
-  if (value > 128) return `card in ${value - 128}`;
-  return `XLR ${value}`;
+  const [base, name] = SOCKET_NAMES.find(([b]) => value > b)!;
+  return `${name} ${value - base}`;
 }
 
 // Every channel reads its own user-in slot (ch N ← slot N), so any socket can go to any channel. Channels the rig

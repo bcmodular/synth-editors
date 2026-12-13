@@ -1,9 +1,10 @@
 // Sends without chat (docs/x32-spec.md, phase 3): pick a source and a destination by the desk's names and send, send
-// only this (turning the others down), or stop. The same planner, guards and undo as the chat, but no Apply step: the
-// button is the user's say-so, where the chat's reading of a sentence might not be.
+// only this (turning the others down), or stop. The same planner, guards and undo as the chat, but no Apply step
+// (fromButton).
 
 import { useState } from "react";
-import { removeSend, sendTo, type Plan, type PlanContext, type SendMode } from "../core/planner";
+import { removeSend, sendTo, type SendMode } from "../core/planner";
+import { fromButton } from "../plans/fromButton";
 import type { Rig } from "../core/rig";
 import { PlanView } from "../plans/PlanView";
 import { studioShared } from "../plans/studioShared";
@@ -28,16 +29,13 @@ function Picker({ label, value, options, set }: { label: string; value: string; 
   );
 }
 
-// A plan from a button, applied without asking (still guarded, read back and undoable).
-const asked = (make: (ctx: PlanContext) => Plan) => (ctx: PlanContext): Plan => ({ ...make(ctx), confirm: null });
-
 export function SendsPanel({ rig, plans, connected }: { rig: Rig; plans: Plans; connected: boolean }) {
   const [source, setSource] = useState("");
   const [destination, setDestination] = useState("");
   const [db, setDb] = useState("0");
   const ready = connected && !plans.busy && !!source && !!destination;
-  const send = (mode: SendMode) => void plans.run(asked((ctx) => sendTo(ctx, { source, destination, mode, levelDb: Number(db) || 0 })));
-  const stop = () => void plans.run(asked((ctx) => removeSend(ctx, { source, destination })));
+  const send = (mode: SendMode) => void plans.run(fromButton((ctx) => sendTo(ctx, { source, destination, mode, levelDb: Number(db) || 0 })));
+  const stop = () => void plans.run(fromButton((ctx) => removeSend(ctx, { source, destination })));
   return (
     <section className="panel sends">
       <header>

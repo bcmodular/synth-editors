@@ -12,8 +12,10 @@ describe("desiredTargets for the studio rig", () => {
   it("routes every channel through its own user-in slot", () => {
     expect(value("/config/routing/IN/1-8")).toBe(20);
     expect(value("/config/routing/IN/25-32")).toBe(23);
-    for (let n = 1; n <= 16; n++) expect(value(`/config/userrout/in/${String(n).padStart(2, "0")}`)).toBe(n); // XLR n on ch n
-    expect([17, 18, 19, 20].map((n) => value(`/config/userrout/in/${n}`))).toEqual([163, 164, 165, 166]); // aux in 3-6
+    const slot = (n: number) => value(`/config/userrout/in/${String(n).padStart(2, "0")}`);
+    // XLR 1-2, the JV-2080's mix on XLR 9-10, XLR 5-6; SD16 5-6, 9-12 and 8; the mic on XLR 15; SD16 3-4, 1-2 and 7
+    expect(Array.from({ length: 19 }, (_, i) => slot(i + 1))).toEqual([1, 2, 9, 10, 5, 6, 37, 38, 41, 42, 43, 44, 15, 40, 35, 36, 33, 34, 39]);
+    expect(slot(20)).toBe(166); // the King Rat on aux in 6
     expect(value("/config/userrout/in/21")).toBe(129); // DAW 1-2's left side on card in 1
     expect(value("/config/userrout/in/32")).toBe(140); // DAW 12 on card in 12
   });

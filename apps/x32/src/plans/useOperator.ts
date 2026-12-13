@@ -12,7 +12,7 @@ import { inLibrary, parsePresets, type Preset } from "../core/presets";
 import fxPresets from "../../rig/fx-presets.json";
 import type { Desk } from "../desk/useDesk";
 import { freeDelays } from "../tempo/freeDelays";
-import { studioFeeds, studioShared } from "./studioShared";
+import { studioFeeds, studioShared, studioTakeovers } from "./studioShared";
 
 export interface Message {
   text: string;
@@ -46,13 +46,14 @@ function makeOperator(client: DeskClient | null, reread: () => void): Operator |
     read: client.read.bind(client), write: client.write.bind(client), request: client.request.bind(client),
     connected: () => client.link === "connected",
   };
-  return new Operator(io, chatAllowed(studioShared), reread);
+  return new Operator(io, chatAllowed(studioShared, studioTakeovers), reread);
 }
 
 // The catalogue matched to the desk's library as it is now (it can change in X32-Edit).
 const contextOf = (cache: DeskCache, catalogue: Preset[]) => (): PlanContext => {
   const get = (a: string) => cache.get(a);
-  return { get, shared: studioShared, feeds: studioFeeds, presets: inLibrary(catalogue, libraryNames(get)), freeDelays: freeDelays() };
+  const presets = inLibrary(catalogue, libraryNames(get));
+  return { get, shared: studioShared, feeds: studioFeeds, presets, freeDelays: freeDelays(), takeovers: studioTakeovers };
 };
 
 // The catalogue of the desk's factory FX library (rig/fx-presets.json).

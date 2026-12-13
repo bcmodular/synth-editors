@@ -7,10 +7,13 @@ import { loadPreset } from "./library";
 import { runShowCommand } from "./show";
 import { undoPlan, type Plan, type PlanContext } from "./planner";
 import type { Requester } from "./scenes";
+import type { RigSource } from "./rigFile";
 import { sharedOutputAddresses, type SharedBus } from "./shared";
+import { takeoverAddresses } from "./takeover";
 
 // The chat may write sends (on and level), channel inserts, effect types, parameters and bus feeds (guard 3 keeps send
-// effects as they are), and the output patches of a shared bus's targets, and nothing else.
+// effects as they are), the output patches of a shared bus's targets, and the input, name, colour and icon of channels an
+// extra input can take over, and nothing else.
 export const CHAT_SENDS: RegExp = /^\/(ch|auxin|fxrtn)\/\d\d\/mix\/(0[1-9]|1[0-6])\/(on|level)$/;
 // A snippet's filters, set before the chat saves one (src/core/show.ts).
 export const CHAT_SNIPPETS: RegExp = /^\/-show\/showfile\/snippet\/\d{3}\/(eventtyp|channels|auxbuses|maingrps)$/;
@@ -20,9 +23,11 @@ export const CHAT_EFFECTS: RegExp[] = [
   /^\/fx\/[1-4]\/source\/[lr]$/,
 ];
 
-export function chatAllowed(shared: SharedBus[]): RegExp[] {
-  const outputs = sharedOutputAddresses(shared).map((a) => new RegExp(`^${a.replace(/\//g, "\\/")}$`));
-  return [CHAT_SENDS, ...CHAT_EFFECTS, CHAT_SNIPPETS, ...outputs];
+const exactly = (a: string) => new RegExp(`^${a.replace(/\//g, "\\/")}$`);
+
+export function chatAllowed(shared: SharedBus[], takeovers: RigSource[] = []): RegExp[] {
+  const exact = [...sharedOutputAddresses(shared), ...takeoverAddresses(takeovers)].map(exactly);
+  return [CHAT_SENDS, ...CHAT_EFFECTS, CHAT_SNIPPETS, ...exact];
 }
 
 export type Outcome =

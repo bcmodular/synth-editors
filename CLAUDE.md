@@ -15,7 +15,7 @@ apps/tb3/            TB-3 editor: Electron main in electron/, React + TS rendere
 apps/jv2080/         JV-2080 editor and librarian (docs/jv2080-design.md; to do: docs/jv2080-remaining.md)
 apps/h12/            H12 target switcher: H12 check, target switching, clock forwarder, AJAZZ deck (docs/h12-spec.md)
 apps/x32/            X32 Rack chat control over OSC (plan and build order: docs/x32-spec.md)
-apps/wing/           Wing Rack chat control over its native protocol (OSC as fallback): a port of apps/x32 in progress (docs/wing-spec.md)
+apps/wing/           Wing Rack chat control over its native protocol (OSC as fallback): a port of apps/x32, not yet tried on the desk (docs/wing-spec.md)
 apps/s1/             S-1 editor: reads CCs, program changes and the backup drive (design and build order: docs/s1-design.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing

@@ -85,36 +85,50 @@ Connecting and reading, as far as the X32 plan's phase 1:
   OSC's single subscription, discovery; `nativeDesk.ts` is its native side, also used by the unit tests), with
   `connect.e2e.ts` and `rig.e2e.ts`; `check.hw.ts` for the real desk (read-only).
 
-## Still to port, in order
+Writing, each through `core/applier.ts` (the only writer: an allowed list of addresses, step order, every value read
+back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the desk has been read in full.
 
-Each is the X32 app's module of the same name unless noted. Copy it from `apps/x32` when its turn comes.
+- **Sends** (`core/sendPlanner.ts`, the Sends panel): send a source to a bus by the desk's names, in dB; "replace"
+  asks first; `core/guards.ts` refuses a device's return sent to its own feed.
+- **Effects** (`core/effects.ts` over `core/effectsCatalog.json`, `core/fxPlanner.ts`, the Effects panel): the
+  desk's 65 models with their parameters by name and range, from the manual and Maillot's appendix. Loading an
+  effect into a slot is confirmed first and not undoable; premium effects only load in FX 1-8; the slot on a bus
+  named for a reverb or a delay stays one. Settings and the slot's mix are checked against their range and undoable.
+  The Wing has no factory FX library to catalogue as the X32 has: its Library only holds presets the user saves, and
+  nothing documented reads or loads them over either protocol. The VSS3 reverb's 109 presets are its `preset`
+  parameter, and are in the catalogue.
+- **Inserts** (`core/insertPlanner.ts`): an effect on a source goes in the highest free slot that takes it, at the
+  channel's post insert point if free, else pre; 30 % mix for a reverb or delay, else 100 %. Taking it off leaves
+  the slot loaded.
+- **Tempo** (`core/tempo.ts`, the Tempo panel): MIDI clock in, and each delay model's `time` written in ms, as one
+  beat, or the longest of a half or quarter beat that fits the model's range (`fact` then gives the note value).
+- **Chat** (`core/agent.ts`, `tools.ts`, `rigSummary.ts`, `systemPrompt.ts`, the Chat panel and log): as the X32's,
+  through the same planners as the panels. The Claude relay is in the main process, with the key from the Keychain
+  (this app's entry, else the X32 app's). Tools: `get_state`, `send_to`, `remove_send`, `find_effects`, `insert_fx`,
+  `remove_insert`, `set_fx_param`, `load_effect`, `check_path`, `check_rig`, `undo`.
+- **Set up from the rig file** (`core/rigFile.ts`, `core/setupPlan.ts`, the Setup panel): reads
+  `apps/wing/rig/studio.json`, checks the desk against it (reads only) and applies the ticked areas: each input
+  socket's width (mono or a stereo pair) and the channel that takes it, names and colours (spare strips unnamed),
+  each bus's tap point on every input, its master and whether it goes to the main mix, the XLR outs fed by a bus,
+  and each effect slot inserted on its bus. It never writes gain or phantom power. The app can't save a snapshot on
+  the Wing, so Apply waits for a tick that one was saved on the desk. What the file asks for that the app doesn't
+  set is listed under "By hand": phantom power, the monitor path (speakers and phones), the choice of effect models,
+  and the file's own list.
+- **Signal check** (`core/pathCheck.ts`, the chat's `check_path`): follows a source to a bus or the main mix from
+  the cache and lists what stops it: no input, mutes and mute groups, the fader and DCAs (post-fader sends), the
+  send, the bus, and where the bus goes.
 
-1. **Sends without chat:** `planner.ts` (sendTo, removeSend), guard 1 in `guards.ts`, `applier.ts`, `operator.ts`
-   and the Sends panel. Levels in dB; one strip per source, so no writing both sides of a pair. The chat's allowed
-   list: `/(ch|aux)/N/send/N/(on|lvl)`.
-2. **Chat:** the Claude relay, `agent.ts`, `tools.ts`, `rigSummary.ts`, the chat panel and log. Mostly unchanged.
-3. **Rig file and setup:** `apps/wing/rig/studio.json` holds the agreed layout (drafted from the X32's before the
-   desk arrived; sockets as "LCL 9", "USB 1"; one strip per device; no links). Nothing reads it yet: its shape may
-   change when these are ported: `rigFile.ts`, `desired.ts`, `setupPlan.ts`, the Setup panel. The card routing module isn't
-   needed: a USB output takes any source directly (`/io/out/USB/n`). The backup before applying needs a decision,
-   since snapshots can't be saved over OSC as far as documented.
+## Still to port
+
+1. **The live trace:** meters, by a request on the native protocol's meter channel, answered by UDP (levels in
+   1/256 dB). The signal check only reads settings.
+2. **Effect models in the rig file:** the file gives each slot's role and its X32 settings; once the Wing's models
+   are chosen by ear, name them and their settings in the file and have setup load them.
+3. **USB outputs and the monitor path in setup:** the rig file's USB outputs are still to decide; a USB output takes
+   any source directly (`/io/out/USB/n`). Speakers and phones are the "MONITOR" source group.
 4. **Extra inputs:** the X32's takeover becomes the channel's alternate source (`in/conn/altgrp`, `altin`,
-   `in/set/altsrc`), with 40 channels it may not be needed at all.
-5. **Effects:** the catalogue is in (`core/effects.ts` over `core/effectsCatalog.json`): the desk's 65 models in its
-   own order, each with a kind, a description, tags and its parameters by name with ranges, from the manual and
-   Maillot's appendix; not yet checked against a desk. Built on it, without chat: the Effects panel loads an effect
-   into a slot (`core/fxPlanner.ts`: confirmed first, not undoable, premium effects only in FX 1-8, and guard 3: the
-   slot on a bus named for a reverb or a delay stays one) and sets the loaded effect's parameters and the slot's
-   mix, each checked against its range, written, read back and undoable. This brought over the plumbing the sends
-   will use: `planner.ts` (plans, undo), `applier.ts` (the only writer; allowed list, read-back), `operator.ts`
-   (Apply, Cancel, Undo; the allowed list is `/fx/N/<setting>` and nothing else) and the plan view. Still to port:
-   inserting a slot on a channel. The Wing has no factory FX library to catalogue as the X32 has: its Library only
-   holds presets the user saves, and nothing documented reads or loads them over either protocol. The VSS3 reverb
-   carries 109 presets of its own, as its `preset` parameter (written with `load`): they are in the catalogue.
-6. **Tempo:** write `/fx/N/time` in ms for the delay models (ST-DL has `fact`, as the X32's Factor).
-7. **Signal check:** `pathCheck.ts` from the cache. The live trace needs meters: a request on the native protocol's
-   meter channel, answered by UDP (levels in 1/256 dB).
-8. **Snapshots:** recall by name, if it's wanted.
+   `in/set/altsrc`); with 40 channels it may not be needed at all.
+5. **Snapshots:** a backup before setup and recall by name, if a way to save one over either protocol turns up.
 
 ## To check on the desk
 
@@ -136,6 +150,11 @@ What the app depends on that the sources don't settle:
   told of its own change; whether hashes differ between firmware versions (the app learns them each time, so it
   shouldn't matter); how long learning the tree takes over the network; that `/$syscfg/tcplock` is off when writes
   are added.
+- **Setup:** that `/io/in/<group>/<n>/mode` takes "M" and "ST", and whether the second socket of a pair needs
+  setting too (the app sets the first); that a channel on a stereo socket takes both sides from `in/conn/in` set to
+  the first; that a send's `mode` can be written on every input at once (288 writes for the rig file's six buses).
+- **Tempo:** that the delay models' `time` is in ms and takes any value in its range.
+- **Inserts:** that `postins/ins` takes "FX8" by name over both protocols, and that a slot can't be on two strips.
 - What the Rack calls itself in the discovery answer ("wing-rack"?). The app doesn't check the model until this is
   known.
 - The Rack's sockets, from its manual: 24 inputs, 8 XLR outputs, and no aux input or output sockets. The four rear

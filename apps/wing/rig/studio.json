@@ -1,5 +1,5 @@
 {
-  "about": "The desired setup of one studio's Behringer Wing Rack, drafted from the X32 rig it replaces (apps/x32/rig/studio.json) before the desk arrived. Sockets are the Rack's 24 inputs (LCL 1-24, in three rows of eight; the top row, 1-8, takes the two devices furthest away) and its USB interface. A stereo device is one channel: its socket pair is set to stereo on the desk. Channels keep the X32 rig's order. The app doesn't read this file yet (docs/wing-spec.md, 'Still to port', step 3): until it does, the desk is set up by hand to match, and the app reads the result.",
+  "about": "The desired setup of one studio's Behringer Wing Rack, drafted from the X32 rig it replaces (apps/x32/rig/studio.json) before the desk arrived. Sockets are the Rack's 24 inputs (LCL 1-24, in three rows of eight; the top row, 1-8, takes the two devices furthest away) and its USB interface. A stereo device is one channel: its socket pair is set to stereo on the desk. Channels keep the X32 rig's order. The app's Setup tab checks the desk against this file and applies it (docs/wing-spec.md, 'Set up from the rig file').",
   "sources": [
     {
       "strip": "ch 1",

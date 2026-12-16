@@ -1,15 +1,24 @@
 # Wing chat control
 
-A port of [the X32 app](../x32/README.md) to the Behringer Wing Rack, in progress. So far it finds the desk, connects
-over the desk's native protocol (TCP 2222, the one WING Edit and Mixing Station use), reads it, and shows the rig it
-works out from the desk's names: sources and their sends, buses and where they go, and the 16 FX slots.
+A port of [the X32 app](../x32/README.md) to the Behringer Wing Rack. It finds the desk, connects over the desk's
+native protocol (TCP 2222, the one WING Edit and Mixing Station use, so they can run alongside), reads it, and works
+out the rig from the desk's names: sources and their sends, buses and where they go, and the 16 FX slots.
 
-It knows the desk's 65 effects ([src/core/effectsCatalog.json](src/core/effectsCatalog.json)): what each one is, which
-slots take it, and its parameters by name with their ranges. The Rig panel names each slot's effect from it.
+The Play tab:
 
-The Effects panel is the first thing that writes to the desk, and the only one so far: it loads an effect into an FX
-slot (after Apply; the slot's old settings are gone) and sets the loaded effect's settings, each written, read back
-and undoable. It may write `/fx/N/…` and nothing else. The slot on a bus named for a reverb or a delay stays one.
+- **Chat:** ask for a send, an effect on a source, a setting, or why something is silent. It goes through the same
+  plans as the panels: a change that takes something away waits for Apply. The API key is read from the Keychain
+  (service "Wing Chat Control", account "anthropic-api-key"; the X32 app's entry is used if there is none).
+- **Tempo:** follows MIDI clock and keeps the delays' time on the beat.
+- **Sends:** send a source to a bus, or stop. A device's return is never sent to its own feed.
+- **Effects:** load one of the desk's 65 effects ([src/core/effectsCatalog.json](src/core/effectsCatalog.json)) into
+  a slot, set its settings, or put one on a source as an insert.
+
+The Setup tab checks the desk against [rig/studio.json](rig/studio.json) and applies what you tick: input sockets,
+names and colours, send taps, bus masters, outputs and each effect slot on its bus. It never sets gain or phantom
+power, and lists what is left to do by hand. Save a snapshot on the desk first: the app can't.
+
+Every write is to an address on a short allowed list, and is read back.
 
 What differs from the X32, what is ported and what is left are in [docs/wing-spec.md](../../docs/wing-spec.md).
 Nothing has been tried on a real Wing yet; the spec has the list for the first session with one.

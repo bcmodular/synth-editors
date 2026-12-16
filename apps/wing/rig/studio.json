@@ -196,10 +196,11 @@
       "ch 33-40"
     ],
     "buses": [
-      "bus 8-16"
+      "bus 7-16"
     ],
     "outputs": [
-      "XLR out 3"
+      "XLR out 3",
+      "XLR out 7-8"
     ],
     "notes": "Unnamed. TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket: the X32 and SD16 had 28 analogue inputs between them, the Rack has 24."
   },
@@ -247,21 +248,12 @@
     },
     {
       "bus": 6,
-      "name": "To SP-404",
+      "name": "To samplers",
       "colour": "turquoise",
       "tap": "pre",
       "level": "0 dB",
       "output": "XLR out 5-6",
-      "notes": "Feeds the SP-404's inputs. Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB: raise the bus level if samples come in low. Turn input monitoring off on the SP-404."
-    },
-    {
-      "bus": 7,
-      "name": "To iPad",
-      "colour": "turquoise",
-      "tap": "pre",
-      "level": "0 dB",
-      "output": "XLR out 7-8",
-      "notes": "Feeds the Scarlett's inputs from the rear headphone jack 8/7, a hardwired copy of XLR out 7-8: unbalanced and hotter than a line out, so set the Scarlett's input gain low. Pre-fader, like To SP-404. Turn input monitoring off in the app."
+      "notes": "Feeds the SP-404 (from the XLRs) and the iPad's Scarlett (from the rear headphone jack 6/5, a hardwired copy of the same outputs): both get the same signal, as only one samples at a time. Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB; the headphone jack is unbalanced and hotter than a line out, so set the Scarlett's input gain low. Turn input monitoring off on the SP-404 and in the iPad app."
     }
   ],
   "fx": [
@@ -295,7 +287,7 @@
     {
       "output": "XLR out 1-2",
       "source": "monitor speakers",
-      "notes": "To the speakers, through the desk's monitor path (dim, mono, solo). The Rack has no monitor level knob: assign one to a custom control."
+      "notes": "To the speakers by way of the Mackie Big Knob Passive, which sets the listening level (the Rack has no monitor level knob, and its outputs are hot). Through the desk's monitor path, so dim, mono and solo work."
     },
     {
       "output": "XLR out 4",
@@ -304,10 +296,6 @@
     {
       "output": "XLR out 5-6",
       "source": "bus 6"
-    },
-    {
-      "output": "XLR out 7-8",
-      "source": "bus 7"
     },
     {
       "output": "front phones",
@@ -327,6 +315,6 @@
     "Turn input monitoring off on the SP-404 and in the iPad app.",
     "In the DAW, keep track monitoring off, listen through the Wing, and match its sample rate.",
     "On the TR-8S, set assignable out 1 to the kick (ch 7).",
-    "After initialising the desk, check what it sends to XLR out 5-8 before turning the SP-404 and the Scarlett on: a main mix there comes straight back in on their channels."
+    "After initialising the desk, check what it sends to XLR out 5-6 before turning the SP-404 and the Scarlett on: a main mix there comes straight back in on their channels."
   ]
 }

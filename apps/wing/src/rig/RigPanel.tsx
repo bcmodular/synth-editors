@@ -1,6 +1,7 @@
 // What the app has worked out from the desk's names (docs/wing-spec.md): sources and their sends,
 // destinations and where they go, FX slots and their roles, spare channels, and anything that looks wrong.
 
+import { findEffect, modelName } from "../core/effects";
 import { formatDb } from "../core/levels";
 import { busName, ranges, stripLabel, type Destination, type FxSlot, type Rig, type Source } from "../core/rig";
 
@@ -41,7 +42,9 @@ function FxRow({ f }: { f: FxSlot }) {
   return (
     <tr className={f.role}>
       <td>FX {f.slot}</td>
-      <td className="dim">{f.model}</td>
+      <td className="dim" title={findEffect(f.model)?.description}>
+        {modelName(f.model)}
+      </td>
       <td>{role(f)}</td>
     </tr>
   );

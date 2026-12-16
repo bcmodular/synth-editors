@@ -100,8 +100,13 @@ Each is the X32 app's module of the same name unless noted. Copy it from `apps/x
    since snapshots can't be saved over OSC as far as documented.
 4. **Extra inputs:** the X32's takeover becomes the channel's alternate source (`in/conn/altgrp`, `altin`,
    `in/set/altsrc`), with 40 channels it may not be needed at all.
-5. **Effects:** parameter tables by name per model, inserting a slot on a channel, and guard 3 (a slot on a bus
-   keeps its model). No FX library over OSC, so no preset catalogue.
+5. **Effects:** the catalogue is in (`core/effects.ts` over `core/effectsCatalog.json`): the desk's 65 models in its
+   own order, each with a kind, a description, tags and its parameters by name with ranges, from the manual and
+   Maillot's appendix; not yet checked against a desk. The Rig panel names models from it. Still to port: setting
+   parameters, loading a model, inserting a slot on a channel, and guard 3 (a slot on a bus keeps its model).
+   The Wing has no factory FX library to catalogue as the X32 has: its Library only holds presets the user saves,
+   and nothing documented reads or loads them over either protocol. The VSS3 reverb carries 109 presets of its own,
+   as its `preset` parameter (written with `load`): they are in the catalogue.
 6. **Tempo:** write `/fx/N/time` in ms for the delay models (ST-DL has `fact`, as the X32's Factor).
 7. **Signal check:** `pathCheck.ts` from the cache. The live trace needs meters: a request on the native protocol's
    meter channel, answered by UDP (levels in 1/256 dB).

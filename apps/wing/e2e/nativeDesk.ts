@@ -7,6 +7,7 @@
 //
 // Loaded by plain Node as well, so it imports with .ts extensions and uses only erasable TypeScript.
 
+import effectsCatalog from "../src/core/effectsCatalog.json" with { type: "json" };
 import { encodeDefinition, type Definition, type NodeType } from "../src/core/native/definition.ts";
 import { AUDIO_CHANNEL, Framer, Unframer } from "../src/core/native/frame.ts";
 import { address, END, TokenParser, valueBytes, type Token } from "../src/core/native/tokens.ts";
@@ -41,7 +42,7 @@ const CHOICES: Record<string, string[]> = {
   ins: FX_INSERTS,
   grp: GROUPS,
   altgrp: GROUPS,
-  mdl: ["NONE", "HALL", "ROOM", "PLATE", "ST-DL", "TAPE-DL", "CHORUS"],
+  mdl: effectsCatalog.effects.map((e) => e.code), // in the desk's own order
 };
 const LEVELS = new Set(["fdr", "lvl"]);
 

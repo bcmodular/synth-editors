@@ -5,6 +5,9 @@ over the desk's native protocol (TCP 2222, the one WING Edit and Mixing Station 
 works out from the desk's names: sources and their sends, buses and where they go, and the 16 FX slots. It writes
 nothing to the desk yet.
 
+It knows the desk's 65 effects ([src/core/effectsCatalog.json](src/core/effectsCatalog.json)): what each one is, which
+slots take it, and its parameters by name with their ranges. The Rig panel names each slot's effect from it.
+
 What differs from the X32, what is ported and what is left are in [docs/wing-spec.md](../../docs/wing-spec.md).
 Nothing has been tried on a real Wing yet; the spec has the list for the first session with one.
 

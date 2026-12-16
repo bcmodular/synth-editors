@@ -5,8 +5,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Conversation, type Turn, type Usage } from "../core/agent";
 import { deskKind, requestEntry, rigHash, type ChatEntry } from "../core/chatLog";
+import { checkOutcome } from "../core/pathCheck";
 import { effectsText, rigSummary } from "../core/rigSummary";
-import type { ToolHost, ToolOutcome } from "../core/tools";
+import type { ToolHost } from "../core/tools";
 import { addUsage, ZERO_USAGE } from "../core/usage";
 import type { Desk } from "../desk/useDesk";
 import type { Message, Plans } from "../plans/useOperator";
@@ -41,9 +42,6 @@ function turnItems(turn: Turn): ChatItem[] {
 // Notes for the model about what the user did with the buttons since its last turn.
 const withNotes = (text: string, notes: string[]) => (notes.length ? `(Since your last reply: ${notes.join(" ")})\n${text}` : text);
 
-// Checks the app can't make yet, said plainly so the model passes it on.
-const NOT_YET: ToolOutcome = { text: "This check isn't built into the app yet.", kind: "error" };
-
 // The tools' view of the app. It reads the latest operator through a ref, so the conversation isn't made again on
 // every render.
 function useHost(desk: Desk, plans: Plans): ToolHost {
@@ -52,7 +50,7 @@ function useHost(desk: Desk, plans: Plans): ToolHost {
   return useMemo(() => ({
     state: (names: string[]) => rigSummary({ get: (a) => desk.cache.get(a), names }),
     effects: effectsText,
-    check: () => NOT_YET,
+    check: (req) => checkOutcome({ get: (a) => desk.cache.get(a) }, req),
     checkRig: async () => checkRigNow(desk),
     run: async (make) => latest.current.run(make),
     undo: async () => latest.current.undo(),

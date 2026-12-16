@@ -159,3 +159,14 @@ test("says what differs from the rig file when asked", async () => {
   expect(result).toContain("The Setup panel's Apply sets them; the chat doesn't.");
   expect(r.fake!.writes).toEqual([]);
 });
+
+test("finds what stops a source from reaching a destination, without writing", async () => {
+  const r = await ready();
+  await script(r, [reply([tool("check_path", { source: "S-1", destination: "Reverb" })], "tool_use"), reply([text("Its send to the reverb is off.")], "end_turn")]);
+  await say(r.page, "why can't I hear the S-1 in the reverb?");
+  await expect(transcript(r.page)).toContainText("Its send to the reverb is off.");
+  const result = JSON.stringify((await requests(r))[1]!.messages.at(-1));
+  expect(result).toContain("Checked S-1 (ch 11) → Reverb (bus 2) → FX 1, the main mix.");
+  expect(result).toContain("S-1's send to Reverb is off");
+  expect(r.fake!.writes).toEqual([]);
+});

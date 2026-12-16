@@ -34,7 +34,7 @@ export function deskReadList(): Param[] {
   const inputs = INPUTS.flatMap(strips);
   return [
     ...named.flatMap(looks),
-    ...numbers(FX_SLOTS).map((n) => fx(n).model),
+    ...numbers(FX_SLOTS).flatMap((n) => [fx(n).model, fx(n).mix]),
     ...named.flatMap(inserts),
     ...outputs(),
     ...named.flatMap(levels),

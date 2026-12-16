@@ -50,7 +50,7 @@ function checkKind(slot: FxSlot, e: Effect): void {
   if (kind && e.kind !== kind) throw new Refused(`FX ${slot.slot} is the effect on the ${bus} bus, so it stays a ${kind}; ${e.name} isn't one`);
 }
 
-function effectNamed(name: string): Effect {
+export function effectNamed(name: string): Effect {
   const e = findEffect(name);
   if (!e || e.code === NO_MODEL) throw new Refused(`The Wing has no effect called "${name}"`);
   return e;
@@ -78,19 +78,34 @@ function loadedEffect(slot: FxSlot): Effect {
   return e;
 }
 
-function settingNamed(slot: FxSlot, e: Effect, name: string): EffectParam {
+function settingNamed(e: Effect, name: string): EffectParam {
   const x = findSetting(e, name);
   if (!x) throw new Refused(`${e.name} has no "${name}". It has: ${e.params.map((y) => y.name).join(", ")}, and the slot's fxmix`);
   return x;
 }
 
-export function setEffectParam(ctx: PlanContext, req: ParamRequest): Plan {
-  const slot = findSlot(deriveRig(ctx.get), req.target);
-  const e = loadedEffect(slot);
-  const x = settingNamed(slot, e, req.param);
-  const checked = checkValue(x, req.value);
+// One setting of a slot's effect, by name.
+export interface Setting {
+  slot: number;
+  effect: Effect;
+  name: string;
+  value: number | string;
+  step?: number;
+}
+
+// A setting as a write, checked against its range.
+export function settingWrite(s: Setting) {
+  const x = settingNamed(s.effect, s.name);
+  const checked = checkValue(x, s.value);
   if (!checked.ok) throw new Refused(checked.why);
   const shown = x.unit ? `${checked.value} ${x.unit}` : String(checked.value);
-  const write = { param: fxParam(slot.slot, x), value: checked.value, what: `FX ${slot.slot} ${x.name} ${shown}`, tolerance: tolerance(x, checked.value), unit: x.unit };
-  return { summary: `Set FX ${slot.slot} (${e.name}) ${x.label ?? x.name} to ${shown}`, changes: change(ctx.get, write), confirm: null };
+  const write = { param: fxParam(s.slot, x), value: checked.value, what: `FX ${s.slot} ${x.name} ${shown}`, tolerance: tolerance(x, checked.value), unit: x.unit, step: s.step };
+  return { x, shown, write };
+}
+
+export function setEffectParam(ctx: PlanContext, req: ParamRequest): Plan {
+  const slot = findSlot(deriveRig(ctx.get), req.target);
+  const effect = loadedEffect(slot);
+  const { x, shown, write } = settingWrite({ slot: slot.slot, effect, name: req.param, value: req.value });
+  return { summary: `Set FX ${slot.slot} (${effect.name}) ${x.label ?? x.name} to ${shown}`, changes: change(ctx.get, write), confirm: null };
 }

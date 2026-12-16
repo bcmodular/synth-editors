@@ -3,21 +3,16 @@
 
 import { useState } from "react";
 import { FX_SLOTS } from "../core/addresses";
-import { EFFECTS, findEffect, fitsSlot, modelName, type Effect, type EffectKind, type EffectParam } from "../core/effects";
+import { findEffect, modelName, type Effect, type EffectParam } from "../core/effects";
 import { NO_MODEL } from "../core/enums";
 import { loadEffect, setEffectParam } from "../core/fxPlanner";
 import type { FxSlot, Rig } from "../core/rig";
 import type { DeskValue } from "../core/value";
 import type { Desk } from "../desk/useDesk";
 import type { Plans } from "../plans/useOperator";
+import { EffectChoice } from "./EffectChoice";
+import { InsertForm } from "./InsertForm";
 import { settingsOf, useSlotValues } from "./useSlotValues";
-
-const KINDS: [EffectKind, string][] = [
-  ["reverb", "Reverbs"], ["delay", "Delays"], ["modulation", "Modulation"], ["pitch", "Pitch"], ["eq", "Equalisers"],
-  ["dynamics", "Dynamics"], ["enhancer", "Enhancers"], ["bass", "Bass"], ["amp", "Amps"], ["strip", "Channel strips"],
-  ["utility", "Utility"],
-];
-const LOADABLE = EFFECTS.filter((e) => e.code !== NO_MODEL);
 
 const use = (f: FxSlot): string => (f.role === "free" ? "free" : `${f.role === "send" ? "send effect" : "insert"} on ${f.on.join(", ")}`);
 
@@ -33,30 +28,13 @@ function SlotChoice({ rig, slot, choose }: { rig: Rig; slot: number; choose: (sl
   );
 }
 
-function EffectChoice({ slot, code, choose }: { slot: number; code: string; choose: (code: string) => void }) {
-  return (
-    <select aria-label="Effect to load" value={code} onChange={(e) => choose(e.target.value)}>
-      <option value="">Choose an effect…</option>
-      {KINDS.map(([kind, title]) => (
-        <optgroup key={kind} label={title}>
-          {LOADABLE.filter((e) => e.kind === kind).map((e) => (
-            <option key={e.code} value={e.code} disabled={!fitsSlot(e, slot)}>
-              {e.name}
-            </option>
-          ))}
-        </optgroup>
-      ))}
-    </select>
-  );
-}
-
 function Loader({ slot, plans }: { slot: number; plans: Plans }) {
   const [code, setCode] = useState("");
   const chosen = findEffect(code);
   const load = () => void plans.run((ctx) => loadEffect(ctx, { target: String(slot), effect: code }));
   return (
     <div className="loader">
-      <EffectChoice slot={slot} code={code} choose={setCode} />
+      <EffectChoice label="Effect to load" slot={slot} code={code} choose={setCode} />
       <button type="button" disabled={!chosen || plans.busy} onClick={load}>Load</button>
       {chosen && <p className="note">{chosen.description}</p>}
     </div>
@@ -148,6 +126,7 @@ export function EffectsPanel({ desk, rig, plans }: { desk: Desk; rig: Rig; plans
       {effect && <p className="note about">{effect.description}</p>}
       {model !== NO_MODEL && !effect && <p className="note">The app doesn't know the settings of {model}.</p>}
       <Loader key={slot} slot={slot} plans={plans} />
+      <InsertForm rig={rig} plans={plans} />
       {effect && <Settings desk={desk} slot={slot} effect={effect} plans={plans} />}
       <p className="note dim">{FX_SLOTS} slots; reverbs, delays, chorus and pitch effects only load in FX 1-8.</p>
     </section>

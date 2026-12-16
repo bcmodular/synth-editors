@@ -378,6 +378,7 @@ select,
   cursor: default;
 }
 
+.effects .inserts,
 .effects .loader {
   display: flex;
   flex-wrap: wrap;

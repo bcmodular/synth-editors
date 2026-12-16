@@ -1,25 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { defaultDesk } from "../../e2e/rig";
 import { fx } from "./addresses";
 import { findSlot, loadEffect, setEffectParam } from "./fxPlanner";
-import { Refused, type PlanContext } from "./planner";
 import { deriveRig } from "./rig";
+import { refusal, studio } from "./testStudio";
 
 // The example studio: FX 1 is a Hall on the Reverb bus, FX 2 a Stereo Delay on the Delay bus, the rest are empty.
-function studio(): PlanContext & { set: (address: string, value: number | string) => void } {
-  const values = new Map([...defaultDesk()].map(([a, arg]) => [a, arg.value as number | string]));
-  return { get: (a) => values.get(a), set: (a, v) => void values.set(a, v) };
-}
-
-const refusal = (work: () => unknown): string => {
-  try {
-    work();
-  } catch (e) {
-    if (e instanceof Refused) return e.message;
-    throw e;
-  }
-  return "";
-};
 
 describe("finding a slot", () => {
   const rig = deriveRig(studio().get);

@@ -1,25 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { defaultDesk } from "../../e2e/rig";
 import { loops } from "./guards";
-import { Refused, undoPlan, type PlanContext } from "./planner";
+import { undoPlan } from "./planner";
 import { removeSend, sendTo } from "./sendPlanner";
+import { refusal, studio } from "./testStudio";
 
 // The example studio: TR-8S → P-6 (pre), Volca Kick → Reverb, JV-2080 → Delay, TB-3 → To King Rat; the King Rat
 // returns on ch 13.
-function studio(): PlanContext & { set: (address: string, value: number | string) => void } {
-  const values = new Map([...defaultDesk()].map(([a, arg]) => [a, arg.value as number | string]));
-  return { get: (a) => values.get(a), set: (a, v) => void values.set(a, v) };
-}
-
-const refusal = (work: () => unknown): string => {
-  try {
-    work();
-  } catch (e) {
-    if (e instanceof Refused) return e.message;
-    throw e;
-  }
-  return "";
-};
 
 describe("sendTo", () => {
   it("switches a send on and raises it, in dB", () => {

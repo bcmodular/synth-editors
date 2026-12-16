@@ -10,8 +10,10 @@ import { undoPlan, type Plan, type PlanContext } from "./planner";
 export const FX_ALLOWED: RegExp[] = [/^\/fx\/([1-9]|1[0-6])\/[^/]+$/];
 // A send's switch and level, from a channel or an aux input. Not its tap point.
 export const SENDS_ALLOWED: RegExp[] = [/^\/(ch|aux)\/\d+\/send\/\d+\/(on|lvl)$/];
+// A channel's or aux input's insert points: which FX slot, and whether it's switched in.
+export const INSERTS_ALLOWED: RegExp[] = [/^\/(ch|aux)\/\d+\/(pre|post)ins\/(on|ins)$/];
 // Everything the app may write.
-export const APP_ALLOWED: RegExp[] = [...FX_ALLOWED, ...SENDS_ALLOWED];
+export const APP_ALLOWED: RegExp[] = [...FX_ALLOWED, ...SENDS_ALLOWED, ...INSERTS_ALLOWED];
 
 export type Outcome =
   | { kind: "applied"; plan: Plan; result: ApplyResult }

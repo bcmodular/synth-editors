@@ -101,3 +101,24 @@ test("follows a model changed on the desk", async () => {
   await expect(setting(r.page, "time")).toHaveCount(0);
   await expect(panel(r.page).locator(".about")).toContainText("bucket-brigade");
 });
+
+test("inserts an effect on a source in a free slot, and takes it off", async () => {
+  const r = await open();
+  await panel(r.page).getByLabel("Insert on").selectOption("TD-3-MO");
+  await panel(r.page).getByLabel("Effect to insert").selectOption("TAPE-DL");
+  await panel(r.page).getByRole("button", { name: "Insert", exact: true }).click();
+  const confirm = r.page.getByRole("alertdialog");
+  await expect(confirm).toContainText("Put Tape Delay (TAPE-DL) on TD-3-MO as an insert, in FX 8");
+  await confirm.getByRole("button", { name: "Apply" }).click();
+  await expect(outcome(r.page)).toHaveText("Done: Put Tape Delay (TAPE-DL) on TD-3-MO as an insert, in FX 8 (4 values, all read back).");
+  expect(r.fake!.get("/fx/8/mdl")).toBe("TAPE-DL");
+  expect(r.fake!.get("/fx/8/fxmix")).toBe(30);
+  expect(r.fake!.get("/ch/12/postins/ins")).toBe("FX8");
+  expect(r.fake!.get("/ch/12/postins/on")).toBe(1);
+  await expect(slot(r.page).locator("option").nth(7)).toHaveText("FX 8: Tape Delay (TAPE-DL), insert on TD-3-MO");
+  await panel(r.page).getByRole("button", { name: "Take off" }).click();
+  await r.page.getByRole("alertdialog").getByRole("button", { name: "Apply" }).click();
+  await expect(outcome(r.page)).toHaveText("Done: Take FX 8 off TD-3-MO (2 values, all read back).");
+  expect(r.fake!.get("/ch/12/postins/ins")).toBe("NONE");
+  expect(r.fake!.get("/fx/8/mdl")).toBe("TAPE-DL");
+});

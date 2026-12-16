@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import studioFile from "../../rig/studio.json";
+import { refuseOutside } from "./applier";
+import { parseRigFile } from "./rigFile";
+import { desiredTargets, driftText, planSetup, SETUP_ALLOWED } from "./setupPlan";
+import { studio } from "./testStudio";
+
+const rig = parseRigFile(studioFile);
+
+describe("desiredTargets", () => {
+  const targets = desiredTargets(rig, studio().get);
+  const valueAt = (address: string) => targets.find((t) => t.param.address === address)?.value;
+
+  it("writes only what setup is allowed to, and never gain or phantom power", () => {
+    expect(() => refuseOutside(targets, SETUP_ALLOWED)).not.toThrow();
+    expect(targets.filter((t) => /\/(g|vph|trim)$/.test(t.param.address))).toEqual([]);
+  });
+
+  it("puts each source's socket on its channel, as a pair or alone", () => {
+    expect(valueAt("/io/in/LCL/1/mode")).toBe("ST");
+    expect(valueAt("/ch/6/in/conn/grp")).toBe("LCL");
+    expect(valueAt("/ch/6/in/conn/in")).toBe(1);
+    expect(valueAt("/io/in/LCL/21/mode")).toBe("M");
+    expect(valueAt("/ch/21/in/conn/grp")).toBe("USB");
+    expect(valueAt("/io/in/USB/1/mode")).toBe("ST");
+  });
+
+  it("names and colours the strips, and unnames the spare ones", () => {
+    expect(valueAt("/ch/6/name")).toBe("TR-8S");
+    expect(valueAt("/ch/6/col")).toBe(9);
+    expect(valueAt("/ch/18/name")).toBe("");
+    expect(valueAt("/bus/6/name")).toBe("To samplers");
+    expect(valueAt("/bus/7/name")).toBe("");
+  });
+
+  it("sets each bus's tap on every input, its master, and whether it goes to the main mix", () => {
+    expect(valueAt("/ch/1/send/6/mode")).toBe("PRE");
+    expect(valueAt("/aux/8/send/1/mode")).toBe("POST");
+    expect(valueAt("/bus/1/fdr")).toBe(0);
+    expect(valueAt("/bus/1/main/1/on")).toBe(1);
+    expect(valueAt("/bus/5/main/1/on")).toBe(0);
+  });
+
+  it("feeds the XLR outs: the left side alone for the mono pedal, both for the samplers", () => {
+    expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["BUS", 9]);
+    expect([valueAt("/io/out/LCL/5/in"), valueAt("/io/out/LCL/6/in")]).toEqual([11, 12]);
+    expect(valueAt("/io/out/LCL/1/grp")).toBeUndefined(); // the monitor path is patched by hand
+  });
+
+  it("inserts each effect slot on its bus, keeping the insert point it is already at", () => {
+    expect(valueAt("/bus/1/preins/ins")).toBe("FX1");
+    const desk = studio();
+    desk.set("/bus/3/postins/ins", "FX3");
+    const moved = desiredTargets(rig, desk.get);
+    expect(moved.find((t) => t.param.address === "/bus/3/postins/ins")?.value).toBe("FX3");
+    expect(moved.find((t) => t.param.address === "/bus/3/preins/ins")).toBeUndefined();
+  });
+});
+
+describe("planSetup", () => {
+  it("lists only what differs, by area, and matches once applied", () => {
+    const desk = studio();
+    const plan = planSetup(desiredTargets(rig, desk.get), desk.get, rig.manual);
+    expect(plan.changes.length).toBeGreaterThan(50);
+    expect(plan.byArea.channels.map((c) => c.what)).toContain('ch 4 named "iPad"');
+    expect(plan.byArea.channels.map((c) => c.what)).not.toContain('ch 1 named "Volca Kick"'); // already so
+    expect(plan.manual).toEqual(rig.manual);
+    for (const c of plan.changes) desk.set(c.param.address, c.value);
+    const after = planSetup(desiredTargets(rig, desk.get), desk.get);
+    expect(after.changes).toEqual([]);
+    expect(driftText(after)).toBe(`The desk matches the rig file (${after.unchanged} settings checked).`);
+  });
+
+  it("sums the drift up for the chat", () => {
+    const desk = studio();
+    const text = driftText(planSetup(desiredTargets(rig, desk.get), desk.get));
+    expect(text).toMatch(/^\d+ settings differ from the rig file; \d+ match\.\n- inputs: \d+ settings, e\.g\. /);
+    expect(text).toContain("The Setup panel's Apply sets them; the chat doesn't.");
+  });
+});

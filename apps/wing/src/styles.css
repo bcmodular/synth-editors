@@ -472,3 +472,31 @@ select,
   border-radius: 4px;
   padding: 6px 10px;
 }
+
+.setup .area {
+  margin: 8px 0;
+}
+
+.setup .area summary {
+  cursor: pointer;
+}
+
+.setup .changes {
+  margin: 6px 0 0;
+  padding-left: 24px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.setup .apply {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.setup .manual {
+  padding-left: 18px;
+  color: var(--dim);
+}

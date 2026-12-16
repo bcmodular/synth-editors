@@ -1,0 +1,188 @@
+// The rig file (apps/wing/rig/studio.json), read and checked: the studio's intended setup, as written by a person.
+// What the app can't set from it (phantom power, preamp gain, the monitor path, the choice of effects) comes out as
+// steps to do by hand.
+
+import { FX_SLOTS, strip, STRIP_COUNT, type Strip } from "./addresses";
+import { colourNumber, SOURCE_GROUPS, type Tap } from "./enums";
+
+export interface Socket {
+  group: string; // "LCL", "USB"
+  n: number; // the first socket
+  stereo: boolean; // a pair: n and n + 1
+}
+
+export interface RigSource {
+  strip: Strip;
+  name: string;
+  colour: number | null;
+  socket: Socket | null;
+  phantom: string | null; // a note for a person; the app never switches it
+}
+
+export interface RigBus {
+  bus: number;
+  name: string;
+  colour: number | null;
+  tap: Tap | null;
+  levelDb: number | null;
+  main: boolean; // goes to the main mix (the effect buses); a feed to a device doesn't
+  outputs: number[]; // XLR outs: one (the bus's left side) or a pair
+}
+
+export interface RigFx {
+  slot: number;
+  bus: number; // the bus the slot is inserted on
+}
+
+export interface RigFile {
+  sources: RigSource[];
+  spareChannels: Strip[];
+  spareBuses: number[];
+  buses: RigBus[];
+  fx: RigFx[];
+  manual: string[];
+}
+
+export class RigFileError extends Error {}
+
+const fail = (why: string): never => {
+  throw new RigFileError(`Rig file: ${why}`);
+};
+
+type Json = Record<string, unknown>;
+const list = (v: unknown): Json[] => (Array.isArray(v) ? (v as Json[]) : []);
+const text = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+
+// "17-18" → [17, 18]; "4" → [4].
+function span(numbers: string): number[] {
+  const m = /^(\d+)(?:-(\d+))?$/.exec(numbers.trim());
+  if (!m) return fail(`"${numbers}" isn't a number or a range`);
+  const [from, to] = [Number(m[1]), Number(m[2] ?? m[1])];
+  if (to < from) return fail(`"${numbers}" runs backwards`);
+  return Array.from({ length: to - from + 1 }, (_, i) => from + i);
+}
+
+// "ch 3", "aux 1" or "ch 18-20".
+function strips(written: string): Strip[] {
+  const m = /^(ch|aux)\s+(.+)$/i.exec(written.trim());
+  if (!m) return fail(`"${written}" isn't a channel or an aux input`);
+  const kind = m[1]!.toLowerCase() as "ch" | "aux";
+  return span(m[2]!).map((n) => (n >= 1 && n <= STRIP_COUNT[kind] ? strip(kind, n) : fail(`the Wing has no ${kind} ${n}`)));
+}
+
+// "LCL 17-18", "USB 5".
+function socket(written: string): Socket | null {
+  if (!written) return null;
+  const m = /^([A-Z]+)\s+(.+)$/.exec(written.trim());
+  const count = m ? SOURCE_GROUPS[m[1]!] : undefined;
+  if (!m || count === undefined) return fail(`"${written}" isn't an input socket (LCL 1, USB 3-4)`);
+  const numbers = span(m[2]!);
+  if (numbers.length > 2 || numbers.at(-1)! > count) return fail(`"${written}" isn't one socket or a pair the desk has`);
+  return { group: m[1]!, n: numbers[0]!, stereo: numbers.length === 2 };
+}
+
+// One source or bus as the file writes it, with its name for the error messages.
+interface Entry {
+  name: string;
+  raw: Json;
+}
+
+function colour({ name, raw }: Entry): number | null {
+  if (raw.colour === undefined) return null;
+  return colourNumber(text(raw.colour)) ?? fail(`${name} has a colour the desk doesn't, "${text(raw.colour)}"`);
+}
+
+function source(s: Json): RigSource {
+  const [one, ...more] = strips(text(s.strip));
+  const name = text(s.name);
+  if (!one || more.length) return fail(`"${text(s.strip)}" must be one strip: a stereo source is one channel on the Wing`);
+  if (!name) return fail(`${text(s.strip)} has no name`);
+  return { strip: one, name, colour: colour({ name, raw: s }), socket: socket(text(s.socket)), phantom: text(s.phantom) || null };
+}
+
+const TAPS: Tap[] = ["pre", "post"];
+
+function tap({ name, raw }: Entry): Tap | null {
+  if (raw.tap === undefined) return null;
+  return TAPS.find((t) => t === text(raw.tap)) ?? fail(`${name} has a tap that isn't pre or post`);
+}
+
+function level({ name, raw }: Entry): number | null {
+  if (raw.level === undefined) return null;
+  const m = /^([+-]?\d+(?:\.\d+)?)\s*dB$/i.exec(text(raw.level));
+  return m ? Number(m[1]) : fail(`${name} has a level that isn't in dB, "${text(raw.level)}"`);
+}
+
+const XLR_OUTS = 8;
+const onTheRack = (outs: number[]): boolean => outs.length <= 2 && outs.every((n) => n >= 1 && n <= XLR_OUTS);
+
+// "XLR out 5-6" → [5, 6].
+function xlrOuts({ name, raw }: Entry): number[] {
+  if (raw.output === undefined) return [];
+  const m = /^XLR out\s+(.+)$/i.exec(text(raw.output));
+  const numbers = m ? span(m[1]!) : fail(`${name} goes to "${text(raw.output)}", which isn't an XLR out`);
+  return onTheRack(numbers) ? numbers : fail(`${name} goes to XLR outs the Rack doesn't have`);
+}
+
+// A whole number from 1 to max.
+const within = (n: unknown, max: number): n is number => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= max;
+
+const busNumber = (n: unknown): number => (within(n, STRIP_COUNT.bus) ? n : fail(`bus ${String(n)} isn't a bus the Wing has`));
+
+function bus(b: Json): RigBus {
+  const name = text(b.name);
+  const n = busNumber(b.bus);
+  if (!name) return fail(`bus ${n} has no name`);
+  const entry = { name, raw: b };
+  return { bus: n, name, colour: colour(entry), tap: tap(entry), levelDb: level(entry), main: b.main === true, outputs: xlrOuts(entry) };
+}
+
+function effect(f: Json): RigFx {
+  const m = /^bus\s+(\d+)$/i.exec(text(f.on));
+  if (!m || !within(f.slot, FX_SLOTS)) return fail(`FX ${String(f.slot)} on "${text(f.on)}" isn't an FX slot on a bus`);
+  return { slot: f.slot, bus: busNumber(Number(m[1])) };
+}
+
+function unique<T>(items: T[], key: (item: T) => string, what: string): void {
+  const seen = new Set<string>();
+  for (const item of items) {
+    const k = key(item).toLowerCase();
+    if (seen.has(k)) fail(`${what} "${key(item)}" is there twice`);
+    seen.add(k);
+  }
+}
+
+function check(rig: RigFile): RigFile {
+  unique(rig.sources, (s) => s.name, "the source name");
+  unique(rig.sources, (s) => `${s.strip.kind} ${s.strip.n}`, "the strip");
+  unique(rig.buses, (b) => b.name, "the bus name");
+  unique(rig.buses, (b) => `bus ${b.bus}`, "the bus");
+  unique(rig.fx, (f) => `FX ${f.slot}`, "the slot");
+  unique(rig.buses.flatMap((b) => b.outputs), (n) => `XLR out ${n}`, "the output");
+  return rig;
+}
+
+// What only a person can do, or the app can't yet: phantom power, the monitor path, and the file's own list.
+function manualSteps(raw: Json, sources: RigSource[]): string[] {
+  const phantom = sources.filter((s) => s.phantom).map((s) => `${s.name}: phantom power, ${s.phantom} (switch it on the desk; the app never does)`);
+  const monitor = list(raw.outputs)
+    .filter((o) => text(o.source).startsWith("monitor"))
+    .map((o) => `Patch ${text(o.output)} to the ${text(o.source)} on the desk (the app doesn't set the monitor path).`);
+  const models = list(raw.fx).length ? ["Choose each effect by ear and load it from the Effects panel or the chat: the rig file doesn't name the Wing's models yet."] : [];
+  return [...phantom, ...monitor, ...models, ...(Array.isArray(raw.manual) ? raw.manual.map(text).filter(Boolean) : [])];
+}
+
+export function parseRigFile(raw: unknown): RigFile {
+  if (typeof raw !== "object" || raw === null) return fail("it isn't an object");
+  const file = raw as Json;
+  const spare = (file.spare ?? {}) as Json;
+  const sources = list(file.sources).map(source);
+  return check({
+    sources,
+    spareChannels: (Array.isArray(spare.channels) ? spare.channels : []).flatMap((c) => strips(text(c))),
+    spareBuses: (Array.isArray(spare.buses) ? spare.buses : []).flatMap((b) => span(text(b).replace(/^bus\s+/i, ""))),
+    buses: list(file.buses).map(bus),
+    fx: list(file.fx).map(effect),
+    manual: manualSteps(file, sources),
+  });
+}

@@ -1,5 +1,5 @@
 // Wing chat control (docs/wing-spec.md), a port of apps/x32: the connection to the desk, then two tabs. Play has what's
-// used day to day (the chat, tempo, sends and effects); Setup has the rig the app works out from the desk. Both tabs stay mounted, so
+// used day to day (the chat, tempo, sends and effects); Setup has the check against the rig file and the rig the app works out from the desk. Both tabs stay mounted, so
 // a plan waiting for Apply survives switching between them.
 
 import { useState } from "react";
@@ -12,6 +12,8 @@ import { useLoadedSettings } from "./effects/useLoadedSettings";
 import { useOperator } from "./plans/useOperator";
 import { RigPanel } from "./rig/RigPanel";
 import { useRig } from "./rig/useRig";
+import { SetupPanel } from "./setup/SetupPanel";
+import { useSetup } from "./setup/useSetup";
 import { SendsPanel } from "./sends/SendsPanel";
 import { TempoPanel } from "./tempo/TempoPanel";
 import { useTempoBridge } from "./tempo/useTempoBridge";
@@ -35,6 +37,7 @@ export function App() {
   const plans = useOperator(desk);
   const chat = useChat(desk, plans);
   const tempo = useTempoBridge(plans);
+  const setup = useSetup(desk);
   useLoadedSettings(desk, rig);
   const connected = deskReady(desk); // and read in full: nothing is planned from half a desk
   const [tab, setTab] = useState<Tab>("Play");
@@ -49,6 +52,7 @@ export function App() {
         <EffectsPanel desk={desk} rig={rig} plans={plans} />
       </div>
       <div className="tab" role="tabpanel" aria-label="Setup" hidden={tab !== "Setup"}>
+        <SetupPanel desk={desk} setup={setup} />
         <RigPanel rig={rig} />
       </div>
     </main>

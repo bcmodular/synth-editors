@@ -10,6 +10,7 @@ import type { ToolHost, ToolOutcome } from "../core/tools";
 import { addUsage, ZERO_USAGE } from "../core/usage";
 import type { Desk } from "../desk/useDesk";
 import type { Message, Plans } from "../plans/useOperator";
+import { checkRigNow } from "../setup/rigCheck";
 import { claudeStatus, createMessage, logChat, type ClaudeStatus } from "./relay";
 
 export interface ChatItem {
@@ -52,10 +53,10 @@ function useHost(desk: Desk, plans: Plans): ToolHost {
     state: (names: string[]) => rigSummary({ get: (a) => desk.cache.get(a), names }),
     effects: effectsText,
     check: () => NOT_YET,
-    checkRig: async () => NOT_YET,
+    checkRig: async () => checkRigNow(desk),
     run: async (make) => latest.current.run(make),
     undo: async () => latest.current.undo(),
-  }), [desk.cache]);
+  }), [desk]);
 }
 
 export function useChat(desk: Desk, plans: Plans): Chat {

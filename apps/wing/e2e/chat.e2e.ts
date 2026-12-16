@@ -148,3 +148,14 @@ test("the reverb bus's slot stays a reverb when the model asks for a delay there
   await expect(transcript(r.page).locator(".tool.bad")).toContainText("FX 1 is the effect on the Reverb bus, so it stays a reverb");
   expect(r.fake!.get("/fx/1/mdl")).toBe("HALL");
 });
+
+test("says what differs from the rig file when asked", async () => {
+  const r = await ready();
+  await script(r, [reply([tool("check_rig", {})], "tool_use"), reply([text("A fair bit differs: see the Setup tab.")], "end_turn")]);
+  await say(r.page, "does the desk match the rig file?");
+  await expect(transcript(r.page)).toContainText("A fair bit differs");
+  const result = JSON.stringify((await requests(r))[1]!.messages.at(-1));
+  expect(result).toMatch(/\d+ settings differ from the rig file; \d+ match/);
+  expect(result).toContain("The Setup panel's Apply sets them; the chat doesn't.");
+  expect(r.fake!.writes).toEqual([]);
+});

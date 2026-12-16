@@ -3,7 +3,7 @@
 // sends off at −∞ and post-fader, channels on the main mix, buses not, channels 1-24 on the local inputs.
 
 import {
-  config, dca, DCA_COUNT, fader, fx, FX_SLOTS, input, insert, insertPoints, mainSend, mute, MUTE_GROUPS, muteGroup, output, send, strip,
+  config, dca, DCA_COUNT, fader, fx, FX_SLOTS, input, inputSocket, insert, insertPoints, mainSend, mute, MUTE_GROUPS, muteGroup, output, send, strip,
   STRIP_COUNT, tags, type InputKind, type Param, type Strip, type StripKind,
 } from "../src/core/addresses.ts";
 import { busSide, insertName, LOCAL_OUTPUTS, NO_INSERT, NO_MODEL, NO_SOURCE, OUTPUT_FROM_BUS, OUTPUT_GROUPS, SOURCE_GROUPS } from "../src/core/enums.ts";
@@ -17,6 +17,8 @@ export const put = (values: Values, param: Param, value: number | string) =>
   values.set(param.address, param.type === "s" ? { type: "s", value: String(value) } : { type: param.type, value: Number(value) });
 
 const INPUTS: InputKind[] = ["ch", "aux"];
+// Input sockets whose width (mono or a stereo pair) setup sets.
+const SOCKET_GROUPS = ["LCL", "AUX", "USB"];
 
 export const numbers = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
 
@@ -65,6 +67,7 @@ function blankGroups(values: Values): void {
   numbers(MUTE_GROUPS).forEach((n) => put(values, muteGroup(n), 0));
   put(values, mute(strip("main", 1)), 0);
   put(values, fader(strip("main", 1)), 0);
+  for (const group of SOCKET_GROUPS) numbers(SOURCE_GROUPS[group]!).forEach((n) => put(values, inputSocket({ group, n }).mode, "M"));
   for (const { group } of LOCAL_OUTPUTS) {
     numbers(OUTPUT_GROUPS[group]!).forEach((n) => {
       put(values, output(group, n).group, "OFF");

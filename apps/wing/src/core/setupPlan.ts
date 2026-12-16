@@ -1,0 +1,142 @@
+// The rig file turned into desk values, and the difference between them and the desk (docs/wing-spec.md, "Set up from
+// the rig file"): every setting the file asks for, grouped by area, with what the desk has now. Pure: the desk's
+// values come in through a lookup. Never phantom power or preamp gain.
+
+import { config, fader, input, inputSocket, insert, insertPoints, mainSend, output, send, strip, STRIP_COUNT, type InputKind, type Param, type Strip } from "./addresses";
+import { sameValue, showValue, type Write } from "./applier";
+import { busSide, insertName, OUTPUT_FROM_BUS, TAP_MODE } from "./enums";
+import { formatDb, LEVEL_TOLERANCE_DB } from "./levels";
+import { stripLabel, type Lookup } from "./rig";
+import type { RigBus, RigFile, RigFx, RigSource } from "./rigFile";
+import type { DeskValue } from "./value";
+
+export type Area = "inputs" | "channels" | "buses" | "outputs" | "fx";
+export const AREAS: Area[] = ["inputs", "channels", "buses", "outputs", "fx"];
+
+// Written in this order: inputs, bus settings, outputs, effects, then names and colours.
+const STEP: Record<Area, number> = { inputs: 1, buses: 2, outputs: 3, fx: 4, channels: 5 };
+const NAMES = 5;
+
+export interface Target extends Write {
+  area: Area;
+}
+
+export interface Change extends Target {
+  from: DeskValue | undefined; // undefined: the desk didn't answer
+}
+
+export interface SetupPlan {
+  changes: Change[];
+  byArea: Record<Area, Change[]>;
+  unchanged: number;
+  manual: string[];
+}
+
+// Everything setup may write, and nothing else: an input socket's width, where a channel takes its input, names and
+// colours, a send's tap point, a bus's master, main assignment and insert, and what an XLR out carries.
+export const SETUP_ALLOWED: RegExp[] = [
+  /^\/io\/in\/[A-Z]+\/\d+\/mode$/,
+  /^\/(ch|aux)\/\d+\/in\/conn\/(grp|in)$/,
+  /^\/(ch|aux|bus)\/\d+\/(name|col)$/,
+  /^\/(ch|aux)\/\d+\/send\/\d+\/mode$/,
+  /^\/bus\/\d+\/fdr$/,
+  /^\/bus\/\d+\/main\/1\/on$/,
+  /^\/bus\/\d+\/(pre|post)ins\/(on|ins)$/,
+  /^\/io\/out\/LCL\/\d+\/(grp|in)$/,
+];
+
+const at = (area: Area, step = STEP[area]) => (param: Param, value: DeskValue, what: string): Target => ({ area, step, param, value, what });
+
+function socketTargets(s: RigSource): Target[] {
+  if (!s.socket) return [];
+  const { group, n, stereo } = s.socket;
+  const where = `${group} ${n}${stereo ? `-${n + 1}` : ""}`;
+  const conn = input(s.strip);
+  return [
+    at("inputs")(inputSocket(s.socket).mode, stereo ? "ST" : "M", `${where} ${stereo ? "stereo" : "mono"}`),
+    at("inputs")(conn.group, group, `${stripLabel(s.strip)} input ← ${where}`),
+    at("inputs")(conn.n, n, `${stripLabel(s.strip)} input socket ${n}`),
+  ];
+}
+
+function looks(area: Area, s: Strip, item: { name: string; colour: number | null }): Target[] {
+  const c = config(s);
+  const named = at(area, NAMES)(c.name, item.name, item.name ? `${stripLabel(s)} named "${item.name}"` : `${stripLabel(s)} unnamed`);
+  return item.colour === null ? [named] : [named, at(area, NAMES)(c.color, item.colour, `${stripLabel(s)} colour`)];
+}
+
+function channelTargets(rig: RigFile): Target[] {
+  const spare = rig.spareChannels.flatMap((s) => looks("channels", s, { name: "", colour: null }));
+  return [...rig.sources.flatMap((s) => looks("channels", s.strip, s)), ...spare];
+}
+
+const INPUT_KINDS: InputKind[] = ["ch", "aux"];
+const everyInput = (): Strip[] => INPUT_KINDS.flatMap((kind) => Array.from({ length: STRIP_COUNT[kind] }, (_, i) => strip(kind, i + 1)));
+
+// The tap point is on every input's send to the bus.
+function tapTargets(b: RigBus): Target[] {
+  if (!b.tap) return [];
+  return everyInput().map((from) => at("buses")(send(from, b.bus).mode, TAP_MODE[b.tap!], `${stripLabel(from)} → ${b.name} taken ${b.tap}-fader`));
+}
+
+function busTargets(b: RigBus): Target[] {
+  const s = strip("bus", b.bus);
+  const master: Target[] = b.levelDb === null ? [] : [{
+    ...at("buses")(fader(s), b.levelDb, `${b.name} master at ${formatDb(b.levelDb)}`), tolerance: LEVEL_TOLERANCE_DB, unit: "dB",
+  }];
+  const main = at("buses")(mainSend(s).on, b.main ? 1 : 0, b.main ? `${b.name} to the main mix` : `${b.name} kept out of the main mix`);
+  return [...tapTargets(b), ...master, main, ...looks("buses", s, b)];
+}
+
+// One XLR out takes the bus's left side; a pair takes both.
+const outputTargets = (b: RigBus): Target[] =>
+  b.outputs.flatMap((n, i) => {
+    const o = output("LCL", n);
+    const side = busSide(b.bus, i === 0 ? 0 : 1);
+    return [at("outputs")(o.group, OUTPUT_FROM_BUS, `XLR out ${n} ← ${b.name}`), at("outputs")(o.n, side, `XLR out ${n} from bus side ${side}`)];
+  });
+
+// The slot goes on the bus where it already is, else at the first insert point: never at both.
+function fxTargets(f: RigFx, get: Lookup): Target[] {
+  const bus = strip("bus", f.bus);
+  const points = insertPoints("bus");
+  const point = points.find((x) => get(insert(bus, x).slot.address) === insertName(f.slot)) ?? points[0]!;
+  const ins = insert(bus, point);
+  return [at("fx")(ins.slot, insertName(f.slot), `FX ${f.slot} inserted on bus ${f.bus}`), at("fx")(ins.on, 1, `bus ${f.bus} insert on`)];
+}
+
+export function desiredTargets(rig: RigFile, get: Lookup): Target[] {
+  const spareBuses = rig.spareBuses.flatMap((n) => looks("buses", strip("bus", n), { name: "", colour: null }));
+  return [
+    ...rig.sources.flatMap(socketTargets), ...channelTargets(rig), ...rig.buses.flatMap(busTargets), ...spareBuses,
+    ...rig.buses.flatMap(outputTargets), ...rig.fx.flatMap((f) => fxTargets(f, get)),
+  ];
+}
+
+export function planSetup(targets: Target[], get: Lookup, manual: string[] = []): SetupPlan {
+  const all = targets.map((t) => ({ ...t, from: get(t.param.address) }));
+  const changes = all.filter((c) => !sameValue(c.from, c.value, c.tolerance));
+  const byArea = Object.fromEntries(AREAS.map((a) => [a, changes.filter((c) => c.area === a)])) as Record<Area, Change[]>;
+  return { changes, byArea, unchanged: targets.length - changes.length, manual };
+}
+
+// How a value of a change reads in the plan.
+export const showOf = (c: Write, v: DeskValue | undefined): string => {
+  if (v === undefined) return "(no answer)";
+  return typeof v === "string" && !c.unit ? `"${v}"` : showValue(c, v);
+};
+
+const AREA_NAME: Record<Area, string> = { inputs: "inputs", channels: "channels", buses: "buses", outputs: "outputs", fx: "FX" };
+const EXAMPLES = 3;
+
+// The plan in a few lines, for the chat: what differs by area, with a few examples each.
+export function driftText(plan: SetupPlan): string {
+  if (!plan.changes.length) return `The desk matches the rig file (${plan.unchanged} settings checked).`;
+  const areas = AREAS.filter((a) => plan.byArea[a].length).map((a) => {
+    const c = plan.byArea[a];
+    const shown = c.slice(0, EXAMPLES).map((x) => `${x.what} (now ${showOf(x, x.from)})`).join("; ");
+    return `- ${AREA_NAME[a]}: ${c.length} ${c.length === 1 ? "setting" : "settings"}, e.g. ${shown}`;
+  });
+  const n = plan.changes.length;
+  return `${n} ${n === 1 ? "setting differs" : "settings differ"} from the rig file; ${plan.unchanged} match.\n${areas.join("\n")}\nThe Setup panel's Apply sets them; the chat doesn't.`;
+}

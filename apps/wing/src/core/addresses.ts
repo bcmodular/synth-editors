@@ -110,6 +110,10 @@ export const tags = (s: Strip): Param => p(`${stripPath(s)}/tags`, "s");
 export const dca = (n: number) => ({ mute: p(`/dca/${n}/mute`, "i"), fader: p(`/dca/${n}/fdr`, "f") });
 export const muteGroup = (n: number): Param => p(`/mgrp/${n}/mute`, "i"); // 1 = the group's mute is on
 
+// A physical input socket's own settings. Only its width is used: "M" (mono), "ST" (stereo with the next socket) or
+// "M/S". Its gain and phantom power are here too on the desk, and the app never writes them.
+export const inputSocket = (socket: { group: string; n: number }) => ({ mode: p(`/io/in/${socket.group}/${socket.n}/mode`, "s") });
+
 // Physical outputs: a group of sockets ("LCL", "AUX", "USB"; enums.ts) and a number in it. Each takes a source
 // group ("BUS", "MAIN", "OFF") and a number in that.
 export const output = (group: string, n: number) => ({

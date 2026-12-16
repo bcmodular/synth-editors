@@ -1,0 +1,52 @@
+// Set up from the rig file (docs/wing-spec.md): the check reads only, Apply writes the ticked areas and reads them
+// back, and the chat can ask what differs.
+import { expect, test, type Page } from "@playwright/test";
+import { finish, showSetup, start, status, type WingApp } from "./wing";
+
+let running: WingApp | undefined;
+test.afterEach(async () => finish(running));
+
+const panel = (page: Page) => page.locator(".panel.setup");
+
+async function checked(protocol: "native" | "osc" = "native"): Promise<WingApp> {
+  const r = (running = await start({}, { protocol }));
+  await expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
+  await showSetup(r.page);
+  await panel(r.page).getByRole("button", { name: "Check against rig file" }).click();
+  await expect(panel(r.page).locator(".area").first()).toBeVisible({ timeout: 15_000 });
+  return r;
+}
+
+for (const protocol of ["native", "osc"] as const) {
+  test(`checks without writing, then applies every area and matches (${protocol})`, async () => {
+    const r = await checked(protocol);
+    expect(r.fake!.writes).toEqual([]);
+    await expect(panel(r.page).locator('.area[data-area="channels"]')).toContainText('ch 4 named "iPad"');
+    await expect(panel(r.page).locator(".manual")).toContainText("Patch XLR out 1-2 to the monitor speakers");
+    const apply = panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ });
+    await expect(apply).toBeDisabled(); // until a snapshot is saved on the desk
+    await panel(r.page).getByLabel("I've saved a snapshot on the desk").check();
+    await apply.click();
+    await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });
+    expect(r.fake!.get("/ch/6/name")).toBe("TR-8S");
+    expect(r.fake!.get("/io/in/LCL/1/mode")).toBe("ST");
+    expect(r.fake!.get("/ch/11/in/conn/in")).toBe(7);
+    expect(r.fake!.get("/ch/1/send/6/mode")).toBe("PRE");
+    expect(r.fake!.get("/io/out/LCL/4/in")).toBe(9);
+    expect(r.fake!.get("/bus/4/preins/ins")).toBe("FX4");
+    expect(r.fake!.writes.filter((w) => /\/(g|vph)$/.test(w.address))).toEqual([]);
+
+    await panel(r.page).getByRole("button", { name: "Check against rig file" }).click();
+    await expect(panel(r.page).locator(".matches")).toContainText("The desk matches the rig file");
+  });
+}
+
+test("applies only the areas left ticked", async () => {
+  const r = await checked();
+  for (const area of ["Inputs", "Buses", "Outputs", "FX"]) await panel(r.page).getByLabel(area, { exact: true }).uncheck();
+  await panel(r.page).getByLabel("I've saved a snapshot on the desk").check();
+  await panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ }).click();
+  await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });
+  expect(r.fake!.get("/ch/4/name")).toBe("iPad");
+  expect(r.fake!.writes.every((w) => /^\/ch\/\d+\/(name|col)$/.test(w.address))).toBe(true);
+});

@@ -1,26 +1,21 @@
-// Talking to the desk over OSC: requests matched to their answers, timeouts, renewing the subscription to changes (the
-// desk drops a client after 10 s without one) and a heartbeat that says whether the desk is reachable. Bytes go through an injected
-// transport: the Electron UDP relay in the app, a scripted one in tests.
+// Talking to the desk over OSC (the fallback; the native protocol in native/client.ts is the default): requests
+// matched to their answers, timeouts, renewing the subscription to changes (the desk drops it after 10 s) and a
+// heartbeat that says whether the desk is reachable. Bytes go through an injected transport: the Electron UDP relay
+// in the app, a scripted one in tests.
 
 import type { Param } from "./addresses";
 import { INFO, INFO_REPLIES, SUBSCRIBE } from "./addresses";
 import { argFor } from "./argFor";
 import { valueOf, type DeskValue } from "./value";
+import { DeskTimeout, parseInfo, type DeskInfo, type DeskLink, type LinkState } from "./link";
 import { decodePacket, encodeMessage, type OscArg, type OscMessage } from "./osc";
+
+export { DeskTimeout, parseInfo, type DeskInfo, type LinkState } from "./link";
 
 export interface Transport {
   send(bytes: Uint8Array): void;
   onMessage(listener: (bytes: Uint8Array) => void): () => void;
 }
-
-export interface DeskInfo {
-  name: string; // the name the desk was given
-  model: string; // "ngc-full" for the full-size Wing; the Rack's isn't confirmed ("wing-rack"?)
-  serial: string;
-  firmware: string; // "3.0.5"
-}
-
-export type LinkState = "connecting" | "connected" | "unreachable";
 
 export interface ClientOptions {
   timeoutMs?: number; // how long to wait for an answer
@@ -30,13 +25,6 @@ export interface ClientOptions {
 export const DEFAULT_TIMEOUT_MS = 1000;
 export const RENEW_MS = 8000;
 
-export class DeskTimeout extends Error {
-  constructor(address: string) {
-    super(`The desk didn't answer ${address}`);
-    this.name = "DeskTimeout";
-  }
-}
-
 interface Pending {
   match: (m: OscMessage) => boolean;
   resolve: (m: OscMessage) => void;
@@ -44,16 +32,10 @@ interface Pending {
   timer: ReturnType<typeof setTimeout>;
 }
 
-// The desk's answer to /?: one string, "WING,<address>,<name>,<model>,<serial>,<firmware>".
-export function parseInfo(text: string): DeskInfo | null {
-  const [console_, , name = "", model = "", serial = "", firmware = ""] = text.split(",").map((x) => x.trim());
-  return console_ === "WING" ? { name, model, serial, firmware } : null;
-}
-
 const isInfo = (m: OscMessage) => INFO_REPLIES.includes(m.address) && parseInfo(String(m.args[0]?.value ?? "")) !== null;
 const infoFrom = (m: OscMessage): DeskInfo => parseInfo(String(m.args[0]?.value ?? "")) ?? { name: "", model: "", serial: "", firmware: "" };
 
-export class DeskClient {
+export class DeskClient implements DeskLink {
   private readonly transport: Transport;
   private readonly timeoutMs: number;
   private readonly renewMs: number;
@@ -119,7 +101,7 @@ export class DeskClient {
   }
 
   // Fire and forget; callers read back (the applier does).
-  write(param: Param, value: DeskValue): void {
+  async write(param: Param, value: DeskValue): Promise<void> {
     this.send(param.address, [argFor(param, value)]);
   }
 
@@ -132,6 +114,13 @@ export class DeskClient {
   onMessage(listener: (m: OscMessage) => void): () => void {
     this.messageListeners.add(listener);
     return () => this.messageListeners.delete(listener);
+  }
+
+  onValue(listener: (address: string, value: DeskValue) => void): () => void {
+    return this.onMessage((m) => {
+      const value = valueOf(m);
+      if (value !== undefined) listener(m.address, value);
+    });
   }
 
   onLink(listener: (state: LinkState, info: DeskInfo | null) => void): () => void {

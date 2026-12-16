@@ -1,6 +1,7 @@
 // The desk's address, whether it answers, and what it says it is.
 
 import { useState, type FormEvent } from "react";
+import type { Protocol } from "../core/link";
 import { deskProblems, socketProblem } from "../core/status";
 import type { Desk } from "./useDesk";
 
@@ -65,6 +66,19 @@ function Found({ desk }: { desk: Desk }) {
   );
 }
 
+// Native is what WING Edit and Mixing Station speak; OSC is kept as a fallback (it has one subscription for all
+// OSC clients, so the app and another OSC controller can't both follow the desk).
+const PROTOCOL_NAMES: Record<Protocol, string> = { native: "Native (TCP 2222)", osc: "OSC (UDP 2223)" };
+
+function ProtocolChoice({ desk }: { desk: Desk }) {
+  if (!desk.protocol) return null;
+  return (
+    <select aria-label="Protocol" value={desk.protocol} onChange={(e) => desk.changeProtocol(e.target.value as Protocol)}>
+      {(Object.keys(PROTOCOL_NAMES) as Protocol[]).map((p) => <option key={p} value={p}>{PROTOCOL_NAMES[p]}</option>)}
+    </select>
+  );
+}
+
 function problemsOf(desk: Desk): string[] {
   if (desk.link === "unreachable" && desk.socketError) return [socketProblem(desk.socketError)];
   return desk.info ? deskProblems(desk.info) : [];
@@ -77,6 +91,8 @@ function Facts({ desk }: { desk: Desk }) {
       <dl className="facts">
         <dt>Address</dt>
         <dd className="mono">{desk.host || "not set"}</dd>
+        <dt>Protocol</dt>
+        <dd><ProtocolChoice desk={desk} /></dd>
         <dt>Status</dt>
         <dd className={LINK_CLASS[desk.link]}
           role={desk.link === "unreachable" ? "alert" : undefined}>{statusText(desk)}</dd>

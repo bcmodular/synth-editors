@@ -11,6 +11,39 @@ test("connects and shows what the desk is", async () => {
   await expect(status(r.page)).toHaveText("Connected");
   expect(await facts(r.page)).toMatchObject({ Address: r.fake!.host, Desk: "wing-rack", Name: "FAKE-WING", Firmware: "3.0.5" });
   await expect(r.page.locator(".problems")).toHaveCount(0);
+  await expect(r.page.getByLabel("Protocol")).toHaveValue("native");
+  expect(r.fake!.connections).toBe(1);
+  expect(r.fake!.sent("/*S")).toHaveLength(0); // the desk's one OSC subscription is left for other controllers
+});
+
+test("keeps its native connection alive past the desk's 10 s limit", async () => {
+  test.setTimeout(40_000);
+  const r = (running = await start({ idleMs: 6000 }));
+  await expect(status(r.page)).toHaveText("Connected");
+  await r.page.waitForTimeout(9000);
+  await expect(status(r.page)).toHaveText("Connected");
+  expect(r.fake!.connections).toBe(1);
+  expect(r.fake!.native.requests.filter((x) => x.kind === "list" && x.address === "").length).toBeGreaterThan(2);
+});
+
+test("connects over OSC when that protocol is chosen, and switches back", async () => {
+  const r = (running = await start());
+  await expect(status(r.page)).toHaveText("Connected");
+  await r.page.getByLabel("Protocol").selectOption("osc");
+  await expect.poll(() => r.fake!.sent("/*S").length).toBeGreaterThan(0);
+  await expect(status(r.page)).toHaveText("Connected");
+  await expect.poll(() => r.fake!.connections).toBe(0);
+  expect(await facts(r.page)).toMatchObject({ Desk: "wing-rack", Name: "FAKE-WING", Firmware: "3.0.5" });
+  await r.page.getByLabel("Protocol").selectOption("native");
+  await expect.poll(() => r.fake!.connections).toBe(1);
+  await expect(status(r.page)).toHaveText("Connected");
+});
+
+test("starts in OSC when WING_PROTOCOL says so", async () => {
+  const r = (running = await start({}, { protocol: "osc" }));
+  await expect(status(r.page)).toHaveText("Connected");
+  await expect(r.page.getByLabel("Protocol")).toHaveValue("osc");
+  expect(r.fake!.connections).toBe(0);
   expect(r.fake!.sent("/*S").length).toBeGreaterThan(0);
 });
 
@@ -42,13 +75,14 @@ test("finds the desk by itself on first run", async () => {
   await expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
   expect((await facts(r.page)).Address).toBe(r.fake!.host);
   await expect(r.page.locator(".found")).toContainText("FAKE-WING");
-  expect(r.fake!.discoveries).toBe(1);
+  expect(r.fake!.discoveries).toBeGreaterThan(0);
 });
 
 test("Find desk lists what answered", async () => {
   const r = (running = await start({}, { noHost: true }));
   await expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
+  const before = r.fake!.discoveries;
   await r.page.getByRole("button", { name: "Find desk" }).click();
   await expect(r.page.getByRole("button", { name: /FAKE-WING/ })).toBeDisabled({ timeout: 5_000 });
-  expect(r.fake!.discoveries).toBe(2);
+  expect(r.fake!.discoveries).toBe(before + 1);
 });

@@ -6,7 +6,9 @@ as in the X32 plan; this document covers what is different on the Wing, what has
 
 Nothing here has been tried on a real Wing yet. The addresses come from "WING Remote Protocols" V3.0.5-1
 (Patrick-Gilles Maillot, firmware 3.0.5) and the address list in Bitfocus Companion's Wing module
-(`schema/wing-definitions.jsonl`, dumped from a Wing Compact). [To check on the desk](#to-check-on-the-desk) lists
+(`schema/wing-definitions.jsonl`, dumped from a Wing Compact). The native protocol's bytes come from the same
+document, checked against two open-source clients (libwing, in Rust, and behringer_wing_binary_data_interface_library,
+in C). [To check on the desk](#to-check-on-the-desk) lists
 what the app depends on that those sources don't settle.
 
 ## What is different from the X32
@@ -39,19 +41,49 @@ what the app depends on that those sources don't settle.
 A send effect on the Wing is an FX slot inserted on a bus that goes to the main mix (mix 100 %): there is nothing like
 an FX return to send back into its own effect, so the X32 plan's guard 2 has no counterpart.
 
+## The two protocols
+
+The app talks to the desk over its **native protocol** (TCP 2222) by default, with OSC kept as a fallback until the
+native one has been proved on the desk (the Desk panel's Protocol choice, or `WING_PROTOCOL=osc`). Everything above
+the client (`core/link.ts`: read, write, values, link state) is the same for both: paths and values.
+
+Why native: it is what WING Edit and Mixing Station speak, so the app sits beside them as one more of the desk's 16
+connections, where OSC's single subscription would have it fight any other OSC controller. It also carries meters
+(the signal check will need them) and the desk's own definition of every setting (type, range, choices, read-only).
+
+How it works (`core/native/`):
+
+- **Framing** (`frame.ts`): several channels on one stream. `df d1` selects the audio-engine channel; a `df` in the
+  data is marked with `de` where it would otherwise read as a channel.
+- **Tokens** (`tokens.ts`): a setting is a 32-bit hash. `d7 <hash> dc` asks for its value, `d7 <hash> dd` for the
+  definitions of its children (`da dd` at the root), `d7 <hash> <value>` sets it. The desk sends the last form,
+  unasked, to every connected client when a value changes.
+- **The tree** (`tree.ts`, `definition.ts`): the app speaks in paths, so it learns the hash of each path from the
+  desk's definitions, a level at a time, only for the parts of the tree it is asked about (about 1,500 requests on
+  connect, before the 3,300 reads). Changes to settings it hasn't learnt are ignored.
+- **Keeping alive** (`client.ts`): the desk hangs up after 10 s of silence. The app asks for the root's definitions
+  every 4 s, which also tells it the desk still answers. The main process reconnects every 2 s after a hang-up.
+- **Identity**: the discovery datagram sent to the desk alone (UDP 2222), since the name, model and firmware in one
+  answer aren't in the tree.
+
+Not built yet: meters (channel `df d3`, answers by UDP), and reading a whole node's values in one request (`dc` on a
+node), which could replace the single reads.
+
 ## Ported so far
 
 Connecting and reading, as far as the X32 plan's phase 1:
 
-- `core/osc.ts`, `value.ts` (what a message's value is, for both answer shapes), `client.ts` (`/?` heartbeat, `/*S`
-  renewal, requests and timeouts), `cache.ts`, `discovery.ts`, `addresses.ts`, `enums.ts`, `levels.ts` (dB),
+- `core/native/` (above) and `core/link.ts`, the interface both clients meet.
+- `core/osc.ts`, `value.ts` (what a message's value is, for both answer shapes), `client.ts` (OSC: `/?` heartbeat,
+  `/*S` renewal, requests and timeouts), `cache.ts`, `discovery.ts`, `addresses.ts`, `enums.ts`, `levels.ts` (dB),
   `readList.ts` (about 3,300 values, one read each), `reader.ts`, `status.ts`.
 - `core/rig.ts`: sources (named channels and aux inputs, with their sends), destinations (named buses: outputs, FX,
   main mix, the device's return by name), the 16 FX slots (send effect on a bus, insert on a channel, or free), spare
   channels and oddities.
-- The Desk and Rig panels, and the UDP relay in `electron/main.cjs`.
-- `e2e/fakeWing.ts` (reads, writes without echo, the single subscription, discovery), with `connect.e2e.ts` and
-  `rig.e2e.ts`; `check.hw.ts` for the real desk (read-only).
+- The Desk and Rig panels, and the TCP and UDP relays in `electron/main.cjs`.
+- `e2e/fakeWing.ts` (both protocols on one port number: reads, writes without echo, notifications, the 10 s hang-up,
+  OSC's single subscription, discovery; `nativeDesk.ts` is its native side, also used by the unit tests), with
+  `connect.e2e.ts` and `rig.e2e.ts`; `check.hw.ts` for the real desk (read-only).
 
 ## Still to port, in order
 
@@ -70,16 +102,31 @@ Each is the X32 app's module of the same name unless noted. Copy it from `apps/x
 5. **Effects:** parameter tables by name per model, inserting a slot on a channel, and guard 3 (a slot on a bus
    keeps its model). No FX library over OSC, so no preset catalogue.
 6. **Tempo:** write `/fx/N/time` in ms for the delay models (ST-DL has `fact`, as the X32's Factor).
-7. **Signal check:** `pathCheck.ts` from the cache. The live trace needs meters over the native protocol.
+7. **Signal check:** `pathCheck.ts` from the cache. The live trace needs meters: a request on the native protocol's
+   meter channel, answered by UDP (levels in 1/256 dB).
 8. **Snapshots:** recall by name, if it's wanted.
 
 ## To check on the desk
 
-- What the Rack calls itself in the `/?` answer ("wing-rack"?). The app doesn't check the model until this is known.
+First session, in this order (all read-only):
+
+1. `WING_HOST=<address> WING_CAPTURE=<folder> npm run test:wing`: connects natively, prints what the desk calls
+   itself, reads every address and lists any that didn't answer, and keeps the traffic for comparing with the fake.
+2. The same with `WING_PROTOCOL=osc`, to compare the two.
+3. `npm run dev:wing` with Mixing Station open: move a fader on each and watch the other and the app follow.
+
+What the app depends on that the sources don't settle:
+
+- **Native:** whether a choice from a list ("POST", "FX1") arrives as its name or its place in the list (the app
+  takes either); whether the desk ends every answer with `de` (the app copes without, slowly); whether the writer is
+  told of its own change; whether hashes differ between firmware versions (the app learns them each time, so it
+  shouldn't matter); how long learning the tree takes over the network; that `/$syscfg/tcplock` is off when writes
+  are added.
+- What the Rack calls itself in the discovery answer ("wing-rack"?). The app doesn't check the model until this is
+  known.
 - Whether the Rack has the 8 aux inputs and outputs (sources disagree), and 4 mains or 8.
 - That an output on the "BUS" group counts each bus as two (left then right).
 - Factory defaults the fake assumes: sends off at -144 and POST, channels on main 1, buses not, ch 1-24 on LCL 1-24.
 - The mute group tag in `/…/tags` ("#M1"), and whether colour reads back as written (a Compact read 0 for colour 1).
-- How fast the desk takes 3,300 single reads, and whether strip dumps should replace them.
-- The single subscription alongside WING Edit and Co-Pilot: they use the native protocol, so they shouldn't take it,
-  but Companion or another OSC app would. If that matters, poll.
+- How fast the desk takes 3,300 single reads, and whether node dumps should replace them.
+- **OSC only:** the single subscription alongside Companion or another OSC app.

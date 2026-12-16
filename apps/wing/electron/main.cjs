@@ -1,26 +1,36 @@
-// Electron main process for Wing chat control: one window (its position remembered) and the UDP relay to the desk.
-// The relay only moves bytes: OSC encoding, the cache and everything else are in the renderer (src/core/), reached
+// Electron main process for Wing chat control: one window (its position remembered) and the relays to the desk: a TCP
+// connection for its native protocol (the default) and a UDP socket for OSC and for finding desks.
+// The relays only move bytes: the protocols, the cache and everything else are in the renderer (src/core/), reached
 // through preload.cjs as window.wing. (The Claude relay comes with the chat: docs/wing-spec.md, build order.)
 const { app, BrowserWindow, ipcMain, session } = require("electron");
 const dgram = require("node:dgram");
+const net = require("node:net");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { keepWindowState, loadWindowState } = require("./windowState.cjs");
 
-const WING_PORT = 10023;
+// The desk takes its native protocol (TCP) and the discovery datagram (UDP) on 2222, and OSC (UDP) on 2223. An
+// address is "host" or "host:port", the port being the first of those. Anything on another port (the tests' fake
+// desk) takes all three on that one number.
+const NATIVE_PORT = 2222;
+const OSC_PORT = 2223;
+const PROTOCOLS = ["native", "osc"];
 // End-to-end tests set this so the app can never reach the real desk: only a host on this machine (their fake,
 // e2e/fakeWing.ts) is accepted.
 const NO_REAL_DESK = process.env.WING_NO_REAL_DESK === "1";
 // They also set this to keep the window off screen and out of the Dock, painting as if it were shown.
 const HIDDEN = process.env.E2E_HIDDEN === "1";
-// WING_CAPTURE=1 writes every OSC packet in and out to captures/ in the data folder, to check the fake against the desk.
+// WING_CAPTURE=1 writes everything sent and received to captures/ in the data folder, to check the fake against the desk.
 // A path instead of 1 writes them there (the hardware tests use a throwaway profile).
 const CAPTURE = process.env.WING_CAPTURE && process.env.WING_CAPTURE !== "0" ? process.env.WING_CAPTURE : null;
 
 let win = null;
 let socket = null;
 let desk = null; // { address, port }
+let tcp = null; // the native connection, while there is one
+let tcpOpen = false;
+let tcpRetry = null;
 let capture = null;
 
 const configFile = () => path.join(app.getPath("userData"), "config.json");
@@ -42,9 +52,17 @@ function writeConfig(config) {
 function parseHost(text) {
   const m = /^\s*([\w.-]+)(?::(\d{1,5}))?\s*$/.exec(text ?? "");
   if (!m) return null;
-  const host = { address: m[1], port: m[2] ? Number(m[2]) : WING_PORT };
+  const host = { address: m[1], port: m[2] ? Number(m[2]) : NATIVE_PORT };
   if (NO_REAL_DESK && host.address !== "127.0.0.1" && host.address !== "localhost") return null;
   return host;
+}
+
+const oscPort = (host) => (host.port === NATIVE_PORT ? OSC_PORT : host.port);
+
+// Which protocol carries the app's reads and writes: WING_PROTOCOL wins, then the saved setting, then native.
+function currentProtocol() {
+  const asked = process.env.WING_PROTOCOL ?? readConfig().protocol;
+  return PROTOCOLS.includes(asked) ? asked : "native";
 }
 
 // The desk's address: WING_HOST wins (tests, the fake), then the saved setting.
@@ -64,19 +82,80 @@ function record(dir, bytes) {
 // "Desk not reachable" can say why.
 function reportSocketError(e) {
   console.warn("Wing socket:", e);
-  if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send("wing:error", e.code ?? e.message);
+  toPage("wing:error", e.code ?? e.message);
 }
 
 function openSocket() {
   socket = dgram.createSocket("udp4");
   socket.on("message", (msg, rinfo) => {
-    if (!desk || rinfo.port !== desk.port) return; // only the desk's packets
+    if (!desk || rinfo.port !== oscPort(desk)) return; // only the desk's OSC packets
     record("in", msg);
     // Packets can still arrive while the window closes; there's nowhere to deliver them then.
-    if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send("wing:message", new Uint8Array(msg));
+    toPage("wing:message", new Uint8Array(msg));
   });
   socket.on("error", reportSocketError);
   socket.bind(0);
+}
+
+const toPage = (channel, payload) => {
+  if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload);
+};
+
+function setTcpOpen(open) {
+  tcpOpen = open;
+  toPage("wing:tcpOpen", open);
+}
+
+// The native connection: kept open to the desk while that protocol is chosen, and tried again every 2 s when it
+// fails or the desk hangs up (it does after 10 s without hearing from the app; the renderer's keep-alive prevents it).
+const TCP_RETRY_MS = 2000;
+
+function closeTcp() {
+  clearTimeout(tcpRetry);
+  const was = tcp;
+  tcp = null;
+  was?.destroy();
+  if (tcpOpen) setTcpOpen(false);
+}
+
+function connectTcp() {
+  closeTcp();
+  if (!desk || currentProtocol() !== "native") return;
+  const s = net.createConnection({ host: desk.address, port: desk.port });
+  tcp = s;
+  s.setNoDelay(true);
+  s.on("connect", () => s === tcp && setTcpOpen(true));
+  s.on("data", (data) => {
+    if (s !== tcp) return;
+    record("tcp-in", data);
+    toPage("wing:tcpData", new Uint8Array(data));
+  });
+  s.on("error", (e) => s === tcp && reportSocketError(e));
+  s.on("close", () => {
+    if (s !== tcp) return;
+    tcp = null;
+    if (tcpOpen) setTcpOpen(false);
+    tcpRetry = setTimeout(connectTcp, TCP_RETRY_MS);
+  });
+}
+
+// What the desk says it is: the discovery datagram sent to it alone. The first answer, or null after a second.
+const IDENTIFY_MS = 1000;
+
+function identify(query) {
+  return new Promise((resolve) => {
+    if (!desk) return resolve(null);
+    const s = dgram.createSocket("udp4");
+    const finish = (answer) => {
+      clearTimeout(timer);
+      s.close();
+      resolve(answer);
+    };
+    const timer = setTimeout(() => finish(null), IDENTIFY_MS);
+    s.on("message", (msg) => finish(new Uint8Array(msg)));
+    s.on("error", () => finish(null));
+    s.send(Buffer.from(query), desk.port, desk.address);
+  });
 }
 
 // Finding desks: send the renderer's query (the text "WING?") to the discovery port of every broadcast address and
@@ -92,7 +171,7 @@ function broadcastTargets() {
       const mask = l.netmask.split(".").map(Number);
       return l.address.split(".").map((o, i) => o | (~mask[i] & 255)).join(".");
     });
-  return [...new Set(["255.255.255.255", ...subnets])].map((address) => ({ address, port: WING_PORT }));
+  return [...new Set(["255.255.255.255", ...subnets])].map((address) => ({ address, port: NATIVE_PORT }));
 }
 
 function discover(query) {
@@ -114,6 +193,7 @@ function discover(query) {
 
 function setDesk(text) {
   desk = parseHost(text);
+  connectTcp();
   return desk ? `${desk.address}:${desk.port}` : null;
 }
 
@@ -153,15 +233,29 @@ app.whenReady().then(() => {
   });
   ipcMain.handle("wing:discover", (_e, query) => discover(query));
   ipcMain.handle("wing:testMode", () => NO_REAL_DESK);
+  ipcMain.handle("wing:identify", (_e, query) => identify(query));
+  ipcMain.handle("wing:protocol", () => currentProtocol());
+  ipcMain.handle("wing:setProtocol", (_e, protocol) => {
+    if (PROTOCOLS.includes(protocol) && !process.env.WING_PROTOCOL) writeConfig({ ...readConfig(), protocol });
+    connectTcp();
+    return currentProtocol();
+  });
+  ipcMain.handle("wing:tcpIsOpen", () => tcpOpen);
+  ipcMain.on("wing:tcpSend", (_e, bytes) => {
+    if (!tcp || !tcpOpen) return;
+    record("tcp-out", bytes);
+    tcp.write(Buffer.from(bytes));
+  });
   ipcMain.on("wing:send", (_e, bytes) => {
     if (!desk || !socket) return;
     record("out", bytes);
-    socket.send(Buffer.from(bytes), desk.port, desk.address, (e) => e && reportSocketError(e));
+    socket.send(Buffer.from(bytes), oscPort(desk), desk.address, (e) => e && reportSocketError(e));
   });
   createWindow();
 });
 
 app.on("window-all-closed", () => {
+  closeTcp();
   socket?.close();
   socket = null;
   capture?.end();

@@ -49,7 +49,7 @@ test("reads the whole desk with nothing missing", async () => {
 test("a send changed on the desk shows up without a re-read", async () => {
   const r = (running = await start());
   await ready(r);
-  const sendReads = () => r.fake!.received.filter((x) => x.args.length === 0 && x.address.includes("/send/")).length;
+  const sendReads = () => r.fake!.reads("/send/");
   // "Connected" can show before the full read has started: wait until reads stop.
   await expect.poll(async () => {
     const was = sendReads();
@@ -61,6 +61,24 @@ test("a send changed on the desk shows up without a re-read", async () => {
   r.fake!.setAll([[m.on, 1], [m.level, -10]]);
   await expect(row(r.page, "sources", "S-1")).toContainText("P-6 -10 dB");
   expect(sendReads()).toBe(before);
+});
+
+test("reads the same rig over OSC", async () => {
+  const r = (running = await start({}, { protocol: "osc" }));
+  await ready(r);
+  await expect(row(r.page, "sources", "TR-8S")).toContainText("P-6 0 dB (pre)");
+  await expect(row(r.page, "destinations", "Reverb")).toContainText("FX 1, main mix");
+  await expect.poll(async () => r.page.locator(".desk .facts dd").last().innerText().then(Number), { timeout: 15_000 }).toBeGreaterThan(3000);
+  await expect(r.page.locator(".missing")).toHaveCount(0);
+});
+
+test("reads choices the desk sends as numbers, and writes nothing", async () => {
+  const r = (running = await start({ native: { enumsAsIndex: true } }));
+  await ready(r);
+  await expect(row(r.page, "sources", "TR-8S")).toContainText("P-6 0 dB (pre)");
+  await expect(row(r.page, "fx-slots", "FX 1")).toContainText("send effect, on Reverb");
+  await expect(r.page.locator(".oddities")).toHaveCount(0);
+  expect(r.fake!.writes).toEqual([]);
 });
 
 test("a rename on the desk changes the rig without a restart", async () => {

@@ -18,10 +18,11 @@ export interface WingApp {
 }
 
 // Not passed on from the shell: the dev server URL, and an address (each test sets its own, or none).
-const DROPPED_ENV = new Set(["VITE_DEV_SERVER_URL", "WING_HOST"]);
+const DROPPED_ENV = new Set(["VITE_DEV_SERVER_URL", "WING_HOST", "WING_PROTOCOL"]);
 
 export interface StartOptions {
   noHost?: boolean; // start with no address set, as on first run (the app finds the fake by discovery)
+  protocol?: "native" | "osc"; // default: the app's own default (native); the hardware tests take WING_PROTOCOL
 }
 
 export async function start(init: FakeWingInit | "real" = {}, options: StartOptions = {}): Promise<WingApp> {
@@ -29,6 +30,7 @@ export async function start(init: FakeWingInit | "real" = {}, options: StartOpti
   const host = fake ? fake.host : process.env.WING_HOST;
   if (!host && !options.noHost) throw new Error("Set WING_HOST to the desk's address to run the hardware tests");
   const profile = await mkdtemp(path.join(tmpdir(), "wing-e2e-profile-"));
+  const protocol = options.protocol ?? (fake ? undefined : process.env.WING_PROTOCOL);
   const env = Object.fromEntries(
     Object.entries(process.env).filter((e): e is [string, string] => e[1] !== undefined && !DROPPED_ENV.has(e[0])),
   );
@@ -37,6 +39,7 @@ export async function start(init: FakeWingInit | "real" = {}, options: StartOpti
     env: {
       ...env,
       ...(options.noHost ? (fake ? { WING_DISCOVER_TO: host! } : {}) : { WING_HOST: host! }),
+      ...(protocol ? { WING_PROTOCOL: protocol } : {}),
       WING_NO_REAL_DESK: fake ? "1" : "0",
       E2E_HIDDEN: process.env.E2E_SHOW === "1" ? "0" : "1",
     },

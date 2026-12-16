@@ -30,7 +30,7 @@ apps/
   s1/             S-1 editor and pattern librarian (planned)
   h12/            H12 target switcher
   x32/            X32 Rack chat control over OSC
-  wing/           Wing Rack chat control over OSC (a port of x32, in progress)
+  wing/           Wing Rack chat control over its native protocol (a port of x32, in progress)
 packages/
   midi/           Web MIDI access, port listing, remembered port choices, SysEx helpers
   launchpad/      Launchpad Pro Mk1 driver: Programmer layout, LED colours, pad/side-button events, pressure

@@ -1,7 +1,7 @@
 // What the app makes of the desk's answer to /?: is it firmware the app was written for? The model isn't checked:
 // the name a Wing Rack gives itself isn't confirmed yet (docs/wing-spec.md).
 
-import type { DeskInfo } from "./client";
+import type { DeskInfo } from "./link";
 
 export const EXPECTED_FIRMWARE_MAJOR = 3; // the protocol document the addresses come from covers 3.0.5
 

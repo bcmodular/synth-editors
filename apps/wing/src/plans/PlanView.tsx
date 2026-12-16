@@ -1,4 +1,4 @@
-// The plan waiting for Apply, the latest outcome, and Undo: once, above the panels that make plans.
+// The plan waiting for Apply, the latest outcome, and Undo: once, in the Chat panel, for every panel that makes plans.
 
 import { showValue } from "../core/applier";
 import type { Plans } from "./useOperator";

@@ -3,6 +3,7 @@
 // The relays only move bytes: the protocols, the cache and everything else are in the renderer (src/core/), reached
 // through preload.cjs as window.wing. (The Claude relay comes with the chat: docs/wing-spec.md, build order.)
 const { app, BrowserWindow, ipcMain, session } = require("electron");
+const { execFile } = require("node:child_process");
 const dgram = require("node:dgram");
 const net = require("node:net");
 const fs = require("node:fs");
@@ -191,6 +192,68 @@ function discover(query) {
   });
 }
 
+// The Claude relay (docs/wing-spec.md, "Chat"). The API key comes from the macOS Keychain and stays in this process:
+// never in the renderer, the config file, the chat log or the repo. It is looked for under this app's name, then
+// under the X32 app's, so the key already added for that app works here. WING_FAKE_CLAUDE=1 (the end-to-end tests)
+// answers from global.fakeClaude.replies instead, and keeps every request in global.fakeClaude.requests.
+const KEYCHAIN = { service: "Wing Chat Control", account: "anthropic-api-key" };
+const KEYCHAIN_SERVICES = [KEYCHAIN.service, "X32 Chat Control"];
+const DEFAULT_MODEL = "claude-haiku-5-5";
+const FAKE_CLAUDE = process.env.WING_FAKE_CLAUDE === "1";
+let claude = null; // { client } or { problem }
+
+const keyFrom = (service) =>
+  new Promise((resolve) => {
+    execFile("security", ["find-generic-password", "-s", service, "-a", KEYCHAIN.account, "-w"], (e, out) => resolve(e ? null : out.trim() || null));
+  });
+
+async function readKey() {
+  for (const service of KEYCHAIN_SERVICES) {
+    const key = await keyFrom(service);
+    if (key) return key;
+  }
+  return null;
+}
+
+async function claudeClient() {
+  if (claude) return claude;
+  if (FAKE_CLAUDE) {
+    global.fakeClaude = { replies: [], requests: [] };
+    return (claude = { fake: true });
+  }
+  const apiKey = await readKey();
+  if (!apiKey) return { problem: "no-key" }; // not kept, so adding a key works without a restart
+  const Anthropic = require("@anthropic-ai/sdk").default;
+  return (claude = { client: new Anthropic({ apiKey }) });
+}
+
+async function claudeStatus() {
+  const c = await claudeClient();
+  return { ready: !c.problem, problem: c.problem ?? null, model: readConfig().model ?? DEFAULT_MODEL, keychain: KEYCHAIN };
+}
+
+async function claudeCreate(request) {
+  const c = await claudeClient();
+  if (c.problem) return { error: "There's no API key in the Keychain." };
+  if (c.fake) {
+    global.fakeClaude.requests.push(request);
+    const reply = global.fakeClaude.replies.shift();
+    return reply ?? { error: "The fake Claude has no reply left." };
+  }
+  try {
+    return { message: await c.client.messages.create(request) };
+  } catch (e) {
+    return { error: e.message ?? String(e) };
+  }
+}
+
+// The chat log: one JSON Lines file per day in the data folder (never in the repo, which is public).
+function appendChatLog(entry) {
+  const dir = path.join(app.getPath("userData"), "logs");
+  fs.mkdirSync(dir, { recursive: true });
+  fs.appendFileSync(path.join(dir, `${new Date().toISOString().slice(0, 10)}.jsonl`), JSON.stringify(entry) + "\n");
+}
+
 function setDesk(text) {
   desk = parseHost(text);
   connectTcp();
@@ -238,6 +301,9 @@ app.whenReady().then(() => {
   });
   ipcMain.handle("wing:discover", (_e, query) => discover(query));
   ipcMain.handle("wing:testMode", () => NO_REAL_DESK);
+  ipcMain.handle("claude:status", () => claudeStatus());
+  ipcMain.handle("claude:create", (_e, request) => claudeCreate(request));
+  ipcMain.handle("chat:log", (_e, entry) => appendChatLog(entry));
   ipcMain.handle("wing:identify", (_e, query) => identify(query));
   ipcMain.handle("wing:protocol", () => currentProtocol());
   ipcMain.handle("wing:setProtocol", (_e, protocol) => {

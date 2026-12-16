@@ -41,6 +41,7 @@ export async function start(init: FakeWingInit | "real" = {}, options: StartOpti
       ...(options.noHost ? (fake ? { WING_DISCOVER_TO: host! } : {}) : { WING_HOST: host! }),
       ...(protocol ? { WING_PROTOCOL: protocol } : {}),
       WING_NO_REAL_DESK: fake ? "1" : "0",
+      WING_FAKE_CLAUDE: "1", // the chat never reaches the real model from a test (chat.e2e.ts scripts its replies)
       E2E_HIDDEN: process.env.E2E_SHOW === "1" ? "0" : "1",
     },
   });

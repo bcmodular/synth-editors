@@ -1,4 +1,5 @@
-// Preload: exposes the TCP and UDP relays (main.cjs) to the page as window.wing. Typed in src/desk/relay.ts.
+// Preload: exposes the TCP and UDP relays (main.cjs) to the page as window.wing, and the Claude relay and chat log as
+// window.claude. Typed in src/desk/relay.ts and src/chat/relay.ts.
 const { contextBridge, ipcRenderer } = require("electron");
 
 contextBridge.exposeInMainWorld("wing", {
@@ -32,4 +33,10 @@ contextBridge.exposeInMainWorld("wing", {
     ipcRenderer.on("wing:message", listener);
     return () => ipcRenderer.removeListener("wing:message", listener);
   },
+});
+
+contextBridge.exposeInMainWorld("claude", {
+  status: () => ipcRenderer.invoke("claude:status"),
+  create: (request) => ipcRenderer.invoke("claude:create", request),
+  log: (entry) => ipcRenderer.invoke("chat:log", entry),
 });

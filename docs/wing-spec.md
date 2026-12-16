@@ -93,8 +93,9 @@ Each is the X32 app's module of the same name unless noted. Copy it from `apps/x
    and the Sends panel. Levels in dB; one strip per source, so no writing both sides of a pair. The chat's allowed
    list: `/(ch|aux)/N/send/N/(on|lvl)`.
 2. **Chat:** the Claude relay, `agent.ts`, `tools.ts`, `rigSummary.ts`, the chat panel and log. Mostly unchanged.
-3. **Rig file and setup:** a `rig/studio.json` for the Wing (sockets as "LCL 9", "A 5", "USB 1"; one strip per
-   device; no links), `rigFile.ts`, `desired.ts`, `setupPlan.ts`, the Setup panel. The card routing module isn't
+3. **Rig file and setup:** `apps/wing/rig/studio.json` holds the agreed layout (drafted from the X32's before the
+   desk arrived; sockets as "LCL 9", "USB 1"; one strip per device; no links). Nothing reads it yet: its shape may
+   change when these are ported: `rigFile.ts`, `desired.ts`, `setupPlan.ts`, the Setup panel. The card routing module isn't
    needed: a USB output takes any source directly (`/io/out/USB/n`). The backup before applying needs a decision,
    since snapshots can't be saved over OSC as far as documented.
 4. **Extra inputs:** the X32's takeover becomes the channel's alternate source (`in/conn/altgrp`, `altin`,

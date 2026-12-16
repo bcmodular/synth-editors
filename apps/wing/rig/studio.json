@@ -1,0 +1,332 @@
+{
+  "about": "The desired setup of one studio's Behringer Wing Rack, drafted from the X32 rig it replaces (apps/x32/rig/studio.json) before the desk arrived. Sockets are the Rack's 24 inputs (LCL 1-24, in three rows of eight; the top row, 1-8, takes the two devices furthest away) and its USB interface. A stereo device is one channel: its socket pair is set to stereo on the desk. Channels keep the X32 rig's order. The app doesn't read this file yet (docs/wing-spec.md, 'Still to port', step 3): until it does, the desk is set up by hand to match, and the app reads the result.",
+  "sources": [
+    {
+      "strip": "ch 1",
+      "name": "Volca Kick",
+      "colour": "green",
+      "socket": "LCL 21",
+      "notes": "Via the Neutrik splitter box. Used for basslines."
+    },
+    {
+      "strip": "ch 2",
+      "name": "Volca Bass",
+      "colour": "green",
+      "socket": "LCL 22",
+      "notes": "Via the Neutrik splitter box."
+    },
+    {
+      "strip": "ch 3",
+      "name": "JV-2080",
+      "colour": "green",
+      "socket": "LCL 17-18",
+      "notes": "Its MIX OUT. DIR1 has its own channel (ch 15); DIR2 isn't connected."
+    },
+    {
+      "strip": "ch 4",
+      "name": "iPad",
+      "colour": "turquoise",
+      "socket": "LCL 13-14",
+      "notes": "Scarlett 6i6 outputs: the iPad, whichever app is sampling (Koala or another)."
+    },
+    {
+      "strip": "ch 5",
+      "name": "SP-404",
+      "colour": "turquoise",
+      "socket": "LCL 11-12"
+    },
+    {
+      "strip": "ch 6",
+      "name": "TR-8S",
+      "colour": "red",
+      "socket": "LCL 1-2",
+      "notes": "Its MIX OUT. Assignable outs 1-4 are on LCL 3-6 (ch 7, 8, 16, 17); outs 5-6 aren't connected."
+    },
+    {
+      "strip": "ch 7",
+      "name": "TR-8S Kick",
+      "colour": "red",
+      "socket": "LCL 3",
+      "notes": "TR-8S assignable out 1, set to the kick: a key for sidechain compression. If the kick leaves the TR-8S mix when assigned, this is where it's heard."
+    },
+    {
+      "strip": "ch 8",
+      "name": "TR-8S Out 2",
+      "colour": "red",
+      "socket": "LCL 4",
+      "notes": "TR-8S assignable out 2: any instrument on its own channel."
+    },
+    {
+      "strip": "ch 9",
+      "name": "Mic",
+      "colour": "pink",
+      "socket": "LCL 24",
+      "phantom": "check: only if the mic is a condenser",
+      "notes": "Not connected yet."
+    },
+    {
+      "strip": "ch 10",
+      "name": "Guitar",
+      "colour": "pink",
+      "socket": "LCL 16",
+      "notes": "Through the DI box."
+    },
+    {
+      "strip": "ch 11",
+      "name": "TB-3",
+      "colour": "green",
+      "socket": "LCL 7-8"
+    },
+    {
+      "strip": "ch 12",
+      "name": "S-1",
+      "colour": "green",
+      "socket": "LCL 9-10"
+    },
+    {
+      "strip": "ch 13",
+      "name": "TD-3-MO",
+      "colour": "green",
+      "socket": "LCL 15"
+    },
+    {
+      "strip": "ch 14",
+      "name": "King Rat",
+      "colour": "medium blue",
+      "socket": "LCL 23",
+      "notes": "Return of the King Rat loop (fed by the To King Rat bus, 5)."
+    },
+    {
+      "strip": "ch 15",
+      "name": "JV-2080 Dir1",
+      "colour": "green",
+      "socket": "LCL 19-20",
+      "notes": "The JV-2080's DIR1 output: tones or the EFX set to Output Assign DIR1."
+    },
+    {
+      "strip": "ch 16",
+      "name": "TR-8S Out 3",
+      "colour": "red",
+      "socket": "LCL 5",
+      "notes": "TR-8S assignable out 3."
+    },
+    {
+      "strip": "ch 17",
+      "name": "TR-8S Out 4",
+      "colour": "red",
+      "socket": "LCL 6",
+      "notes": "TR-8S assignable out 4."
+    },
+    {
+      "strip": "ch 21",
+      "name": "DAW 1-2",
+      "colour": "yellow",
+      "socket": "USB 1-2"
+    },
+    {
+      "strip": "ch 22",
+      "name": "DAW 3-4",
+      "colour": "yellow",
+      "socket": "USB 3-4"
+    },
+    {
+      "strip": "ch 23",
+      "name": "DAW 5-6",
+      "colour": "yellow",
+      "socket": "USB 5-6"
+    },
+    {
+      "strip": "ch 24",
+      "name": "DAW 7-8",
+      "colour": "yellow",
+      "socket": "USB 7-8"
+    },
+    {
+      "strip": "ch 25",
+      "name": "DAW 9-10",
+      "colour": "yellow",
+      "socket": "USB 9-10"
+    },
+    {
+      "strip": "ch 26",
+      "name": "DAW 11-12",
+      "colour": "yellow",
+      "socket": "USB 11-12"
+    },
+    {
+      "strip": "ch 27",
+      "name": "DAW 13",
+      "colour": "yellow",
+      "socket": "USB 13"
+    },
+    {
+      "strip": "ch 28",
+      "name": "DAW 14",
+      "colour": "yellow",
+      "socket": "USB 14"
+    },
+    {
+      "strip": "ch 29",
+      "name": "DAW 15",
+      "colour": "yellow",
+      "socket": "USB 15"
+    },
+    {
+      "strip": "ch 30",
+      "name": "DAW 16",
+      "colour": "yellow",
+      "socket": "USB 16"
+    },
+    {
+      "strip": "ch 31",
+      "name": "DAW 17",
+      "colour": "yellow",
+      "socket": "USB 17"
+    },
+    {
+      "strip": "ch 32",
+      "name": "DAW 18",
+      "colour": "yellow",
+      "socket": "USB 18"
+    }
+  ],
+  "spare": {
+    "channels": [
+      "ch 18-20",
+      "ch 33-40"
+    ],
+    "buses": [
+      "bus 8-16"
+    ],
+    "outputs": [
+      "XLR out 3"
+    ],
+    "notes": "Unnamed. TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket: the X32 and SD16 had 28 analogue inputs between them, the Rack has 24."
+  },
+  "buses": [
+    {
+      "bus": 1,
+      "name": "Reverb 1",
+      "colour": "medium blue",
+      "tap": "post",
+      "level": "0 dB",
+      "main": true
+    },
+    {
+      "bus": 2,
+      "name": "Reverb 2",
+      "colour": "medium blue",
+      "tap": "post",
+      "level": "0 dB",
+      "main": true
+    },
+    {
+      "bus": 3,
+      "name": "Reverb 3",
+      "colour": "medium blue",
+      "tap": "post",
+      "level": "0 dB",
+      "main": true
+    },
+    {
+      "bus": 4,
+      "name": "Delay",
+      "colour": "medium blue",
+      "tap": "post",
+      "level": "0 dB",
+      "main": true
+    },
+    {
+      "bus": 5,
+      "name": "To King Rat",
+      "colour": "medium blue",
+      "tap": "post",
+      "level": "0 dB",
+      "output": "XLR out 4",
+      "notes": "The King Rat is mono: the bus's left side. An XLR out is hotter than the pedal expects: start sends low. Keep this bus's send at zero on ch 14, the King Rat return."
+    },
+    {
+      "bus": 6,
+      "name": "To SP-404",
+      "colour": "turquoise",
+      "tap": "pre",
+      "level": "0 dB",
+      "output": "XLR out 5-6",
+      "notes": "Feeds the SP-404's inputs. Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB: raise the bus level if samples come in low. Turn input monitoring off on the SP-404."
+    },
+    {
+      "bus": 7,
+      "name": "To iPad",
+      "colour": "turquoise",
+      "tap": "pre",
+      "level": "0 dB",
+      "output": "XLR out 7-8",
+      "notes": "Feeds the Scarlett's inputs from the rear headphone jack 8/7, a hardwired copy of XLR out 7-8: unbalanced and hotter than a line out, so set the Scarlett's input gain low. Pre-fader, like To SP-404. Turn input monitoring off in the app."
+    }
+  ],
+  "fx": [
+    {
+      "slot": 1,
+      "on": "bus 1",
+      "role": "Reverb 1, the small studio ambience: felt, not heard. Short decay, almost no pre-delay, highs rolled off.",
+      "x32": "Ambiance: pre-delay 10 ms, decay 0.6 s, lo cut 100 Hz, hi cut 6 kHz"
+    },
+    {
+      "slot": 2,
+      "on": "bus 2",
+      "role": "Reverb 2, the textural reverb: a bright, dense plate, meant to be heard. Pre-delay keeps transients clear of the wash.",
+      "x32": "Rich Plate: pre-delay 50 ms, decay 1.8 s, lo cut 200 Hz, hi cut 12 kHz"
+    },
+    {
+      "slot": 3,
+      "on": "bus 3",
+      "role": "Reverb 3, the big throw: used sparingly, on send throws that fill gaps between phrases.",
+      "x32": "Hall Reverb: pre-delay 80 ms, decay 4 s, lo cut 350 Hz, hi cut 8 kHz"
+    },
+    {
+      "slot": 4,
+      "on": "bus 4",
+      "role": "Delay: a stereo delay whose time follows the tempo.",
+      "x32": "Stereo Delay, mix 100 %"
+    }
+  ],
+  "fxNotes": "Each effect is inserted on its bus at 100 % mix, and the bus goes to the main mix (the Wing has no FX returns). The Wing's models and parameters differ from the X32's: the models are still to choose, by ear, with the X32 settings as the starting point. Reverbs and delays only load in slots 1-8.",
+  "outputs": [
+    {
+      "output": "XLR out 1-2",
+      "source": "monitor speakers",
+      "notes": "To the speakers, through the desk's monitor path (dim, mono, solo). The Rack has no monitor level knob: assign one to a custom control."
+    },
+    {
+      "output": "XLR out 4",
+      "source": "bus 5"
+    },
+    {
+      "output": "XLR out 5-6",
+      "source": "bus 6"
+    },
+    {
+      "output": "XLR out 7-8",
+      "source": "bus 7"
+    },
+    {
+      "output": "front phones",
+      "source": "monitor phones",
+      "notes": "The front headphone jack is aux out 7-8. The rear jacks copy the XLR outs, so they aren't for listening."
+    }
+  ],
+  "usb": {
+    "inputs": {
+      "USB 1-18": "ch 21-32"
+    },
+    "outputs": "Still to decide: each source, the effect buses and the main mix to the DAW (a USB output takes any source directly)."
+  },
+  "manual": [
+    "Set each line-level synth's preamp gain low (the app never sets gain).",
+    "Set each stereo device's socket pair to stereo on the desk.",
+    "Turn input monitoring off on the SP-404 and in the iPad app.",
+    "In the DAW, keep track monitoring off, listen through the Wing, and match its sample rate.",
+    "On the TR-8S, set assignable out 1 to the kick (ch 7).",
+    "After initialising the desk, check what it sends to XLR out 5-8 before turning the SP-404 and the Scarlett on: a main mix there comes straight back in on their channels."
+  ]
+}

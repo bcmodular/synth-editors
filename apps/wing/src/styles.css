@@ -403,3 +403,17 @@ select,
 .effects .settings {
   margin-top: 12px;
 }
+
+.tempo .clock {
+  font-size: 18px;
+  margin: 12px 0 0;
+}
+
+.tempo .delays {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+.tempo .delays li.free {
+  color: var(--dim);
+}

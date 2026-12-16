@@ -7,7 +7,7 @@ import type { DeskLink } from "../core/link";
 import { APP_ALLOWED, Operator, type Outcome } from "../core/operator";
 import { describeOutcome } from "../core/outcome";
 import { Refused, type Plan, type PlanContext } from "../core/planner";
-import type { Desk } from "../desk/useDesk";
+import { deskReady, type Desk } from "../desk/useDesk";
 
 export interface Message {
   text: string;
@@ -18,19 +18,22 @@ export interface Message {
 interface Actions {
   // Plan and propose; returns what happened, in a sentence (also shown as the message).
   run: (make: (ctx: PlanContext) => Plan) => Promise<Message>;
+  applyNow: (make: (ctx: PlanContext) => Plan) => Promise<Message>; // no confirmation, no undo
   confirm: () => Promise<Message>;
   cancel: () => void;
   undo: () => Promise<Message>;
 }
 
 export interface Plans extends Actions {
+  context: () => PlanContext;
   pending: Plan | null;
   lastApplied: Plan | null;
   message: Message | null;
-  busy: boolean;
+  busy: boolean; // applying a plan, or the desk isn't read in full yet: nothing can be planned
 }
 
 const BAD: Outcome["kind"][] = ["mismatch", "offline"];
+const READING: Message = { text: "The desk is still being read; try again in a moment.", bad: true, kind: "offline" };
 const OFFLINE: Message = { text: "The desk isn't connected, so nothing was sent.", bad: true, kind: "offline" };
 
 function makeOperator(client: DeskLink | null): Operator | null {
@@ -55,11 +58,16 @@ async function settled(work: () => Promise<Outcome | null>): Promise<Message> {
 
 type Report = (work: () => Promise<Outcome | null>) => Promise<Message>;
 
+const idle = (m: Message): Actions => {
+  const say = async () => m;
+  return { run: say, applyNow: say, confirm: say, undo: say, cancel: () => {} };
+};
+
 function actionsFor(operator: Operator | null, context: () => PlanContext, report: Report): Actions {
-  const offline = async () => OFFLINE;
-  if (!operator) return { run: offline, confirm: offline, undo: offline, cancel: () => {} };
+  if (!operator) return idle(OFFLINE);
   return {
     run: (make) => report(async () => operator.propose(make(context()))),
+    applyNow: (make) => report(async () => operator.applyNow(make(context()))),
     confirm: () => report(() => operator.confirm()),
     undo: () => report(() => operator.undo(context())),
     cancel: () => operator.cancel(),
@@ -82,11 +90,12 @@ export function useOperator(desk: Desk): Plans {
     setBusy(false);
     return m;
   }, []);
-  const actions = useMemo(() => actionsFor(operator, context, report), [operator, context, report]);
+  const ready = deskReady(desk);
+  const actions = useMemo(() => (ready || !operator ? actionsFor(operator, context, report) : idle(READING)), [ready, operator, context, report]);
   const cancel = useCallback(() => {
     actions.cancel();
     setMessage({ text: "Cancelled.", bad: false, kind: "none" });
   }, [actions]);
 
-  return { ...actions, cancel, pending: operator?.pending ?? null, lastApplied: operator?.lastApplied ?? null, message, busy };
+  return { ...actions, cancel, context, pending: operator?.pending ?? null, lastApplied: operator?.lastApplied ?? null, message, busy: busy || !ready };
 }

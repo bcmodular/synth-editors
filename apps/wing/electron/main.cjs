@@ -218,11 +218,16 @@ function createWindow() {
   else win.loadFile(path.join(__dirname, "..", "dist", "index.html"));
 }
 
-// The page needs no permissions (no MIDI yet: the tempo bridge isn't ported).
+// Web MIDI, for the tempo bridge's clock input (it only listens). Electron asks for "midiSysex" even for plain MIDI
+// access, as in the H12 app, so both are allowed. The tests get none: they feed a test clock instead
+// (window.wingTestClock, src/tempo/useTempoBridge.ts).
+const MIDI_PERMISSIONS = new Set(["midi", "midiSysex"]);
+const allowedPermission = (permission) => !NO_REAL_DESK && MIDI_PERMISSIONS.has(permission);
+
 app.whenReady().then(() => {
   if (HIDDEN) app.dock?.hide();
-  session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
-  session.defaultSession.setPermissionCheckHandler(() => false);
+  session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(allowedPermission(permission)));
+  session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowedPermission(permission));
   openSocket();
   setDesk(currentHost());
   ipcMain.handle("wing:host", () => (desk ? `${desk.address}:${desk.port}` : currentHost()));
@@ -240,7 +245,14 @@ app.whenReady().then(() => {
     connectTcp();
     return currentProtocol();
   });
-  ipcMain.handle("wing:tcpIsOpen", () => tcpOpen);
+  // A page starting the native protocol (the app opening, a reload, Vite's in development) gets a connection of its
+  // own: one that has already been used is partway through a conversation the new page hasn't heard, and the desk
+  // says some things (which channel its answers are on) only once. The page is told when the new one opens.
+  ipcMain.handle("wing:tcpIsOpen", () => {
+    if (!tcpOpen) return false;
+    connectTcp();
+    return false;
+  });
   ipcMain.on("wing:tcpSend", (_e, bytes) => {
     if (!tcp || !tcpOpen) return;
     record("tcp-out", bytes);

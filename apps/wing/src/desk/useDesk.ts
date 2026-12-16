@@ -28,6 +28,10 @@ export interface Desk {
   reread: () => void; // read the whole desk again (after something changed it under the cache)
 }
 
+// Connected, and read in full: until then the cache has gaps, and a plan made from it could miss what a guard looks
+// for (a send not read yet looks like no send).
+export const deskReady = (d: Pick<Desk, "link" | "read">): boolean => d.link === "connected" && !!d.read && d.read.done === d.read.total;
+
 const PROGRESS_EVERY = 100; // reads between progress updates
 const worthReporting = (p: ReadProgress) => p.done % PROGRESS_EVERY === 0 || p.done === p.total;
 

@@ -26,5 +26,7 @@
   },
   "description": "Chat control for the Behringer Wing Rack: routing and effect changes in plain language, over its native protocol",
   "author": "BC Modular",
-  "dependencies": {}
+  "dependencies": {
+    "@synth-editors/midi": "*"
+  }
 }

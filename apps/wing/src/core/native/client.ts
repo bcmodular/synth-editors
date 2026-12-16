@@ -17,7 +17,7 @@ export interface StreamTransport {
   send(bytes: Uint8Array): void;
   onData(listener: (bytes: Uint8Array) => void): () => void;
   onOpen(listener: (open: boolean) => void): () => void; // the connection opening and closing
-  isOpen(): Promise<boolean>;
+  isOpen(): Promise<boolean>; // asked once, on starting; the app's answers false and opens a new connection (main.cjs)
 }
 
 export interface NativeOptions {

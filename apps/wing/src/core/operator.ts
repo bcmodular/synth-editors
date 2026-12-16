@@ -57,6 +57,13 @@ export class Operator {
     return this.holdOrApply({ plan, undoable: !plan.permanent });
   }
 
+  // Apply at once, without asking and without going on the undo stack (the tempo button: the press is the
+  // confirmation, and the next press sets it again).
+  async applyNow(plan: Plan): Promise<Outcome> {
+    if (!plan.changes.length) return this.settle({ kind: "nothing", plan });
+    return this.apply({ plan, undoable: false });
+  }
+
   async confirm(): Promise<Outcome | null> {
     const held = this.held;
     if (!held) return null;

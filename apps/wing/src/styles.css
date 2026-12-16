@@ -1,0 +1,375 @@
+/* Wing chat control. Same palette and type as the H12 app. */
+:root {
+  --bg: #0b0b0c;
+  --panel: #141416;
+  --rule: #3a3b41;
+  --txt: #d4d5da;
+  --dim: #8a8d96;
+  --cap: #39b5ff;
+  --good: #3ddc5a;
+  --error: #ff6b6b;
+  color-scheme: dark;
+  --font-panel: "Archivo Variable", "DIN Condensed", "Avenir Next Condensed", sans-serif;
+  font-family: var(--font-panel);
+  font-stretch: 75%;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  word-spacing: 0.12em;
+  font-size: 14px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--txt);
+}
+
+main {
+  padding: 24px;
+  max-width: 980px;
+  display: grid;
+  gap: 16px;
+}
+
+.tabs {
+  display: flex;
+  gap: 8px;
+}
+
+.tabs [aria-selected="true"] {
+  border-color: var(--cap);
+  color: var(--cap);
+}
+
+.tab {
+  display: grid;
+  gap: 16px;
+}
+
+.tab[hidden] {
+  display: none;
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 16px 20px;
+}
+
+.panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+h1 {
+  font-size: 22px;
+  margin: 0;
+  color: var(--cap);
+}
+
+button {
+  font: inherit;
+  color: var(--txt);
+  background: transparent;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--cap);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 6px 20px;
+  margin: 16px 0 0;
+}
+
+.facts dt {
+  color: var(--dim);
+}
+
+.facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.good {
+  color: var(--good);
+}
+
+.bad,
+.problems {
+  color: var(--error);
+}
+
+.problems {
+  margin: 12px 0 0;
+  padding-left: 18px;
+}
+
+.host {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.host input {
+  width: 220px;
+  font: inherit;
+  color: var(--txt);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+.mono {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 12px;
+}
+
+.note {
+  color: var(--dim);
+  margin: 16px 0 0;
+}
+
+h2 {
+  font-size: 15px;
+  color: var(--dim);
+  margin: 20px 0 6px;
+}
+
+.rig table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.rig th {
+  text-align: left;
+  color: var(--dim);
+  font-weight: 500;
+  border-bottom: 1px solid var(--rule);
+  padding: 4px 8px 4px 0;
+}
+
+.rig td {
+  padding: 4px 8px 4px 0;
+  vertical-align: top;
+  border-bottom: 1px solid #1f2024;
+}
+
+.rig tr.free td:last-child {
+  color: var(--dim);
+}
+
+.missing summary {
+  cursor: pointer;
+}
+
+.missing p {
+  word-break: break-all;
+}
+
+.setup .area {
+  margin: 8px 0;
+}
+
+.setup .area summary {
+  cursor: pointer;
+}
+
+.setup .changes {
+  margin: 6px 0 0;
+  padding-left: 24px;
+  max-height: 260px;
+  overflow: auto;
+}
+
+.setup .apply {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.setup .manual {
+  padding-left: 18px;
+  color: var(--dim);
+}
+
+.good {
+  color: var(--good);
+}
+
+.found {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.found li + li {
+  margin-top: 6px;
+}
+
+.found .mono {
+  margin: 0 6px;
+}
+
+.sends .form,
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+select,
+.sends input {
+  font: inherit;
+  color: var(--txt);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+
+.sends input {
+  width: 64px;
+}
+
+.pending {
+  margin-top: 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--cap);
+  border-radius: 4px;
+}
+
+.pending p {
+  margin: 0;
+}
+
+.pending .changes {
+  margin: 6px 0 0;
+  padding-left: 20px;
+  max-height: 200px;
+  overflow: auto;
+}
+
+.undo {
+  margin-top: 12px;
+}
+
+.chat header {
+  gap: 12px;
+}
+
+.chat .usage {
+  margin-left: auto;
+}
+
+.transcript {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  max-height: 360px;
+  overflow: auto;
+}
+
+.transcript li + li {
+  margin-top: 6px;
+}
+
+.transcript .who {
+  color: var(--dim);
+  display: inline-block;
+  min-width: 38px;
+}
+
+.transcript .you {
+  color: var(--cap);
+}
+
+.transcript .tool,
+.transcript .note {
+  color: var(--dim);
+}
+
+.transcript .bad {
+  color: var(--error);
+}
+
+.composer {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.composer input {
+  flex: 1;
+  font: inherit;
+  color: var(--txt);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 6px 10px;
+}
+
+.tempo .clock {
+  font-size: 18px;
+  margin: 12px 0 0;
+}
+
+.tempo .delays {
+  margin: 10px 0 0;
+  padding-left: 18px;
+}
+
+.tempo .delays li.free {
+  color: var(--dim);
+}
+
+.takeover .choices {
+  list-style: none;
+  padding: 0;
+  margin: 14px 0 0;
+  display: grid;
+  gap: 8px;
+}
+
+.takeover .choices li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.takeover .where {
+  width: 64px;
+  color: var(--dim);
+}
+
+.takeover [aria-pressed="true"] {
+  border-color: var(--cap);
+  color: var(--cap);
+}
+
+.takeover [aria-pressed="true"]:disabled {
+  opacity: 1;
+  cursor: default;
+}

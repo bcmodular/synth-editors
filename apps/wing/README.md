@@ -2,11 +2,14 @@
 
 A port of [the X32 app](../x32/README.md) to the Behringer Wing Rack, in progress. So far it finds the desk, connects
 over the desk's native protocol (TCP 2222, the one WING Edit and Mixing Station use), reads it, and shows the rig it
-works out from the desk's names: sources and their sends, buses and where they go, and the 16 FX slots. It writes
-nothing to the desk yet.
+works out from the desk's names: sources and their sends, buses and where they go, and the 16 FX slots.
 
 It knows the desk's 65 effects ([src/core/effectsCatalog.json](src/core/effectsCatalog.json)): what each one is, which
 slots take it, and its parameters by name with their ranges. The Rig panel names each slot's effect from it.
+
+The Effects panel is the first thing that writes to the desk, and the only one so far: it loads an effect into an FX
+slot (after Apply; the slot's old settings are gone) and sets the loaded effect's settings, each written, read back
+and undoable. It may write `/fx/N/…` and nothing else. The slot on a bus named for a reverb or a delay stays one.
 
 What differs from the X32, what is ported and what is left are in [docs/wing-spec.md](../../docs/wing-spec.md).
 Nothing has been tried on a real Wing yet; the spec has the list for the first session with one.

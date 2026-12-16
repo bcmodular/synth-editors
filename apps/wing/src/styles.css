@@ -155,12 +155,14 @@ h2 {
   margin: 20px 0 6px;
 }
 
-.rig table {
+.rig table,
+.effects table {
   width: 100%;
   border-collapse: collapse;
 }
 
-.rig th {
+.rig th,
+.effects th {
   text-align: left;
   color: var(--dim);
   font-weight: 500;
@@ -168,7 +170,8 @@ h2 {
   padding: 4px 8px 4px 0;
 }
 
-.rig td {
+.rig td,
+.effects td {
   padding: 4px 8px 4px 0;
   vertical-align: top;
   border-bottom: 1px solid #1f2024;
@@ -241,6 +244,7 @@ h2 {
 }
 
 select,
+.effects input:not([type="checkbox"]),
 .sends input {
   font: inherit;
   color: var(--txt);
@@ -372,4 +376,29 @@ select,
 .takeover [aria-pressed="true"]:disabled {
   opacity: 1;
   cursor: default;
+}
+
+.effects .loader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.effects .loader .note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.effects .settings input:not([type="checkbox"]) {
+  width: 84px;
+}
+
+.effects .settings select {
+  max-width: 260px;
+}
+
+.effects .settings {
+  margin-top: 12px;
 }

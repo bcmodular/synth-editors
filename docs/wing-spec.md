@@ -102,11 +102,15 @@ Each is the X32 app's module of the same name unless noted. Copy it from `apps/x
    `in/set/altsrc`), with 40 channels it may not be needed at all.
 5. **Effects:** the catalogue is in (`core/effects.ts` over `core/effectsCatalog.json`): the desk's 65 models in its
    own order, each with a kind, a description, tags and its parameters by name with ranges, from the manual and
-   Maillot's appendix; not yet checked against a desk. The Rig panel names models from it. Still to port: setting
-   parameters, loading a model, inserting a slot on a channel, and guard 3 (a slot on a bus keeps its model).
-   The Wing has no factory FX library to catalogue as the X32 has: its Library only holds presets the user saves,
-   and nothing documented reads or loads them over either protocol. The VSS3 reverb carries 109 presets of its own,
-   as its `preset` parameter (written with `load`): they are in the catalogue.
+   Maillot's appendix; not yet checked against a desk. Built on it, without chat: the Effects panel loads an effect
+   into a slot (`core/fxPlanner.ts`: confirmed first, not undoable, premium effects only in FX 1-8, and guard 3: the
+   slot on a bus named for a reverb or a delay stays one) and sets the loaded effect's parameters and the slot's
+   mix, each checked against its range, written, read back and undoable. This brought over the plumbing the sends
+   will use: `planner.ts` (plans, undo), `applier.ts` (the only writer; allowed list, read-back), `operator.ts`
+   (Apply, Cancel, Undo; the allowed list is `/fx/N/<setting>` and nothing else) and the plan view. Still to port:
+   inserting a slot on a channel. The Wing has no factory FX library to catalogue as the X32 has: its Library only
+   holds presets the user saves, and nothing documented reads or loads them over either protocol. The VSS3 reverb
+   carries 109 presets of its own, as its `preset` parameter (written with `load`): they are in the catalogue.
 6. **Tempo:** write `/fx/N/time` in ms for the delay models (ST-DL has `fact`, as the X32's Factor).
 7. **Signal check:** `pathCheck.ts` from the cache. The live trace needs meters: a request on the native protocol's
    meter channel, answered by UDP (levels in 1/256 dB).
@@ -123,6 +127,10 @@ First session, in this order (all read-only):
 
 What the app depends on that the sources don't settle:
 
+- **Effects:** that a slot's parameters answer by the catalogue's names and ranges (open the Effects panel on a
+  loaded slot: a setting showing "?" didn't answer); that a model change reads back at once; over the native
+  protocol, that the definitions under `/fx/N` change with the model (the app asks for them again after a change);
+  how far a written value moves when the desk rounds it to its own steps (the read-back allows half a step).
 - **Native:** whether a choice from a list ("POST", "FX1") arrives as its name or its place in the list (the app
   takes either); whether the desk ends every answer with `de` (the app copes without, slowly); whether the writer is
   told of its own change; whether hashes differ between firmware versions (the app learns them each time, so it

@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DeskCache } from "../core/cache";
 import type { DeskLink } from "../core/link";
-import { FX_ALLOWED, Operator, type Outcome } from "../core/operator";
+import { APP_ALLOWED, Operator, type Outcome } from "../core/operator";
 import { describeOutcome } from "../core/outcome";
 import { Refused, type Plan, type PlanContext } from "../core/planner";
 import type { Desk } from "../desk/useDesk";
@@ -36,7 +36,7 @@ const OFFLINE: Message = { text: "The desk isn't connected, so nothing was sent.
 function makeOperator(client: DeskLink | null): Operator | null {
   if (!client) return null;
   const io = { read: client.read.bind(client), write: client.write.bind(client), connected: () => client.link === "connected" };
-  return new Operator(io, FX_ALLOWED);
+  return new Operator(io, APP_ALLOWED);
 }
 
 const contextOf = (cache: DeskCache) => (): PlanContext => ({ get: (a) => cache.get(a) });

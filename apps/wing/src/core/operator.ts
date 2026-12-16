@@ -5,9 +5,13 @@
 import { applyChanges, type ApplyResult, type DeskIO, type Mismatch } from "./applier";
 import { undoPlan, type Plan, type PlanContext } from "./planner";
 
-// What the app may write so far: an FX slot's model, its mix and the loaded model's own parameters. Nothing else:
-// not sends, inserts, faders, preamps or routing (docs/wing-spec.md).
+// What the app may write is listed here and nowhere else: never faders, preamps, phantom power or routing
+// (docs/wing-spec.md). First, an FX slot's model, its mix and the loaded model's own parameters.
 export const FX_ALLOWED: RegExp[] = [/^\/fx\/([1-9]|1[0-6])\/[^/]+$/];
+// A send's switch and level, from a channel or an aux input. Not its tap point.
+export const SENDS_ALLOWED: RegExp[] = [/^\/(ch|aux)\/\d+\/send\/\d+\/(on|lvl)$/];
+// Everything the app may write.
+export const APP_ALLOWED: RegExp[] = [...FX_ALLOWED, ...SENDS_ALLOWED];
 
 export type Outcome =
   | { kind: "applied"; plan: Plan; result: ApplyResult }

@@ -2,6 +2,7 @@
 // few at a time, and reads every written value back. It stops at the first batch that doesn't read back as written.
 
 import type { Param } from "./addresses";
+import { formatDb } from "./levels";
 import type { DeskValue } from "./value";
 
 // One value to write.
@@ -29,8 +30,9 @@ const rounded = (n: number): number => Math.round(n * 1000) / 1000;
 // "375 ms", "ST", or "?" for a value the app hasn't read.
 export function showValue(w: Pick<Write, "unit">, v: DeskValue | undefined): string {
   if (v === undefined) return "?";
-  const text = typeof v === "number" ? String(rounded(v)) : v;
-  return w.unit ? `${text} ${w.unit}` : text;
+  if (typeof v !== "number") return v;
+  if (w.unit === "dB") return formatDb(v);
+  return w.unit ? `${rounded(v)} ${w.unit}` : String(rounded(v));
 }
 
 export class NotAllowed extends Error {

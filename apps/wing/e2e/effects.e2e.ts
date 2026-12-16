@@ -10,7 +10,7 @@ test.afterEach(async () => finish(running));
 const ready = (r: WingApp) => expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
 const panel = (page: Page) => page.locator(".effects");
 const setting = (page: Page, name: string) => panel(page).locator(".settings").getByLabel(name, { exact: true });
-const outcome = (page: Page) => panel(page).locator(".outcome");
+const outcome = (page: Page) => page.locator(".plan-view .outcome");
 const slot = (page: Page) => panel(page).getByLabel("FX slot");
 
 async function open(options: StartOptions = {}): Promise<WingApp> {
@@ -44,7 +44,7 @@ for (const protocol of ["native", "osc"] as const) {
     await setting(r.page, "mode").selectOption("X");
     await expect(outcome(r.page)).toContainText("mode to X");
     expect(r.fake!.get("/fx/2/mode")).toBe("X");
-    await panel(r.page).getByRole("button", { name: "Undo" }).click();
+    await r.page.getByRole("button", { name: "Undo" }).click();
     await expect(outcome(r.page)).toContainText("Done: Undo: Set FX 2 (Stereo Delay) mode to X");
     expect(r.fake!.get("/fx/2/mode")).toBe("ST");
     await expect(setting(r.page, "mode")).toHaveValue("ST");
@@ -56,14 +56,14 @@ for (const protocol of ["native", "osc"] as const) {
     await expect(panel(r.page).locator(".settings")).toHaveCount(0);
     await panel(r.page).getByLabel("Effect to load").selectOption("TAPE-DL");
     await panel(r.page).getByRole("button", { name: "Load" }).click();
-    const confirm = panel(r.page).getByRole("alertdialog");
+    const confirm = r.page.getByRole("alertdialog");
     await expect(confirm).toContainText("Load Tape Delay (TAPE-DL) into FX 4. It loads an effect into an empty slot.");
     expect(r.fake!.get(fx(4).model.address)).toBe("NONE");
     await confirm.getByRole("button", { name: "Apply" }).click();
     await expect(outcome(r.page)).toHaveText("Done: Load Tape Delay (TAPE-DL) into FX 4 (1 value, all read back).");
     expect(r.fake!.get(fx(4).model.address)).toBe("TAPE-DL");
     await expect(setting(r.page, "sust")).toBeVisible();
-    await expect(panel(r.page).getByRole("button", { name: "Undo" })).toHaveCount(0);
+    await expect(r.page.getByRole("button", { name: "Undo" })).toHaveCount(0);
     await setting(r.page, "time").fill("250");
     await setting(r.page, "time").press("Enter");
     await expect(outcome(r.page)).toContainText("Done: Set FX 4 (Tape Delay) time to 250 ms");

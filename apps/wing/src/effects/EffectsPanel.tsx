@@ -9,7 +9,6 @@ import { loadEffect, setEffectParam } from "../core/fxPlanner";
 import type { FxSlot, Rig } from "../core/rig";
 import type { DeskValue } from "../core/value";
 import type { Desk } from "../desk/useDesk";
-import { PlanView } from "../plans/PlanView";
 import type { Plans } from "../plans/useOperator";
 import { settingsOf, useSlotValues } from "./useSlotValues";
 
@@ -149,7 +148,6 @@ export function EffectsPanel({ desk, rig, plans }: { desk: Desk; rig: Rig; plans
       {effect && <p className="note about">{effect.description}</p>}
       {model !== NO_MODEL && !effect && <p className="note">The app doesn't know the settings of {model}.</p>}
       <Loader key={slot} slot={slot} plans={plans} />
-      <PlanView plans={plans} />
       {effect && <Settings desk={desk} slot={slot} effect={effect} plans={plans} />}
       <p className="note dim">{FX_SLOTS} slots; reverbs, delays, chorus and pitch effects only load in FX 1-8.</p>
     </section>

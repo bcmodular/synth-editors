@@ -1,4 +1,4 @@
-// The plan waiting for Apply, the latest outcome, and Undo.
+// The plan waiting for Apply, the latest outcome, and Undo: once, above the panels that make plans.
 
 import { showValue } from "../core/applier";
 import type { Plans } from "./useOperator";

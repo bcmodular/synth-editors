@@ -3,7 +3,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { config, output, send, strip } from "../src/core/addresses";
 import { defaultDesk } from "./rig";
-import { finish, start, status, type WingApp } from "./wing";
+import { finish, showSetup, start, status, type WingApp } from "./wing";
 
 let running: WingApp | undefined;
 test.afterEach(async () => finish(running));
@@ -11,7 +11,10 @@ test.afterEach(async () => finish(running));
 const row = (page: Page, table: string, name: string) =>
   page.locator(`.rig table.${table} tbody tr`).filter({ has: page.locator("td:first-child", { hasText: new RegExp(`^${name}$`) }) });
 
-const ready = (r: WingApp) => expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
+async function ready(r: WingApp): Promise<void> {
+  await expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
+  await showSetup(r.page);
+}
 
 test("reads the desk and shows the rig", async () => {
   const r = (running = await start());

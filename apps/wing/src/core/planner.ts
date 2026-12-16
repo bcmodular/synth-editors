@@ -2,6 +2,7 @@
 // out from the desk as it is now, with whether a person has to confirm it first. Nothing is written here.
 
 import { sameValue, type Write } from "./applier";
+import { newLoops } from "./guards";
 import type { Lookup } from "./rig";
 import type { DeskValue } from "./value";
 
@@ -33,6 +34,13 @@ export function change(get: Lookup, w: Write): PlanChange[] {
   return sameValue(from, w.value, w.tolerance) ? [] : [{ ...w, from }];
 }
 
+// A plan that passed the loop guard; one that would make a feedback loop is refused.
+export function guarded(ctx: PlanContext, plan: Plan): Plan {
+  const made = newLoops(ctx.get, plan.changes);
+  if (made.length) throw new Refused(`Refused: ${made[0]}, a feedback loop`);
+  return plan;
+}
+
 const movedSince = (get: Lookup, c: PlanChange): boolean => !sameValue(get(c.param.address), c.value, c.tolerance);
 
 // The plan that puts back what an applied plan changed. Values the app never read can't be put back; if any of the
@@ -41,5 +49,5 @@ export function undoPlan(ctx: PlanContext, applied: Plan): Plan {
   const known = applied.changes.filter((c) => c.from !== undefined);
   const changes = known.flatMap((c) => change(ctx.get, { ...c, value: c.from as DeskValue, what: `${c.what}: back as it was` }));
   const moved = known.some((c) => movedSince(ctx.get, c));
-  return { summary: `Undo: ${applied.summary}`, changes, confirm: moved ? "Something it set has been changed since" : null };
+  return guarded(ctx, { summary: `Undo: ${applied.summary}`, changes, confirm: moved ? "Something it set has been changed since" : null });
 }

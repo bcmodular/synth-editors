@@ -124,7 +124,11 @@ What the app depends on that the sources don't settle:
   are added.
 - What the Rack calls itself in the discovery answer ("wing-rack"?). The app doesn't check the model until this is
   known.
-- Whether the Rack has the 8 aux inputs and outputs (sources disagree), and 4 mains or 8.
+- The Rack's sockets, from its manual: 24 inputs, 8 XLR outputs, and no aux input or output sockets. The four rear
+  headphone jacks are hardwired copies of XLR outputs 1-2, 3-4, 5-6 and 7-8; the front headphone jack is AUX OUT 7-8.
+  Speakers and phones are the "MONITOR" source group, routed to any output. So the app's "Aux out" label
+  (`enums.ts`, `LOCAL_OUTPUTS`) only means the front headphone jack on a Rack: to change when outputs are ported.
+- Whether the Rack has 4 mains or 8.
 - That an output on the "BUS" group counts each bus as two (left then right).
 - Factory defaults the fake assumes: sends off at -144 and POST, channels on main 1, buses not, ch 1-24 on LCL 1-24.
 - The mute group tag in `/…/tags` ("#M1"), and whether colour reads back as written (a Compact read 0 for colour 1).

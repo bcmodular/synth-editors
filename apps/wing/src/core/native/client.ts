@@ -30,6 +30,7 @@ export interface NativeOptions {
 export const DEFAULT_TIMEOUT_MS = 1000;
 export const KEEP_ALIVE_MS = 4000;
 const SETTLE_MS = 300;
+const MODEL_LEAF = "/mdl";
 const UNKNOWN: DeskInfo = { name: "", model: "", serial: "", firmware: "" };
 
 type ValueListener = (address: string, value: DeskValue) => void;
@@ -55,6 +56,7 @@ export class NativeClient implements DeskLink {
   private lastInfo: DeskInfo | null = null;
   private offs: (() => void)[] = [];
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
+  private readonly models = new Map<string, DeskValue>(); // each model setting's value when last seen
 
   constructor(transport: StreamTransport, options: NativeOptions = {}) {
     this.transport = transport;
@@ -172,8 +174,21 @@ export class NativeClient implements DeskLink {
     const node = this.current;
     const value = node && fromDesk(node, raw);
     if (!node || value === undefined) return; // a setting the app hasn't asked about, or not a value
+    this.noteModel(node, value);
     for (const l of this.valueListeners) l(node.path, value);
     this.reads.settle(node.hash, value);
+  }
+
+  // A model ("mdl": an FX slot's effect) has its own parameters beside it, which come and go with it. When it
+  // changes, what was learnt beside it is forgotten, and asked for again when next needed.
+  private noteModel(node: DeskNode, value: DeskValue): void {
+    if (!node.path.endsWith(MODEL_LEAF)) return;
+    const before = this.models.get(node.path);
+    this.models.set(node.path, value);
+    if (before === undefined || before === value) return;
+    this.tree.dropSiblings(node);
+    const parent = this.tree.at(parentPath(node.path));
+    if (parent) this.listed.delete(parent.hash);
   }
 
   private takeDefinition(body: number[]): void {

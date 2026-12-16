@@ -248,4 +248,37 @@ describe("NativeClient", () => {
     expect(client.link).toBe("unreachable");
     client.stop();
   });
+  it("learns a slot's parameters again after its model changes", async () => {
+    const w = wired();
+    const client = await started(w);
+    const read = async (address: string) => {
+      const answer = client.read({ address, type: "f" }).catch((e: Error) => e.message);
+      await vi.advanceTimersByTimeAsync(1100);
+      return answer;
+    };
+    expect(await read("/fx/2/mdl")).toBe("ST-DL");
+    expect(await read("/fx/2/time")).toBe(1);
+    await client.write(fx(2).model, "HALL");
+    expect(await read("/fx/2/mdl")).toBe("HALL");
+    expect(await read("/fx/2/dcy")).toBeCloseTo(0.2);
+    expect(await read("/fx/2/time")).toMatch(/no setting \/fx\/2\/time/);
+    expect(await read("/fx/2/fxmix")).toBe(100);
+  });
+
+  it("learns them again when the model is changed elsewhere", async () => {
+    const w = wired();
+    const client = await started(w);
+    const first = client.read({ address: "/fx/1/dcy", type: "f" });
+    const model = client.read(fx(1).model);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(await first).toBeCloseTo(0.2);
+    expect(await model).toBe("HALL");
+    w.values.set("/fx/1/mdl", { type: "s", value: "PLATE" });
+    w.desk.modelChanged("/fx/1/mdl");
+    w.desk.notify("/fx/1/mdl", { type: "s", value: "PLATE" });
+    await vi.advanceTimersByTimeAsync(0);
+    const att = client.read({ address: "/fx/1/att", type: "f" });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(typeof (await att)).toBe("number");
+  });
 });

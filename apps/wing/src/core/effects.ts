@@ -100,3 +100,29 @@ function checkNumber(x: EffectParam, value: number | string): Checked {
 
 // A value as the desk takes it for this parameter (a choice in the desk's own spelling), or why it can't be set.
 export const checkValue = (x: EffectParam, value: number | string): Checked => (x.type === "choice" ? checkChoice(x, value) : checkNumber(x, value));
+
+// A slot's own dry/wet mix, which every model has beside its own parameters (/fx/N/fxmix).
+export const SLOT_MIX: EffectParam = { name: "fxmix", label: "slot mix", type: "linear", min: 0, max: 100, steps: 101, unit: "%" };
+
+// The loaded model's parameters and the slot's mix, by name or label.
+export const findSetting = (e: Effect, name: string): EffectParam | null => findParam(e, name) ?? findParam({ ...e, params: [SLOT_MIX] }, name);
+
+// The OSC type a parameter is written with.
+const OSC_TYPE: Record<ParamType, "i" | "f" | "s"> = { linear: "f", log: "f", level: "f", int: "i", choice: "s" };
+export const oscType = (x: EffectParam): "i" | "f" | "s" => OSC_TYPE[x.type];
+
+const LEVEL_TOLERANCE_DB = 0.5;
+const HALF = 0.51; // a little over half a step: the desk rounds to the nearest
+const stepsOf = (x: EffectParam): number => Math.max((x.steps ?? 0) - 1, 0);
+
+// How far from a written value the desk's own steps can put it, per kind of parameter.
+const TOLERANCE: Record<ParamType, (x: EffectParam, value: number) => number | undefined> = {
+  int: () => undefined,
+  choice: () => undefined,
+  level: () => LEVEL_TOLERANCE_DB,
+  linear: (x) => (stepsOf(x) ? (HALF * ((x.max ?? 0) - (x.min ?? 0))) / stepsOf(x) : undefined),
+  log: (x, value) => (stepsOf(x) ? HALF * Math.abs(value) * (((x.max ?? 1) / (x.min ?? 1)) ** (1 / stepsOf(x)) - 1) : undefined),
+};
+
+// How close a written value must read back to count as set.
+export const tolerance = (x: EffectParam, value: number | string): number | undefined => TOLERANCE[x.type](x, Number(value));

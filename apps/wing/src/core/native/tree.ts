@@ -33,6 +33,16 @@ export class DeskTree {
     return this.byPath.size;
   }
 
+  // Forget every setting beside this one (its own entry stays, with anything still waiting on it).
+  dropSiblings(node: DeskNode): void {
+    const parent = parentPath(node.path);
+    const beside = [...this.byPath.values()].filter((other) => other.path !== "" && parentPath(other.path) === parent);
+    for (const other of beside.filter((x) => x !== node)) {
+      this.byPath.delete(other.path);
+      this.byHash.delete(other.hash);
+    }
+  }
+
   // A definition from the desk. Its parent must be known already, or there is no path to give it.
   add(d: Definition): DeskNode | null {
     const parent = this.byHash.get(d.parent);

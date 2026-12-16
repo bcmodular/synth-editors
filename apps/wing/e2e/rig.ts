@@ -9,6 +9,7 @@ import {
 import { busSide, insertName, LOCAL_OUTPUTS, NO_INSERT, NO_MODEL, NO_SOURCE, OUTPUT_FROM_BUS, OUTPUT_GROUPS, SOURCE_GROUPS } from "../src/core/enums.ts";
 import { OFF_DB } from "../src/core/levels.ts";
 import type { OscArg } from "../src/core/osc.ts";
+import { loadModel } from "./fxModels.ts";
 
 export type Values = Map<string, OscArg>;
 
@@ -75,7 +76,10 @@ function blankGroups(values: Values): void {
 export function blankDesk(): Values {
   const values: Values = new Map();
   for (const kind of [...INPUTS, "bus"] as const) numbers(STRIP_COUNT[kind]).forEach((n) => blankStrip(values, kind, n));
-  for (const slot of numbers(FX_SLOTS)) put(values, fx(slot).model, NO_MODEL);
+  for (const slot of numbers(FX_SLOTS)) {
+    put(values, fx(slot).model, NO_MODEL);
+    put(values, fx(slot).mix, 100);
+  }
   blankGroups(values);
   return values;
 }
@@ -126,6 +130,7 @@ export function defaultDesk(): Values {
   put(values, output("LCL", 8).n, busSide(1, 0));
   for (const [slot, model, bus] of SEND_FX) {
     put(values, fx(slot).model, model);
+    loadModel(values, slot);
     put(values, insert(strip("bus", bus), "pre").slot, insertName(slot));
     put(values, insert(strip("bus", bus), "pre").on, 1);
     put(values, mainSend(strip("bus", bus)).on, 1);

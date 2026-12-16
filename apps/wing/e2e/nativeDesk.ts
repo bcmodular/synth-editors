@@ -12,6 +12,7 @@ import { encodeDefinition, type Definition, type NodeType } from "../src/core/na
 import { AUDIO_CHANNEL, Framer, Unframer } from "../src/core/native/frame.ts";
 import { address, END, TokenParser, valueBytes, type Token } from "../src/core/native/tokens.ts";
 import type { OscArg } from "../src/core/osc.ts";
+import { fxChoices, loadModel, modelSlot } from "./fxModels.ts";
 
 export interface NativeOptions {
   enumsAsIndex?: boolean; // answer a choice with its place in the list, not its name
@@ -197,8 +198,17 @@ export class NativeDesk {
     if (!node || !arg) return;
     this.requests.push({ kind: "write", address: node.path, value: arg.value as number | string });
     this.values.set(node.path, arg);
+    this.modelChanged(node.path);
     this.notify(node.path, arg, from);
     this.onWrite(node.path, arg);
+  }
+
+  // After a setting changed, by either protocol: a slot's parameters follow its model, and the tree follows them.
+  modelChanged(address: string): void {
+    const slot = modelSlot(address);
+    if (slot === null) return;
+    loadModel(this.values, slot);
+    this.built = null;
   }
 
   // The tree follows the settings the desk has: built on first use, and again if settings come or go.
@@ -212,7 +222,7 @@ export class NativeDesk {
   }
 
   private choices(node: FakeNode): string[] | undefined {
-    const listed = CHOICES[node.name];
+    const listed = fxChoices(this.values, node.path) ?? CHOICES[node.name];
     const now = this.values.get(node.path)?.value;
     return listed && typeof now === "string" && !listed.includes(now) ? [...listed, now] : listed;
   }

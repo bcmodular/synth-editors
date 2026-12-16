@@ -158,6 +158,7 @@ export class FakeWing {
   set(param: Param, value: number | string): void {
     const arg = argFor(param, value);
     this.values.set(param.address, arg);
+    this.native.modelChanged(param.address);
     this.notify({ address: param.address, args: [arg] }, null);
     this.native.notify(param.address, arg);
   }
@@ -228,6 +229,7 @@ export class FakeWing {
     const arg = convert(current.type, m.args[0]!);
     if (!arg) return;
     this.values.set(m.address, arg);
+    this.native.modelChanged(m.address);
     this.notify({ address: m.address, args: [arg] }, from.port);
     this.native.notify(m.address, arg);
   }

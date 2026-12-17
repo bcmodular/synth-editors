@@ -6,6 +6,7 @@
       "name": "Volca Kick",
       "colour": "green",
       "socket": "LCL 21",
+      "track": "USB 25",
       "notes": "Via the Neutrik splitter box. Used for basslines."
     },
     {
@@ -13,6 +14,7 @@
       "name": "Volca Bass",
       "colour": "green",
       "socket": "LCL 22",
+      "track": "USB 26",
       "notes": "Via the Neutrik splitter box."
     },
     {
@@ -20,6 +22,7 @@
       "name": "JV-2080",
       "colour": "green",
       "socket": "LCL 17-18",
+      "track": "USB 27-28",
       "notes": "Its MIX OUT. DIR1 has its own channel (ch 15); DIR2 isn't connected."
     },
     {
@@ -27,19 +30,22 @@
       "name": "iPad",
       "colour": "turquoise",
       "socket": "LCL 13-14",
+      "track": "USB 29-30",
       "notes": "Scarlett 6i6 outputs: the iPad, whichever app is sampling (Koala or another)."
     },
     {
       "strip": "ch 5",
       "name": "SP-404",
       "colour": "turquoise",
-      "socket": "LCL 11-12"
+      "socket": "LCL 11-12",
+      "track": "USB 31-32"
     },
     {
       "strip": "ch 6",
       "name": "TR-8S",
       "colour": "red",
       "socket": "LCL 1-2",
+      "track": "USB 33-34",
       "notes": "Its MIX OUT. Assignable outs 1-4 are on LCL 3-6 (ch 7, 8, 16, 17); outs 5-6 aren't connected."
     },
     {
@@ -47,6 +53,7 @@
       "name": "TR-8S Kick",
       "colour": "red",
       "socket": "LCL 3",
+      "track": "USB 35",
       "notes": "TR-8S assignable out 1, set to the kick: a key for sidechain compression. If the kick leaves the TR-8S mix when assigned, this is where it's heard."
     },
     {
@@ -54,6 +61,7 @@
       "name": "TR-8S Out 2",
       "colour": "red",
       "socket": "LCL 4",
+      "track": "USB 36",
       "notes": "TR-8S assignable out 2: any instrument on its own channel."
     },
     {
@@ -61,6 +69,7 @@
       "name": "Mic",
       "colour": "pink",
       "socket": "LCL 24",
+      "track": "USB 37",
       "phantom": "check: only if the mic is a condenser",
       "notes": "Not connected yet."
     },
@@ -69,31 +78,36 @@
       "name": "Guitar",
       "colour": "pink",
       "socket": "LCL 16",
+      "track": "USB 38",
       "notes": "Through the DI box."
     },
     {
       "strip": "ch 11",
       "name": "TB-3",
       "colour": "green",
-      "socket": "LCL 7-8"
+      "socket": "LCL 7-8",
+      "track": "USB 39-40"
     },
     {
       "strip": "ch 12",
       "name": "S-1",
       "colour": "green",
-      "socket": "LCL 9-10"
+      "socket": "LCL 9-10",
+      "track": "USB 41-42"
     },
     {
       "strip": "ch 13",
       "name": "TD-3-MO",
       "colour": "green",
-      "socket": "LCL 15"
+      "socket": "LCL 15",
+      "track": "USB 43"
     },
     {
       "strip": "ch 14",
       "name": "King Rat",
       "colour": "medium blue",
       "socket": "LCL 23",
+      "track": "USB 44",
       "notes": "Return of the King Rat loop (fed by the To King Rat bus, 5)."
     },
     {
@@ -101,6 +115,7 @@
       "name": "JV-2080 Dir1",
       "colour": "green",
       "socket": "LCL 19-20",
+      "track": "USB 45-46",
       "notes": "The JV-2080's DIR1 output: tones or the EFX set to Output Assign DIR1."
     },
     {
@@ -108,6 +123,7 @@
       "name": "TR-8S Out 3",
       "colour": "red",
       "socket": "LCL 5",
+      "track": "USB 47",
       "notes": "TR-8S assignable out 3."
     },
     {
@@ -115,6 +131,7 @@
       "name": "TR-8S Out 4",
       "colour": "red",
       "socket": "LCL 6",
+      "track": "USB 48",
       "notes": "TR-8S assignable out 4."
     },
     {
@@ -304,16 +321,39 @@
     }
   ],
   "usb": {
+    "about": "Recording to the DAW and playing it back. A source with a track is recorded dry, straight from its socket, on those USB outputs, and the same USB inputs come back as its channel's alternate input: switching the channel to its alternate input (or all of them, with the desk's global switch) plays the recording through the channel's own EQ, inserts, sends and fader. In the DAW, a track records from and plays to the same USB numbers. The mixes below are recorded as heard.",
     "inputs": {
-      "USB 1-18": "ch 21-32"
+      "USB 1-18": "ch 21-32",
+      "USB 25-48": "the alternate inputs of ch 1-17"
     },
-    "outputs": "Still to decide: each source, the effect buses and the main mix to the DAW (a USB output takes any source directly)."
+    "outputs": [
+      {
+        "output": "USB 1-2",
+        "source": "main"
+      },
+      {
+        "output": "USB 3-4",
+        "source": "bus 1"
+      },
+      {
+        "output": "USB 5-6",
+        "source": "bus 2"
+      },
+      {
+        "output": "USB 7-8",
+        "source": "bus 3"
+      },
+      {
+        "output": "USB 9-10",
+        "source": "bus 4"
+      }
+    ]
   },
   "manual": [
     "Set each line-level synth's preamp gain low (the app never sets gain).",
     "Set each stereo device's socket pair to stereo on the desk.",
     "Turn input monitoring off on the SP-404 and in the iPad app.",
-    "In the DAW, keep track monitoring off, listen through the Wing, and match its sample rate.",
+    "In the DAW, keep track monitoring off, listen through the Wing, and match its sample rate. A track that plays back to a channel's alternate input (USB 25-48) is heard only while that channel is switched to it.",
     "On the TR-8S, set assignable out 1 to the kick (ch 7).",
     "After initialising the desk, check what it sends to XLR out 5-6 before turning the SP-404 and the Scarlett on: a main mix there comes straight back in on their channels."
   ]

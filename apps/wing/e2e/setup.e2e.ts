@@ -34,6 +34,10 @@ for (const protocol of ["native", "osc"] as const) {
     expect(r.fake!.get("/ch/1/send/6/mode")).toBe("PRE");
     expect(r.fake!.get("/io/out/LCL/4/in")).toBe(9);
     expect(r.fake!.get("/bus/4/preins/ins")).toBe("FX4");
+    expect([r.fake!.get("/io/out/USB/33/grp"), r.fake!.get("/io/out/USB/34/in")]).toEqual(["LCL", 2]);
+    expect([r.fake!.get("/ch/6/in/conn/altgrp"), r.fake!.get("/ch/6/in/conn/altin")]).toEqual(["USB", 33]);
+    expect(r.fake!.get("/io/out/USB/1/grp")).toBe("MAIN");
+    expect(r.fake!.writes.filter((w) => w.address.endsWith("/altsrc"))).toEqual([]);
     expect(r.fake!.writes.filter((w) => /\/(g|vph)$/.test(w.address))).toEqual([]);
 
     await panel(r.page).getByRole("button", { name: "Check against rig file" }).click();
@@ -43,7 +47,7 @@ for (const protocol of ["native", "osc"] as const) {
 
 test("applies only the areas left ticked", async () => {
   const r = await checked();
-  for (const area of ["Inputs", "Buses", "Outputs", "FX"]) await panel(r.page).getByLabel(area, { exact: true }).uncheck();
+  for (const area of ["Inputs", "Buses", "Outputs", "Recording", "FX"]) await panel(r.page).getByLabel(area, { exact: true }).uncheck();
   await panel(r.page).getByLabel("I've saved a snapshot on the desk").check();
   await panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ }).click();
   await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });

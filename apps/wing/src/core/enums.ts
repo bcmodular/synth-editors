@@ -42,5 +42,7 @@ export const LOCAL_OUTPUTS = [{ group: "LCL", label: "XLR out" }, { group: "AUX"
 
 // What an output carries (`/io/out/…/grp` and `/in`). A bus has two numbers in the "BUS" group, left then right.
 export const OUTPUT_FROM_BUS = "BUS";
+// The main mix is the first two of the "MAIN" group, left then right.
+export const OUTPUT_FROM_MAIN = "MAIN";
 export const busSide = (bus: number, side: 0 | 1): number => bus * 2 - 1 + side;
 export const outputBus = (group: string, n: number): number | null => (group === OUTPUT_FROM_BUS && n >= 1 ? Math.ceil(n / 2) : null);

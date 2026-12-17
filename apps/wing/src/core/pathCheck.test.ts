@@ -43,6 +43,12 @@ describe("checkPath to a bus", () => {
       "TR-8S's send to P-6 is at -∞", "P-6 (bus 6) is muted",
     ]);
     desk.set("/bus/6/mute", 0);
+    desk.set("/ch/6/in/set/altsrc", 1);
+    expect(check(desk, "TR-8S", "P-6").blocks[0]).toBe("ch 6 is switched to its alternate input, which has none");
+    desk.set("/ch/6/in/conn/altgrp", "USB");
+    desk.set("/ch/6/in/conn/altin", 33);
+    expect(check(desk, "TR-8S", "P-6").blocks[0]).toBe("ch 6 is switched to its alternate input (USB 33), so it hears that and not its socket");
+    desk.set("/ch/6/in/set/altsrc", 0);
     desk.set("/bus/6/fdr", -144);
     expect(check(desk, "TR-8S", "P-6").blocks.at(-1)).toBe("P-6's master is at -∞");
   });

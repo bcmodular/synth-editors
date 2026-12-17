@@ -27,6 +27,23 @@ describe("parseRigFile", () => {
     expect(rig.spareBuses).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
   });
 
+  it("reads each source's recording track and the mixes recorded as heard", () => {
+    const rig = parseRigFile(studio);
+    expect(rig.sources.find((s) => s.name === "JV-2080")!.track).toEqual({ group: "USB", n: 27, stereo: true });
+    expect(rig.sources.find((s) => s.name === "TR-8S Out 4")!.track).toEqual({ group: "USB", n: 48, stereo: false });
+    expect(rig.sources.find((s) => s.name === "DAW 1-2")!.track).toBeNull();
+    expect(rig.usbMixes).toEqual([{ first: 1, bus: null }, { first: 3, bus: 1 }, { first: 5, bus: 2 }, { first: 7, bus: 3 }, { first: 9, bus: 4 }]);
+  });
+
+  it("refuses a track that isn't on USB, isn't as wide as its socket, or shares a USB socket", () => {
+    const withTrack = (track: string, more: object = {}) => ({ ...minimal(), sources: [{ strip: "ch 3", name: "JV-2080", socket: "LCL 17-18", track }], ...more });
+    expect(() => parseRigFile(withTrack("LCL 1-2"))).toThrow(/must be on USB/);
+    expect(() => parseRigFile(withTrack("USB 25"))).toThrow(/as wide as its socket/);
+    expect(() => parseRigFile(withTrack("USB 1-2", { usb: { outputs: [{ output: "USB 1-2", source: "main" }] } }))).toThrow(/USB out 1" is there twice/);
+    expect(() => parseRigFile({ ...minimal(), usb: { outputs: [{ output: "USB 3", source: "main" }] } })).toThrow(/isn't a pair of USB outputs/);
+    expect(() => parseRigFile({ ...minimal(), usb: { outputs: [{ output: "USB 3-4", source: "aux 1" }] } })).toThrow(/isn't main or a bus/);
+  });
+
   it("turns what the app can't set into steps by hand", () => {
     expect(parseRigFile(minimal()).manual).toEqual([
       "Mic: phantom power, check first (switch it on the desk; the app never does)",

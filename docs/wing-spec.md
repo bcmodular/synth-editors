@@ -110,7 +110,11 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   `apps/wing/rig/studio.json`, checks the desk against it (reads only) and applies the ticked areas: each input
   socket's width (mono or a stereo pair) and the channel that takes it, names and colours (spare strips unnamed),
   each bus's tap point on every input, its master and whether it goes to the main mix, the XLR outs fed by a bus,
-  and each effect slot inserted on its bus. It never writes gain or phantom power. The app can't save a snapshot on
+  recording, and each effect slot inserted on its bus. Recording: a source's `track` in the file is recorded dry,
+  its socket straight to those USB outputs, and the same USB inputs become its channel's alternate input, so the
+  desk mixes the playback through the same strip; the main mix and the effect buses go to USB as heard. Setup
+  never flips a channel to its alternate input (`in/set/altsrc`); the signal check says when one is. It never
+  writes gain or phantom power. The app can't save a snapshot on
   the Wing, so Apply waits for a tick that one was saved on the desk. What the file asks for that the app doesn't
   set is listed under "By hand": phantom power, the monitor path (speakers and phones), the choice of effect models,
   and the file's own list.
@@ -124,10 +128,9 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
    1/256 dB). The signal check only reads settings.
 2. **Effect models in the rig file:** the file gives each slot's role and its X32 settings; once the Wing's models
    are chosen by ear, name them and their settings in the file and have setup load them.
-3. **USB outputs and the monitor path in setup:** the rig file's USB outputs are still to decide; a USB output takes
-   any source directly (`/io/out/USB/n`). Speakers and phones are the "MONITOR" source group.
-4. **Extra inputs:** the X32's takeover becomes the channel's alternate source (`in/conn/altgrp`, `altin`,
-   `in/set/altsrc`); with 40 channels it may not be needed at all.
+3. **The monitor path in setup:** speakers and phones are the "MONITOR" source group.
+4. **Switching to playback from the app:** a channel's `in/set/altsrc`, and the desk's global switch for all of
+   them (address not yet known).
 5. **Snapshots:** a backup before setup and recall by name, if a way to save one over either protocol turns up.
 
 ## To check on the desk
@@ -153,6 +156,10 @@ What the app depends on that the sources don't settle:
 - **Setup:** that `/io/in/<group>/<n>/mode` takes "M" and "ST", and whether the second socket of a pair needs
   setting too (the app sets the first); that a channel on a stereo socket takes both sides from `in/conn/in` set to
   the first; that a send's `mode` can be written on every input at once (288 writes for the rig file's six buses).
+- **Recording:** that a USB output takes a socket directly (`/io/out/USB/n/grp` "LCL", `in` the socket) and the
+  main mix as "MAIN" 1 and 2; that `in/conn/altgrp` "USB" with `altin` the first of a stereo pair plays both sides;
+  that the Rack's USB interface is 48 by 48 at the session's sample rate; where the global alternate-input switch
+  is, on the desk and in the tree.
 - **Tempo:** that the delay models' `time` is in ms and takes any value in its range.
 - **Inserts:** that `postins/ins` takes "FX8" by name over both protocols, and that a slot can't be on two strips.
 - What the Rack calls itself in the discovery answer ("wing-rack"?). The app doesn't check the model until this is

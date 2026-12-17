@@ -26,9 +26,15 @@ const MAIN = strip("main", 1);
 const isOn = (get: Lookup, address: string) => Number(get(address) ?? 0) === 1;
 const isDown = (get: Lookup, address: string) => isOff(Number(get(address) ?? OFF_DB));
 
-// A channel with no input source hears nothing.
-const inputBlocks = (get: Lookup, s: Source): string[] =>
-  (get(input(s).group.address) === NO_SOURCE ? [`${stripLabel(s)} has no input: no socket is patched to it`] : []);
+// A channel with no input source hears nothing. On its alternate input it hears that instead (a recording played
+// back from the DAW, in the studio's rig), not its socket.
+function inputBlocks(get: Lookup, s: Source): string[] {
+  const i = input(s);
+  if (get(i.useAlt.address) !== 1) return get(i.group.address) === NO_SOURCE ? [`${stripLabel(s)} has no input: no socket is patched to it`] : [];
+  const alt = get(i.altGroup.address);
+  if (alt === NO_SOURCE) return [`${stripLabel(s)} is switched to its alternate input, which has none`];
+  return [`${stripLabel(s)} is switched to its alternate input (${String(alt)} ${String(get(i.altN.address))}), so it hears that and not its socket`];
+}
 
 function muteBlocks(get: Lookup, s: Strip): string[] {
   const muted = isOn(get, mute(s).address) ? [`${stripLabel(s)} is muted`] : [];

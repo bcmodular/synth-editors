@@ -17,6 +17,15 @@ export interface RigSource {
   colour: number | null;
   socket: Socket | null;
   phantom: string | null; // a note for a person; the app never switches it
+  // Its recording track: the USB outputs that carry its socket to the DAW, and the same USB inputs back as the
+  // channel's alternate input.
+  track: Socket | null;
+}
+
+// A mix recorded as heard: a pair of USB outputs carrying the main mix or a bus.
+export interface RigUsbMix {
+  first: number; // the pair's first USB output
+  bus: number | null; // null: the main mix
 }
 
 export interface RigBus {
@@ -40,6 +49,7 @@ export interface RigFile {
   spareBuses: number[];
   buses: RigBus[];
   fx: RigFx[];
+  usbMixes: RigUsbMix[];
   manual: string[];
 }
 
@@ -92,12 +102,22 @@ function colour({ name, raw }: Entry): number | null {
   return colourNumber(text(raw.colour)) ?? fail(`${name} has a colour the desk doesn't, "${text(raw.colour)}"`);
 }
 
+// "USB 27-28": as wide as the source's socket.
+function track({ name, raw }: Entry, from: Socket | null): Socket | null {
+  const t = socket(text(raw.track));
+  if (!t) return null;
+  if (t.group !== "USB") return fail(`${name}'s track must be on USB`);
+  if (!from || from.stereo !== t.stereo) return fail(`${name}'s track must be as wide as its socket`);
+  return t;
+}
+
 function source(s: Json): RigSource {
   const [one, ...more] = strips(text(s.strip));
   const name = text(s.name);
   if (!one || more.length) return fail(`"${text(s.strip)}" must be one strip: a stereo source is one channel on the Wing`);
   if (!name) return fail(`${text(s.strip)} has no name`);
-  return { strip: one, name, colour: colour({ name, raw: s }), socket: socket(text(s.socket)), phantom: text(s.phantom) || null };
+  const from = socket(text(s.socket));
+  return { strip: one, name, colour: colour({ name, raw: s }), socket: from, phantom: text(s.phantom) || null, track: track({ name, raw: s }, from) };
 }
 
 const TAPS: Tap[] = ["pre", "post"];
@@ -143,6 +163,23 @@ function effect(f: Json): RigFx {
   return { slot: f.slot, bus: busNumber(Number(m[1])) };
 }
 
+const usbPair = (s: Socket): boolean => s.group === "USB" && s.stereo;
+
+// { "output": "USB 3-4", "source": "bus 1" } or "main": always a pair.
+function usbMix(o: Json): RigUsbMix {
+  const out = socket(text(o.output));
+  const m = /^(main)$|^bus\s+(\d+)$/i.exec(text(o.source));
+  if (!out || !usbPair(out)) return fail(`"${text(o.output)}" isn't a pair of USB outputs`);
+  if (!m) return fail(`${text(o.output)} carries "${text(o.source)}", which isn't main or a bus`);
+  return { first: out.n, bus: m[1] ? null : busNumber(Number(m[2])) };
+}
+
+const pair = (first: number, stereo: boolean): number[] => (stereo ? [first, first + 1] : [first]);
+// Every USB output the file uses, and every USB input.
+const usbOuts = (rig: RigFile): number[] => [...rig.sources.flatMap((s) => (s.track ? pair(s.track.n, s.track.stereo) : [])), ...rig.usbMixes.flatMap((m) => pair(m.first, true))];
+const usbIns = (rig: RigFile): number[] =>
+  rig.sources.flatMap((s) => [s.socket, s.track]).flatMap((x) => (x?.group === "USB" ? pair(x.n, x.stereo) : []));
+
 function unique<T>(items: T[], key: (item: T) => string, what: string): void {
   const seen = new Set<string>();
   for (const item of items) {
@@ -159,6 +196,8 @@ function check(rig: RigFile): RigFile {
   unique(rig.buses, (b) => `bus ${b.bus}`, "the bus");
   unique(rig.fx, (f) => `FX ${f.slot}`, "the slot");
   unique(rig.buses.flatMap((b) => b.outputs), (n) => `XLR out ${n}`, "the output");
+  unique(usbOuts(rig), (n) => `USB out ${n}`, "the output");
+  unique(usbIns(rig), (n) => `USB ${n}`, "the input");
   return rig;
 }
 
@@ -183,6 +222,7 @@ export function parseRigFile(raw: unknown): RigFile {
     spareBuses: (Array.isArray(spare.buses) ? spare.buses : []).flatMap((b) => span(text(b).replace(/^bus\s+/i, ""))),
     buses: list(file.buses).map(bus),
     fx: list(file.fx).map(effect),
+    usbMixes: list(((file.usb ?? {}) as Json).outputs).map(usbMix),
     manual: manualSteps(file, sources),
   });
 }

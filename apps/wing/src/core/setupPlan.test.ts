@@ -47,6 +47,19 @@ describe("desiredTargets", () => {
     expect(valueAt("/io/out/LCL/1/grp")).toBeUndefined(); // the monitor path is patched by hand
   });
 
+  it("records each source dry from its socket, and brings the track back as the channel's alternate input", () => {
+    expect([valueAt("/io/out/USB/27/grp"), valueAt("/io/out/USB/27/in"), valueAt("/io/out/USB/28/in")]).toEqual(["LCL", 17, 18]);
+    expect([valueAt("/ch/3/in/conn/altgrp"), valueAt("/ch/3/in/conn/altin"), valueAt("/io/in/USB/27/mode")]).toEqual(["USB", 27, "ST"]);
+    expect([valueAt("/io/out/USB/48/in"), valueAt("/ch/17/in/conn/altin"), valueAt("/io/in/USB/48/mode")]).toEqual([6, 48, "M"]);
+    expect(valueAt("/ch/21/in/conn/altgrp")).toBeUndefined(); // a DAW return has no track
+    expect(targets.filter((t) => t.param.address.endsWith("/in/set/altsrc"))).toEqual([]); // the switch is the listener's
+  });
+
+  it("records the main mix and the effect buses as heard", () => {
+    expect([valueAt("/io/out/USB/1/grp"), valueAt("/io/out/USB/1/in"), valueAt("/io/out/USB/2/in")]).toEqual(["MAIN", 1, 2]);
+    expect([valueAt("/io/out/USB/9/grp"), valueAt("/io/out/USB/9/in"), valueAt("/io/out/USB/10/in")]).toEqual(["BUS", 7, 8]);
+  });
+
   it("inserts each effect slot on its bus, keeping the insert point it is already at", () => {
     expect(valueAt("/bus/1/preins/ins")).toBe("FX1");
     const desk = studio();

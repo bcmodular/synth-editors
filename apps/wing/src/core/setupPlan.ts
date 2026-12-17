@@ -4,18 +4,18 @@
 
 import { config, fader, input, inputSocket, insert, insertPoints, mainSend, output, send, strip, STRIP_COUNT, type InputKind, type Param, type Strip } from "./addresses";
 import { sameValue, showValue, type Write } from "./applier";
-import { busSide, insertName, OUTPUT_FROM_BUS, TAP_MODE } from "./enums";
+import { busSide, insertName, OUTPUT_FROM_BUS, OUTPUT_FROM_MAIN, TAP_MODE } from "./enums";
 import { formatDb, LEVEL_TOLERANCE_DB } from "./levels";
 import { stripLabel, type Lookup } from "./rig";
-import type { RigBus, RigFile, RigFx, RigSource } from "./rigFile";
+import type { RigBus, RigFile, RigFx, RigSource, RigUsbMix } from "./rigFile";
 import type { DeskValue } from "./value";
 
-export type Area = "inputs" | "channels" | "buses" | "outputs" | "fx";
-export const AREAS: Area[] = ["inputs", "channels", "buses", "outputs", "fx"];
+export type Area = "inputs" | "channels" | "buses" | "outputs" | "recording" | "fx";
+export const AREAS: Area[] = ["inputs", "channels", "buses", "outputs", "recording", "fx"];
 
-// Written in this order: inputs, bus settings, outputs, effects, then names and colours.
-const STEP: Record<Area, number> = { inputs: 1, buses: 2, outputs: 3, fx: 4, channels: 5 };
-const NAMES = 5;
+// Written in this order: inputs, bus settings, outputs, recording, effects, then names and colours.
+const STEP: Record<Area, number> = { inputs: 1, buses: 2, outputs: 3, recording: 4, fx: 5, channels: 6 };
+const NAMES = STEP.channels;
 
 export interface Target extends Write {
   area: Area;
@@ -33,16 +33,17 @@ export interface SetupPlan {
 }
 
 // Everything setup may write, and nothing else: an input socket's width, where a channel takes its input, names and
-// colours, a send's tap point, a bus's master, main assignment and insert, and what an XLR out carries.
+// colours, a send's tap point, a bus's master, main assignment and insert, what an XLR or USB out carries, and a
+// channel's alternate input (never the switch to it: that is for whoever is listening).
 export const SETUP_ALLOWED: RegExp[] = [
   /^\/io\/in\/[A-Z]+\/\d+\/mode$/,
-  /^\/(ch|aux)\/\d+\/in\/conn\/(grp|in)$/,
+  /^\/(ch|aux)\/\d+\/in\/conn\/(grp|in|altgrp|altin)$/,
   /^\/(ch|aux|bus)\/\d+\/(name|col)$/,
   /^\/(ch|aux)\/\d+\/send\/\d+\/mode$/,
   /^\/bus\/\d+\/fdr$/,
   /^\/bus\/\d+\/main\/1\/on$/,
   /^\/bus\/\d+\/(pre|post)ins\/(on|ins)$/,
-  /^\/io\/out\/LCL\/\d+\/(grp|in)$/,
+  /^\/io\/out\/(LCL|USB)\/\d+\/(grp|in)$/,
 ];
 
 const at = (area: Area, step = STEP[area]) => (param: Param, value: DeskValue, what: string): Target => ({ area, step, param, value, what });
@@ -96,6 +97,32 @@ const outputTargets = (b: RigBus): Target[] =>
     return [at("outputs")(o.group, OUTPUT_FROM_BUS, `XLR out ${n} ← ${b.name}`), at("outputs")(o.n, side, `XLR out ${n} from bus side ${side}`)];
   });
 
+const sides = (stereo: boolean): (0 | 1)[] => (stereo ? [0, 1] : [0]);
+const usbOut = (n: number, from: { group: string; n: number }, what: string): Target[] => {
+  const o = output("USB", n);
+  return [at("recording")(o.group, from.group, `USB out ${n} ← ${what}`), at("recording")(o.n, from.n, `USB out ${n} from ${from.group} ${from.n}`)];
+};
+
+// A source's track: its socket straight to the DAW, and the same USB inputs back as the channel's alternate input.
+function trackTargets(s: RigSource): Target[] {
+  if (!s.track || !s.socket) return [];
+  const { socket, track } = s;
+  const where = `USB ${track.n}${track.stereo ? `-${track.n + 1}` : ""}`;
+  const conn = input(s.strip);
+  return [
+    ...sides(track.stereo).flatMap((i) => usbOut(track.n + i, { group: socket.group, n: socket.n + i }, `${s.name}'s socket`)),
+    at("recording")(inputSocket(track).mode, track.stereo ? "ST" : "M", `${where} ${track.stereo ? "stereo" : "mono"}`),
+    at("recording")(conn.altGroup, track.group, `${stripLabel(s.strip)} alternate input ← ${where}`),
+    at("recording")(conn.altN, track.n, `${stripLabel(s.strip)} alternate input socket ${track.n}`),
+  ];
+}
+
+const mixTargets = (m: RigUsbMix): Target[] =>
+  sides(true).flatMap((i) =>
+    m.bus === null
+      ? usbOut(m.first + i, { group: OUTPUT_FROM_MAIN, n: 1 + i }, "the main mix")
+      : usbOut(m.first + i, { group: OUTPUT_FROM_BUS, n: busSide(m.bus, i) }, `bus ${m.bus}`));
+
 // The slot goes on the bus where it already is, else at the first insert point: never at both.
 function fxTargets(f: RigFx, get: Lookup): Target[] {
   const bus = strip("bus", f.bus);
@@ -109,7 +136,8 @@ export function desiredTargets(rig: RigFile, get: Lookup): Target[] {
   const spareBuses = rig.spareBuses.flatMap((n) => looks("buses", strip("bus", n), { name: "", colour: null }));
   return [
     ...rig.sources.flatMap(socketTargets), ...channelTargets(rig), ...rig.buses.flatMap(busTargets), ...spareBuses,
-    ...rig.buses.flatMap(outputTargets), ...rig.fx.flatMap((f) => fxTargets(f, get)),
+    ...rig.buses.flatMap(outputTargets), ...rig.sources.flatMap(trackTargets), ...rig.usbMixes.flatMap(mixTargets),
+    ...rig.fx.flatMap((f) => fxTargets(f, get)),
   ];
 }
 
@@ -126,7 +154,7 @@ export const showOf = (c: Write, v: DeskValue | undefined): string => {
   return typeof v === "string" && !c.unit ? `"${v}"` : showValue(c, v);
 };
 
-const AREA_NAME: Record<Area, string> = { inputs: "inputs", channels: "channels", buses: "buses", outputs: "outputs", fx: "FX" };
+const AREA_NAME: Record<Area, string> = { inputs: "inputs", channels: "channels", buses: "buses", outputs: "outputs", recording: "recording", fx: "FX" };
 const EXAMPLES = 3;
 
 // The plan in a few lines, for the chat: what differs by area, with a few examples each.

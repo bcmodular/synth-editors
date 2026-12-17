@@ -7,7 +7,7 @@ import { AREAS, showOf, type Area, type Change, type SetupPlan } from "../core/s
 import { deskReady, type Desk } from "../desk/useDesk";
 import type { Setup, SetupState } from "./useSetup";
 
-const AREA_TITLE: Record<Area, string> = { inputs: "Inputs", channels: "Channels", buses: "Buses", outputs: "Outputs", fx: "FX" };
+const AREA_TITLE: Record<Area, string> = { inputs: "Inputs", channels: "Channels", buses: "Buses", outputs: "Outputs", recording: "Recording", fx: "FX" };
 
 function ChangeList({ changes }: { changes: Change[] }) {
   return (

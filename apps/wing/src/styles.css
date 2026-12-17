@@ -500,3 +500,14 @@ select,
   padding-left: 18px;
   color: var(--dim);
 }
+
+.playback .tracks {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  columns: 2;
+}
+
+.playback .tracks li.playing {
+  font-weight: 600;
+}

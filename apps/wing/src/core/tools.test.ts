@@ -49,12 +49,16 @@ describe("runTool", () => {
     await runTool(h, "insert_fx", { source: "TD-3-MO", effect: "Tape Delay", mix_percent: 40 });
     await runTool(h, "set_fx_param", { target: "Reverb", param: "dcy", value: "2.5" });
     await runTool(h, "load_effect", { target: "FX 9", effect: "TAPE" });
+    await runTool(h, "set_playback", { source: "S-1", playback: true });
+    await runTool(h, "set_playback", { source: "All", playback: false });
     expect(h.asked).toEqual([
       "Send S-1 to Reverb at -6 dB",
       "Stop sending JV-2080 to Delay",
       "Put Tape Delay (TAPE-DL) on TD-3-MO as an insert, in FX 8",
       "Set FX 1 (Hall Reverb) decay to 2.5 s",
       "Load Tape Machine (TAPE) into FX 9",
+      "Switch S-1 to its recording (USB 41)",
+      "Switch every channel back to its live input",
     ]);
   });
 

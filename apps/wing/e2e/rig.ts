@@ -111,6 +111,9 @@ const OUTPUT_PAIRS: [string, number, number][] = [
   ["AUX", 1, 6], // P-6 MIX IN
 ];
 
+// [channel, USB input]: a recording coming back from the DAW as the channel's alternate input.
+const RECORDINGS: [number, number][] = [[3, 27], [11, 41]]; // JV-2080, S-1
+
 // [FX slot, model, bus]: send effects, each inserted on its bus, which goes to the main mix.
 const SEND_FX: [number, string, number][] = [[1, "HALL", 2], [2, "ST-DL", 3]];
 
@@ -131,6 +134,10 @@ export function defaultDesk(): Values {
   }
   put(values, output("LCL", 8).group, OUTPUT_FROM_BUS); // the King Rat pedal is mono: the bus's left side
   put(values, output("LCL", 8).n, busSide(1, 0));
+  for (const [ch, usb] of RECORDINGS) {
+    put(values, input(strip("ch", ch)).altGroup, "USB");
+    put(values, input(strip("ch", ch)).altN, usb);
+  }
   for (const [slot, model, bus] of SEND_FX) {
     put(values, fx(slot).model, model);
     loadModel(values, slot);

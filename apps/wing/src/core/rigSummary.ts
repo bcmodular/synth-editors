@@ -7,6 +7,7 @@ import { NO_MODEL, PREMIUM_FX_SLOTS } from "./enums";
 import { fxParam } from "./fxPlanner";
 import { formatDb } from "./levels";
 import { sameName } from "./names";
+import { recorded } from "./playbackPlanner";
 import { busName, deriveRig, stripLabel, type Destination, type FxSlot, type Lookup, type Rig, type Source } from "./rig";
 
 export interface SummaryRequest {
@@ -60,6 +61,13 @@ function fxText(rig: Rig, get: Lookup): string {
   return `FX slots:\n${[...used, ...freeLine(rig)].join("\n")}`;
 }
 
+// The sources with a recording coming back from the DAW, and which the desk is playing now.
+function playbackText(get: Lookup): string[] {
+  const tracks = recorded(get);
+  if (!tracks.length) return [];
+  return [`Recordings (set_playback switches a source to its own):\n${tracks.map((t) => `- ${t.source.name}: ${t.from}, ${t.playing ? "playing the recording" : "live"}`).join("\n")}`];
+}
+
 const wanted = (req: SummaryRequest, d: { name: string }): boolean => !req.names?.length || req.names.some((n) => sameName(d.name, n));
 const listed = (lines: string[]) => lines.join("\n") || "- (none matched)";
 
@@ -68,7 +76,7 @@ export function rigSummary(req: SummaryRequest): string {
   const sources = rig.sources.filter((s) => wanted(req, s)).map((s) => sourceLine(rig, s));
   const destinations = rig.destinations.filter((d) => wanted(req, d)).map(destinationLine);
   const parts = [`Sources:\n${listed(sources)}`, `Destinations:\n${listed(destinations)}`];
-  if (!req.names?.length) parts.push(fxText(rig, req.get));
+  if (!req.names?.length) parts.push(fxText(rig, req.get), ...playbackText(req.get));
   if (rig.oddities.length) parts.push(`Oddities:\n${rig.oddities.map((o) => `- ${o}`).join("\n")}`);
   return parts.join("\n\n");
 }

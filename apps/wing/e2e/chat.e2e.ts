@@ -160,6 +160,22 @@ test("says what differs from the rig file when asked", async () => {
   expect(r.fake!.writes).toEqual([]);
 });
 
+test("plays one recording at once, and asks before switching them all", async () => {
+  const r = await ready();
+  await script(r, [
+    reply([tool("set_playback", { source: "S-1", playback: true })], "tool_use"), reply([text("The S-1's take is playing.")], "end_turn"),
+    reply([tool("set_playback", { source: "all", playback: true })], "tool_use"), reply([text("Press Apply to switch them all.")], "end_turn"),
+  ]);
+  await say(r.page, "play back the S-1");
+  await expect(transcript(r.page)).toContainText("The S-1's take is playing.");
+  expect(r.fake!.get("/ch/11/in/set/altsrc")).toBe(1);
+  await say(r.page, "now the whole take");
+  await expect(transcript(r.page)).toContainText("Press Apply to switch them all.");
+  expect(r.fake!.get("/ch/3/in/set/altsrc")).toBe(0);
+  await r.page.getByRole("button", { name: "Apply", exact: true }).click();
+  await expect.poll(() => r.fake!.get("/ch/3/in/set/altsrc")).toBe(1);
+});
+
 test("finds what stops a source from reaching a destination, without writing", async () => {
   const r = await ready();
   await script(r, [reply([tool("check_path", { source: "S-1", destination: "Reverb" })], "tool_use"), reply([text("Its send to the reverb is off.")], "end_turn")]);

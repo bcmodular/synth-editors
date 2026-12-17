@@ -13,6 +13,8 @@ The Play tab:
 - **Sends:** send a source to a bus, or stop. A device's return is never sent to its own feed.
 - **Effects:** load one of the desk's 65 effects ([src/core/effectsCatalog.json](src/core/effectsCatalog.json)) into
   a slot, set its settings, or put one on a source as an insert.
+- **Playback:** switch a recorded channel, or all of them, between the live input and the recording coming back
+  from the DAW.
 
 The Setup tab checks the desk against [rig/studio.json](rig/studio.json) and applies what you tick: input sockets,
 names and colours, send taps, bus masters, outputs, recording and each effect slot on its bus. Recording sends each

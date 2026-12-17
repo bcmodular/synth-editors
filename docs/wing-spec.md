@@ -118,6 +118,10 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   the Wing, so Apply waits for a tick that one was saved on the desk. What the file asks for that the app doesn't
   set is listed under "By hand": phantom power, the monitor path (speakers and phones), the choice of effect models,
   and the file's own list.
+- **Playback** (`core/playbackPlanner.ts`, the Playback panel, the chat's `set_playback`): switches a channel
+  between its input and its alternate input (`in/set/altsrc`), one channel or every channel that has an alternate
+  input, which the app finds on the desk. One channel is switched at once; all of them to playback from the chat
+  waits for Apply. Undoable, and the only thing written is the switch.
 - **Signal check** (`core/pathCheck.ts`, the chat's `check_path`): follows a source to a bus or the main mix from
   the cache and lists what stops it: no input, mutes and mute groups, the fader and DCAs (post-fader sends), the
   send, the bus, and where the bus goes.
@@ -129,9 +133,7 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
 2. **Effect models in the rig file:** the file gives each slot's role and its X32 settings; once the Wing's models
    are chosen by ear, name them and their settings in the file and have setup load them.
 3. **The monitor path in setup:** speakers and phones are the "MONITOR" source group.
-4. **Switching to playback from the app:** a channel's `in/set/altsrc`, and the desk's global switch for all of
-   them (address not yet known).
-5. **Snapshots:** a backup before setup and recall by name, if a way to save one over either protocol turns up.
+4. **Snapshots:** a backup before setup and recall by name, if a way to save one over either protocol turns up.
 
 ## To check on the desk
 
@@ -158,8 +160,9 @@ What the app depends on that the sources don't settle:
   the first; that a send's `mode` can be written on every input at once (288 writes for the rig file's six buses).
 - **Recording:** that a USB output takes a socket directly (`/io/out/USB/n/grp` "LCL", `in` the socket) and the
   main mix as "MAIN" 1 and 2; that `in/conn/altgrp` "USB" with `altin` the first of a stereo pair plays both sides;
-  that the Rack's USB interface is 48 by 48 at the session's sample rate; where the global alternate-input switch
-  is, on the desk and in the tree.
+  that the Rack's USB interface is 48 by 48 at the session's sample rate; that `in/set/altsrc` 1 switches a
+  channel to its alternate input, and how it sits with the desk's own global switch (the app writes each channel's,
+  not the global one).
 - **Tempo:** that the delay models' `time` is in ms and takes any value in its range.
 - **Inserts:** that `postins/ins` takes "FX8" by name over both protocols, and that a slot can't be on two strips.
 - What the Rack calls itself in the discovery answer ("wing-rack"?). The app doesn't check the model until this is

@@ -5,6 +5,7 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { loadEffect, setEffectParam } from "./fxPlanner";
 import { insertEffect, removeInsert } from "./insertPlanner";
 import type { Plan, PlanContext } from "./planner";
+import { setPlayback } from "./playbackPlanner";
 import { removeSend, sendTo, type SendMode } from "./sendPlanner";
 
 export interface ToolOutcome {
@@ -91,6 +92,14 @@ export const TOOLS: Anthropic.Tool[] = [
     input_schema: object({ target: name("FX slot (FX 1-16) or the bus an effect is on (Reverb, Delay)"), effect: name("Effect code or name, as find_effects shows it") }),
   },
   {
+    name: "set_playback",
+    description: "Switch a source between its live input and its recording. A recorded source's track comes back from the DAW as its channel's alternate input, so the recording plays through the channel's own EQ, effects, sends and fader; while switched, the live instrument isn't heard. get_state lists which sources have a recording and which are playing. source \"all\" switches every recorded source (to playback, that waits for Apply).",
+    input_schema: object({
+      source: name("Source name, or \"all\""),
+      playback: { type: "boolean", description: "true: play the recording; false: back to the live input" },
+    }),
+  },
+  {
     name: "check_path",
     description: "Find why a source isn't reaching a destination, from the desk's settings: mutes and mute groups, the fader and DCAs (for post-fader sends), the send, the bus, and where the bus goes (or, for \"main\", the main assign and main fader). Writes nothing.",
     input_schema: object({
@@ -128,6 +137,8 @@ const RUNNERS: Record<string, (host: ToolHost, input: Input) => Promise<ToolOutc
   remove_insert: (host, input) => host.run((ctx) => removeInsert(ctx, { source: str(input.source) })),
   set_fx_param: (host, input) => host.run((ctx) => setEffectParam(ctx, { target: str(input.target), param: str(input.param), value: str(input.value) })),
   load_effect: (host, input) => host.run((ctx) => loadEffect(ctx, { target: str(input.target), effect: str(input.effect) })),
+  set_playback: (host, input) =>
+    host.run((ctx) => setPlayback(ctx, { source: /^all$/i.test(str(input.source).trim()) ? null : str(input.source), playback: input.playback === true })),
   check_path: async (host, input) => host.check(route(input)),
   check_rig: (host) => host.checkRig(),
   undo: (host) => host.undo(),

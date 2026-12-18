@@ -6,6 +6,7 @@ import { dca, fader, input, mainSend, mute, muteGroup, send, strip, tags, type S
 import { NO_SOURCE, TAP_MODE } from "./enums";
 import { isOff, OFF_DB } from "./levels";
 import type { PlanContext } from "./planner";
+import { onAlternate } from "./playbackPlanner";
 import { deriveRig, stripLabel, type Destination, type Lookup, type Source } from "./rig";
 import { findDestination, findSource } from "./sendPlanner";
 import { dcasOf, muteGroupsOf } from "./tags";
@@ -30,10 +31,11 @@ const isDown = (get: Lookup, address: string) => isOff(Number(get(address) ?? OF
 // back from the DAW, in the studio's rig), not its socket.
 function inputBlocks(get: Lookup, s: Source): string[] {
   const i = input(s);
-  if (get(i.useAlt.address) !== 1) return get(i.group.address) === NO_SOURCE ? [`${stripLabel(s)} has no input: no socket is patched to it`] : [];
+  if (!onAlternate(get, s)) return get(i.group.address) === NO_SOURCE ? [`${stripLabel(s)} has no input: no socket is patched to it`] : [];
   const alt = get(i.altGroup.address);
+  const via = get(i.followsGlobal.address) === 1 ? " (it follows the desk's global input switch, which is on Alt)" : "";
   if (alt === NO_SOURCE) return [`${stripLabel(s)} is switched to its alternate input, which has none`];
-  return [`${stripLabel(s)} is switched to its alternate input (${String(alt)} ${String(get(i.altN.address))}), so it hears that and not its socket`];
+  return [`${stripLabel(s)} is switched to its alternate input (${String(alt)} ${String(get(i.altN.address))}), so it hears that and not its socket${via}`];
 }
 
 function muteBlocks(get: Lookup, s: Strip): string[] {

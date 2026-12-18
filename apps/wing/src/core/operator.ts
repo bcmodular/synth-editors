@@ -13,7 +13,7 @@ export const SENDS_ALLOWED: RegExp[] = [/^\/(ch|aux)\/\d+\/send\/\d+\/(on|lvl)$/
 // A channel's or aux input's insert points: which FX slot, and whether it's switched in.
 export const INSERTS_ALLOWED: RegExp[] = [/^\/(ch|aux)\/\d+\/(pre|post)ins\/(on|ins)$/];
 // The switch between a channel's input and its alternate input (a recording played back). Not what either is.
-export const PLAYBACK_ALLOWED: RegExp[] = [/^\/(ch|aux)\/\d+\/in\/set\/altsrc$/];
+export const PLAYBACK_ALLOWED: RegExp[] = [/^\/(ch|aux)\/\d+\/in\/set\/(altsrc|srcauto)$/];
 // Everything the app may write.
 export const APP_ALLOWED: RegExp[] = [...FX_ALLOWED, ...SENDS_ALLOWED, ...INSERTS_ALLOWED, ...PLAYBACK_ALLOWED];
 

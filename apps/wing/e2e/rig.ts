@@ -3,7 +3,7 @@
 // sends off at −∞ and post-fader, channels on the main mix, buses not, channels 1-24 on the local inputs.
 
 import {
-  config, dca, DCA_COUNT, fader, fx, FX_SLOTS, input, inputSocket, insert, insertPoints, mainSend, mute, MUTE_GROUPS, muteGroup, output, send, strip,
+  ALT_SWITCH, config, dca, DCA_COUNT, fader, fx, FX_SLOTS, input, inputSocket, insert, insertPoints, mainSend, mute, MUTE_GROUPS, muteGroup, output, send, strip,
   STRIP_COUNT, tags, type InputKind, type Param, type Strip, type StripKind,
 } from "../src/core/addresses.ts";
 import { busSide, insertName, LOCAL_OUTPUTS, NO_INSERT, NO_MODEL, NO_SOURCE, OUTPUT_FROM_BUS, OUTPUT_GROUPS, SOURCE_GROUPS } from "../src/core/enums.ts";
@@ -37,6 +37,7 @@ function blankInput(values: Values, s: Strip): void {
   put(values, i.altGroup, NO_SOURCE);
   put(values, i.altN, 1);
   put(values, i.useAlt, 0);
+  put(values, i.followsGlobal, 0);
   numbers(STRIP_COUNT.bus).forEach((bus) => blankSend(values, s, bus));
 }
 
@@ -65,6 +66,7 @@ function blankGroups(values: Values): void {
     put(values, dca(n).fader, 0);
   });
   numbers(MUTE_GROUPS).forEach((n) => put(values, muteGroup(n), 0));
+  put(values, ALT_SWITCH, 0);
   put(values, mute(strip("main", 1)), 0);
   put(values, fader(strip("main", 1)), 0);
   for (const group of SOCKET_GROUPS) numbers(SOURCE_GROUPS[group]!).forEach((n) => put(values, inputSocket({ group, n }).mode, "M"));

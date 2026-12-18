@@ -2,8 +2,12 @@
 // alternate input, and switching the channel to it plays the recording through the channel's own EQ, inserts, sends
 // and fader. Which channels have one comes from the desk (the rig file's setup puts them there). Nothing is written
 // here.
+//
+// The desk also has one global switch (ALT_SWITCH), which moves the channels set to follow it and no others. The app
+// switches each channel by its own switch, so a channel it switches is first taken off the global one: after that
+// what the app shows is what the channel hears, wherever the global switch is.
 
-import { input, strip } from "./addresses";
+import { ALT_SWITCH, input, strip } from "./addresses";
 import { NO_SOURCE } from "./enums";
 import { change, guarded, Refused, type Plan, type PlanChange, type PlanContext } from "./planner";
 import { deriveRig, type Lookup, type Source } from "./rig";
@@ -22,7 +26,13 @@ export interface PlaybackRequest {
 }
 
 const connOf = (s: Source) => input(strip(s.kind, s.n));
-const isPlaying = (get: Lookup, s: Source): boolean => get(connOf(s).useAlt.address) === 1;
+const follows = (get: Lookup, s: Source): boolean => get(connOf(s).followsGlobal.address) === 1;
+
+// Whether a channel hears its alternate input: by the global switch if it follows that, else by its own.
+// To check on the desk: that a following channel ignores its own switch, as the desk's "Global or Individual" says.
+export const onAlternate = (get: Lookup, s: Source): boolean =>
+  get((follows(get, s) ? ALT_SWITCH : connOf(s).useAlt).address) === 1;
+const isPlaying = onAlternate;
 
 // Where a source's alternate input comes from, or null if it has none.
 function alternate(get: Lookup, s: Source): string | null {
@@ -39,8 +49,10 @@ export function recorded(get: Lookup): Recorded[] {
   });
 }
 
-const flip = (get: Lookup, s: Source, playback: boolean): PlanChange[] =>
-  change(get, { param: connOf(s).useAlt, value: playback ? 1 : 0, what: playback ? `${s.name} plays its recording` : `${s.name} back to its live input` });
+const flip = (get: Lookup, s: Source, playback: boolean): PlanChange[] => [
+  ...change(get, { param: connOf(s).followsGlobal, value: 0, what: `${s.name} stops following the desk's global input switch` }),
+  ...change(get, { param: connOf(s).useAlt, value: playback ? 1 : 0, what: playback ? `${s.name} plays its recording` : `${s.name} back to its live input` }),
+];
 
 function one(ctx: PlanContext, name: string, playback: boolean): Plan {
   const source = findSource(deriveRig(ctx.get), { source: name });

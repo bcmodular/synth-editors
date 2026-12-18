@@ -3,7 +3,7 @@
 // strip in one answer, which would be far fewer packets.
 
 import {
-  config, dca, DCA_COUNT, fader, fx, FX_SLOTS, input, insert, insertPoints, mainSend, mute, MUTE_GROUPS, muteGroup, output, send, strip,
+  ALT_SWITCH, config, dca, DCA_COUNT, fader, fx, FX_SLOTS, input, insert, insertPoints, mainSend, mute, MUTE_GROUPS, muteGroup, output, send, strip,
   STRIP_COUNT, tags, type InputKind, type Param, type Strip, type StripKind,
 } from "./addresses";
 import { LOCAL_OUTPUTS, OUTPUT_GROUPS } from "./enums";
@@ -40,6 +40,7 @@ export function deskReadList(): Param[] {
     ...named.flatMap(levels),
     ...groupParams(),
     ...inputs.flatMap((s) => Object.values(input(s))),
+    ALT_SWITCH,
     ...inputs.flatMap(sends),
   ];
 }

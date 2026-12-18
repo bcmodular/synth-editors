@@ -121,7 +121,13 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
 - **Playback** (`core/playbackPlanner.ts`, the Playback panel, the chat's `set_playback`): switches a channel
   between its input and its alternate input (`in/set/altsrc`), one channel or every channel that has an alternate
   input, which the app finds on the desk. One channel is switched at once; all of them to playback from the chat
-  waits for Apply. Undoable, and the only thing written is the switch.
+  waits for Apply. Undoable, and the only thing written is the switch. The desk also has one global switch
+  (`/io/altsw`, 1 = Alt; SETUP, Audio, Input Select), which moves only the channels set to follow it
+  (`in/set/srcauto` 1, "Global" on the desk; the others are "Individual"). The app doesn't write it: a channel it
+  switches is taken off it first (`srcauto` 0), so the channel's own switch decides. A channel that still follows
+  it is shown by the global switch's position. Both addresses are from the Bitfocus Companion Wing module, whose
+  authors checked `/io/altsw` on a Rack with firmware 3.1. The H12 app's right deck has the same switches
+  (docs/h12-deck.md › Playback).
 - **Signal check** (`core/pathCheck.ts`, the chat's `check_path`): follows a source to a bus or the main mix from
   the cache and lists what stops it: no input, mutes and mute groups, the fader and DCAs (post-fader sends), the
   send, the bus, and where the bus goes.
@@ -161,8 +167,9 @@ What the app depends on that the sources don't settle:
 - **Recording:** that a USB output takes a socket directly (`/io/out/USB/n/grp` "LCL", `in` the socket) and the
   main mix as "MAIN" 1 and 2; that `in/conn/altgrp` "USB" with `altin` the first of a stereo pair plays both sides;
   that the Rack's USB interface is 48 by 48 at the session's sample rate; that `in/set/altsrc` 1 switches a
-  channel to its alternate input, and how it sits with the desk's own global switch (the app writes each channel's,
-  not the global one).
+  channel to its alternate input; that a channel following the global switch (`srcauto` 1) ignores its own
+  `altsrc`, and whether the global switch rewrites the `altsrc` of the channels it moves (the app assumes it
+  doesn't).
 - **Tempo:** that the delay models' `time` is in ms and takes any value in its range.
 - **Inserts:** that `postins/ins` takes "FX8" by name over both protocols, and that a slot can't be on two strips.
 - What the Rack calls itself in the discovery answer ("wing-rack"?). The app doesn't check the model until this is

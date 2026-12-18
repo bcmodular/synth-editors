@@ -46,7 +46,8 @@ export const config = (s: Strip) => ({
 const isInput = (s: Strip): s is Strip & { kind: InputKind } => s.kind === "ch" || s.kind === "aux";
 
 // Where a channel or aux input takes its signal from: a source group ("LCL", "A", "USB"; enums.ts) and a number in
-// it. Each has a main and an alternate source, and a switch between them.
+// it. Each has a main and an alternate source, and a switch between them. A channel set to follow the desk's global
+// switch (ALT_SWITCH; "Global" on the desk, where the other choice is "Individual") goes with that one instead.
 export function input(s: Strip) {
   if (!isInput(s)) throw new Error(`${s.kind} ${s.n} has no input source`);
   const base = `${stripPath(s)}/in`;
@@ -56,6 +57,7 @@ export function input(s: Strip) {
     altGroup: p(`${base}/conn/altgrp`, "s"),
     altN: p(`${base}/conn/altin`, "i"),
     useAlt: p(`${base}/set/altsrc`, "i"),
+    followsGlobal: p(`${base}/set/srcauto`, "i"),
   };
 }
 
@@ -123,6 +125,10 @@ export const output = (group: string, n: number) => ({
 
 // Messages that aren't values: the desk's identity (it may answer on "/*"), and asking to be told of changes, each
 // as one value of its own type. The desk has one subscription for all OSC clients, lasting 10 s.
+// The desk's global switch between main and alternate inputs (SETUP, Audio, Input Select): 1 puts every channel that
+// follows it on its alternate input.
+export const ALT_SWITCH = p("/io/altsw", "i");
+
 export const INFO = "/?";
 export const INFO_REPLIES = ["/?", "/*"];
 export const SUBSCRIBE = "/*S";

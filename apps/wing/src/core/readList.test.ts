@@ -8,7 +8,7 @@ describe("deskReadList", () => {
   it("covers names, inputs, sends, inserts, FX and outputs", () => {
     for (const a of ["/ch/1/name", "/bus/16/col", "/aux/8/send/16/on", "/ch/40/send/15/mode", "/ch/40/send/1/lvl",
       "/ch/15/preins/ins", "/ch/15/postins/on", "/bus/3/preins/ins", "/fx/16/mdl", "/io/out/LCL/8/grp", "/io/out/AUX/6/in",
-      "/ch/7/in/conn/grp", "/ch/7/in/set/altsrc", "/ch/1/tags", "/bus/2/main/1/on", "/dca/16/mute", "/mgrp/8/mute", "/main/1/fdr"]) {
+      "/ch/7/in/conn/grp", "/ch/7/in/set/altsrc", "/aux/2/in/set/srcauto", "/io/altsw", "/ch/1/tags", "/bus/2/main/1/on", "/dca/16/mute", "/mgrp/8/mute", "/main/1/fdr"]) {
       expect(list).toContain(a);
     }
   });

@@ -102,6 +102,32 @@ recording (built 2026-12-18 against the Wing app's fake desk; not yet tried on t
 - macOS asks once whether the app may find devices on the local network; without that, the keys stay blank.
 - `e2e/playback.e2e.ts` runs it against `apps/wing/e2e/fakeWing.ts` (`H12_WING_HOST` names a desk, for the tests).
 
+### To do: the Reaper side
+
+The Playback key only switches the Wing. Reaper has to stop sending the synth its MIDI and play its recording at
+the same moment, and that is still done by hand. The plan (2026-12-18, not built):
+
+- **One track per synth, with fixed item lanes** (Reaper 7; manual section 8.12): a MIDI lane and an Audio lane on
+  the same track, which Reaper allows (tried with the Volca Kick's track). The track's MIDI hardware output goes
+  to the synth's H12 port, its audio hardware output to the synth's USB pair (the channel's alternate input on the
+  Wing), with its master send off. Only one lane plays, so choosing the lane is the switch.
+- **Three states per synth**, not two:
+
+  | State | Lane playing | Track records | Wing channel |
+  |---|---|---|---|
+  | Write the part | MIDI | MIDI (input: force MIDI) | live |
+  | Capture the audio | MIDI | audio (input: force mono or stereo) | live |
+  | Play back | Audio | nothing | playback |
+
+  Recording → Record into lane puts the audio in the Audio lane while the MIDI lane plays.
+- **From the deck:** a ReaScript per synth that finds the track by name and sets its playing lane and its record
+  input, run over Reaper's OSC, so Playback (and All) switch Reaper and the Wing together.
+- **To decide:** whether "Capture the audio" gets its own key or Playback cycles through the three.
+- **To check in Reaper:** that a script can set a named track's playing lane without selecting it (from memory,
+  the track setting `C_LANEPLAYS:N`), and whether the record input's source (the MIDI device, or the USB input) has
+  to be set as well as its format each time. If lanes turn out awkward, the fallback is a MIDI track and an audio
+  track per synth in a folder, one muted.
+
 ## Editors
 
 The TB-3, JV-2080, SP-404 and S-1 have editors in this repo (`editor` in deck.json). The right deck's

@@ -136,6 +136,47 @@ describe("pressRight", () => {
   });
 });
 
+describe("playback on the Wing", () => {
+  const TB3 = { channel: 11, name: "TB-3", from: "USB 39", playing: false };
+  const JV = { channel: 3, name: "JV-2080", from: "USB 27", playing: true };
+
+  it("has no keys while the Wing isn't found, or for a synth with no recording", () => {
+    expect(labels(rightKeys(SLOTS, on("TB-3"))).slice(10)).toEqual(["", "", "", "", ""]);
+    expect(labels(rightKeys(SLOTS, { ...on("TB-3"), playback: [] })).slice(10)).toEqual(["", "", "", "", ""]);
+    expect(labels(rightKeys(SLOTS, { ...on("S-1"), playback: [TB3] })).slice(10)).toEqual(["", "", "", "", "All"]);
+  });
+
+  it("shows the chosen synth's recording bottom left and All bottom right, whatever the H12 is doing", () => {
+    const keys = rightKeys(SLOTS, { ...on("S-1"), ready: false, chosen: "TB-3", playback: [JV, TB3] });
+    expect(keys[10]).toMatchObject({ label: "Playback", sub: "live", lit: false, enabled: true, name: "TB-3 plays its recording" });
+    expect(keys[14]).toMatchObject({ label: "All", sub: "→ live", lit: true, enabled: true, name: "All channels back to live" });
+    expect(rightKeys(SLOTS, { ...on("JV-2080"), playback: [JV] })[10]).toMatchObject({ sub: "recording", lit: true });
+    expect(rightKeys(SLOTS, { ...on("TB-3"), playback: [TB3] })[14]).toMatchObject({ sub: "→ playback", lit: false });
+  });
+
+  it("keeps All with no synth chosen", () => {
+    const s = state({ off: true, playback: [TB3] });
+    expect(labels(rightKeys(SLOTS, s))).toEqual([...Array(14).fill(""), "All"]);
+    expect(pressRight(SLOTS, s, 14)).toEqual({ kind: "playback", channel: null, on: true });
+  });
+
+  it("a press switches the synth's channel, or all of them", () => {
+    const s = { ...on("TB-3"), busy: true, playback: [JV, TB3] };
+    expect(pressRight(SLOTS, s, 10)).toEqual({ kind: "playback", channel: 11, on: true });
+    expect(pressRight(SLOTS, { ...s, chosen: "JV-2080" }, 10)).toEqual({ kind: "playback", channel: 3, on: false });
+    expect(pressRight(SLOTS, s, 14)).toEqual({ kind: "playback", channel: null, on: false }); // one is playing: all live
+    expect(pressRight(SLOTS, { ...s, playback: [TB3] }, 14)).toEqual({ kind: "playback", channel: null, on: true });
+    expect(pressRight(SLOTS, on("TB-3"), 10)).toEqual({ kind: "none" });
+    expect(pressRight(SLOTS, { ...on("S-1"), playback: [TB3] }, 10)).toEqual({ kind: "none" });
+  });
+
+  it("says on the right strip what the chosen synth's channel hears", () => {
+    const tiles = (s: DeckState) => pairTiles(SLOTS, s, h12Tile({ ready: true, busy: false })).right.map((t) => t.big);
+    expect(tiles({ ...on("TB-3"), playback: [JV, TB3] })).toEqual(["Live", "", ""]);
+    expect(tiles({ ...on("TB-3"), chosen: "JV-2080", playback: [JV, TB3] })).toEqual(["Playback", "", ""]);
+  });
+});
+
 describe("pairTiles", () => {
   it("puts channel, sync and the H12 on the left, with the synths, and keeps the right's free", () => {
     const tiles = pairTiles(SLOTS, { ...on("JV-2080", 8), chosen: "TB-3" }, h12Tile({ ready: true, busy: false }));

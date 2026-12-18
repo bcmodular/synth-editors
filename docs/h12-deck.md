@@ -70,14 +70,39 @@ when **Keys → here** is pressed.
 - **Right: the chosen synth.** **Keys → here**, always second from the left at the top, moves the Launchkey and the
   pedal to it (lit while they play it). A device with variants has **▼** and **▲** either side of it, and the channel
   or mode it goes to on it. Then **Pedal** and **Editor** (a device with an editor); row 2 its sync modes. On the synth the keys play, ▼ ▲ switch its channel at once; on another, they only pick
-  where Keys → here goes (kept, like the last variant on one deck). Row 3 is kept
-  for its Reaper track (arm for recording). Its strip is kept for later. The pedal's number pad opens on this deck;
+  where Keys → here goes (kept, like the last variant on one deck). Row 3 has its
+  recording on the Wing (see **Playback**); the keys between are kept for its Reaper track (arm for recording). Its
+  strip's first screen says what the synth's channel on the Wing hears. The pedal's number pad opens on this deck;
   a press on the left deck closes it and goes ahead.
 - **Which is which:** WebHID doesn't show serial numbers, so the main process hands the decks over
   (`electron/deckRoles.cjs`): the page asks for the left or right one, then for a deck, and `select-hid-device`
   picks it by serial. The left deck's serial is kept in `deck-roles.json` in the app's settings folder (never in the
   repo); at first the lower serial is the left. **Swap decks** on the Device status tab swaps them.
 - With one deck, the one-deck layout above.
+
+## Playback
+
+Each synth is recorded dry and its track comes back from the DAW as the alternate input of its channel on the Wing
+Rack (docs/wing-spec.md, "Recording"). With two decks, the right one switches channels between the synth and its
+recording (built 2026-12-18 against the Wing app's fake desk; not yet tried on the Wing):
+
+- **Playback**, bottom left: the chosen synth's channel. Lit, with "recording" under it, while the channel plays its
+  recording; "live" while it hears the synth. The strip's first screen says the same (Live, or Playback and where
+  the track comes from).
+- **All**, bottom right: every recorded channel to its recording, the ones without a key included (the TR-8S's
+  separate outputs, the mic). While any plays, it is lit and puts them all back to live.
+- A synth's channel is the one on the Wing with the synth's name (the key's label in deck.json), and it has a
+  recording when it has an alternate input: both are read from the desk, so the keys appear once the Wing app's
+  Setup has been applied, and there is no Playback key for a synth without one (the OXI). With no Wing on the
+  network both keys are blank.
+- The app finds the Wing by broadcast (the text "WING?" to UDP port 2222) and talks OSC to it (`electron/wing.cjs`
+  moves the bytes, `src/core/wingPlayback.ts` is the logic, `src/playback/usePlayback.ts` keeps asking), so the Wing
+  app and Mixing Station can be open as well. It asks for the switches every 2 s, so a change made on the desk or
+  in the Wing app shows on the deck. It writes only a channel's own switch (`in/set/altsrc`) and, for a channel set
+  to follow the desk's global Main/Alt switch, `in/set/srcauto` to 0 first, as the Wing app does. Neither key waits
+  for the H12.
+- macOS asks once whether the app may find devices on the local network; without that, the keys stay blank.
+- `e2e/playback.e2e.ts` runs it against `apps/wing/e2e/fakeWing.ts` (`H12_WING_HOST` names a desk, for the tests).
 
 ## Editors
 

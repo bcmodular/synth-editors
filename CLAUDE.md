@@ -72,6 +72,8 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   the same 15 keys as the Target panel, from `src/core/deckLayout.ts`. A press goes through the same calls as a click.
   `e2e/fakeDeck.ts` stands in for it (one deck or two). With two, the left chooses the synth and the right has its
   keys, Keys → here and Editor (`src/core/deckPair.ts`); the main process tells them apart by serial (`electron/deckRoles.cjs`).
+- The right deck's Playback and All keys switch channels on the Wing Rack to their recordings and back, over OSC
+  (`electron/wing.cjs`, `src/core/wingPlayback.ts`; docs/h12-deck.md › Playback). Nothing else is written to the Wing.
 - The right deck's Editor key opens the synth's editor on the Iiyama (`electron/editors.cjs`): the editors take a single-instance
   lock and `--show-on=<screen>` through `packages/editor-window`.
 - Only `src/core/switcher.ts` writes to the H12, and it refuses any setting outside its allowed list:

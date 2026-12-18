@@ -14,6 +14,7 @@ import { useClockGuard } from "./dump/useClockGuard";
 import { useDump } from "./dump/useDump";
 import { useHub } from "./hub/useHub";
 import { useMidi } from "./midi/useMidi";
+import { usePlayback } from "./playback/usePlayback";
 import { MonitorPanel } from "./monitor/MonitorPanel";
 import { useMonitor } from "./monitor/useMonitor";
 import { DeviceStatusTab } from "./status/DeviceStatusTab";
@@ -60,7 +61,8 @@ function whyNot(t: Targets): string | undefined {
 function useDeckWiring(targets: Targets, sync: Sync) {
   const press = useRef<(role: FaceRole, index: number) => void>(() => undefined);
   const decks = useDecks(useCallback((role: FaceRole, index: number) => press.current(role, index), []));
-  const model = useDeckModel(targets, sync, decks.pair);
+  const wing = usePlayback();
+  const model = useDeckModel(targets, sync, decks.pair, wing);
   press.current = model.press;
   useDeckFaces(decks, model.faces, model.ready);
   return { model, decks };

@@ -1,12 +1,14 @@
 // Electron main process for the H12 target switcher: one window (its position remembered), with Web MIDI and SysEx
 // granted to our own page. All H12 traffic goes through Web MIDI in the renderer (src/hub/). The AJAZZ deck goes
 // through WebHID in the renderer too (src/deck/): granted here, for the known decks only, with no picker; with two,
-// each is handed over as left or right by its serial number (deckRoles.cjs).
+// each is handed over as left or right by its serial number (deckRoles.cjs). The Wing Rack is reached from here, over
+// UDP (wing.cjs), for the deck's Playback keys.
 const { app, BrowserWindow, ipcMain, session } = require("electron");
 const path = require("node:path");
 const { deckRoles } = require("./deckRoles.cjs");
 const { openEditor } = require("./editors.cjs");
 const { keepWindowState, loadWindowState } = require("./windowState.cjs");
+const { wingRelay } = require("./wing.cjs");
 
 // End-to-end tests set this so the app can never reach the real H12: MIDI is refused, and the tests' fake Web MIDI
 // (e2e/fakeH12.ts) stands in for it.
@@ -92,6 +94,13 @@ app.whenReady().then(() => {
     await e.sender.executeJavaScript("window.__h12TakeDeck?.()", true);
   });
   ipcMain.handle("deck:swap", () => roles.swap());
+  // The Wing Rack, for the Playback keys: found on the network, and OSC packets relayed (wing.cjs).
+  const wing = wingRelay({ offline: NO_REAL_MIDI, toPage: (bytes) => {
+    if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send("wing:message", bytes);
+  } });
+  ipcMain.handle("wing:find", () => wing.find());
+  ipcMain.on("wing:send", (_e, packets) => wing.send(packets));
+  app.on("will-quit", () => wing.close());
   ipcMain.handle("editor:open", (_e, id) => (NO_REAL_MIDI ? "Not from the tests" : openEditor(id)));
   session.defaultSession.setDevicePermissionHandler((d) => !NO_REAL_MIDI && d.deviceType === "hid" && isDeck(d.device));
   session.defaultSession.on("select-hid-device", (event, details, callback) => {

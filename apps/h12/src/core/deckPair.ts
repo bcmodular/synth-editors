@@ -6,7 +6,8 @@
 // what the keys play (channel, sync mode) and the H12.
 // Right, for the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
 // channel or mode it goes to on it, for a device with variants), Pedal, Editor (a device with an editor); row 2 its
-// sync modes; row 3 kept for its Reaper track. Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
+// sync modes; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
+// the synth and its track from the DAW, All bottom right does every recorded channel. Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
 // device the keys don't play pick where Keys → here goes, and write nothing.
 
 import {
@@ -14,6 +15,7 @@ import {
   syncKeys, TOP, topKey, type DeckAction, type DeckDevice, type DeckState, type KeyView,
 } from "./deckLayout";
 import { stripTiles, type StripTile } from "./deckStrip";
+import { recordingFor, type Recording } from "./wingPlayback";
 
 export type DeckRole = "left" | "right";
 
@@ -22,6 +24,8 @@ const STEPS = 3; // ▼, now, ▲: keys 0–2 on the right
 const PEDAL = 3;
 const EDITOR = 4;
 const SYNC_FROM = 5; // row 2 on the right
+const PLAYBACK = 10; // row 3 on the right
+const ALL = KEYS - 1;
 const KEYS_HERE = 1; // second from the left at the top, for every device (between ▼ and ▲ when it has them)
 
 const blanks = (): KeyView[] => Array.from({ length: KEYS }, () => BLANK);
@@ -68,15 +72,39 @@ function variantKeys(d: DeckDevice, s: DeckState): KeyView[] {
   return [down!, keysKey(d, s, now!.label), up!];
 }
 
+// The chosen synth's recording, if the Wing has one for it.
+const recordingOf = (d: DeckDevice | undefined, s: DeckState): Recording | undefined =>
+  (d && s.playback ? recordingFor(s.playback, d.label) : undefined);
+const anyPlaying = (s: DeckState) => !!s.playback?.some((r) => r.playing);
+
+// Playback: lit while the synth's channel plays its recording. It doesn't touch the H12, so it works whatever the
+// H12 is doing.
+function playbackKey(d: DeckDevice, r: Recording): KeyView {
+  const hint = r.playing ? `the Wing plays its recording (${r.from}); press for the synth` : `press to hear its recording (${r.from}) on the Wing`;
+  return { kind: "playback", label: "Playback", sub: r.playing ? "recording" : "live", hint,
+    name: `${d.label} plays its recording`, lit: r.playing, enabled: true };
+}
+
+// All: every recorded channel to its recording, or, while any plays, all of them back to live.
+function allKey(s: DeckState): KeyView {
+  const any = anyPlaying(s);
+  const hint = any ? "every channel on the Wing back to its live input" : "every recorded channel on the Wing to its recording";
+  return { kind: "playback", label: "All", sub: any ? "→ live" : "→ playback", hint,
+    name: any ? "All channels back to live" : "All recordings play", lit: any, enabled: true };
+}
+
 export function rightKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
   const keys = blanks();
   const d = chosenDevice(slots, s);
+  if (s.playback?.length) keys[ALL] = allKey(s); // there with no synth chosen too
   if (!d) return keys;
   if (d.variants.length > 1) variantKeys(d, s).forEach((k, i) => (keys[i] = k));
   else keys[KEYS_HERE] = keysKey(d, s);
   keys[PEDAL] = pedalKey(s);
   if (d.editor) keys[EDITOR] = editorKey(d);
   syncKeys(d, s).forEach((k, i) => (keys[SYNC_FROM + i] = k));
+  const r = recordingOf(d, s);
+  if (r) keys[PLAYBACK] = playbackKey(d, r);
   return keys;
 }
 
@@ -107,18 +135,34 @@ function pressFor(d: DeckDevice, s: DeckState, index: number): DeckAction {
   return index >= SYNC_FROM && index < TOP ? pressSync(index - SYNC_FROM, d.sync) : NONE;
 }
 
+// The Wing's keys, which don't wait for the H12.
+function pressPlayback(d: DeckDevice | undefined, s: DeckState, index: number): DeckAction | undefined {
+  const r = index === PLAYBACK ? recordingOf(d, s) : undefined;
+  if (r) return { kind: "playback", channel: r.channel, on: !r.playing };
+  return index === ALL && s.playback?.length ? { kind: "playback", channel: null, on: !anyPlaying(s) } : undefined;
+}
+
 export function pressRight(slots: readonly DeckDevice[], s: DeckState, index: number): DeckAction {
   const d = chosenDevice(slots, s);
+  const playback = pressPlayback(d, s, index);
+  if (playback) return playback;
   if (index === EDITOR && d?.editor) return { kind: "editor", editor: d.editor };
   return d && pressable(s, index) ? pressFor(d, s, index) : NONE;
 }
 
 const EMPTY: StripTile = { big: "", tone: "dim" };
 
-// The strips: on the left, with the synths, what the keys play, its sync mode and the H12, as on one deck; the
-// right's is kept for later.
+// What the chosen synth's channel on the Wing hears: the synth, or its recording.
+function wingTile(slots: readonly DeckDevice[], s: DeckState): StripTile {
+  const r = recordingOf(chosenDevice(slots, s), s);
+  if (!r) return EMPTY;
+  return r.playing ? { top: "Wing", big: "Playback", bottom: r.from, tone: "warn" } : { top: "Wing", big: "Live", tone: "plain" };
+}
+
+// The strips: on the left, with the synths, what the keys play, its sync mode and the H12, as on one deck; on the
+// right, what the chosen synth's channel on the Wing hears, and two kept for later.
 export const pairTiles = (slots: readonly DeckDevice[], s: DeckState, h12: StripTile): Record<DeckRole, StripTile[]> =>
-  ({ left: stripTiles(slots, s, h12), right: [EMPTY, EMPTY, EMPTY] });
+  ({ left: stripTiles(slots, s, h12), right: [wingTile(slots, s), EMPTY, EMPTY] });
 
 export const pairKeys = (slots: readonly DeckDevice[], s: DeckState): Record<DeckRole, KeyView[]> =>
   ({ left: leftKeys(slots, s), right: rightKeys(slots, s) });

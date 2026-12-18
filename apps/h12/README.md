@@ -73,7 +73,9 @@ and sets its brightness.
 
 With two decks, the left one chooses the synth (and its strip shows what the keys play) and the right one has the
 chosen synth's keys: channel, pedal, sync, **Keys → here** (the Launchkey and pedal move only then) and **Editor**,
-which opens the TB-3, JV-2080, SP-404 or S-1 editor on the Iiyama screen and moves the pointer there. **Swap decks** on the
+which opens the TB-3, JV-2080, SP-404 or S-1 editor on the Iiyama screen and moves the pointer there. Its bottom row
+has **Playback**, which switches the synth's channel on the Wing Rack between the synth and its recording from the
+DAW, and **All**, for every recorded channel (not yet tried on the Wing). **Swap decks** on the
 Device status tab swaps the decks. The layout, the protocol and the first-time checks are in
 [docs/h12-deck.md](../../docs/h12-deck.md).
 

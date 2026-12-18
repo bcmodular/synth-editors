@@ -18,7 +18,9 @@ export interface H12App {
   profile: string;
 }
 
-export async function start(fake: FakeH12Init | "real" = {}, deck: FakeDeckInit | false = false): Promise<H12App> {
+// `extra`: more environment for the app, such as H12_WING_HOST for a fake Wing.
+export async function start(fake: FakeH12Init | "real" = {}, deck: FakeDeckInit | false = false,
+  extra: Record<string, string> = {}): Promise<H12App> {
   const profile = await mkdtemp(path.join(tmpdir(), "h12-e2e-profile-"));
   const downloads = path.join(profile, "downloads"); // where Save JSON saves, with no dialog
   await mkdir(downloads);
@@ -28,7 +30,7 @@ export async function start(fake: FakeH12Init | "real" = {}, deck: FakeDeckInit 
   const app = await electron.launch({
     args: [APP_DIR, `--user-data-dir=${profile}`],
     env: { ...env, H12_NO_REAL_MIDI: fake === "real" ? "0" : "1", E2E_HIDDEN: process.env.E2E_SHOW === "1" ? "0" : "1",
-      H12_DOWNLOAD_DIR: downloads },
+      H12_DOWNLOAD_DIR: downloads, ...extra },
   });
   const page = await app.firstWindow();
   if (fake !== "real") {

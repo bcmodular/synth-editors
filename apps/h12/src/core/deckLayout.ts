@@ -12,6 +12,7 @@
 import { portName } from "./ports";
 import { MODES, SYNC_DEVICES, type SyncDevice, type SyncMode, type SyncState } from "./sync";
 import type { Target } from "./targets";
+import type { Recording } from "./wingPlayback";
 
 export const KEYS = 15;
 export const COLUMNS = 5;
@@ -84,12 +85,13 @@ export interface DeckState {
   row3: Row3;
   pedalCc: number;
   last?: Readonly<Record<string, string>>; // per device with variants: the label of the variant it was last on
+  playback?: readonly Recording[]; // the Wing's channels with a recording to play; none while the Wing isn't found
   chosen?: string; // with two decks: the device the right deck shows (its label), if chosen; else the one played
 }
 
 export type Row3 = "variants" | "sync";
 
-export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "keys" | "blank";
+export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "keys" | "playback" | "blank";
 
 export interface KeyView {
   kind: KeyKind;
@@ -206,6 +208,7 @@ export type DeckAction =
   | { kind: "editor"; editor: string } // open a device's editor on the editor screen
   | { kind: "choose"; device: string } // two decks: the device the right deck shows (writes nothing)
   | { kind: "pick"; device: string; variant: string } // two decks: the variant Keys → here goes to (writes nothing)
+  | { kind: "playback"; channel: number | null; on: boolean } // two decks: a Wing channel (null: all) to its recording
   | { kind: "none" };
 
 export const NONE: DeckAction = { kind: "none" };

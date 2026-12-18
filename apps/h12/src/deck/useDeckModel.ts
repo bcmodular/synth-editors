@@ -2,8 +2,8 @@
 // over the app's target switching, sync modes and pedal CC: what each deck shows now, and a press that does what the
 // key says. The pedal key turns a deck into a number pad for the CC (core/deckPad.ts) until Set or Cancel: the one
 // deck, or the right one of two. With two decks, choosing a synth on the left only changes what the right one shows;
-// its Keys → here routes the keys, and its Editor key opens the synth's editor on the editor screen
-// (mainProcess.ts). The window's Deck tab and the AJAZZ decks (deck/useDeck.ts) both use this, so a press on either
+// its Keys → here routes the keys, its Editor key opens the synth's editor on the editor screen
+// (mainProcess.ts), and its Playback keys switch channels on the Wing to their recordings (playback/usePlayback.ts). The window's Deck tab and the AJAZZ decks (deck/useDeck.ts) both use this, so a press on either
 // does the same thing and both show the H12 as read back.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -17,6 +17,7 @@ import { h12Tile, stripTiles, type StripTile } from "../core/deckStrip";
 import deckJson from "../deck.json";
 import { mainProcess, type FaceRole } from "../mainProcess";
 import { useLastVariants } from "./useLastVariants";
+import type { Playback } from "../playback/usePlayback";
 import type { Sync } from "../sync/useSync";
 import type { Targets } from "../targets/useTargets";
 
@@ -27,6 +28,7 @@ interface Local {
   setDraft: (d: string | undefined) => void;
   choose: (device: string) => void;
   pick: (device: string, variant: string) => void;
+  playback: (channel: number | null, on: boolean) => void;
 }
 
 function openEditor(editor: string): void {
@@ -40,6 +42,7 @@ function runLocal(a: DeckAction, local: Local): void {
   else if (a.kind === "choose") local.choose(a.device);
   else if (a.kind === "pick") local.pick(a.device, a.variant);
   else if (a.kind === "editor") openEditor(a.editor);
+  else if (a.kind === "playback") local.playback(a.channel, a.on);
 }
 
 // A press that writes to the H12.
@@ -135,14 +138,16 @@ const actionOf = (role: FaceRole, slots: readonly DeckDevice[], s: DeckState, in
   (role === "single" ? pressKey(slots, s, index) : pressPair(role, slots, s, index));
 
 // `pair`: two decks are connected, left and right; else one deck's layout.
-export function useDeckModel(t: Targets, s: Sync, pair = false) {
+const NO_WING: Playback = { recordings: undefined, set: () => undefined };
+
+export function useDeckModel(t: Targets, s: Sync, pair = false, wing: Playback = NO_WING) {
   const parsed = useMemo(() => parseDeck(deckJson, t.targets), [t.targets]);
   const slots: DeckDevice[] = "slots" in parsed ? parsed.slots : [];
   const [row3, setRow3] = useState<Row3>("variants");
   const [chosen, choose] = useState<string>();
   const read = stateOf(t, s, row3);
   const { last, pick } = useLastVariants(slots, read);
-  const state: DeckState = { ...read, last, chosen };
+  const state: DeckState = { ...read, last, chosen, playback: wing.recordings };
   const pad = usePad(t, state);
 
   // A new device starts on its variants.
@@ -156,8 +161,8 @@ export function useDeckModel(t: Targets, s: Sync, pair = false) {
     pad.setDraft(undefined);
     const a = actionOf(role, slots, state, index);
     if (WRITES.has(a.kind)) setPending(`${role}:${index}`);
-    run(a, t, s, { setRow3, setDraft: pad.setDraft, choose, pick });
-  }, [slots, state, t, s, setPending, pad, pick]);
+    run(a, t, s, { setRow3, setDraft: pad.setDraft, choose, pick, playback: wing.set });
+  }, [slots, state, t, s, setPending, pad, pick, wing]);
 
   const h12 = h12Tile({ problem: t.readProblem, ready: t.ready, busy: state.busy });
   const facts: Faces = { slots, state, pad: pad.pad, pending, h12 };

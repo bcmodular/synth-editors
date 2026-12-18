@@ -15,6 +15,7 @@ import {
   syncKeys, TOP, topKey, type DeckAction, type DeckDevice, type DeckState, type KeyView,
 } from "./deckLayout";
 import { stripTiles, type StripTile } from "./deckStrip";
+import type { LanesOutcome } from "./reaperLanes";
 import { recordingFor, type Recording } from "./wingPlayback";
 
 export type DeckRole = "left" | "right";
@@ -159,10 +160,19 @@ function wingTile(slots: readonly DeckDevice[], s: DeckState): StripTile {
   return r.playing ? { top: "Wing", big: "Playback", bottom: r.from, tone: "warn" } : { top: "Wing", big: "Live", tone: "plain" };
 }
 
-// The strips: on the left, with the synths, what the keys play, its sync mode and the H12; on the
-// right, what the chosen synth's channel on the Wing hears, and two kept for later.
+// Reaper, only when the last switch didn't take there: the Wing has switched, but the tracks haven't.
+const REAPER_PROBLEMS: Partial<Record<LanesOutcome, StripTile>> = {
+  "no-answer": { top: "Reaper", big: "No answer", bottom: "web remote", tone: "warn" },
+  "not-run": { top: "Reaper", big: "No script", bottom: "action ID", tone: "warn" },
+  "no-tracks": { top: "Reaper", big: "No tracks", bottom: "with lanes", tone: "warn" },
+  problem: { top: "Reaper", big: "Problem", tone: "warn" },
+};
+const reaperTile = (s: DeckState): StripTile => (s.reaper && REAPER_PROBLEMS[s.reaper]) || EMPTY;
+
+// The strips: on the left, with the synths, what the keys play, its sync mode and the H12; on the right, what the
+// chosen synth's channel on the Wing hears, Reaper if the last switch went wrong there, and one kept for later.
 export const pairTiles = (slots: readonly DeckDevice[], s: DeckState, h12: StripTile): Record<DeckRole, StripTile[]> =>
-  ({ left: stripTiles(slots, s, h12), right: [wingTile(slots, s), EMPTY, EMPTY] });
+  ({ left: stripTiles(slots, s, h12), right: [wingTile(slots, s), reaperTile(s), EMPTY] });
 
 export const pairKeys = (slots: readonly DeckDevice[], s: DeckState): Record<DeckRole, KeyView[]> =>
   ({ left: leftKeys(slots, s), right: rightKeys(slots, s) });

@@ -28,4 +28,12 @@ export const mainProcess = (): MainProcess | undefined => {
   return w.__h12Main ?? w.h12Main;
 };
 
+// Reaper's web remote (electron/reaper.cjs, exposed as window.h12Reaper): the main process sends one request; what it
+// asks and what the answer means are in core/reaperLanes.ts. The end-to-end tests keep it, pointed at a fake Reaper.
+export interface ReaperRemote {
+  ask(host: string, path: string): Promise<string | null>; // the answer's text, or null if Reaper didn't answer
+}
+
+export const reaperRemote = (): ReaperRemote | undefined => (window as { h12Reaper?: ReaperRemote }).h12Reaper;
+
 export const wingRelay = (): WingRelay | undefined => (window as { h12Wing?: WingRelay }).h12Wing;

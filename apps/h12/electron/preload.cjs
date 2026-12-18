@@ -18,3 +18,8 @@ contextBridge.exposeInMainWorld("h12Wing", {
     return () => ipcRenderer.removeListener("wing:message", listener);
   },
 });
+
+// Reaper's web remote, for the same keys (reaper.cjs; src/mainProcess.ts › ReaperRemote).
+contextBridge.exposeInMainWorld("h12Reaper", {
+  ask: (host, path) => ipcRenderer.invoke("reaper:ask", host, path),
+});

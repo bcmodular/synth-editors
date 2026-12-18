@@ -175,6 +175,17 @@ describe("playback on the Wing", () => {
     expect(tiles({ ...on("TB-3"), playback: [JV, TB3] })).toEqual(["Live", "", ""]);
     expect(tiles({ ...on("TB-3"), chosen: "JV-2080", playback: [JV, TB3] })).toEqual(["Playback", "", ""]);
   });
+
+  it("says on the right strip when the last switch didn't take in Reaper, and nothing when it did", () => {
+    const second = (reaper: DeckState["reaper"]) =>
+      pairTiles(SLOTS, { ...on("TB-3"), playback: [TB3], reaper }, h12Tile({ ready: true, busy: false })).right[1];
+    expect(second(undefined)!.big).toBe("");
+    expect(second("ok")!.big).toBe("");
+    expect(second("no-answer")).toMatchObject({ top: "Reaper", big: "No answer", tone: "warn" });
+    expect(second("not-run")!.big).toBe("No script");
+    expect(second("no-tracks")!.big).toBe("No tracks");
+    expect(second("problem")!.big).toBe("Problem");
+  });
 });
 
 describe("pairTiles", () => {

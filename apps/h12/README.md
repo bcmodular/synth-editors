@@ -78,7 +78,8 @@ The left one chooses the synth (and its strip shows what the keys play) and the 
 chosen synth's keys: channel, pedal, sync, **Keys → here** (the Launchkey and pedal move only then) and **Editor**,
 which opens the TB-3, JV-2080, SP-404 or S-1 editor on the Iiyama screen and moves the pointer there. Its bottom row
 has **Playback**, which switches the synth's channel on the Wing Rack between the synth and its recording from the
-DAW, and **All**, for every recorded channel (not yet tried on the Wing). **Swap decks** on the
+DAW, and **All**, for every recorded channel (not yet tried on the Wing). The same press switches the synth's tracks
+in Reaper between their MIDI lane and their Audio lane, over Reaper's web remote. **Swap decks** on the
 Device status tab swaps the decks; one deck alone keeps its side, and the other's keys are in the window. The layout, the protocol and the first-time checks are in
 [docs/h12-deck.md](../../docs/h12-deck.md).
 

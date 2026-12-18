@@ -6,6 +6,7 @@
 import { portName } from "./ports";
 import { MODES, SYNC_DEVICES, type SyncDevice, type SyncMode, type SyncState } from "./sync";
 import type { Target } from "./targets";
+import type { LanesOutcome } from "./reaperLanes";
 import type { Recording } from "./wingPlayback";
 
 export const KEYS = 15;
@@ -76,6 +77,7 @@ export interface DeckState {
   pedalCc: number;
   last?: Readonly<Record<string, string>>; // per device with variants: the label of the variant it was last on
   playback?: readonly Recording[]; // the Wing's channels with a recording to play; none while the Wing isn't found
+  reaper?: LanesOutcome; // how the last switch to a recording or back went in Reaper (core/reaperLanes.ts)
   chosen?: string; // the device the right deck shows (its label), if chosen; else the one played
 }
 

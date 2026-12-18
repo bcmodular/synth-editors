@@ -75,6 +75,8 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   `e2e/fakeDeck.ts` stands in for them (one deck is the left).
 - The right deck's Playback and All keys switch channels on the Wing Rack to their recordings and back, over OSC
   (`electron/wing.cjs`, `src/core/wingPlayback.ts`; docs/h12-deck.md › Playback). Nothing else is written to the Wing.
+  The same press switches the synth's tracks in Reaper between their MIDI and Audio lanes, over its web remote
+  (`electron/reaper.cjs`, `src/core/reaperLanes.ts`, `reaper/synth-lanes.lua`; address and action ID in `src/reaper.json`).
 - The right deck's Editor key opens the synth's editor on the Iiyama (`electron/editors.cjs`): the editors take a single-instance
   lock and `--show-on=<screen>` through `packages/editor-window`.
 - Only `src/core/switcher.ts` writes to the H12, and it refuses any setting outside its allowed list:

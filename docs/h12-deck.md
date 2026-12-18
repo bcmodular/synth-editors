@@ -102,31 +102,44 @@ recording (built 2026-12-18 against the Wing app's fake desk; not yet tried on t
 - macOS asks once whether the app may find devices on the local network; without that, the keys stay blank.
 - `e2e/playback.e2e.ts` runs it against `apps/wing/e2e/fakeWing.ts` (`H12_WING_HOST` names a desk, for the tests).
 
-### To do: the Reaper side
+### The Reaper side
 
-The Playback key only switches the Wing. Reaper has to stop sending the synth its MIDI and play its recording at
-the same moment, and that is still done by hand. The plan (2026-12-18, not built):
+The same press switches the synth's tracks in Reaper, so its MIDI stops and its recording plays as the Wing channel
+turns to it (built 2026-12-18; the script and the request tried on Reaper 7.86, the deck's keys only against a fake
+web remote).
 
-- **One track per synth, with fixed item lanes** (Reaper 7; manual section 8.12): a MIDI lane and an Audio lane on
-  the same track, which Reaper allows (tried with the Volca Kick's track). The track's MIDI hardware output goes
-  to the synth's H12 port, its audio hardware output to the synth's USB pair (the channel's alternate input on the
-  Wing), with its master send off. Only one lane plays, so choosing the lane is the switch.
-- **Three states per synth**, not two:
+- **One track per synth, or several, with fixed item lanes** (Reaper 7; manual section 8.12): a lane named MIDI and
+  a lane named Audio on the same track. The track's MIDI hardware output goes to the synth's H12 port, its audio
+  hardware output to the synth's USB output (the channel's alternate input on the Wing), with its master send off.
+  Only one lane plays, so choosing the lane is the switch.
+- **Three states per synth**; the deck uses the first and the last:
 
   | State | Lane playing | Track records | Wing channel |
   |---|---|---|---|
-  | Write the part | MIDI | MIDI (input: force MIDI) | live |
-  | Capture the audio | MIDI | audio (input: force mono or stereo) | live |
-  | Play back | Audio | nothing | playback |
+  | write | MIDI | MIDI (input: force MIDI) | live |
+  | capture | MIDI | audio (input: force mono or stereo, as its hardware output is) | live |
+  | playback | Audio | nothing (disarmed) | playback |
 
   Recording → Record into lane puts the audio in the Audio lane while the MIDI lane plays.
-- **From the deck:** a ReaScript per synth that finds the track by name and sets its playing lane and its record
-  input, run over Reaper's OSC, so Playback (and All) switch Reaper and the Wing together.
-- **To decide:** whether "Capture the audio" gets its own key or Playback cycles through the three.
-- **To check in Reaper:** that a script can set a named track's playing lane without selecting it (from memory,
-  the track setting `C_LANEPLAYS:N`), and whether the record input's source (the MIDI device, or the USB input) has
-  to be set as well as its format each time. If lanes turn out awkward, the fallback is a MIDI track and an audio
-  track per synth in a folder, one muted.
+- **The script** (`apps/h12/reaper/synth-lanes.lua`): sets which lane plays and the record mode. A synth's tracks
+  are those whose audio hardware output is its USB output, so they can be named after the patch, and several
+  tracks for one synth switch together. "all" is every track with a hardware output and both lanes. For running
+  by hand, a copy named `Synth lanes - USB 25 - capture.lua` (or `- all -`) is its own action.
+- **From the deck:** over Reaper's web remote (Preferences → Control/OSC/web → Web browser interface), which can
+  pass arguments where OSC can only run an action. One request stores "27 playback", runs the script and reads
+  back what it did (`src/core/reaperLanes.ts`; `electron/reaper.cjs` sends it). Playback asks for the channel's
+  USB output, which the Wing reports as its alternate input; All asks for "all". Back to live is "write".
+- **`src/reaper.json`** has where the web remote listens (this Mac, port 8080) and the script's action ID (in
+  Reaper's action list: right-click the script → Copy selected action command ID). The ID belongs to
+  `Scripts/synth-editors/Synth lanes.lua` on this Mac; loading the script from another path gives another.
+- **When it doesn't take in Reaper**, the Wing has still switched, and the right strip's second screen says why:
+  No answer (Reaper or its web remote isn't running), No script (the action ID is wrong), No tracks (none with both
+  lanes sends to that USB output). It clears at the next switch that works.
+- **Not on the deck yet:** capture. To decide: its own key, or Playback cycling through the three.
+- **To check in Reaper:** the record-mode numbers for force mono, stereo and MIDI (12, 13, 15: from memory), and
+  whether the record input's source (the MIDI device, or the USB input) has to be set as well as its format each
+  time. If lanes turn out awkward, the fallback is a MIDI track and an audio track per synth in a folder, one
+  muted.
 
 ## Editors
 

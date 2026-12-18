@@ -130,7 +130,7 @@ export function useDeckModel(t: Targets, s: Sync, wing: Playback = NO_WING) {
   const [chosen, choose] = useState<string>();
   const read = stateOf(t, s);
   const { last, pick } = useLastVariants(slots, read);
-  const state: DeckState = { ...read, last, chosen, playback: wing.recordings };
+  const state: DeckState = { ...read, last, chosen, playback: wing.recordings, reaper: wing.reaper };
   const pad = usePad(t, state);
 
   const [pending, setPending] = usePending(state.busy);

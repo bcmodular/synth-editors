@@ -2,12 +2,13 @@
 // granted to our own page. All H12 traffic goes through Web MIDI in the renderer (src/hub/). The AJAZZ deck goes
 // through WebHID in the renderer too (src/deck/): granted here, for the known decks only, with no picker; with two,
 // each is handed over as left or right by its serial number (deckRoles.cjs). The Wing Rack is reached from here, over
-// UDP (wing.cjs), for the deck's Playback keys.
+// UDP (wing.cjs), and Reaper over its web remote (reaper.cjs), for the deck's Playback keys.
 const { app, BrowserWindow, ipcMain, session } = require("electron");
 const path = require("node:path");
 const { deckRoles } = require("./deckRoles.cjs");
 const { openEditor } = require("./editors.cjs");
 const { keepWindowState, loadWindowState } = require("./windowState.cjs");
+const { reaperRemote } = require("./reaper.cjs");
 const { wingRelay } = require("./wing.cjs");
 
 // End-to-end tests set this so the app can never reach the real H12: MIDI is refused, and the tests' fake Web MIDI
@@ -101,6 +102,9 @@ app.whenReady().then(() => {
   ipcMain.handle("wing:find", () => wing.find());
   ipcMain.on("wing:send", (_e, packets) => wing.send(packets));
   app.on("will-quit", () => wing.close());
+  // Reaper, which switches the synth's tracks to their recording as the Wing switches its channel (reaper.cjs).
+  const reaper = reaperRemote({ offline: NO_REAL_MIDI });
+  ipcMain.handle("reaper:ask", (_e, host, path) => reaper.ask(host, path));
   ipcMain.handle("editor:open", (_e, id) => (NO_REAL_MIDI ? "Not from the tests" : openEditor(id)));
   session.defaultSession.setDevicePermissionHandler((d) => !NO_REAL_MIDI && d.deviceType === "hid" && isDeck(d.device));
   session.defaultSession.on("select-hid-device", (event, details, callback) => {

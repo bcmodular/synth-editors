@@ -1,12 +1,14 @@
-// The AJAZZ deck against a fake one (fakeDeck.ts) and the fake H12: it connects on its own and shows the 15 keys, a
-// press on it switches target, a click in the app shows on it, and it comes back after being unplugged.
+// The AJAZZ decks against fake ones (fakeDeck.ts) and the fake H12: they connect on their own and show their 15 keys,
+// a press does what a click does, a click in the app shows on them, and they come back after being unplugged. One
+// fake deck is the left one (the synths); the right one's keys are then only in the window.
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { keyId } from "../src/core/deckProtocol";
 import {
-  deckCommands, deckCommandsN, deckImageStarts, deckReportSizes, deckResult, editorsOpened, finish, openTab, plugDeck,
-  pressDeck, pressDeckN, start, type H12App,
+  deckCommands, deckCommandsN, deckImageStarts, deckReportSizes, deckResult, editorsOpened, finish, openTab,
+  plugDeck, plugDeckN, pressDeck, pressDeckN, start, type H12App,
 } from "./h12";
+import { keysTo } from "./keysTo";
 
 let running: H12App | undefined;
 test.afterEach(async () => finish(running));
@@ -31,10 +33,9 @@ async function quiet(page: Page): Promise<number> {
   return last;
 }
 
-// Switches to TB-3 from the screen, and waits for the deck to show it.
+// The keys to the TB-3 from the screen, and waits for the deck to show it.
 async function onTb3(page: Page): Promise<number> {
-  await keyOnScreen(page, /^TB-3 /).click();
-  await expect(keyOnScreen(page, /^TB-3 /)).toHaveAttribute("aria-pressed", "true");
+  await keysTo(page, "TB-3");
   return quiet(page);
 }
 
@@ -44,7 +45,7 @@ const imagesSince = async (page: Page, from: number) =>
 
 test("connects on its own and shows all 15 keys and the strip's 3 tiles, then one flush", async () => {
   const r = (running = await start({}, {}));
-  await expect(status(r.page)).toContainText("Deck: AJAZZ AKP153E");
+  await expect(status(r.page)).toContainText("Deck: one AJAZZ AKP153E, the left (the synths)");
   await quiet(r.page);
   const commands = await deckCommands(r.page);
   expect(commands.slice(0, 4)).toEqual(["DIS", "LIG 70", "CLE", "STP"]);
@@ -60,28 +61,19 @@ test("connects on its own and shows all 15 keys and the strip's 3 tiles, then on
 // The key ids redrawn, each once, in order.
 const redrawn = (ids: number[]) => [...new Set(ids)].sort((a, b) => a - b);
 
-test("a press on the deck switches target, and only the changed keys are redrawn", async () => {
+test("a press on the deck chooses a synth, and only the changed keys are redrawn, then and when the keys move", async () => {
   const r = (running = await start({}, {}));
   const before = await onTb3(r.page);
   await pressDeck(r.page, at("TR-8S"));
   await expect(keyOnScreen(r.page, /^TR-8S /)).toHaveAttribute("aria-pressed", "true");
+  // Chosen, nothing written: TB-3 is no longer lit, TR-8S is.
+  await expect.poll(async () => redrawn(await imagesSince(r.page, before))).toEqual(redrawn([idOf("TB-3"), idOf("TR-8S")]));
+  const chosen = await quiet(r.page);
+  await keysTo(r.page, "TR-8S");
   await expect(deckResult(r.page)).toContainText("Switched to TR-8S");
-  // TB-3 and TR-8S changed (TR-8S maybe twice: pending while the H12 is written, then lit); row 3 still shows sync
-  // modes, the same ones lit. On the strip, the channel (16) and the H12, writing then ready (18).
-  await expect.poll(async () => redrawn(await imagesSince(r.page, before)))
+  // "keys" moves from under TB-3 to under TR-8S. On the strip, the channel (16) and the H12, writing then ready (18).
+  await expect.poll(async () => redrawn(await imagesSince(r.page, chosen)))
     .toEqual(redrawn([idOf("TB-3"), idOf("TR-8S"), 16, 18]));
-});
-
-test("row 3 follows the device: ▼ ▲ step the JV-2080's channels, shown on the strip", async () => {
-  const r = (running = await start({}, {}));
-  await onTb3(r.page);
-  await pressDeck(r.page, at("JV-2080"));
-  await expect(keyOnScreen(r.page, /^JV-2080 .*ch 6$/)).toHaveAttribute("aria-pressed", "true");
-  await pressDeck(r.page, 12); // ▲ (the channel is between ▼ and ▲)
-  await expect(keyOnScreen(r.page, /^JV-2080 .*ch 7$/)).toHaveAttribute("aria-pressed", "true");
-  await expect(r.page.locator(".deck-strip .tile").first()).toHaveAttribute("aria-label", /ch 7/);
-  await pressDeck(r.page, at("JV-2080")); // the lit device again: its sync modes
-  await expect(keyOnScreen(r.page, /^External sync for JV-2080/)).toBeVisible();
 });
 
 test("a click in the app shows on the deck", async () => {
@@ -89,10 +81,10 @@ test("a click in the app shows on the deck", async () => {
   const before = await onTb3(r.page);
   await keyOnScreen(r.page, /^DAW /).click();
   await expect(keyOnScreen(r.page, /^DAW /)).toHaveAttribute("aria-pressed", "true");
-  // TB-3 and DAW (id 3, bottom right; maybe pending first) change, row 3 goes blank (ids 15, 12, 9: the TB-3's sync
-  // modes), and so does the strip: DAW, no sync, writing then ready (16–18).
+  // TB-3 (still chosen, no longer "keys") and DAW (id 3, bottom right; maybe pending first) change, and so does the
+  // strip: DAW, no sync, writing then ready (16–18).
   await expect.poll(async () => redrawn(await imagesSince(r.page, before)))
-    .toEqual(redrawn([idOf("TB-3"), 3, 9, 12, 15, 16, 17, 18]));
+    .toEqual(redrawn([idOf("TB-3"), 3, 16, 17, 18]));
 });
 
 test("comes back after being unplugged, and redraws every key and tile", async () => {
@@ -141,7 +133,23 @@ const deckOnScreen = (page: Page, name: "Left deck" | "Right deck") => page.getB
 const h12Ready = (page: Page) =>
   expect(deckOnScreen(page, "Left deck").getByRole("img", { name: /H12 Ready/ })).toBeVisible();
 
-test("one deck: choosing a synth with an editor doesn't open it", async () => {
+test("one deck alone keeps its side: the right one stays the right, and the pair comes back", async () => {
+  const r = (running = await start({}, { count: 2 }));
+  await expect(status(r.page)).toContainText("Decks: two");
+  await plugDeckN(r.page, { deck: 0, on: false });
+  await expect(status(r.page)).toContainText("Deck: one AJAZZ AKP153E, the right (the chosen synth)");
+  // Both decks stay in the window, and the right one still has the chosen synth's keys.
+  await keysTo(r.page, "TB-3");
+  const before = (await deckCommandsN(r.page, 1)).length;
+  await pressDeckN(r.page, { deck: 1, key: 3 }); // Pedal
+  await expect(deckOnScreen(r.page, "Right deck").getByRole("button", { name: "Digit 7" })).toBeVisible();
+  await expect.poll(async () => (await deckCommandsN(r.page, 1)).slice(before).filter((c) => c.startsWith("BAT")).length)
+    .toBeGreaterThan(10);
+  await plugDeckN(r.page, { deck: 0, on: true });
+  await expect(status(r.page)).toContainText("Decks: two");
+});
+
+test("choosing a synth with an editor doesn't open it", async () => {
   const r = (running = await start({}, {}));
   await onTb3(r.page);
   await pressDeck(r.page, at("JV-2080"));
@@ -161,10 +169,8 @@ test("two decks: choose on the left, Keys → here and Editor on the right, the 
   await h12Ready(r.page);
   const left = deckOnScreen(r.page, "Left deck");
   const right = deckOnScreen(r.page, "Right deck");
-  // The keys to the TB-3, from the window: chosen on the left, Keys → here on the right (unless already there).
-  await keyOnScreen(r.page, /^TB-3 /).click();
-  const toTb3 = right.getByRole("button", { name: "Keys to TB-3" });
-  if (await toTb3.count()) await toTb3.click();
+  // The keys to the TB-3, from the window: chosen on the left, Keys → here on the right.
+  await keysTo(r.page, "TB-3");
   await expect(keyOnScreen(r.page, /^TB-3 .*the keys play it$/)).toBeVisible();
 
   // Choosing the JV-2080 shows it on the right and writes nothing: the keys still play the TB-3.
@@ -184,6 +190,7 @@ test("two decks: choose on the left, Keys → here and Editor on the right, the 
   expect(await editorsOpened(r.page)).toEqual([]);
   await pressDeckN(r.page, { deck: 1, key: 4 }); // Editor
   await expect.poll(() => editorsOpened(r.page)).toEqual(["jv2080"]);
+  await expect(right.getByRole("button", { name: /^External sync for JV-2080/ })).toBeVisible(); // row 2
 
   // Swapped: deck 1 is now the left one, with the synths.
   await openTab(r.page, "Device status");

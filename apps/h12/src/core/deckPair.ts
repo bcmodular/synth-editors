@@ -1,7 +1,7 @@
-// Two decks side by side (docs/h12-deck.md › Two decks): the left one chooses the synth, the right one has the keys
-// for the chosen synth. Pure, built from the one-deck layout's keys (core/deckLayout.ts), so both look alike.
+// The two decks side by side (docs/h12-deck.md › Layout): the left one chooses the synth, the right one has the keys
+// for the chosen synth. Pure, built from the keys in core/deckLayout.ts.
 //
-// Left: rows 1–2 the ten devices, as on one deck, the chosen one lit and the one the keys play marked "keys"; row 3
+// Left: rows 1–2 the ten devices, in the order of src/deck.json, the chosen one lit and the one the keys play marked "keys"; row 3
 // four keys kept for Reaper's plugins, then DAW bottom right. Choosing a device writes nothing; its strip shows
 // what the keys play (channel, sync mode) and the H12.
 // Right, for the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
@@ -159,7 +159,7 @@ function wingTile(slots: readonly DeckDevice[], s: DeckState): StripTile {
   return r.playing ? { top: "Wing", big: "Playback", bottom: r.from, tone: "warn" } : { top: "Wing", big: "Live", tone: "plain" };
 }
 
-// The strips: on the left, with the synths, what the keys play, its sync mode and the H12, as on one deck; on the
+// The strips: on the left, with the synths, what the keys play, its sync mode and the H12; on the
 // right, what the chosen synth's channel on the Wing hears, and two kept for later.
 export const pairTiles = (slots: readonly DeckDevice[], s: DeckState, h12: StripTile): Record<DeckRole, StripTile[]> =>
   ({ left: stripTiles(slots, s, h12), right: [wingTile(slots, s), EMPTY, EMPTY] });

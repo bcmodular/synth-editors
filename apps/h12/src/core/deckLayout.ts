@@ -1,13 +1,7 @@
-// The 15-key deck (AJAZZ AKP153E, 3 rows of 5) as the H12 app lays it out (docs/h12-deck.md). Pure: what each key
-// shows, and what a press does, from the H12's state as read back. The deck and the app's on-screen grid both draw
-// from this, so they always agree. The strip beside the keys is in core/deckStrip.ts.
-//
-// Rows 1–2 (keys 0–9): one key per device, in the order of src/deck.json. The device the keys play is lit. A device
-// with variants goes back to the one it was last on.
-// Row 3 (keys 10–12): the lit device's choices. A device with variants (the JV-2080's channels, the SP-404's modes)
-// shows ▼, the one it's on, and ▲ to step through them; pressing the lit device's key again flips row 3 to its sync mode, and back. A
-// device without variants shows its sync mode straight away. Key 13: the pedal's CC, which opens a number pad
-// (core/deckPad.ts). Key 14, bottom right: DAW (no synth, called off in the code).
+// The 15-key decks (AJAZZ AKP153E, 3 rows of 5) as the H12 app lays them out (docs/h12-deck.md): the devices of
+// src/deck.json, the state the keys are drawn from, and the keys both decks are built of (a device, ▼ ▲, the sync
+// modes, Pedal, DAW). Pure. Which key goes where on the left and right decks is in core/deckPair.ts; the strips beside
+// the keys are in core/deckStrip.ts.
 
 import { portName } from "./ports";
 import { MODES, SYNC_DEVICES, type SyncDevice, type SyncMode, type SyncState } from "./sync";
@@ -17,9 +11,6 @@ import type { Recording } from "./wingPlayback";
 export const KEYS = 15;
 export const COLUMNS = 5;
 export const TOP = 10; // rows 1–2
-const OFF_KEY = KEYS - 1;
-const PEDAL_KEY = OFF_KEY - 1;
-const CHOICES = PEDAL_KEY - TOP; // row 3 before the pedal and Off
 
 export interface Variant {
   label: string;
@@ -75,21 +66,18 @@ export function parseDeck(entries: readonly DeckEntry[], targets: readonly Targe
   return { slots: parsed as DeckDevice[] };
 }
 
-// What the deck draws from: the H12 as read back, and which way row 3 is flipped.
+// What the decks draw from: the H12 as read back, the Wing's recordings, and the synth chosen on the left deck.
 export interface DeckState {
   ready: boolean; // the H12 is connected and readable
   busy: boolean; // a write is under way
   active?: { target: Target; channel: number };
   off: boolean;
   sync?: SyncState;
-  row3: Row3;
   pedalCc: number;
   last?: Readonly<Record<string, string>>; // per device with variants: the label of the variant it was last on
   playback?: readonly Recording[]; // the Wing's channels with a recording to play; none while the Wing isn't found
-  chosen?: string; // with two decks: the device the right deck shows (its label), if chosen; else the one played
+  chosen?: string; // the device the right deck shows (its label), if chosen; else the one played
 }
-
-export type Row3 = "variants" | "sync";
 
 export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "keys" | "playback" | "blank";
 
@@ -122,12 +110,9 @@ export const startOf = (d: DeckDevice, s: DeckState): Variant =>
 // Which of its variants the device plays now.
 export const variantIndex = (d: DeckDevice, s: DeckState): number => d.variants.findIndex((v) => isVariant(v, s.active));
 
-// The variant ▼ ▲ step from: the one playing, or for a device the keys don't play (two decks), the one it's set to.
+// The variant ▼ ▲ step from: the one playing, or for a device the keys don't play, the one it's set to.
 const shownIndex = (d: DeckDevice, s: DeckState): number =>
   (ownsActive(d, s.active) ? variantIndex(d, s) : d.variants.indexOf(startOf(d, s)));
-
-// Whether row 3 shows the sync modes: always for a device without variants, else when flipped.
-const showsSync = (d: DeckDevice, s: DeckState) => d.variants.length === 1 || s.row3 === "sync";
 
 export const modeOfDevice = (d: DeckDevice, s: DeckState): SyncMode | "custom" | undefined =>
   s.sync?.devices.find((x) => x.device.output === d.sync?.output)?.mode;
@@ -145,7 +130,7 @@ export function syncKeys(d: DeckDevice, s: DeckState): KeyView[] {
     name: `${m.label} sync for ${d.sync!.name}`, lit: now === m.mode, enabled }));
 }
 
-// ▼ and ▲ (keys 10 and 12) and how far each steps; between them (key 11), the variant it plays.
+// ▼ and ▲ (the first and third of three keys) and how far each steps; between them, the variant.
 const STEPS: Readonly<Record<number, { by: number; label: string; word: string }>> = {
   0: { by: -1, label: "▼", word: "Down" },
   2: { by: 1, label: "▲", word: "Up" },
@@ -165,11 +150,6 @@ export function stepKeys(d: DeckDevice, s: DeckState): KeyView[] {
   const shown: KeyView = { kind: "now", label: now, brand: d.brand, lit: false, enabled: false,
     name: `Now ${now}, ${d.label}` };
   return [stepKey(d, s, STEPS[0]!), shown, stepKey(d, s, STEPS[2]!)];
-}
-
-function row3Keys(d: DeckDevice | undefined, s: DeckState): KeyView[] {
-  if (!d) return [];
-  return showsSync(d, s) ? syncKeys(d, s) : stepKeys(d, s);
 }
 
 export function topKey(d: DeckDevice, s: DeckState): KeyView {
@@ -192,33 +172,18 @@ export function pedalKey(s: DeckState): KeyView {
     lit: false, enabled: s.ready && !s.busy };
 }
 
-// All fifteen keys, in deck order (row by row, left to right).
-export function deckKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
-  const row3 = row3Keys(activeDevice(slots, s), s);
-  return [...slots.map((d) => topKey(d, s)), ...Array.from({ length: CHOICES }, (_, i) => row3[i] ?? BLANK),
-    pedalKey(s), offKey(s)];
-}
-
 export type DeckAction =
   | { kind: "switch"; target: Target; channel: number }
   | { kind: "off" }
   | { kind: "sync"; device: SyncDevice; mode: SyncMode }
-  | { kind: "row3"; row3: Row3 }
   | { kind: "pad" } // open the number pad for the pedal's CC
   | { kind: "editor"; editor: string } // open a device's editor on the editor screen
-  | { kind: "choose"; device: string } // two decks: the device the right deck shows (writes nothing)
-  | { kind: "pick"; device: string; variant: string } // two decks: the variant Keys → here goes to (writes nothing)
-  | { kind: "playback"; channel: number | null; on: boolean } // two decks: a Wing channel (null: all) to its recording
+  | { kind: "choose"; device: string } // the device the right deck shows (writes nothing)
+  | { kind: "pick"; device: string; variant: string } // the variant Keys → here goes to (writes nothing)
+  | { kind: "playback"; channel: number | null; on: boolean } // a Wing channel (null: all) to its recording
   | { kind: "none" };
 
 export const NONE: DeckAction = { kind: "none" };
-
-function pressTop(d: DeckDevice, s: DeckState): DeckAction {
-  // The lit device again: flips row 3 if it has variants; else switches anyway, which writes nothing ("Already on").
-  if (ownsActive(d, s.active) && d.variants.length > 1) return { kind: "row3", row3: s.row3 === "sync" ? "variants" : "sync" };
-  const to = startOf(d, s);
-  return { kind: "switch", target: to.target, channel: to.channel };
-}
 
 export function pressSync(i: number, sync: SyncDevice | undefined): DeckAction {
   const mode = syncModes(sync)[i]?.mode;
@@ -231,23 +196,8 @@ export function pressStep(i: number, d: DeckDevice, s: DeckState): DeckAction {
   return to ? { kind: "switch", target: to.target, channel: to.channel } : NONE;
 }
 
-function pressRow3(i: number, d: DeckDevice | undefined, s: DeckState): DeckAction {
-  if (!d) return NONE;
-  return showsSync(d, s) ? pressSync(i, d.sync) : pressStep(i, d, s);
-}
-
 export const pressable = (s: DeckState, index: number) => s.ready && !s.busy && index >= 0 && index < KEYS;
 
 // The targets that have no key: the app shows them as plain buttons.
 export const offDeck = (slots: readonly DeckDevice[], targets: readonly Target[]): Target[] =>
   targets.filter((t) => !slots.some((d) => d.variants.some((v) => v.target.name === t.name)));
-
-// What pressing key `index` does. Nothing while the H12 isn't ready or a write is under way; a press on a blank key
-// does nothing either.
-export function pressKey(slots: readonly DeckDevice[], s: DeckState, index: number): DeckAction {
-  if (!pressable(s, index)) return NONE;
-  if (index === OFF_KEY) return { kind: "off" };
-  if (index === PEDAL_KEY) return { kind: "pad" };
-  if (index < TOP) return pressTop(slots[index]!, s);
-  return pressRow3(index - TOP, activeDevice(slots, s), s);
-}

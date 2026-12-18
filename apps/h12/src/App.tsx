@@ -56,13 +56,13 @@ function whyNot(t: Targets): string | undefined {
   return t.busy ? "Writing…" : undefined;
 }
 
-// The AJAZZ decks and what they show: the layout follows how many are connected (one, or left and right), and a press
-// on a deck goes to the model, which needs that layout first; hence the press through a ref.
+// The AJAZZ decks and what they show. A press on a deck goes to the model, which is made after the decks; hence the
+// press through a ref.
 function useDeckWiring(targets: Targets, sync: Sync) {
   const press = useRef<(role: FaceRole, index: number) => void>(() => undefined);
   const decks = useDecks(useCallback((role: FaceRole, index: number) => press.current(role, index), []));
   const wing = usePlayback();
-  const model = useDeckModel(targets, sync, decks.pair, wing);
+  const model = useDeckModel(targets, sync, wing);
   press.current = model.press;
   useDeckFaces(decks, model.faces, model.ready);
   return { model, decks };

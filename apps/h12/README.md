@@ -7,8 +7,8 @@ So far the app has a **read-only check** of the H12, **target switching** and **
 write to the H12), a **MIDI monitor**, a **clock forwarder** for the Launchkey's arpeggiator, and a read-only **dump
 and rule check**, in four tabs:
 
-- **Deck** (shown at first): the AJAZZ deck's keys and strip, drawn as the deck shows them; a click does what a press
-  on the deck does. Under them only problems and a line saying what the last press did.
+- **Deck** (shown at first): the two AJAZZ decks' keys and strips, drawn as the decks show them; a click does what a
+  press on a deck does. Under them only problems and a line saying what the last press did.
 - **Sync**: every device's sync mode at once, All External, and Start/Stop from the Nome II.
 - **MIDI monitor**: the log, and **Enable**, the H12's copy to the Mac.
 - **Device status**: the H12 check with the backup (**Back up now**, **Restore**), the AJAZZ deck's connection and
@@ -32,16 +32,18 @@ SysEx, so when no port answers the app asks again every 2 seconds, up to 5 times
 ## Target switching
 
 The targets are in [src/targets.json](src/targets.json) (output port index, channel 1–16). The Deck tab lays them
-out as the AJAZZ deck's 15 keys ([src/deck.json](src/deck.json), and [docs/h12-deck.md](../../docs/h12-deck.md)):
-rows 1–2 hold a key per device; row 3 holds the lit device's choices, ▼ ▲ through the JV-2080's parts 6–10 (a
-target can list `channels`) or the SP-404's modes, or else its sync mode, then **Pedal** (the pedal CC, on a number
-pad) and **DAW** in the bottom right. Beside them, the deck's strip: the channel, the sync mode and the H12's state.
+out as the two AJAZZ decks' keys ([src/deck.json](src/deck.json), and [docs/h12-deck.md](../../docs/h12-deck.md)).
+The left deck's rows 1–2 hold a key per device, and choosing one writes nothing: it shows the device's keys on the
+right deck. There, **Keys → here** switches to it, with ▼ ▲ either side through the JV-2080's parts 6–10 (a target
+can list `channels`) or the SP-404's modes, then **Pedal** (the pedal CC, on a number pad), and its sync modes in
+row 2. **DAW** is in the left deck's bottom right. Beside the left deck's keys, its strip: the channel, the sync mode
+and the H12's state.
 **DAW** (off, in the code): the keys and the pedal reach no synth, for when the DAW or another app plays from the
 Launchkey's own USB port. Off writes only the two inputs' routing (to nothing) and leaves the mappers as they are, so
-the next target keeps the pedal CC. The lit key is the target the H12 is set to now, worked out by reading its
-settings back. Clicking another (or pressing it on the deck):
+the next target keeps the pedal CC. The key marked **keys** is the target the H12 is set to now, worked out by reading its
+settings back. Keys → here for another (clicked, or pressed on the deck):
 
-![The Deck tab, on the JV-2080's channel 8](docs/images/targets.png)
+![The Deck tab: the keys on the JV-2080's channel 8](docs/images/targets.png)
 
 1. reads the routing of MIDI In 2 (pedal), MIDI In 3 (Launchkey) and USB host 4 (LPK25), and mappers 18–23;
 2. the first time ever, keeps those values as a backup, so **Restore** (Device status) can put them back; **Back up
@@ -63,20 +65,21 @@ H12 is ever written: `core/switcher.ts` refuses any other setting. The backup is
 
 ## The AJAZZ deck
 
-![The deck's keys on the JV-2080, channel 8](docs/images/deck.png)
+![The left deck: the synths, the keys on the JV-2080, channel 8](docs/images/deck.png)
+![The right deck: the JV-2080's keys](docs/images/deck-right.png)
 
-An AJAZZ AKP153E stream deck is the hardware switch: the same 15 keys as the Deck tab, and a press on it does what
-a click does. The app finds it over WebHID when it's plugged in (AJAZZ's own app must be closed), draws each key, and
-redraws only the keys that change. Each key carries its maker's colour and lettering; your own maker or model logos
-can go in `local/logos/` (gitignored, see docs/h12-deck.md). The Device status tab says whether a deck is connected,
-and sets its brightness.
+Two AJAZZ AKP153E stream decks are the hardware switch: the same keys as the Deck tab, and a press on one does what
+a click does. The app finds them over WebHID when they're plugged in (AJAZZ's own app must be closed), draws each key,
+and redraws only the keys that change. Each key carries its maker's colour and lettering; your own maker or model
+logos can go in `local/logos/` (gitignored, see docs/h12-deck.md). The Device status tab says which decks are
+connected, and sets their brightness.
 
-With two decks, the left one chooses the synth (and its strip shows what the keys play) and the right one has the
+The left one chooses the synth (and its strip shows what the keys play) and the right one has the
 chosen synth's keys: channel, pedal, sync, **Keys → here** (the Launchkey and pedal move only then) and **Editor**,
 which opens the TB-3, JV-2080, SP-404 or S-1 editor on the Iiyama screen and moves the pointer there. Its bottom row
 has **Playback**, which switches the synth's channel on the Wing Rack between the synth and its recording from the
 DAW, and **All**, for every recorded channel (not yet tried on the Wing). **Swap decks** on the
-Device status tab swaps the decks. The layout, the protocol and the first-time checks are in
+Device status tab swaps the decks; one deck alone keeps its side, and the other's keys are in the window. The layout, the protocol and the first-time checks are in
 [docs/h12-deck.md](../../docs/h12-deck.md).
 
 ## Sync modes

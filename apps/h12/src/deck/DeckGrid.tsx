@@ -1,6 +1,6 @@
 // The decks in the window: for each, its 15 keys, 3 rows of 5, and the strip of three tiles beside them, drawn with
-// the same pictures the AJAZZ decks show (deck/pictures.ts). One deck, or two side by side (left: the synths, right:
-// the chosen synth). A click does what a press on the deck does.
+// the same pictures the AJAZZ decks show (deck/pictures.ts). Two side by side (left: the synths, right:
+// the chosen synth), whether or not a deck is plugged in. A click does what a press on the deck does.
 
 import type { KeyView } from "../core/deckLayout";
 import type { StripTile } from "../core/deckStrip";
@@ -29,7 +29,7 @@ function Tile({ t, picture }: { t: StripTile; picture?: string }) {
   );
 }
 
-const NAMES: Record<FaceRole, string> = { single: "Deck", left: "Left deck", right: "Right deck" };
+const NAMES: Record<FaceRole, string> = { left: "Left deck", right: "Right deck" };
 
 function Face({ f, ready, press }: { f: DeckFace; ready: boolean; press: DeckModel["press"] }) {
   const pictures = usePictures(asShown(f.keys, ready), f.strip);

@@ -1,5 +1,5 @@
 // A stand-in for AJAZZ AKP153E decks over WebHID (src/core/deckProtocol.ts): replaces navigator.hid with one deck
-// (or two, or none), records the commands the app sends and the images it draws per key, and presses keys. It also
+// (or two, or none: the first is the left one, as the main process would have it), records the commands the app sends and the images it draws per key, and presses keys. It also
 // stands in for the main process's part (src/mainProcess.ts, as window.__h12Main): handing the decks over as left and
 // right, swapping them, and the editors asked for. Self-contained (no imports, no closures over module scope): it is
 // stringified into the page.
@@ -96,17 +96,15 @@ export function fakeHid(init: FakeDeckInit) {
 
   const decks = Array.from({ length: init.count ?? 1 }, makeDeck);
   const present = () => decks.filter((d) => d.plugged);
-  let wanted = "single";
+  let wanted = "left";
   let gesture = false; // requestDevice() only works in a user gesture (or as one, from the main process)
   let leftIndex = 0; // which deck (of `decks`) the main process hands over as the left one
   const editors: string[] = [];
 
-  // What the main process would hand over for the role wanted: the only deck, or the left or right one.
+  // What the main process would hand over for the role wanted: the left or the right deck, if it's plugged in.
   function picked() {
-    const here = present();
-    if (wanted !== "left" && wanted !== "right") return here[0];
-    const left = here.includes(decks[leftIndex]!) ? decks[leftIndex]! : here[0];
-    return wanted === "left" ? left : here.find((d) => d !== left);
+    const d = decks[wanted === "left" ? leftIndex : 1 - leftIndex];
+    return d?.plugged ? d : undefined;
   }
 
   const hid = {

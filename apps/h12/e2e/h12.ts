@@ -98,6 +98,7 @@ export const playH12 = (page: Page, cable: number, ...bytes: number[]): Promise<
 interface OneFakeDeck {
   commands: string[];
   press: (index: number) => void;
+  plug: (on: boolean) => void;
 }
 
 interface FakeDeck {
@@ -110,7 +111,7 @@ interface FakeDeck {
   deck: (n: DeckNo) => OneFakeDeck;
 }
 
-// The commands the app sent the fake deck, oldest first: "DIS", "LIG 70", "BAT 13" (key id 13), "STP"…
+// The commands the app sent the first fake deck (the left one), oldest first: "DIS", "LIG 70", "BAT 13" (key id 13), "STP"…
 export const deckCommands = (page: Page): Promise<string[]> => page.evaluate(() =>
   (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.commands.slice());
 
@@ -122,7 +123,7 @@ export const deckReportSizes = (page: Page): Promise<number[]> => page.evaluate(
 export const deckImageStarts = (page: Page): Promise<Record<number, number[]>> => page.evaluate(() =>
   Object.fromEntries([...(window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.images].map(([id, b]) => [id, b.slice(0, 3)])));
 
-// Presses a deck key, numbered row by row from the top left (0–14).
+// Presses a key of the first fake deck (the left one), numbered row by row from the top left (0–14).
 export const pressDeck = (page: Page, index: number, pressed = true): Promise<void> =>
   page.evaluate(([i, p]) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.press(i as number, p as boolean),
     [index, pressed]);
@@ -142,6 +143,10 @@ export interface DeckKey {
 // With two fake decks: presses a key on one of them.
 export const pressDeckN = (page: Page, k: DeckKey): Promise<void> =>
   page.evaluate((at) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.deck(at.deck).press(at.key), k);
+
+// With two fake decks: unplugs one of them, or plugs it back in.
+export const plugDeckN = (page: Page, at: { deck: DeckNo; on: boolean }): Promise<void> =>
+  page.evaluate((a) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.deck(a.deck).plug(a.on), at);
 
 // The commands deck `n` was sent.
 export const deckCommandsN = (page: Page, n: DeckNo): Promise<string[]> =>

@@ -1,9 +1,9 @@
 // What the page asks of the Electron main process (electron/preload.cjs exposes it as window.h12Main): handing over
-// a deck, the only one or the left or right of two (only the main process sees their serial numbers), swapping them,
+// the left or the right deck (only the main process sees their serial numbers), swapping them,
 // opening a synth's editor on the editor screen, and reaching the Wing Rack. The end-to-end tests put a stand-in at window.__h12Main (e2e/fakeDeck.ts).
 
-// "single": the only deck. "left" and "right": two decks, by the serial numbers the main process keeps for each.
-export type FaceRole = "single" | "left" | "right";
+// The left deck (the synths) or the right (the chosen synth), by the serial number the main process keeps.
+export type FaceRole = "left" | "right";
 
 export interface MainProcess {
   // Runs window.__h12TakeDeck as a user gesture (navigator.hid.requestDevice() needs one), with the deck for `role`

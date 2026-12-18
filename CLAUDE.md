@@ -68,10 +68,11 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   Launchkey's arpeggiator follows clock sent to its USB MIDI port (done: it does), target switching (built; on test
   on the hardware), the clock forwarder (built: always on, Nome II to the Launchkey), sync modes (built; All External
   written on the hardware, the other modes not yet tried) and a read-only dump with a rule check (read on the hardware; the clock guard ran on it 2026-12-03, all rules pass).
-- The AJAZZ AKP153E deck (`docs/h12-deck.md`) is the hardware switch, over WebHID in the renderer (`src/deck/`):
-  the same 15 keys as the Target panel, from `src/core/deckLayout.ts`. A press goes through the same calls as a click.
-  `e2e/fakeDeck.ts` stands in for it (one deck or two). With two, the left chooses the synth and the right has its
-  keys, Keys → here and Editor (`src/core/deckPair.ts`); the main process tells them apart by serial (`electron/deckRoles.cjs`).
+- Two AJAZZ AKP153E decks (`docs/h12-deck.md`) are the hardware switch, over WebHID in the renderer (`src/deck/`):
+  the same keys as the window's Deck tab, from `src/core/deckPair.ts` (the keys themselves are in `core/deckLayout.ts`).
+  The left chooses the synth and the right has its keys, Keys → here and Editor; a press goes through the same calls
+  as a click. The main process tells them apart by serial (`electron/deckRoles.cjs`); one alone keeps its side.
+  `e2e/fakeDeck.ts` stands in for them (one deck is the left).
 - The right deck's Playback and All keys switch channels on the Wing Rack to their recordings and back, over OSC
   (`electron/wing.cjs`, `src/core/wingPlayback.ts`; docs/h12-deck.md › Playback). Nothing else is written to the Wing.
 - The right deck's Editor key opens the synth's editor on the Iiyama (`electron/editors.cjs`): the editors take a single-instance

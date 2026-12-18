@@ -14,7 +14,7 @@ const named = (name: string) => TARGETS.find((t) => t.name === name)!;
 
 const sync = (): SyncState => ({ devices: SYNC_DEVICES.map((device) => ({ device, mode: "external" })), nomeOpen: false });
 const state = (over: Partial<DeckState> = {}): DeckState =>
-  ({ ready: true, busy: false, off: false, sync: sync(), row3: "variants", pedalCc: 11, ...over });
+  ({ ready: true, busy: false, off: false, sync: sync(), pedalCc: 11, ...over });
 const on = (name: string, channel = named(name).channel) => state({ active: { target: named(name), channel } });
 const at = (label: string) => SLOTS.findIndex((d) => d.label === label);
 const labels = (keys: { label: string }[]) => keys.map((k) => k.label);

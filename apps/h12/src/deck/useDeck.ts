@@ -1,7 +1,7 @@
 // The AJAZZ decks as the app's hardware switch (docs/h12-deck.md): finds them over WebHID (Electron grants them, see
 // electron/main.cjs), shows each the keys its face has (deck/useDeckModel.ts), and a press on a deck does what a click
-// does. One deck shows the one-deck layout; with two, the main process hands them over as left and right by their
-// serial numbers (mainProcess.ts), and Swap decks swaps them. AJAZZ's own Stream Dock app must be closed: macOS gives
+// does. The main process hands them over as left and right by their serial numbers (mainProcess.ts), and Swap decks
+// swaps them; one deck alone takes the side it has with the other plugged in. AJAZZ's own Stream Dock app must be closed: macOS gives
 // a deck to one app at a time.
 
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -21,7 +21,7 @@ const DEFAULT_BRIGHTNESS = 70;
 export type DeckStatus =
   | { kind: "unavailable" } // no WebHID
   | { kind: "none" }
-  | { kind: "connected"; name: string; pair: boolean }
+  | { kind: "connected"; name: string; roles: FaceRole[] } // which are plugged in: one of them, or both
   | { kind: "problem"; text: string };
 
 type Held = Partial<Record<FaceRole, HidDeck>>;
@@ -72,22 +72,22 @@ async function openDeck(device: HIDDevice, handlers: DeckHandlers, brightness: n
   }
 }
 
-// The roles for `count` decks: left and right only when the main process can tell two apart.
-const rolesFor = (count: number): FaceRole[] => {
-  if (count >= 2 && mainProcess()) return ["left", "right"];
-  return count >= 1 ? ["single"] : [];
-};
+const ROLES: FaceRole[] = ["left", "right"];
 
-const sameRoles = (held: Held, roles: FaceRole[]) => {
-  const have = Object.keys(held);
-  return have.length === roles.length && roles.every((r) => held[r]?.device.opened);
+// The roles to ask for with `count` decks plugged in. The main process says which a lone deck is (it gets no deck
+// for the other); in a browser, with no main process, a deck is the left one.
+const rolesFor = (count: number): FaceRole[] => (mainProcess() ? ROLES : ROLES.slice(0, 1)).slice(0, count ? 2 : 0);
+
+const sameDecks = (held: Held, count: number) => {
+  const have = Object.values(held);
+  return have.length === Math.min(count, ROLES.length) && have.every((d) => d.device.opened);
 };
 
 function statusOf(held: Held, problem: string | undefined): DeckStatus {
   if (problem) return { kind: "problem", text: problem };
   const decks = Object.values(held);
   if (decks.length === 0) return { kind: "none" };
-  return { kind: "connected", name: decks[0]!.info.name, pair: decks.length > 1 };
+  return { kind: "connected", name: decks[0]!.info.name, roles: ROLES.filter((r) => held[r]) };
 }
 
 interface Attach {
@@ -111,7 +111,7 @@ async function attachAll(a: Attach): Promise<{ held: Held; problem?: string }> {
 }
 
 // Opens the decks and keeps them while they're plugged in: whenever one comes or goes, the decks are handed over
-// again in their roles (one deck, or left and right).
+// again in their roles.
 function useConnections(press: (role: FaceRole, index: number) => void, brightness: number) {
   const [held, setHeld] = useState<Held>({});
   const [status, setStatus] = useState<DeckStatus>(navigator.hid ? { kind: "none" } : { kind: "unavailable" });
@@ -129,10 +129,9 @@ function useConnections(press: (role: FaceRole, index: number) => void, brightne
     if (!hid) return Promise.resolve();
     chain.current = chain.current.then(async () => {
       const count = Math.max(atLeast, (await hid.getDevices()).filter(isDeck).length);
-      const roles = rolesFor(count);
-      if (!force && sameRoles(current.current, roles)) return;
+      if (!force && sameDecks(current.current, count)) return;
       await Promise.all(Object.values(current.current).map((d) => d.close()));
-      const { held, problem } = await attachAll({ hid, roles, handlers, brightness: latest.current.brightness });
+      const { held, problem } = await attachAll({ hid, roles: rolesFor(count), handlers, brightness: latest.current.brightness });
       current.current = held;
       setHeld(held);
       setStatus(statusOf(held, problem));
@@ -188,7 +187,7 @@ function useDrawing(held: Held, faces: DeckFace[], ready: boolean) {
   }, [held, all]); // eslint-disable-line react-hooks/exhaustive-deps
 }
 
-// The decks connected now: two means the model lays them out as a pair.
+// The decks connected now, by role.
 export function useDecks(press: (role: FaceRole, index: number) => void) {
   const [brightness, setBrightnessState] = useState(savedBrightness);
   const { held, status, connect, swap } = useConnections(press, brightness);
@@ -211,7 +210,7 @@ export function useDecks(press: (role: FaceRole, index: number) => void) {
     Object.values(held).forEach((d) => void d.setBrightness(v));
   }, [held]);
 
-  return { held, pair: !!held.left && !!held.right, status, connect, swap, brightness, setBrightness };
+  return { held, status, connect, swap, brightness, setBrightness };
 }
 
 export type Decks = ReturnType<typeof useDecks>;

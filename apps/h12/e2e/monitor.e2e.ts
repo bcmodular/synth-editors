@@ -1,6 +1,7 @@
 // The MIDI monitor and the copy to the Mac, against the fake H12.
 import { expect, test } from "@playwright/test";
 import { deckResult, fakeSetting, finish, openTab, playH12, playLaunchkey, settingWrites, start, type H12App } from "./h12";
+import { keysTo, pressKeysTo } from "./keysTo";
 
 let running: H12App | undefined;
 test.afterEach(async () => finish(running));
@@ -45,8 +46,7 @@ test("leaves clock and active sensing out, pauses and clears", async () => {
 
 test("the copy to the Mac adds cable 8 to the routing, and switching keeps it", async () => {
   const r = (running = await start());
-  await r.page.getByRole("button", { name: /^TB-3 / }).click();
-  await expect(r.page.getByRole("button", { name: /^TB-3 / })).toHaveAttribute("aria-pressed", "true");
+  await keysTo(r.page, "TB-3");
   await openTab(r.page, "MIDI monitor");
   const copy = r.page.getByLabel("Enable");
   await copy.click(); // ticked once the H12 has been written and read back
@@ -55,8 +55,7 @@ test("the copy to the Mac adds cable 8 to the routing, and switching keeps it", 
   await openTab(r.page, "Deck");
   expect(await fakeSetting(r.page, "0:26")).toEqual([(1 | (1 << 23)) >>> 0]);
   expect(await fakeSetting(r.page, "0:25")).toEqual([(1 | (1 << 23)) >>> 0]); // the pedal follows the keys
-  await r.page.getByRole("button", { name: /^S-1 / }).click();
-  await expect(r.page.getByRole("button", { name: /^S-1 / })).toHaveAttribute("aria-pressed", "true");
+  await keysTo(r.page, "S-1");
   await openTab(r.page, "MIDI monitor");
   await expect(copy).toBeChecked();
   expect(await fakeSetting(r.page, "0:26")).toEqual([((1 << 26) | (1 << 23)) >>> 0]);
@@ -69,7 +68,7 @@ test("the copy to the Mac adds cable 8 to the routing, and switching keeps it", 
 test("logs each target switch in the same timeline", async () => {
   const r = (running = await start());
   await listening(r);
-  await r.page.getByRole("button", { name: /^TD-3-MO / }).click();
+  await pressKeysTo(r.page, "TD-3-MO");
   await expect(rows(r).first()).toContainText("App");
   await expect(rows(r).first()).toContainText("Switched to TD-3-MO: wrote");
 });

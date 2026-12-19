@@ -53,26 +53,30 @@ XLR outs 3 and 7-8 are spare.
 
 ## Cables
 
-Each row gives the plug at the device, then the plugs that are valid at the Wing, best first. "TS" and "TRS" are
-¼" unless marked 3.5 mm. The cables that went into the X32 and SD16's XLR inputs end in XLR males, and those plug
-straight into the Wing's combo sockets.
+Each row gives the ideal cable, then the others that are valid. "TS" and "TRS" are ¼" unless marked 3.5 mm, and
+a cable is written device end first. Everything was unplugged on 2026-12-19, so every row is a cable to choose,
+not one to keep. Cables that went into the X32 and SD16's XLR inputs end in XLR males; those are the "also valid"
+XLR options, and they need phantom kept off.
 
 ### Into the Wing
 
-| Device                    | Its socket (per the maker)                              | Device end           | Wing end                      |
-| ------------------------- | ------------------------------------------------------- | -------------------- | ----------------------------- |
-| TR-8S MIX OUT (×2)        | ¼" TRS phone, probably impedance balanced (see below)   | TRS, or TS           | TRS or XLR male               |
-| TR-8S assignable outs (×4) | ¼" phone                                               | TS                   | TS or XLR male                |
-| TB-3 (×2)                 | ¼" phone                                                | TS                   | TS or XLR male                |
-| S-1                       | one 3.5 mm stereo jack (MIX OUT)                        | 3.5 mm TRS           | two TS, or two XLR males      |
-| SP-404 LINE OUT (×2)      | ¼" TRS phone, impedance balanced                        | TRS, or TS           | TRS or XLR male               |
-| Scarlett line outputs (×2) | ¼" jack, balanced: "TRS for balanced, TS for unbalanced" | TRS, or TS           | TRS or XLR male               |
-| TD-3-MO                   | ¼", unbalanced (see below)                              | TS                   | TS or XLR male                |
-| Guitar DI box             | not looked up (model unknown)                           | as now               | XLR male                      |
-| JV-2080 MIX OUT, DIR1 (×4) | not confirmed (see below)                               | as now               | as now                        |
-| Volca Kick, Volca Bass    | 3.5 mm stereo headphone jack, by way of the splitter box | as now               | as now                        |
-| King Rat output           | ¼" jack (Mosky Audio King Rat; see below)               | TS                   | TS or XLR male                |
-| Mic                       | XLR                                                     | XLR female           | XLR male                      |
+| Device                     | Its socket                                               | Ideal cable                               | Also valid                         |
+| -------------------------- | -------------------------------------------------------- | ----------------------------------------- | ---------------------------------- |
+| TR-8S MIX OUT (×2)         | ¼" TRS phone, probably impedance balanced                | TRS to TRS                                | TRS to XLR male; TS to TS          |
+| TR-8S assignable outs (×4) | ¼" phone, unbalanced                                     | TS to TS                                  | TS to XLR male                     |
+| TB-3 (×2)                  | ¼" phone, unbalanced                                     | TS to TS                                  | TS to XLR male                     |
+| S-1                        | one 3.5 mm stereo jack (MIX OUT)                         | 3.5 mm TRS to two TS (a breakout cable)   | 3.5 mm TRS to two XLR males        |
+| SP-404 LINE OUT (×2)       | ¼" TRS phone, impedance balanced                         | TRS to TRS                                | TRS to XLR male; TS to TS          |
+| Scarlett line outputs (×2) | ¼" jack, balanced                                        | TRS to TRS                                | TRS to XLR male; TS to TS          |
+| TD-3-MO                    | ¼", unbalanced                                           | TS to TS                                  | TS to XLR male                     |
+| Guitar                     | ¼" TS at the guitar; the DI box's output is an XLR       | TS to the DI box, then XLR to XLR         | none for passive pickups           |
+| JV-2080 MIX OUT, DIR1 (×4) | ¼" jacks; balanced or not isn't confirmed                | TS to TS                                  | TS to XLR male; TRS to TRS         |
+| Volca Kick, Volca Bass     | 3.5 mm stereo headphone jack carrying a mono signal      | 3.5 mm TRS to two TS, one TS plugged in   | by way of the splitter box         |
+| King Rat output            | ¼" jack (Mosky Audio King Rat)                           | TS to TS                                  | TS to XLR male                     |
+| Mic                        | XLR                                                      | XLR to XLR                                | none                               |
+
+At the Wing, a ¼" plug (TS or TRS) goes in the middle of the combo socket: the ideal for all line-level gear, for
+the reasons under "XLR or TRS at the Wing".
 
 - **Balanced outputs (SP-404, Scarlett):** a TRS-to-TRS or TRS-to-XLR cable keeps the connection balanced. A TS
   cable works but is unbalanced, so more likely to hum on a long run.
@@ -87,6 +91,18 @@ straight into the Wing's combo sockets.
 - **S-1:** its one jack carries left and right on tip and ring, so it needs a breakout cable (3.5 mm TRS to two
   TS, or to two XLR males). A 3.5 mm TRS to single ¼" TRS cable is wrong: a balanced input would take left minus
   right.
+- **Guitar:** the DI box stays. Passive pickups want about 1 MΩ; the Wing lists 1 kΩ / 2 kΩ and no instrument
+  input. Only a guitar with active pickups, or one that always goes through a buffered pedal or modeller first, can
+  go straight in (TS to TS). The DI's XLR must go to the XLR contact; leave phantom off unless it is an active DI
+  that wants it.
+- **JV-2080:** nothing found says whether its outputs are balanced, so the ideal is the cable that is right
+  whichever they are. A TS cable is. A TRS cable would only be better if the outputs are balanced, and is no worse
+  if they are plain unbalanced jacks (its ring just lands on the sleeve).
+- **Volcas:** the headphone jack puts the same signal on tip and ring, even on these mono volcas. A 3.5 mm TRS to
+  single ¼" TRS cable is wrong: a balanced input takes tip minus ring, which cancels. Use a breakout cable (3.5 mm
+  TRS to two TS) and plug in the tip's leg only, leaving the other loose. A plain mono cable (3.5 mm TS to TS) is
+  often suggested and works, but shorts the ring's side of the headphone amp to ground. The splitter box is also
+  valid if it does the same job; its model isn't recorded, so its sockets weren't looked up.
 - **TD-3-MO:** Behringer's quick start guide calls the output "1/4" TS"; its specifications page says "1/4" TRS,
   unbalanced". Either way a TS cable is right.
 
@@ -119,16 +135,18 @@ A 1U panel with D-size holes, the sockets on the front and short cables behind i
 
 ### Out of the Wing
 
-| From                    | To                                              | Wing end             | Far end                              |
-| ----------------------- | ----------------------------------------------- | -------------------- | ------------------------------------ |
-| XLR out 1-2             | Big Knob Passive inputs (¼", "balanced / unbalanced") | two XLR females      | two TRS                              |
-| XLR out 4               | King Rat input (¼" jack)                        | XLR female           | TS                                   |
-| XLR out 5-6             | SP-404 LINE IN (¼" phone, unbalanced)           | two XLR females      | two TS                               |
-| Rear headphone jack 5/6 | Scarlett inputs (TRS balanced or TS unbalanced) | one TRS (stereo)     | two TS                               |
-| Front headphone jack    | Headphones                                      | TRS (stereo)         |                                      |
+| From                    | To                                               | Ideal cable                            | Also valid                              |
+| ----------------------- | ------------------------------------------------ | -------------------------------------- | --------------------------------------- |
+| XLR out 1-2             | Big Knob Passive inputs (¼", balanced / unbalanced) | two XLR female to TRS                 | two XLR female to TS (unbalanced)       |
+| XLR out 4               | King Rat input (¼" jack)                         | XLR female to TS                       | none                                    |
+| XLR out 5-6             | SP-404 LINE IN (¼" phone, unbalanced)            | two XLR female to TS                   | none                                    |
+| Rear headphone jack 5/6 | Scarlett inputs (TRS balanced or TS unbalanced)  | one stereo TRS to two TS (a breakout)  | XLR out 7-8: two XLR female to TRS      |
+| Front headphone jack    | Headphones                                       | the headphones' own stereo plug        |                                         |
+| Big Knob Passive outputs | The speakers                                    | TRS at the Big Knob; the speakers' end wasn't looked up |                        |
 
-- **Big Knob Passive:** its outputs to the speakers are also ¼" balanced / unbalanced, so TRS at that end; the
-  speakers' end wasn't looked up.
+- **Scarlett from XLR out 7-8:** electrically the better feed (balanced, and it doesn't depend on a headphone jack
+  working beside its XLR pair), but the rig file doesn't send bus 6 there yet. Until it does, the jack is the one
+  that matches the desk's setup.
 - **Rear headphone jack to the Scarlett:** the jack is one stereo socket, so this is a stereo breakout or "insert"
   cable: one TRS to two TS. On the Scarlett's front inputs, keep INST off. Whether the jack can be used while XLR
   out 5-6 also feeds the SP-404 is the open question below.
@@ -140,7 +158,7 @@ A 1U panel with D-size holes, the sockets on the front and short cables behind i
 
 - **JV-2080:** its owner's manual lists "MIX Output jacks (L, R)" and "DIRECT 1 Output jacks (L, R)" without a jack
   type. Reviews and forums didn't settle it either: a Renoise forum thread asks the same question and gets no
-  answer. Keep the cables it has now.
+  answer.
 - **King Rat:** Mosky Audio publishes no specification. Sellers' listings give ¼" jacks and 9 V centre-negative
   power, and disagree on impedance (input 500 kΩ or 1 MΩ, output 1 kΩ or 10 kΩ). None says mono in words; it is a
   RAT-style guitar pedal, so TS at both ends.

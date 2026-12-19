@@ -70,7 +70,7 @@ XLR options, and they need phantom kept off.
 | Scarlett line outputs (×2) | ¼" jack, balanced                                        | TRS to TRS                                | TRS to XLR male; TS to TS          |
 | TD-3-MO                    | ¼", unbalanced                                           | TS to TS                                  | TS to XLR male                     |
 | Guitar                     | ¼" TS at the guitar; the DI box's output is an XLR       | TS to the DI box, then XLR to XLR         | none for passive pickups           |
-| JV-2080 MIX OUT, DIR1 (×4) | ¼" jacks; balanced or not isn't confirmed                | TS to TS                                  | TS to XLR male; TRS to TRS         |
+| JV-2080 MIX OUT, DIR1 (×4) | ¼" jacks; balanced or not isn't confirmed                | TS to TS                                  | TS to XLR male; TRS to TRS; TRS to XLR male |
 | Volca Kick, Volca Bass     | 3.5 mm stereo headphone jack carrying a mono signal      | 3.5 mm TRS to two TS, one TS plugged in   | by way of the splitter box         |
 | King Rat output            | ¼" jack (Mosky Audio King Rat)                           | TS to TS                                  | TS to XLR male                     |
 | Mic                        | XLR                                                      | XLR to XLR                                | none                               |

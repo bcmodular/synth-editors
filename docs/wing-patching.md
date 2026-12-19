@@ -61,7 +61,7 @@ straight into the Wing's combo sockets.
 
 | Device                    | Its socket (per the maker)                              | Device end           | Wing end                      |
 | ------------------------- | ------------------------------------------------------- | -------------------- | ----------------------------- |
-| TR-8S MIX OUT (×2)        | ¼" TRS phone; measured unbalanced by owners (see below) | TS, or TRS           | TS, TRS or XLR male           |
+| TR-8S MIX OUT (×2)        | ¼" TRS phone, probably impedance balanced (see below)   | TRS, or TS           | TRS or XLR male               |
 | TR-8S assignable outs (×4) | ¼" phone                                               | TS                   | TS or XLR male                |
 | TB-3 (×2)                 | ¼" phone                                                | TS                   | TS or XLR male                |
 | S-1                       | one 3.5 mm stereo jack (MIX OUT)                        | 3.5 mm TRS           | two TS, or two XLR males      |
@@ -78,7 +78,10 @@ straight into the Wing's combo sockets.
   cable works but is unbalanced, so more likely to hum on a long run.
 - **TR-8S MIX OUT:** Roland lists the jacks as TRS but doesn't say they are balanced, where it does for the SP-404.
   Two owners who put a scope on them (one on Elektronauts, one on Gearspace) found signal on the tip only, none on
-  the ring: unbalanced. So a TS cable loses nothing, and a TRS cable works but gains nothing.
+  the ring. That rules out a driven balanced output but is exactly what an impedance-balanced one looks like (the
+  ring carries no signal, only a resistor to ground matching the tip's), which is what the studio's owner has since
+  been told they are; not confirmed from Roland. If so, a TRS (or TRS-to-XLR) cable gives the Wing's balanced input
+  its hum rejection, at the same level as a TS cable. The TR-8S has one of the two longest runs, so use TRS here.
 - **Unbalanced outputs (TB-3, TR-8S assignable outs, TD-3-MO):** a TS plug at the device. A TRS cable also works
   here but gains nothing.
 - **S-1:** its one jack carries left and right on tip and ring, so it needs a breakout cable (3.5 mm TRS to two

@@ -71,7 +71,7 @@ straight into the Wing's combo sockets.
 | Guitar DI box             | not looked up (model unknown)                           | as now               | XLR male                      |
 | JV-2080 MIX OUT, DIR1 (×4) | not confirmed (see below)                               | as now               | as now                        |
 | Volca Kick, Volca Bass    | 3.5 mm stereo headphone jack, by way of the splitter box | as now               | as now                        |
-| King Rat output           | not looked up (see below)                               | as now               | as now                        |
+| King Rat output           | ¼" jack (Mosky Audio King Rat; see below)               | TS                   | TS or XLR male                |
 | Mic                       | XLR                                                     | XLR female           | XLR male                      |
 
 - **Balanced outputs (SP-404, Scarlett):** a TRS-to-TRS or TRS-to-XLR cable keeps the connection balanced. A TS
@@ -87,12 +87,39 @@ straight into the Wing's combo sockets.
 - **TD-3-MO:** Behringer's quick start guide calls the output "1/4" TS"; its specifications page says "1/4" TRS,
   unbalanced". Either way a TS cable is right.
 
+### XLR or TRS at the Wing
+
+Where both are valid, use the TRS contact for line-level gear (the synths, the SP-404, the Scarlett, the King Rat
+return) and XLR for the mic and the DI box.
+
+- A Rack owner on the unofficial Behringer forum found that phantom power, though it can still be switched on, only
+  reaches the XLR pins. On the TRS contact a synth's output is then safe from 48 V turned on by mistake or by a
+  loaded snapshot. An unbalanced source on a TS-to-XLR cable has no such protection.
+- The same owner found that the TRS contact still goes through the preamp, so the two should sound the same and
+  the gain is set the same way.
+- XLR's one advantage is that it latches. A cable that already ends in an XLR male is fine to keep: just leave
+  phantom off on that input.
+
+This is one owner's report, not Behringer's. Its figures (1 kΩ unbalanced, 2 kΩ balanced, +21 dBu maximum) are
+given for the mic input without saying which contact they apply to.
+
+### Guitar and mic at the front of the rack
+
+A 1U panel with D-size holes, the sockets on the front and short cables behind it to inputs 16 and 24:
+
+- **Mic:** an XLR feedthrough, female on the front and male behind (Neutrik NA3FDM), then an XLR cable to input 24.
+  Keep the mic on XLR: a TRS socket would be the wrong connector for it, and phantom is reported not to reach the
+  Wing's TRS contact.
+- **Guitar:** a ¼" jack feedthrough on the front (D-size ones are sold by CHK, SWAMP and BTPA; none was found from
+  Neutrik), a short TS cable to the DI box behind the panel, and the DI's XLR to input 16. The guitar can't go
+  straight into the Wing: a guitar wants about 1 MΩ, the Wing lists 1 kΩ / 2 kΩ and no instrument input.
+
 ### Out of the Wing
 
 | From                    | To                                              | Wing end             | Far end                              |
 | ----------------------- | ----------------------------------------------- | -------------------- | ------------------------------------ |
 | XLR out 1-2             | Big Knob Passive inputs (¼", "balanced / unbalanced") | two XLR females      | two TRS                              |
-| XLR out 4               | King Rat input                                  | XLR female           | TS, if the pedal's input is a ¼" TS  |
+| XLR out 4               | King Rat input (¼" jack)                        | XLR female           | TS                                   |
 | XLR out 5-6             | SP-404 LINE IN (¼" phone, unbalanced)           | two XLR females      | two TS                               |
 | Rear headphone jack 5/6 | Scarlett inputs (TRS balanced or TS unbalanced) | one TRS (stereo)     | two TS                               |
 | Front headphone jack    | Headphones                                      | TRS (stereo)         |                                      |
@@ -111,7 +138,9 @@ straight into the Wing's combo sockets.
 - **JV-2080:** its owner's manual lists "MIX Output jacks (L, R)" and "DIRECT 1 Output jacks (L, R)" without a jack
   type. Reviews and forums didn't settle it either: a Renoise forum thread asks the same question and gets no
   answer. Keep the cables it has now.
-- **King Rat:** no specification was found under that name. Check the pedal's own jacks before buying a cable.
+- **King Rat:** Mosky Audio publishes no specification. Sellers' listings give ¼" jacks and 9 V centre-negative
+  power, and disagree on impedance (input 500 kΩ or 1 MΩ, output 1 kΩ or 10 kΩ). None says mono in words; it is a
+  RAT-style guitar pedal, so TS at both ends.
 - **Volca splitter box and the guitar's DI box:** the models aren't recorded, so their sockets weren't looked up.
 - **Wing Rack inputs:** Behringer says the combo sockets take XLR or ¼" TRS and gives one input impedance figure
   (1 kΩ unbalanced, 2 kΩ balanced) and a +21 dBu maximum. It doesn't say whether the TRS contact goes through the
@@ -142,6 +171,13 @@ straight into the Wing's combo sockets.
   [volca bass](https://www.korg.com/uk/products/dj/volca_bass/page_2.php), Korg.
 - Scarlett 6i6 2nd Gen user guide, Focusrite.
 - [Big Knob Passive owner's manual](https://www.manualslib.com/manual/1994251/Mackie-Big-Knob-Passive.html), Mackie (a copy on ManualsLib).
+- King Rat: sellers' listings on [Amazon](https://www.amazon.com/Mosky-King-Rat-Distortion-Select/dp/B0C92XJWND) and
+  [Reverb](https://reverb.com/p/mosky-audio-king-rat).
+- Guitar input impedance: [Sound On Sound](https://www.soundonsound.com/sound-advice/q-what-are-correct-input-impedances-guitars-and-mics).
+- Feedthroughs: [Neutrik NA3FDM](https://www.neutrik.com/product/na3fdm); ¼" from
+  [CHK](https://www.designacable.com/chk-jack-to-jack-female-to-female-feedthrough-adapter-black-chassis-rack-panel-mount.html),
+  [SWAMP](https://swamp.net.au/swamp-1-4-f-to-1-4-f-jack-feed-through-connector-panel-mount-adapter) and
+  [BTPA](https://btpa.com/MC-3368B.html).
 - Owners' reports: TR-8S outputs on [Elektronauts](https://www.elektronauts.com/t/roland-tr-1000-user-thread/239447/2767)
   and [Gearspace](https://gearspace.com/board/electronic-music-instruments-and-electronic-music-production/1204823-roland-tr8s-drum-machine-individual-outs-sampling-164.html);
   the Wing Rack's combo sockets and headphone jacks on the [unofficial Behringer forum](https://behringer.world/viewtopic.php?t=2413)

@@ -13,6 +13,7 @@ import { padKeys, padTiles, pressPad, type PadAction, type PadState } from "../c
 import { h12Tile, type StripTile } from "../core/deckStrip";
 import deckJson from "../deck.json";
 import { mainProcess, type FaceRole } from "../mainProcess";
+import { useChosen } from "./useChosen";
 import { useLastVariants } from "./useLastVariants";
 import type { Playback } from "../playback/usePlayback";
 import type { Sync } from "../sync/useSync";
@@ -127,7 +128,7 @@ const NO_WING: Playback = { recordings: undefined, set: () => undefined };
 export function useDeckModel(t: Targets, s: Sync, wing: Playback = NO_WING) {
   const parsed = useMemo(() => parseDeck(deckJson, t.targets), [t.targets]);
   const slots: DeckDevice[] = "slots" in parsed ? parsed.slots : [];
-  const [chosen, choose] = useState<string>();
+  const [chosen, choose] = useChosen();
   const read = stateOf(t, s);
   const { last, pick } = useLastVariants(slots, read);
   const state: DeckState = { ...read, last, chosen, playback: wing.recordings, reaper: wing.reaper };

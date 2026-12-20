@@ -26,7 +26,8 @@ pressed.
   and **keys** is under the one the keys and the pedal play (they can differ). Row 3 has four keys kept for Reaper's
   instrument plugins, then **DAW** bottom right (no synth, lit in white; called off in the code), which routes the
   keys to the DAW straight away. Choosing works whatever the H12 is doing.
-- **Right: the chosen synth.** With no synth chosen, it shows the one the keys play.
+- **Right: the chosen synth.** With no synth chosen, it shows the one the keys play. The choice is kept across
+  restarts (`src/deck/useChosen.ts`), so the right deck isn't blank at start-up with the keys on DAW.
   - **Keys → here**, always second from the left at the top, moves the Launchkey and the pedal to it (lit while they
     play it). A device with variants (the JV-2080's channels, the SP-404's modes) has **▼** and **▲** either side of
     it, each with where it goes below it, and the channel or mode it goes to on it. No wrapping: ▼ is greyed out on

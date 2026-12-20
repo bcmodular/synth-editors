@@ -179,6 +179,18 @@ test("one deck alone keeps its side: the right one stays the right, and the pair
   await expect(status(r.page)).toContainText("Decks: two");
 });
 
+test("the synth chosen on the left is kept: after a restart the right deck still shows its keys", async () => {
+  const r = (running = await start({}, { count: 2 }));
+  await h12Ready(r.page);
+  const right = deckOnScreen(r.page, "Right deck");
+  await expect(right.getByRole("button", { name: /Editor/ })).toHaveCount(0); // the keys on DAW: nothing chosen
+  await pressDeckN(r.page, { deck: 0, key: at("JV-2080") });
+  await expect(right.getByRole("button", { name: /Open the JV-2080 editor/ })).toBeVisible();
+  await r.page.reload();
+  await h12Ready(r.page);
+  await expect(deckOnScreen(r.page, "Right deck").getByRole("button", { name: /Open the JV-2080 editor/ })).toBeVisible();
+});
+
 test("choosing a synth with an editor doesn't open it", async () => {
   const r = (running = await start({}, {}));
   await onTb3(r.page);

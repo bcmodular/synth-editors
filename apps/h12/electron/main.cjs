@@ -28,6 +28,12 @@ const DOWNLOAD_DIR = process.env.H12_DOWNLOAD_DIR;
 
 let win = null;
 
+// Dev builds open a DevTools port on localhost, so a script (or Claude) can read the page's deck log ([decks]).
+if (process.env.VITE_DEV_SERVER_URL) {
+  app.commandLine.appendSwitch("remote-debugging-port", "9232");
+  app.commandLine.appendSwitch("remote-debugging-address", "127.0.0.1");
+}
+
 // Quitting blanks the AJAZZ deck first (src/deck/hidDeck.ts › blank), so it doesn't keep showing the last keys: the
 // page is asked to, and the app quits when it's done or after BLANK_MS, whichever comes first. Closing the window,
 // Cmd+Q, and Ctrl-C or kill in the terminal all go this way (Electron turns the first SIGINT or SIGTERM into a quit,
@@ -67,7 +73,9 @@ function createWindow() {
     backgroundColor: "#121214",
     autoHideMenuBar: process.platform !== "darwin",
     show: false,
-    webPreferences: { preload: path.join(__dirname, "preload.cjs"), backgroundThrottling: !HIDDEN },
+    // Not throttled in the background: the decks and the clock forwarder work with the window covered, and a page
+    // seen as hidden had its images held back (src/deck/logos.ts).
+    webPreferences: { preload: path.join(__dirname, "preload.cjs"), backgroundThrottling: false },
   });
   // macOS caps a new window's size at the main display's: on a taller display the saved height was lost. Set again
   // once the window exists, it's kept (moved up only if it would run off that display).
@@ -109,7 +117,10 @@ app.whenReady().then(() => {
   session.defaultSession.setDevicePermissionHandler((d) => !NO_REAL_MIDI && d.deviceType === "hid" && isDeck(d.device));
   session.defaultSession.on("select-hid-device", (event, details, callback) => {
     event.preventDefault();
-    callback(NO_REAL_MIDI ? "" : roles.pick(details.deviceList.filter(isDeck)));
+    const decks = details.deviceList.filter(isDeck);
+    const picked = NO_REAL_MIDI ? "" : roles.pick(decks);
+    console.log(`[decks] select-hid-device: ${details.deviceList.length} devices, ${decks.length} decks, handed over "${picked}"`);
+    callback(picked);
   });
   // A download (Save JSON) asks where to save, starting in Downloads.
   session.defaultSession.on("will-download", (_e, item) => {

@@ -178,6 +178,10 @@ grants HID for the known decks only (`setDevicePermissionHandler`) and picks the
   last plug or unplug (a deck just plugged in may not open at once), and opening one is tried three times. An
   unplugged deck's last reports failing isn't an error. **Recheck decks** (Device status tab) looks for them again and
   hands them over afresh, for when one came or went without the app noticing.
+- **In the background:** the window isn't throttled (`backgroundThrottling: false`), and logos load on the image's
+  load event with a 3 s limit, not `img.decode()`: macOS counts a covered window as hidden, Chromium then held decodes
+  back, and the left deck (nearly all logos) stayed blank. A dev run (`npm run dev:h12`) logs each hand-over as
+  `[decks]` in the page's console, readable over DevTools on 127.0.0.1:9232.
 - **Keep-alive:** CONNECT every 8 s (the open-source drivers send it every 8–10 s).
 - **Key images:** 85×85 JPEGs (95×95 on rev 2), drawn on a canvas (maker line, name or logo, second line) and turned a quarter turn for the
   deck's screen (`src/deck/keyImage.ts`). Only keys whose picture changed are sent, then one STP: switching target
@@ -187,7 +191,8 @@ grants HID for the known decks only (`setDevicePermissionHandler`) and picks the
 - **Quitting:** the deck is blanked first: every key and the strip cleared, brightness 0, then HAN (sleep). Closing
   the window, Cmd+Q, and Ctrl-C or kill in the terminal all do it (`electron/main.cjs` holds the quit up to 0.8 s
   while the page blanks it); a crash or kill -9 can't, so the deck keeps its last keys until the app next starts.
-  Unplugging it inside a running app sends CLE "DC" (back to the deck's own screen) and HAN.
+  The decks are closed without a word when they're handed over again (Recheck decks, Swap decks, the other deck
+  coming or going): CLE "DC" (back to the deck's own screen) then left its background showing under the keys.
 - **Brightness:** a slider under the grid, kept in local storage (70% at first).
 
 ### The protocol

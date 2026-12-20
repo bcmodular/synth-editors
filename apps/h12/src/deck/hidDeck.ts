@@ -79,7 +79,9 @@ export class HidDeck {
     await this.send([c.clearAll(), c.flush(), c.brightness(0), c.sleep()]);
   }
 
-  // Stops the keep-alive and anything still queued, then lets the deck go (if it's still plugged in).
+  // Stops the keep-alive and anything still queued, then lets the deck go (if it's still plugged in). It sends the deck
+  // nothing: a deck is closed to be handed over again (Recheck, Swap, the other deck coming or going), and CLE DC (back
+  // to its own screen) then left the deck's background under the keys drawn next. Quitting blanks it (blank) first.
   async close(): Promise<void> {
     if (this.closed) return;
     this.closed = true;
@@ -88,7 +90,6 @@ export class HidDeck {
     if (!this.device.opened) return; // unplugged
     try {
       await this.queue;
-      for (const r of [this.c.detach(), this.c.sleep()]) await this.device.sendReport(0, r as Uint8Array<ArrayBuffer>);
       await this.device.close();
     } catch {
       // closing anyway: nothing to tell

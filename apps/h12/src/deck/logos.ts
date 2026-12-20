@@ -59,26 +59,31 @@ function prepared(img: HTMLImageElement): OffscreenCanvas {
   return trimmed(canvas, ctx);
 }
 
-// One try at reading an image: whether the browser could.
-async function decoded(img: HTMLImageElement): Promise<boolean> {
-  try {
-    await img.decode();
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 const TRIES = 4;
 const RETRY_MS = 400;
+const LOAD_MS = 3000;
+
+// One try at reading an image: whether the browser could, in time. Not img.decode(): Chromium holds that back while
+// the page is hidden (the window covered by others), and the deck's keys then waited for it forever.
+function decoded(img: HTMLImageElement, url: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(false), LOAD_MS);
+    const done = (ok: boolean) => {
+      clearTimeout(timer);
+      resolve(ok);
+    };
+    img.onload = () => done(true);
+    img.onerror = () => done(false);
+    img.src = url;
+  });
+}
 
 // Loads a logo, trying a few times: right after the window reloads, the dev server and the image decoder can turn the
 // first request away, and a key drawn without its logo isn't drawn again.
 async function load(url: string): Promise<Logo | undefined> {
   for (let i = 0; i < TRIES; i++) {
     const img = new Image();
-    img.src = url;
-    if (await decoded(img)) {
+    if (await decoded(img, url)) {
       const canvas = prepared(img);
       return { image: canvas, width: canvas.width, height: canvas.height };
     }

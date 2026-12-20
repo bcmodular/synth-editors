@@ -144,6 +144,9 @@ test("unplugged while drawing: no error, and Recheck decks brings it back", asyn
   await status(r.page).getByRole("button", { name: "Recheck decks" }).click();
   await expect.poll(() => imagesSince(r.page, before)).toHaveLength(18);
   await expect(status(r.page)).toContainText("Deck: one AJAZZ AKP153E");
+  // Handed over again without being sent back to its own screen or to sleep: its background showed under the keys.
+  const since = (await deckCommands(r.page)).slice(before);
+  expect(since.filter((c) => c === "CLE DC" || c === "HAN")).toEqual([]);
 });
 
 test("blanks the deck when the app quits: keys cleared, brightness 0, asleep", async () => {

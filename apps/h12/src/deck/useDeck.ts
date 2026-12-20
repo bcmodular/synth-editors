@@ -58,6 +58,7 @@ async function requestDeck(hid: HID, role: FaceRole): Promise<HIDDevice | undefi
   let found: HIDDevice[] = [];
   (window as TakesDeck).__h12TakeDeck = async () => { found = await ask(); };
   await main.takeDeck(role);
+  console.info(`[decks] asked for the ${role}: got ${found.length}`, found.map((d) => `${d.productName} opened=${d.opened}`));
   return found[0];
 }
 
@@ -134,7 +135,11 @@ function useConnections(press: (role: FaceRole, index: number) => void, brightne
   latest.current = { press, brightness };
 
   const handlers = useCallback((role: FaceRole): DeckHandlers => ({
-    press: (i) => latest.current.press(role, i), problem: (text) => setStatus({ kind: "problem", text }) }), []);
+    press: (i) => latest.current.press(role, i),
+    problem: (text) => {
+      console.warn(`[decks] the ${role} deck: ${text}`);
+      setStatus({ kind: "problem", text });
+    } }), []);
 
   // `force`: hand them over again even if nothing changed (Swap decks, Recheck decks); `atLeast`: try for that many.
   const refresh = useCallback((force = false, atLeast = 0) => {
@@ -142,10 +147,12 @@ function useConnections(press: (role: FaceRole, index: number) => void, brightne
     if (!hid) return Promise.resolve();
     chain.current = chain.current.then(async () => {
       const count = Math.max(atLeast, (await hid.getDevices()).filter(isDeck).length);
+      console.info(`[decks] refresh: ${count} plugged in, force=${force}, held ${Object.keys(current.current).join(",") || "none"}`);
       if (!force && sameDecks(current.current, count)) return;
       await Promise.all(Object.values(current.current).map((d) => d.close()));
       const { held, problem } = await attachAll({ hid, roles: rolesFor(count), handlers, brightness: latest.current.brightness });
       current.current = held;
+      console.info(`[decks] now holding ${Object.keys(held).join(",") || "none"}${problem ? `; problem: ${problem}` : ""}`);
       setHeld(held);
       setStatus(statusOf(held, problem));
     }).catch((e: unknown) => setStatus({ kind: "problem", text: `The decks: ${String(e)}` }));

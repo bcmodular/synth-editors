@@ -173,7 +173,10 @@ grants HID for the known decks only (`setDevicePermissionHandler`) and picks the
 
 - **Connecting:** on start-up and whenever a known deck is plugged in (`navigator.hid` connect events). The app opens
   the collection with usage page 0xFFA0, then sends DIS (wake), LIG (brightness), CLE all and STP. When unplugged it
-  says so and reconnects when the deck comes back, redrawing every key.
+  says so and reconnects when the deck comes back, redrawing every key. The decks are handed over 400 ms after the
+  last plug or unplug (a deck just plugged in may not open at once), and opening one is tried three times. An
+  unplugged deck's last reports failing isn't an error. **Recheck decks** (Device status tab) looks for them again and
+  hands them over afresh, for when one came or went without the app noticing.
 - **Keep-alive:** CONNECT every 8 s (the open-source drivers send it every 8–10 s).
 - **Key images:** 85×85 JPEGs (95×95 on rev 2), drawn on a canvas (maker line, name or logo, second line) and turned a quarter turn for the
   deck's screen (`src/deck/keyImage.ts`). Only keys whose picture changed are sent, then one STP: switching target
@@ -231,8 +234,8 @@ Rough order, about ten minutes. Note anything odd.
 2. **Quit AJAZZ's Stream Dock app** if it was installed (also from the menu bar). macOS gives a HID device to one app
    at a time; if the app can't open the deck it says so under the grid.
 3. `npm run dev:h12`. On the Device status tab: "Decks: two AJAZZ AKP153E, left (the synths) and right (the chosen
-   synth)", and each deck shows the keys the Deck tab has for it. If it says "No deck", click **Connect deck**; if
-   they're the wrong way round, **Swap decks**.
+   synth)", and each deck shows the keys the Deck tab has for it. If a deck is missing or shows nothing, click
+   **Recheck decks**; if they're the wrong way round, **Swap decks**.
 4. **Orientation:** are the labels upright? If they're upside down or sideways, the rotation in
    `src/deck/keyImage.ts` (`ROTATION`) needs changing: tell me which way they're turned. The sources disagree on it.
 5. **Key order:** press the left deck's top-left key: that synth should light, there and in the window. If another

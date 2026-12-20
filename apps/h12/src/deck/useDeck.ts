@@ -50,7 +50,7 @@ function saveBrightness(v: number) {
 type TakesDeck = { __h12TakeDeck?: () => Promise<void> };
 
 // The deck for a role. Electron picks it without a dialog, by the role; requestDevice() needs a user gesture, so the
-// main process runs it as one (mainProcess.ts › takeDeck). In a browser, from a click (Connect deck).
+// main process runs it as one (mainProcess.ts › takeDeck). In a browser, from a click (Recheck decks).
 async function requestDeck(hid: HID, role: FaceRole): Promise<HIDDevice | undefined> {
   const ask = () => hid.requestDevice({ filters: HID_FILTERS });
   const main = mainProcess();
@@ -61,15 +61,28 @@ async function requestDeck(hid: HID, role: FaceRole): Promise<HIDDevice | undefi
   return found[0];
 }
 
+// A deck just plugged in may not open at once, and macOS sends an event per interface: the decks are handed over
+// this long after the last plug or unplug, and opening one is tried a few times, this far apart.
+const SETTLE_MS = 400;
+const OPEN_TRIES = 3;
+
+const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
 // Opens a device as a deck: the deck, or what went wrong.
 async function openDeck(device: HIDDevice, handlers: DeckHandlers, brightness: number): Promise<HidDeck | string> {
-  const d = new HidDeck(device, handlers);
-  try {
-    await d.open(brightness);
-    return d;
-  } catch (e) {
-    return `Couldn't open the deck (is AJAZZ's Stream Dock app still running?): ${String(e)}`;
+  let failed: unknown;
+  for (let tries = 0; tries < OPEN_TRIES; tries++) {
+    if (tries > 0) await pause(SETTLE_MS);
+    const d = new HidDeck(device, handlers);
+    try {
+      await d.open(brightness);
+      return d;
+    } catch (e) {
+      failed = e;
+      await d.close();
+    }
   }
+  return `Couldn't open the deck (is AJAZZ's Stream Dock app still running?): ${String(failed)}`;
 }
 
 const ROLES: FaceRole[] = ["left", "right"];
@@ -123,7 +136,7 @@ function useConnections(press: (role: FaceRole, index: number) => void, brightne
   const handlers = useCallback((role: FaceRole): DeckHandlers => ({
     press: (i) => latest.current.press(role, i), problem: (text) => setStatus({ kind: "problem", text }) }), []);
 
-  // `force`: hand them over again even if nothing changed (Swap decks, Connect deck); `atLeast`: try for that many.
+  // `force`: hand them over again even if nothing changed (Swap decks, Recheck decks); `atLeast`: try for that many.
   const refresh = useCallback((force = false, atLeast = 0) => {
     const hid = navigator.hid;
     if (!hid) return Promise.resolve();
@@ -142,23 +155,29 @@ function useConnections(press: (role: FaceRole, index: number) => void, brightne
   useEffect(() => {
     const hid = navigator.hid;
     if (!hid) return;
-    const changed = () => void refresh();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const changed = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => void refresh(), SETTLE_MS);
+    };
     hid.addEventListener("connect", changed);
     hid.addEventListener("disconnect", changed);
-    changed();
+    void refresh();
     return () => {
+      clearTimeout(timer);
       hid.removeEventListener("connect", changed);
       hid.removeEventListener("disconnect", changed);
     };
   }, [refresh]);
   useEffect(() => () => Object.values(current.current).forEach((d) => void d.close()), []);
 
-  const connect = useCallback(() => refresh(true, 1), [refresh]);
+  // Looks for the decks again and hands them over afresh, whatever the app thinks is plugged in.
+  const recheck = useCallback(() => refresh(true, 1), [refresh]);
   const swap = useCallback(async () => {
     await mainProcess()?.swapDecks();
     await refresh(true);
   }, [refresh]);
-  return { held, status, connect, swap };
+  return { held, status, recheck, swap };
 }
 
 // Image `i` of a deck: a key, or past the keys, a tile of the strip.
@@ -190,7 +209,7 @@ function useDrawing(held: Held, faces: DeckFace[], ready: boolean) {
 // The decks connected now, by role.
 export function useDecks(press: (role: FaceRole, index: number) => void) {
   const [brightness, setBrightnessState] = useState(savedBrightness);
-  const { held, status, connect, swap } = useConnections(press, brightness);
+  const { held, status, recheck, swap } = useConnections(press, brightness);
 
   // For the main process as the app quits: blank the decks before the page goes (electron/main.cjs).
   useEffect(() => {
@@ -210,7 +229,7 @@ export function useDecks(press: (role: FaceRole, index: number) => void) {
     Object.values(held).forEach((d) => void d.setBrightness(v));
   }, [held]);
 
-  return { held, status, connect, swap, brightness, setBrightness };
+  return { held, status, recheck, swap, brightness, setBrightness };
 }
 
 export type Decks = ReturnType<typeof useDecks>;

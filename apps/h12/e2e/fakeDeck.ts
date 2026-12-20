@@ -8,6 +8,7 @@ export interface FakeDeckInit {
   productId?: number; // 0x1010 (rev 1, 512-byte reports) by default; 0x3010 is rev 2 (1024)
   plugged?: boolean; // plugged in at start-up (default true)
   count?: number; // how many decks (default 1)
+  slowOpens?: number; // how many opens fail after each plug-in, as a deck just plugged in may (default 0)
 }
 
 export function fakeHid(init: FakeDeckInit) {
@@ -60,15 +61,33 @@ export function fakeHid(init: FakeDeckInit) {
     return { commands, images, sizes, record };
   }
 
+  // Whether a deck is plugged in, and the opens it still refuses since it was (init.slowOpens).
+  function socket() {
+    let plugged = init.plugged ?? true;
+    let refusing = 0;
+    return {
+      get plugged() { return plugged; },
+      plug(on: boolean) {
+        plugged = on;
+        refusing = on ? init.slowOpens ?? 0 : 0;
+      },
+      // Throws unless the deck can be opened now.
+      check() {
+        if (!plugged) throw new Error("not plugged in");
+        if (refusing > 0 && refusing--) throw new Error("not ready yet");
+      },
+    };
+  }
+
   function makeDeck() {
     const inputListeners: Listener[] = [];
-    let plugged = init.plugged ?? true;
+    const plug = socket();
     const { commands, images, sizes, record } = recorder();
 
     const device = {
       opened: false, vendorId: 0x0300, productId, productName: "AKP153E",
       collections: [{ usagePage: 0xffa0, usage: 1 }],
-      async open() { if (!plugged) throw new Error("not plugged in"); device.opened = true; },
+      async open() { plug.check(); device.opened = true; },
       async close() { device.opened = false; },
       async sendReport(_id: number, data: Uint8Array | ArrayBuffer) {
         if (!device.opened) throw new Error("not open");
@@ -81,13 +100,13 @@ export function fakeHid(init: FakeDeckInit) {
 
     return {
       device, commands, images, sizes,
-      get plugged() { return plugged; },
+      get plugged() { return plug.plugged; },
       press(index: number, pressed = true) {
         const data = keyReport(index, pressed);
         inputListeners.forEach((l) => l({ device, reportId: 0, data }));
       },
       plug(on: boolean) {
-        plugged = on;
+        plug.plug(on);
         if (!on) device.opened = false;
         hidListeners[on ? "connect" : "disconnect"]!.forEach((l) => l({ device }));
       },

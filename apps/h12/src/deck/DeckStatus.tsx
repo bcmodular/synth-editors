@@ -1,5 +1,5 @@
 // The decks' line on the Device status tab: whether the AJAZZ decks are connected (both, with a way to swap them, or
-// which one), a way to connect one, and their brightness.
+// which one), what went wrong, a way to look for them again, and their brightness.
 
 import type { FaceRole } from "../mainProcess";
 import type { Decks } from "./useDeck";
@@ -8,7 +8,6 @@ const ONE: Record<FaceRole, string> = { left: "left (the synths)", right: "right
 
 function Status({ d }: { d: Decks }) {
   const s = d.status;
-  if (s.kind === "unavailable") return <span className="dim">No WebHID here: the deck can't connect.</span>;
   if (s.kind === "problem") return <span className="bad" role="alert">{s.text}</span>;
   if (s.kind === "connected" && s.roles.length > 1) {
     return (
@@ -21,18 +20,19 @@ function Status({ d }: { d: Decks }) {
   if (s.kind === "connected") {
     return <span>Deck: one <strong>{s.name}</strong>, the {ONE[s.roles[0]!]}. The other isn't plugged in.</span>;
   }
-  return (
-    <>
-      <span className="dim">No deck. Plug in the AJAZZ deck (and quit AJAZZ's Stream Dock app), or</span>{" "}
-      <button onClick={() => void d.connect()}>Connect deck</button>
-    </>
-  );
+  return <span className="dim">No deck. Plug in the AJAZZ decks (and quit AJAZZ's Stream Dock app).</span>;
 }
 
 export function DeckStatus({ d }: { d: Decks }) {
+  if (d.status.kind === "unavailable") {
+    return <div className="deck-status"><span className="dim">No WebHID here: the decks can't connect.</span></div>;
+  }
   return (
     <div className="deck-status">
-      <Status d={d} />
+      <Status d={d} />{" "}
+      <button onClick={() => void d.recheck()} title="Look for the decks again and connect what's plugged in">
+        Recheck decks
+      </button>
       {d.status.kind === "connected" && (
         <label className="brightness">
           Brightness{" "}

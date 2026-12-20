@@ -109,11 +109,41 @@ test("rev 2: 1024-byte reports, and a key's release does nothing", async () => {
   await expect(keyOnScreen(r.page, /^TB-3 /)).toHaveAttribute("aria-pressed", "true");
 });
 
-test("without a deck, says so and offers to connect one", async () => {
+test("without a deck, says so and offers to look again", async () => {
   const r = (running = await start());
   await r.page.getByRole("tab", { name: "Device status" }).click();
   await expect(status(r.page)).toContainText("No deck");
-  await expect(status(r.page).getByRole("button", { name: "Connect deck" })).toBeVisible();
+  await expect(status(r.page).getByRole("button", { name: "Recheck decks" })).toBeVisible();
+});
+
+test("a deck that won't open at once after being plugged in still comes back", async () => {
+  const r = (running = await start({}, { slowOpens: 2 }));
+  await expect(status(r.page)).toContainText("Deck:");
+  await plugDeck(r.page, false);
+  await expect(status(r.page)).toContainText("No deck");
+  await plugDeck(r.page, true);
+  await expect(status(r.page)).toContainText("Deck: one AJAZZ AKP153E");
+  await expect(status(r.page).getByRole("alert")).toHaveCount(0);
+});
+
+test("unplugged while drawing: no error, and Recheck decks brings it back", async () => {
+  const r = (running = await start({}, {}));
+  await onTb3(r.page);
+  // A click that redraws keys, and the deck gone before they're sent.
+  await keyOnScreen(r.page, /^JV-2080 /).evaluate((b) => {
+    (b as HTMLButtonElement).click();
+    (window as unknown as { __fakeDeck: { plug: (on: boolean) => void } }).__fakeDeck.plug(false);
+  });
+  await expect(status(r.page)).toContainText("No deck");
+  await r.page.waitForTimeout(1000);
+  await expect(status(r.page)).toContainText("No deck");
+  await plugDeck(r.page, true);
+  await expect(status(r.page)).toContainText("Deck:");
+  await openTab(r.page, "Device status");
+  const before = (await deckCommands(r.page)).length;
+  await status(r.page).getByRole("button", { name: "Recheck decks" }).click();
+  await expect.poll(() => imagesSince(r.page, before)).toHaveLength(18);
+  await expect(status(r.page)).toContainText("Deck: one AJAZZ AKP153E");
 });
 
 test("blanks the deck when the app quits: keys cleared, brightness 0, asleep", async () => {

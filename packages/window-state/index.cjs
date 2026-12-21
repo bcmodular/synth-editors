@@ -1,8 +1,8 @@
-// For the apps' main processes (H12, SP-404, X32, Wing): the window's last position and size, kept in the app's user
-// data folder and restored at launch. Each app turns it off (`enabled` false) for its end-to-end tests, so a test run
-// never moves the user's window. A display can come after the app (DisplayLink's screens, at login): the window then
-// opens at the default place, goes to its own when that display arrives, and its position isn't saved in the
-// meantime, so the default never replaces it.
+// For every app's main process: the window's last position and size, kept in the app's user data folder and restored
+// at launch. Each app turns it off (`enabled` false) for its end-to-end tests, so a test run never moves the user's
+// window. A display can come after the app (DisplayLink's screens, at login): the window then opens at the default
+// place, goes to its own when that display arrives, and its position isn't saved in the meantime, so the default
+// never replaces it.
 const fs = require("node:fs");
 const path = require("node:path");
 const { app, screen } = require("electron");

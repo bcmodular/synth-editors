@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const path = require("node:path");
 const { oneInstance, showAsAsked } = require("@synth-editors/editor-window");
+const { keepWindowState, loadWindowState } = require("@synth-editors/window-state");
 
 const PERMISSIONS = new Set(["midi", "midiSysex"]);
 const APP_NAME = "JV-2080 Editor";
@@ -34,9 +35,10 @@ if (process.env.VITE_DEV_SERVER_URL) {
 let win = null;
 
 function createWindow() {
+  const remember = !HIDDEN; // the tests leave the window's kept position alone
+  const { maximized, ...bounds } = loadWindowState(remember, { width: 1400, height: 900 });
   win = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    ...bounds,
     title: APP_NAME,
     icon: app.isPackaged ? undefined : ICON,
     backgroundColor: "#121214",
@@ -44,6 +46,8 @@ function createWindow() {
     show: !HIDDEN,
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), backgroundThrottling: !HIDDEN },
   });
+  if (maximized) win.maximize();
+  keepWindowState(win, remember);
   const devUrl = process.env.VITE_DEV_SERVER_URL;
   if (devUrl) win.loadURL(devUrl);
   else win.loadFile(path.join(__dirname, "..", "dist", "index.html"));

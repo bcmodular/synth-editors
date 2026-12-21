@@ -5,6 +5,7 @@ const fs = require("node:fs");
 const fsp = require("node:fs/promises");
 const path = require("node:path");
 const { oneInstance, showAsAsked } = require("@synth-editors/editor-window");
+const { keepWindowState, loadWindowState } = require("@synth-editors/window-state");
 
 const MIDI_PERMISSIONS = new Set(["midi", "midiSysex"]);
 const APP_NAME = "TB-3 Editor";
@@ -26,9 +27,10 @@ const FIRST = HIDDEN || oneInstance(() => win);
 let win = null;
 
 function createWindow() {
+  const remember = !HIDDEN; // the tests leave the window's kept position alone
+  const { maximized, ...bounds } = loadWindowState(remember, { width: 1640, height: 860 });
   win = new BrowserWindow({
-    width: 1640,
-    height: 860,
+    ...bounds,
     minWidth: 640,
     minHeight: 360,
     title: APP_NAME,
@@ -38,6 +40,8 @@ function createWindow() {
     show: !HIDDEN,
     webPreferences: { preload: path.join(__dirname, "preload.cjs"), backgroundThrottling: !HIDDEN },
   });
+  if (maximized) win.maximize();
+  keepWindowState(win, remember);
   const devUrl = process.env.VITE_DEV_SERVER_URL;
   if (devUrl) {
     win.loadURL(devUrl);

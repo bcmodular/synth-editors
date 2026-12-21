@@ -1,6 +1,7 @@
 # SP-404 MK2 editor — design
 
-Agreed with the user over eight rounds of mockups (kept in [`docs/sp404-mockups/`](sp404-mockups/)):
+Agreed with the user over eight rounds of mockups (the two that settled it are kept in
+[`docs/sp404-mockups/`](sp404-mockups/)):
 
 1. [`1-layouts.html`](sp404-mockups/1-layouts.html): four desk layouts. **D · Signal flow, big FX** was chosen.
 2. [`2-fx-designs.html`](sp404-mockups/2-fx-designs.html): one design per effect (all 46, every control
@@ -61,7 +62,7 @@ These match the TouchOSC version's behaviour, including the lock rules.
   back; Shift held does the same without AUDITION. While AUDITION is on, stored presets and scenes get a dotted
   white outline.
 - **DEF**: recalls the effect's stored defaults, else its starting values (DEF reads brighter once defaults exist).
-  Storing defaults has no control for now.
+  Storing defaults has no control on screen: the Launchpad's Click with a bus button does it (see Launchpad).
 - **SYNC** (orange, per module) sends the bus to the SP-404 again; **SYNC ALL FX** under the scenes sends every bus.
 - **GRAB** (per module, beside ON/OFF; grey, white while held) is the momentary FX grab: the effect is on while held,
   and letting go puts ON/OFF back as it was.
@@ -427,7 +428,7 @@ implement from their notes only and copy none of their code.**
   project is current. Names are sent as printable ASCII, space padded to 23 characters (pad) or 32 (project): the
   field sizes, not yet checked against what the device's screen shows. SparkyMK2 notes that a slot that has never
   been saved keeps a rename only while it's current.
-- Status: poll `FE 66 00` every 500 ms. The reply gives the project, the selected bank and pad, and the frame
+- Status: poll `FE 66 00` every 150 ms (`POLL_MS` in `mixer/session.ts`). The reply gives the project, the selected bank and pad, and the frame
   count of the pad that's sounding (`FFFFFFFF` when none). The sounding pad is the selected one (hitting a pad
   selects it), so its pad number lights; a pad still ringing after another is hit isn't reported. (A white line
   over the strip did the same at first; it was dropped, 2026-11-11, as it came and went with the selection.)
@@ -626,7 +627,7 @@ effects are still played from the device.
   USB (and project) and Launchpad status; the FX row as a placeholder until Phase 3.
 - **Serial connection**: Web Serial in the renderer, as in Phase 0 (Node serial in the main process only if it
   proves unreliable). Remembered port, reconnect after unplugging, a clear error if the port is busy, writes
-  through a rate-limited queue, status poll every 500 ms.
+  through a rate-limited queue, status poll every 150 ms.
 - **Project**: on connect, read the project number and every pad block. Read them again when status byte 1
   changes or the device sends `1A`. Parse the `7D` project-settings frame for the bank volumes, so the bank
   masters start from the device's values.
@@ -635,8 +636,8 @@ effects are still played from the device.
   with BANK VOL; status light for the sounding pad and shading for the selected one.
 - **Edits made on the device**: find out whether the SP-404 reports them. If it doesn't, re-read the selected
   pad's block when the selection changes.
-- **Mix scenes and recall safe**: deferred (the SP-404's projects keep the mixer values). The file store starts
-  with the FX library in Phase 4 instead.
+- **Mix scenes and recall safe**: deferred at first (the SP-404's projects keep the mixer values), then built on
+  2026-11-16 (see Mixer › Mix scenes). They are kept in localStorage, not yet in a file.
 - **Settings**: MIDI mode, Pad MIDI Channels and Note offset, for the pad notes and lights.
 - **Tests**: e2e against a fake SP-404 serial port (a Web Serial stub in the page, as `fakeTb3.ts` stands in for
   the TB-3), built from the Phase 0 captures.
@@ -645,7 +646,7 @@ effects are still played from the device.
 Status (2026-11-10): the FX row, modules, chooser, ON/OFF, every parameter's control (SYNC swaps rate and time
 controls), RESEND and all 46 drawings are built (`apps/sp404/src/fx/`). The control kinds come from the mockup
 through `scripts/gen-fx-layout.mjs`. FX state is kept in localStorage until the Phase 4 files. The preset column,
-DEF, GRAB, LOCK, morph and FX scenes are drawn but wait for Phase 4. Not yet checked on the device.
+DEF, GRAB, LOCK, morph and FX scenes were drawn then and built in Phase 4. Not yet checked on the device.
 - FX row with the five modules and FX scenes, in the Phase 2 shell.
 - Module frame (header, side column, morph) and the shared controls (switch, button row, button grid,
   note-value matrix, drop-down, stepped knob, handles).
@@ -663,7 +664,8 @@ LIBRARY. e2e in `e2e/library.e2e.ts`. Not yet tried on the device.
   keyboard overlay with the Launchkey; CC learn.
 
 ### Phase 6 — Packaging
-- Signed build, remembered ports with reconnect, settings window.
+- As planned: a signed build, remembered ports with reconnect, a settings window. As built: ad-hoc signed, ports
+  found by name, and settings as a panel (below).
 
 Status (2026-11-16): packaged as the TB-3 app is: electron-builder config in `apps/sp404/package.json` (version
 0.1.0, `com.bcmodular.sp40more`, `.dmg` for arm64 and x64, NSIS for Windows, ad-hoc signed, microphone and

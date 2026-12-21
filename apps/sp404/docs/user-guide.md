@@ -5,8 +5,9 @@ five effect buses: every effect has its own module with a drawing you can drag, 
 and 16 FX scenes that recall all five buses at once. The bottom half is a mixer for the pads in the current project,
 with level, pan, routing, mute group and envelope for each one, and scopes of what the SP-404 plays.
 
-The editor is still being built. There's no installer yet: run it from the source with `npm run dev:sp404` (see the
-[README](../../../README.md)). It hasn't all been tried on the device yet, so check what you hear.
+The editor hasn't been released yet, so there's no installer to download: run it from the source with
+`npm run dev:sp404`, or build the app yourself (see the [README](../README.md)). It hasn't all been tried on the
+device yet, so check what you hear.
 
 ![The whole editor](images/overview.png)
 
@@ -47,6 +48,7 @@ From the left:
   version. **FW ?** means the SP-404 didn't answer.
 - **LAUNCHPAD**: lit when a Launchpad Pro is connected. See [Launchpad Pro](#launchpad-pro).
 - **BCR2000**: lit when a Behringer BCR2000 is connected (see [BCR2000](#bcr2000)).
+- **LEARN**: assigns a knob or fader on another controller to a parameter. See [CC learn](#cc-learn).
 - **DEL** (red) and **AUDITION** (white): modes for the presets and scenes. Each stays on until you press it again.
   See [Presets](#presets).
 - **SETTINGS**.
@@ -108,7 +110,8 @@ Each bus has eight presets for each effect. The column matches a Launchpad colum
 - **An empty preset**: press it to store the bus's settings.
 - **A stored preset** is outlined in the bus colour: press it to recall it. Only what changed is sent.
 - The preset the bus matches right now is **filled**. Change a value and it goes dark.
-- **DEF** recalls the effect's defaults (for now, its start values). There's no way to store your own defaults yet.
+- **DEF** recalls the effect's defaults: the ones you stored, else its start values. Defaults are stored from the
+  Launchpad only (hold Click and press the bus button; see [Launchpad Pro](#launchpad-pro)).
 
 To replace a preset, delete it and store it again.
 

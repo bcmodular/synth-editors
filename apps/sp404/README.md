@@ -13,7 +13,8 @@ The [user guide](docs/user-guide.md) explains every feature, with screen grabs.
 ## Installing
 
 Download the installer for your computer from the
-[releases page](https://github.com/bcmodular/synth-editors/releases) (tags `sp404-v…`):
+[releases page](https://github.com/bcmodular/synth-editors/releases) (tags `sp404-v…`). There is no SP40MORE
+release there yet: until there is, build the installers yourself (Releasing, below).
 
 | Computer | File |
 | --- | --- |

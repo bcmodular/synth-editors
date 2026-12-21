@@ -5,8 +5,10 @@ take precedence over anything here.
 
 Status (2026-12-21): phases 0–8 of the build order are built; phase 9 is not. The Wing Rack is replacing the X32 Rack
 and SD16 in the studio (the X32 was unplugged on 2026-12-19, [wing-patching.md](wing-patching.md)), and the port to it
-is `apps/wing` ([wing-spec.md](wing-spec.md)). The desk checks still open in
-[x32-test-checklist.md](x32-test-checklist.md) need the X32 connected again.
+is `apps/wing` ([wing-spec.md](wing-spec.md)). **Frozen (2026-12-21):** on the assumption that the
+Wing replaces the X32, this app gets no new features, phase 9 isn't planned, and the desk checks still open in
+[x32-test-checklist.md](x32-test-checklist.md) aren't either. The assumption may be reversed, so the app and this plan
+stay as they are.
 
 Type plain-language requests such as "route S-1 to the SP-404" or "add a synced delay as an insert on the TD-3", and
 the app makes the routing and effect changes on the Behringer X32 Rack over OSC. It is for setup and routing changes, so

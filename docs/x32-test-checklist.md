@@ -3,9 +3,12 @@
 What's left to try on the real X32 Rack, as of 2026-12-13. Everything below is built and passes against the fake
 desk and a scripted model; the real model passes the prompt check (14 phrases). What has written to the real desk:
 the setup apply and one FX library load into FX 8 (22 Nov), a snippet save, load and delete (25 Nov), and the FX 1-4
-defaults (29 Nov). The X32 was unplugged on 2026-12-19 for the Wing (docs/wing-patching.md), so the rest waits until
-it is connected again. Tick items as you go and note
+defaults (29 Nov). Tick items as you go and note
 anything odd: a screenshot of the chat or the panel is enough.
+
+**Not planned any more (2026-12-21).** The X32 was unplugged on 2026-12-19 for the Wing (docs/wing-patching.md), and
+the app is frozen on the assumption that the Wing replaces it. The unticked items below are kept as the record of
+what was never tried on the desk, in case that is reversed.
 
 Every plan the app applies is read back. If something doesn't read back, it stops and says what it found: that's
 the most useful thing to send me.

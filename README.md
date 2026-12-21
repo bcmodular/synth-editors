@@ -14,11 +14,13 @@ Also here:
   mapper settings to a CME H12MIDI Pro. Two AJAZZ key decks are its hardware switch: they choose the synth, open its
   editor, and switch its channels on the Wing and its tracks in Reaper between live and recorded. See
   [apps/h12/README.md](apps/h12/README.md).
-- **X32 chat control**, for setting up and re-routing a Behringer X32 Rack in plain language over OSC ("route the S-1
-  to the sampler", "an 80s gated reverb on the drum machine"), and keeping the desk matched to a rig file. See
-  [apps/x32/README.md](apps/x32/README.md), including how to set it up for your own desk.
-- **Wing chat control**, a port of the X32 app to the Behringer Wing Rack over its native protocol (OSC as the
-  fallback). Not yet tried on a desk. See [apps/wing/README.md](apps/wing/README.md).
+- **Wing chat control**, for setting up and re-routing a Behringer Wing Rack in plain language ("route the S-1 to
+  the sampler", "an 80s gated reverb on the drum machine"), and keeping the desk matched to a rig file. It talks the
+  Wing's native protocol, with OSC as the fallback. Not yet tried on a desk. See
+  [apps/wing/README.md](apps/wing/README.md).
+- **X32 chat control**, the app the Wing's was ported from, for a Behringer X32 Rack over OSC. Frozen since
+  2026-12-21: the studio's X32 is being replaced by the Wing. See [apps/x32/README.md](apps/x32/README.md), including
+  how to set it up for your own desk.
 - **Song Manager**, so far only a bridge to Reaper (a Lua script and a TypeScript client). See
   [apps/song-manager/README.md](apps/song-manager/README.md).
 
@@ -40,8 +42,8 @@ npm run dev:sp404    # SP40MORE, the SP-404 MK2 editor (the Phase 0 spike is at 
 npm run dev:jv2080   # JV-2080 editor and librarian
 npm run dev:h12      # H12 target switcher
 npm run dev:s1       # S-1 editor
-npm run dev:x32      # X32 chat control (finds the desk on the network)
-npm run dev:wing     # Wing chat control
+npm run dev:wing     # Wing chat control (finds the desk on the network)
+npm run dev:x32      # X32 chat control (frozen)
 npm test             # Vitest
 npm run typecheck
 ```
@@ -73,8 +75,8 @@ apps/sp404/          SP40MORE, the SP-404 MK2 editor (FX, pad mixer, scopes, con
 apps/jv2080/         JV-2080 editor and librarian
 apps/s1/             S-1 editor (CCs, program changes and the backup drive)
 apps/h12/            H12 target switcher (CME H12MIDI Pro routing over SysEx, the AJAZZ decks)
-apps/x32/            X32 chat control (Electron; plain-language routing over OSC, rig file setup)
-apps/wing/           Wing chat control (a port of apps/x32 to the Wing Rack)
+apps/wing/           Wing chat control (Electron; plain-language routing, rig file setup; a port of apps/x32)
+apps/x32/            X32 chat control (frozen: the Wing replaces the X32)
 apps/song-manager/   Song Manager: the Reaper bridge (no app window yet)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
 packages/osc/        OSC messages and bundles, for the X32, Wing and H12 apps

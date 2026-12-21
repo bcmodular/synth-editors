@@ -1,5 +1,10 @@
 # X32 chat control
 
+> **Frozen (2026-12-21).** The studio this was built for is replacing its X32 Rack with a Wing Rack, so this app gets
+> no new features and its remaining desk checks aren't planned. It is left here as it was, working against an X32
+> as far as [Findings on a real desk](#findings-on-a-real-desk) records. The port to the Wing is
+> [apps/wing](../wing/README.md).
+
 A desktop app for setting up and re-routing a Behringer X32 Rack in plain language, over OSC on the local network.
 Type "send the S-1 to the SP-404" or "an 80s gated reverb on the drum machine" and it works out the sends, inserts
 and effects, checks them for feedback loops, asks before anything risky, writes them, and reads every value back.

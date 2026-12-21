@@ -1,6 +1,6 @@
 # Song Manager
 
-Song Manager will track each song from jam to mix across the H12, the X32 and Reaper. So far this folder holds
+Song Manager will track each song from jam to mix across the H12, the Wing and Reaper. So far this folder holds
 the first piece, the **Reaper bridge**: a Lua script that runs inside Reaper and a TypeScript client that talks to
 it over HTTP. There is no app window yet.
 

@@ -161,13 +161,14 @@ findings on the real H12: [apps/h12/README.md](apps/h12/README.md).
 - To do: most of the checklist on the hardware; the Playback keys on the real Wing; capture on the deck; the keys
   kept for Reaper (arm, plugins); restore from a dump.
 
-## X32 and Wing chat control
+## Wing and X32 chat control
 
 `apps/x32` sets up and re-routes the X32 Rack in plain language, and keeps it matched to a rig file. Plan and build
-order: [docs/x32-spec.md](docs/x32-spec.md). Phases 0–8 are built; phase 9 (UI from the log) is not. The Wing Rack
-is replacing the X32 Rack in the studio (the X32 was unplugged on 2026-12-19), so the checks left in
-[docs/x32-test-checklist.md](docs/x32-test-checklist.md) wait on the X32 being connected again. Not decided: whether
-the X32 app is kept up, frozen or retired once the Wing is in use.
+order: [docs/x32-spec.md](docs/x32-spec.md). Phases 0–8 are built; phase 9 (UI from the log) is not.
+
+**Assumed (2026-12-21): the Wing Rack replaces the X32 Rack** (the X32 was unplugged on 2026-12-19). `apps/x32` is
+frozen: no new features, and the checks left in [docs/x32-test-checklist.md](docs/x32-test-checklist.md) are no longer
+planned. The app stays in the repo as it is, since the assumption may be reversed. New work goes into `apps/wing`.
 
 `apps/wing` is the port to the Wing ([docs/wing-spec.md](docs/wing-spec.md); cabling in
 [docs/wing-patching.md](docs/wing-patching.md)). Reading, setup, routing, sends, effects, tempo, playback and

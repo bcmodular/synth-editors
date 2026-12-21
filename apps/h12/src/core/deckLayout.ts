@@ -3,6 +3,7 @@
 // modes, Pedal, DAW). Pure. Which key goes where on the left and right decks is in core/deckPair.ts; the strips beside
 // the keys are in core/deckStrip.ts.
 
+import EDITORS from "@synth-editors/editor-window/editors.json";
 import { portName } from "./ports";
 import { MODES, SYNC_DEVICES, type SyncDevice, type SyncMode, type SyncState } from "./sync";
 import type { Target } from "./targets";
@@ -24,7 +25,7 @@ export interface DeckDevice {
   brand?: string; // its maker's look on the keys (deck/brands.ts)
   variants: Variant[]; // one for a plain device; the first is what its key picks
   sync?: SyncDevice; // the sync row for its output (shared by the synths behind the Thru5)
-  editor?: string; // its editor app in this repo (apps/<editor>), opened on the editor screen when it's chosen
+  editor?: string; // its editor app in this repo (apps/<editor>, one of editors.json), opened on the editor screen when it's chosen
 }
 
 // One entry of src/deck.json.
@@ -53,11 +54,12 @@ function deviceOf(e: DeckEntry, byName: Map<string, Target>): DeckDevice | strin
   const label = e.label ?? "A key";
   const variants = variantsOf(e, byName);
   if (typeof variants === "string") return `${label}: ${variants}`;
+  if (e.editor && !EDITORS.includes(e.editor)) return `${label}: no editor called ${e.editor}`;
   const sync = SYNC_DEVICES.find((d) => d.output === variants[0]!.target.output);
   return { label, brand: e.brand, variants, sync, ...(e.editor ? { editor: e.editor } : {}) };
 }
 
-// The layout from src/deck.json, against the target list: the ten devices of rows 1–2, or what's wrong with it.
+// The layout from src/deck.json, against the target list and the list of editors: the ten devices of rows 1–2, or what's wrong with it.
 export function parseDeck(entries: readonly DeckEntry[], targets: readonly Target[]): { slots: DeckDevice[] } | { problems: string[] } {
   const byName = new Map(targets.map((t) => [t.name, t]));
   const parsed = entries.map((e) => deviceOf(e, byName));

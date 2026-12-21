@@ -13,7 +13,8 @@ const { app, screen } = require("electron");
 // The checkout the editors are built from. A packaged H12 app has it from its build (scripts/package-local.mjs
 // records it in package.json); one built any other way has none, and can't open editors.
 const ROOT = app.isPackaged ? require("../package.json").checkout : path.resolve(__dirname, "..", "..", "..");
-const EDITORS = new Set(["tb3", "jv2080", "sp404", "s1"]); // apps/<id>, workspace @synth-editors/<id>
+// The editors there are: apps/<id>, workspace @synth-editors/<id>. One list, also for packaging and the deck's keys.
+const EDITORS = new Set(require("@synth-editors/editor-window/editors.json"));
 const EDITOR_SCREEN = /PLE2208|iiyama/i;
 // What the editor mustn't inherit from this app's run: its dev server, and its tests' switches.
 const NOT_PASSED_ON = ["VITE_DEV_SERVER_URL", "E2E_HIDDEN", "ELECTRON_RUN_AS_NODE"];

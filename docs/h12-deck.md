@@ -144,7 +144,8 @@ web remote).
 
 ## Editors
 
-The TB-3, JV-2080, SP-404 and S-1 have editors in this repo (`editor` in deck.json). The right deck's
+The TB-3, JV-2080, SP-404 and S-1 have editors in this repo (`editor` in deck.json, each one of `packages/editor-window/editors.json`, the one
+list of editors: the packaging scripts and the Editor key go by it too). The right deck's
 **Editor** key opens the chosen synth's editor on the editor screen, the Iiyama (PLE2208HDS, matched by name), and
 moves the pointer to the middle of that screen (`electron/editors.cjs`); nothing else opens it. With the Iiyama off,
 the editor opens where it last was and the pointer stays put.

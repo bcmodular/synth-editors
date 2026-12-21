@@ -1,4 +1,5 @@
-// For the editors' main processes (TB-3, JV-2080, SP-404): one instance per profile, and the window shown on the
+// For the editors' main processes (TB-3, JV-2080, SP-404, S-1; editors.json beside this lists them, for the H12 app
+// and the packaging scripts): one instance per profile, and the window shown on the
 // screen another app asks for. The H12 app opens an editor with --show-on=<part of a display's name> (its editor
 // screen, the Iiyama); if the editor is already running, Electron hands that launch's arguments to the running one
 // (second-instance), which moves its window there and comes to the front.

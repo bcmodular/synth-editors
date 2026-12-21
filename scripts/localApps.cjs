@@ -8,7 +8,8 @@ const os = require("node:os");
 const path = require("node:path");
 
 const ROOT = path.resolve(__dirname, "..");
-const EDITORS = ["tb3", "jv2080", "sp404", "s1"]; // apps/<id>: what the H12 app's Editor key opens
+// apps/<id>: what the H12 app's Editor key opens. The one list of them, which that app and its deck.json go by too.
+const EDITORS = require("../packages/editor-window/editors.json");
 const APPS = [...EDITORS, "h12"]; // everything packaged
 const APPS_DIR = process.env.SYNTH_EDITORS_APPS ?? "/Applications";
 // Outside Documents: signing fails in a folder that syncs with iCloud.

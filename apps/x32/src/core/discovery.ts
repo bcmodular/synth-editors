@@ -1,7 +1,7 @@
 // Finding the desk on the network: the app broadcasts /xinfo to port 10023 (electron/main.cjs) and every X32 answers
 // with its address, name, model and firmware. The main process only moves bytes; the answers are read here.
 
-import { decodePacket, encodeMessage } from "./osc";
+import { decodePacket, encodeMessage } from "@synth-editors/osc";
 
 export interface FoundDesk {
   host: string; // where the answer came from, as "address:port" (the form the app shows and connects to)

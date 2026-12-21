@@ -2,7 +2,7 @@
 
 import type { Param } from "./addresses";
 import type { DeskValue } from "./cache";
-import type { OscArg } from "./osc";
+import type { OscArg } from "@synth-editors/osc";
 
 export function argFor(param: Param, value: DeskValue): OscArg {
   if (param.type === "s") return { type: "s", value: String(value) };

@@ -6,7 +6,7 @@ import type { Param } from "./addresses";
 import { INFO, XREMOTE } from "./addresses";
 import { argFor } from "./argFor";
 import type { DeskValue } from "./cache";
-import { decodePacket, encodeMessage, type OscArg, type OscMessage } from "./osc";
+import { decodePacket, encodeMessage, type OscArg, type OscMessage } from "@synth-editors/osc";
 
 export interface Transport {
   send(bytes: Uint8Array): void;

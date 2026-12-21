@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { DeskCache } from "./cache";
-import { blob, float, int, str } from "./osc";
+import { blob, float, int, str } from "@synth-editors/osc";
 
 describe("DeskCache", () => {
   it("takes notifications and read answers, and reports changes once", () => {

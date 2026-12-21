@@ -3,7 +3,7 @@
 
 import { SAVE, scene, SCENE_SLOTS } from "./routing";
 import type { DeskValue } from "./cache";
-import { int, str, type OscArg, type OscMessage } from "./osc";
+import { int, str, type OscArg, type OscMessage } from "@synth-editors/osc";
 
 export const BASE_NAME = "Studio base";
 

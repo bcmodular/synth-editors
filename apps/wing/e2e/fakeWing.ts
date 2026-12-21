@@ -22,7 +22,7 @@ import dgram from "node:dgram";
 import net, { type AddressInfo } from "node:net";
 import type { Param } from "../src/core/addresses.ts";
 import { argFor } from "../src/core/argFor.ts";
-import { decodePacket, encodeMessage, float, str, type OscArg, type OscMessage } from "../src/core/osc.ts";
+import { decodePacket, encodeMessage, float, str, type OscArg, type OscMessage } from "@synth-editors/osc";
 import { NativeDesk, type NativeOptions } from "./nativeDesk.ts";
 import { defaultDesk } from "./rig.ts";
 

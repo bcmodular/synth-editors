@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { decodePacket, encodeMessage, float, int, str, type OscArg } from "../../../wing/src/core/osc";
+import { decodePacket, encodeMessage, float, int, str, type OscArg } from "@synth-editors/osc";
 import { askLayout, askSwitches, CHANNELS, EMPTY, heard, recordingFor, recordings, switchAll, switchChannel, type WingState } from "./wingPlayback";
 
 const said = (s: WingState, address: string, ...args: OscArg[]) => heard(s, encodeMessage(address, args));

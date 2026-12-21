@@ -2,7 +2,7 @@
 // the desk sends `/meters/N ,b <blob>` every 50 ms. The blob holds a little-endian count, then that many little-endian
 // float32s, linear (1.0 = 0 dBFS).
 
-import type { OscMessage } from "./osc";
+import type { OscMessage } from "@synth-editors/osc";
 
 export const METERS = "/meters";
 export const bankAddress = (bank: number) => `/meters/${bank}`;

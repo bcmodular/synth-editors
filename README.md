@@ -77,6 +77,7 @@ apps/x32/            X32 chat control (Electron; plain-language routing over OSC
 apps/wing/           Wing chat control (a port of apps/x32 to the Wing Rack)
 apps/song-manager/   Song Manager: the Reaper bridge (no app window yet)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
+packages/osc/        OSC messages and bundles, for the X32, Wing and H12 apps
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 packages/cc-learn/   CC assignments and takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces

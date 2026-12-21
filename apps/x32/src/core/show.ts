@@ -4,7 +4,7 @@
 
 import type { DeskIO, Mismatch } from "./applier";
 import { sameName } from "./names";
-import { int, str } from "./osc";
+import { int, str } from "@synth-editors/osc";
 import { change, guarded, Refused, type Plan, type PlanChange, type PlanContext } from "./planner";
 import { LOAD, SAVE, scene, SCENE_SLOTS, snippet } from "./routing";
 import { SCENE_NAME_MAX, type Requester } from "./scenes";

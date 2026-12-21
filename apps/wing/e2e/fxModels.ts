@@ -3,7 +3,7 @@
 // choice). Loaded by plain Node as well, so it imports with .ts extensions and uses only erasable TypeScript.
 
 import effectsCatalog from "../src/core/effectsCatalog.json" with { type: "json" };
-import type { OscArg } from "../src/core/osc.ts";
+import type { OscArg } from "@synth-editors/osc";
 
 type Values = Map<string, OscArg>;
 interface CatalogParam {

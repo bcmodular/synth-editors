@@ -11,7 +11,7 @@ import effectsCatalog from "../src/core/effectsCatalog.json" with { type: "json"
 import { encodeDefinition, type Definition, type NodeType } from "../src/core/native/definition.ts";
 import { AUDIO_CHANNEL, Framer, Unframer } from "../src/core/native/frame.ts";
 import { address, END, TokenParser, valueBytes, type Token } from "../src/core/native/tokens.ts";
-import type { OscArg } from "../src/core/osc.ts";
+import type { OscArg } from "@synth-editors/osc";
 import { fxChoices, loadModel, modelSlot } from "./fxModels.ts";
 
 export interface NativeOptions {

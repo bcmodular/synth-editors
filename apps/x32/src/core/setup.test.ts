@@ -4,7 +4,7 @@ import type { Param } from "./addresses";
 import { applyChanges, NotAllowed, SETUP_ALLOWED } from "./applier";
 import type { DeskValue } from "./cache";
 import { desiredTargets } from "./desired";
-import { int, str, type OscArg } from "./osc";
+import { int, str, type OscArg } from "@synth-editors/osc";
 import { parseRigFile } from "./rigFile";
 import { backupName, pickSlots, SCENE_NAME_MAX, sceneSlots } from "./scenes";
 import { runSetup } from "./setup";

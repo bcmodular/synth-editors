@@ -1,7 +1,7 @@
 // What the app knows about the desk: address → value, filled by reads and kept current by /xremote notifications.
 // It is the app's only desk state (docs/x32-spec.md, "What the app reads from the desk").
 
-import type { OscMessage } from "./osc";
+import type { OscMessage } from "@synth-editors/osc";
 
 export type DeskValue = number | string;
 export type CacheListener = (address: string, value: DeskValue) => void;

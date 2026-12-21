@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blob, decodePacket, encodeBundle, encodeMessage, float, int, str } from "./osc";
+import { blob, decodePacket, encodeBundle, encodeMessage, float, int, str } from "./index";
 
 const hex = (b: Uint8Array) => [...b].map((x) => x.toString(16).padStart(2, "0")).join(" ");
 
@@ -43,8 +43,13 @@ describe("decodePacket", () => {
     expect(() => decodePacket(encodeMessage("/x").map((v, i) => (i === 5 ? 0x54 : v)))).toThrow();
   });
 
-  it("decodes /info as the desk sends it", () => {
+  it("decodes /info as the X32 sends it", () => {
     const reply = encodeMessage("/info", [str("V2.07"), str("osc-server"), str("X32RACK"), str("4.06")]);
     expect(decodePacket(reply)[0]?.args.map((a) => a.value)).toEqual(["V2.07", "osc-server", "X32RACK", "4.06"]);
+  });
+
+  it("decodes a read's answer as the Wing sends it", () => {
+    const reply = encodeMessage("/ch/1/fdr", [str("-oo"), float(0), float(-144)]);
+    expect(decodePacket(reply)[0]?.args.map((a) => a.value)).toEqual(["-oo", 0, -144]);
   });
 });

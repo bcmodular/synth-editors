@@ -8,7 +8,7 @@ import {
   FX_LIBRARY_SIZE, IN_BLOCKS, libFx, output, OUTPUT_COUNT, OUTPUT_SOURCE, outputPos, routingCard, routingIn, scene, SCENE_SLOTS, snippet, userIn, userOut,
   USER_IN_SLOTS, USER_OUT_SLOTS,
 } from "../src/core/routing.ts";
-import type { OscArg } from "../src/core/osc.ts";
+import type { OscArg } from "@synth-editors/osc";
 
 export type Values = Map<string, OscArg>;
 

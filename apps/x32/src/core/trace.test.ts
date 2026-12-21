@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { memoryDesk, sharedRig, sharedShared, studioShared } from "../../e2e/studio";
 import { send, strip, stripOn } from "./addresses";
 import { meterBlob, Peaks, readMeters } from "./meters";
-import { blob } from "./osc";
+import { blob } from "@synth-editors/osc";
 import type { PlanContext } from "./planner";
 import { banksOf, traceStages, traceText } from "./trace";
 

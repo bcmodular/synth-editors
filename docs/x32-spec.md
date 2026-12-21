@@ -290,7 +290,7 @@ As in the H12 app, the logic is in the renderer and in TypeScript, so it can be 
 process only does what a renderer can't:
 
 - **UDP relay:** a `dgram` socket. `x32:send(bytes)` and `x32:message(bytes)` over IPC. OSC encoding stays in
-  `core/osc.ts`.
+  `packages/osc` (it was `core/osc.ts` until 2026-12-21).
 - **Claude relay:** `claude:create(request)` → `client.messages.create(...)` with `@anthropic-ai/sdk`, so the API key
   never reaches the renderer. The key and model come from the app's config file.
 
@@ -360,7 +360,7 @@ the prompt check has real phrases to test.
 
 Each phase leaves the app runnable and ends with its tests passing, like the H12 build order.
 
-0. **Scaffold and OSC core (done):** the `apps/x32` scaffold (copy of the H12 shell), the UDP relay, `core/osc.ts`,
+0. **Scaffold and OSC core (done):** the `apps/x32` scaffold (copy of the H12 shell), the UDP relay, `core/osc.ts` (now `packages/osc`),
    `client.ts`, `cache.ts`, `addresses.ts`, `faderLaw.ts`, and `e2e/fakeX32.ts` seeded with an early version of the studio rig.
    A capture switch in the relay (`X32_CAPTURE=1`, or a folder) that writes every OSC message in and out.
 1. **Read path and Rig panel (done, checked on the desk 22 Nov):** connect, `/info`, `/xremote` renewal, read

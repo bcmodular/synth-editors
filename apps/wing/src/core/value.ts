@@ -3,7 +3,7 @@
 // for a whole number: "1", 1.0, 1). Names and choices from a list ("POST", "LCL") come as one string, and a
 // notification of a change (/*S) as one argument of the value's own type. The app keeps the value itself. No imports but types, so the fake desk can load it.
 
-import type { OscMessage } from "./osc.ts";
+import type { OscMessage } from "@synth-editors/osc";
 
 export type DeskValue = number | string;
 

@@ -8,7 +8,7 @@ import {
 } from "../src/core/addresses.ts";
 import { busSide, insertName, LOCAL_OUTPUTS, NO_INSERT, NO_MODEL, NO_SOURCE, OUTPUT_FROM_BUS, OUTPUT_GROUPS, SOURCE_GROUPS } from "../src/core/enums.ts";
 import { OFF_DB } from "../src/core/levels.ts";
-import type { OscArg } from "../src/core/osc.ts";
+import type { OscArg } from "@synth-editors/osc";
 import { loadModel } from "./fxModels.ts";
 
 export type Values = Map<string, OscArg>;

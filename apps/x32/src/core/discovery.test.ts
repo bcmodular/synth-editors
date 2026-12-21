@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { foundDesks, XINFO } from "./discovery";
-import { decodePacket, encodeMessage, str } from "./osc";
+import { decodePacket, encodeMessage, str } from "@synth-editors/osc";
 
 const xinfo = (ip: string, name: string) => encodeMessage("/xinfo", [str(ip), str(name), str("X32RACK"), str("4.15")]);
 

@@ -7,7 +7,7 @@
 // it has an alternate input. The only settings written are a channel's own switch (altsrc) and whether it follows the
 // desk's global switch (srcauto, only ever to 0, so that its own switch decides), as apps/wing does.
 
-import { decodePacket, encodeMessage, int, type OscArg } from "../../../wing/src/core/osc";
+import { decodePacket, encodeMessage, int, type OscArg } from "@synth-editors/osc";
 
 export const CHANNELS = 40;
 const GLOBAL = "/io/altsw"; // 1: the channels that follow the global switch are on their alternate inputs

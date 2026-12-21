@@ -74,7 +74,7 @@ node), which could replace the single reads.
 Connecting and reading, as far as the X32 plan's phase 1:
 
 - `core/native/` (above) and `core/link.ts`, the interface both clients meet.
-- `core/osc.ts`, `value.ts` (what a message's value is, for both answer shapes), `client.ts` (OSC: `/?` heartbeat,
+- `packages/osc` (shared with the X32 app), `value.ts` (what a message's value is, for both answer shapes), `client.ts` (OSC: `/?` heartbeat,
   `/*S` renewal, requests and timeouts), `cache.ts`, `discovery.ts`, `addresses.ts`, `enums.ts`, `levels.ts` (dB),
   `readList.ts` (about 3,300 values, one read each), `reader.ts`, `status.ts`.
 - `core/rig.ts`: sources (named channels and aux inputs, with their sends), destinations (named buses: outputs, FX,

@@ -20,6 +20,7 @@ apps/wing/           Wing Rack chat control over its native protocol (OSC as fal
 apps/s1/             S-1 editor: reads and sends CCs, reads program changes and the backup drive (steps 1–2 built: docs/s1-design.md)
 apps/song-manager/   Song Manager: only the Reaper bridge so far, no app window (apps/song-manager/README.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
+packages/osc/        OSC 1.0 encode and decode, shared by apps/x32, apps/wing and apps/h12
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 packages/cc-learn/   CC assignments, takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces (meters, spectrum, spectrogram)

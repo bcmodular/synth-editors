@@ -28,6 +28,7 @@
   "author": "BC Modular",
   "dependencies": {
     "@anthropic-ai/sdk": "^1.12.0",
-    "@synth-editors/midi": "*"
+    "@synth-editors/midi": "*",
+    "@synth-editors/osc": "*"
   }
 }

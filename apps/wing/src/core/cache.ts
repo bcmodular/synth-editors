@@ -1,7 +1,7 @@
 // What the app knows about the desk: address → value, filled by reads and kept current by the desk's notifications.
 // It is the app's only desk state (docs/wing-spec.md, "What the app reads from the desk").
 
-import type { OscMessage } from "./osc";
+import type { OscMessage } from "@synth-editors/osc";
 import { valueOf, type DeskValue } from "./value";
 
 export type { DeskValue } from "./value";

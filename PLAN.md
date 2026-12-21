@@ -37,6 +37,7 @@ apps/
   song-manager/   Song Manager (only the Reaper bridge so far)
 packages/
   midi/           Web MIDI access, port listing, remembered port choices, SysEx helpers
+  osc/            OSC messages and bundles, for the X32, Wing and H12 apps
   launchpad/      Launchpad Pro Mk1 driver: Programmer layout, LED colours, pad/side-button events, pressure
   cc-learn/       CC assignments, takeover modes, parsing stored assignments
   audio/          USB audio input, and the scopes' pure pieces (meters, spectrum, spectrogram)

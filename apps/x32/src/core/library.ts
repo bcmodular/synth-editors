@@ -5,7 +5,7 @@
 import { fx, type Param } from "./addresses";
 import type { DeskIO, Mismatch } from "./applier";
 import { typeCode, typeValue } from "./effects";
-import { int, str } from "./osc";
+import { int, str } from "@synth-editors/osc";
 import { LOAD, FX_LIBRARY_SIZE, libFx } from "./routing";
 import type { Requester } from "./scenes";
 

@@ -1,5 +1,6 @@
-// OSC 1.0 messages and bundles as the X32 uses them (big-endian, every field padded to 4 bytes). No imports, so the
-// fake desk can load it under plain Node.
+// OSC 1.0 messages and bundles as the X32 and the Wing use them (big-endian, every field padded to 4 bytes). The Wing
+// takes no bundles: don't send it one. Shared by apps/x32, apps/wing and apps/h12 (its Wing playback keys). No
+// imports, so the fake desks can load it under plain Node.
 
 export type OscArg =
   | { type: "i"; value: number }

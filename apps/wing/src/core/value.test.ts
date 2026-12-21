@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blob, float, int, str } from "./osc";
+import { blob, float, int, str } from "@synth-editors/osc";
 import { valueOf } from "./value";
 
 describe("valueOf", () => {

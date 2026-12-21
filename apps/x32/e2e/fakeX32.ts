@@ -13,7 +13,7 @@ import type { AddressInfo } from "node:net";
 import { argFor } from "../src/core/argFor.ts";
 import type { Param } from "../src/core/addresses.ts";
 import { meterBlob } from "../src/core/meters.ts";
-import { blob, decodePacket, encodeMessage, int, str, type OscArg, type OscMessage } from "../src/core/osc.ts";
+import { blob, decodePacket, encodeMessage, int, str, type OscArg, type OscMessage } from "@synth-editors/osc";
 import { defaultDesk } from "./rig.ts";
 
 export interface FakeSwitches {

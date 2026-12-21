@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { send, strip } from "./addresses";
 import { argFor } from "./argFor";
 import { DeskClient, DeskTimeout, type Transport } from "./client";
-import { decodePacket, encodeMessage, float, int, str, type OscMessage } from "./osc";
+import { decodePacket, encodeMessage, float, int, str, type OscMessage } from "@synth-editors/osc";
 
 // A transport whose desk is scripted: `answer` decides the reply to each message the client sends.
 function scripted(answer: (m: OscMessage) => OscMessage | null = () => null) {

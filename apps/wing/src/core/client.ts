@@ -8,7 +8,7 @@ import { INFO, INFO_REPLIES, SUBSCRIBE } from "./addresses";
 import { argFor } from "./argFor";
 import { valueOf, type DeskValue } from "./value";
 import { DeskTimeout, parseInfo, type DeskInfo, type DeskLink, type LinkState } from "./link";
-import { decodePacket, encodeMessage, type OscArg, type OscMessage } from "./osc";
+import { decodePacket, encodeMessage, type OscArg, type OscMessage } from "@synth-editors/osc";
 
 export { DeskTimeout, parseInfo, type DeskInfo, type LinkState } from "./link";
 

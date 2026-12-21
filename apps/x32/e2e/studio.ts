@@ -8,7 +8,7 @@ import { fader, fx, send, strip, STRIP_COUNT, type Param } from "../src/core/add
 import type { DeskValue } from "../src/core/cache";
 import { desiredTargets } from "../src/core/desired";
 import { typeValue } from "../src/core/effects";
-import { int, str, type OscArg, type OscMessage } from "../src/core/osc";
+import { int, str, type OscArg, type OscMessage } from "@synth-editors/osc";
 import type { OperatorDesk } from "../src/core/operator";
 import { parsePresets, type Preset } from "../src/core/presets";
 import { parseRigFile } from "../src/core/rigFile";

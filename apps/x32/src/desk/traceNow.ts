@@ -2,7 +2,7 @@
 // seconds while the source plays, then say where the signal stops (core/trace.ts).
 
 import { bankAddress, METERS, Peaks } from "../core/meters";
-import { str } from "../core/osc";
+import { str } from "@synth-editors/osc";
 import type { PathRequest } from "../core/pathCheck";
 import type { PlanContext } from "../core/planner";
 import { banksOf, traceStages, traceText, type Stage } from "../core/trace";

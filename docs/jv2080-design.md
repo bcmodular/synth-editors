@@ -1,7 +1,10 @@
 # JV-2080 editor — design (draft)
 
 Status: **the editor, library, CC learn and a packaged build are done** (2026-11-24); what is left is in
-[jv2080-remaining.md](jv2080-remaining.md). It started as a TouchOSC plan in `touchosc-controllers` and moved here on
+[jv2080-remaining.md](jv2080-remaining.md). Built since, beyond this design's v1 scope: the controller matrix and
+the rest of the patch parameters ([jv2080-not-in-editor.md](jv2080-not-in-editor.md)), the patch library of all 768
+named patches (BROWSE, 2026-12-06), and writes to USER memory and a Performance tab (2026-12-08 and 12-09,
+[jv2080-performance-design.md](jv2080-performance-design.md)). The scope table below is v1 as it was planned. It started as a TouchOSC plan in `touchosc-controllers` and moved here on
 2026-11-14 so it follows the TB-3 and SP-404 apps' stack and conventions (see [PLAN.md](../PLAN.md)).
 
 - SysEx reference, checked against Roland's owner's manual: [jv2080-sysex-map.md](jv2080-sysex-map.md). It is the
@@ -212,9 +215,10 @@ Follows the TB-3's split:
 **Tests.** `npm run test:e2e:jv2080` runs the built app in Electron against a fake JV (`apps/jv2080/e2e/fakeJv.ts`)
 that keeps its memory by address, answers RQ1s, loads presets on a program change and has a stand-in controller:
 reading on start, edits with undo, the bank browser, EFX start values, a JV that doesn't answer, the library, a
-relaunch, the controllers and CC learn. `npm run test:jv2080` runs them on the real JV (`JV_PORT`, default H12MIDI-Pro
+relaunch, the controllers and CC learn, and since 2026-12-08 the USER backup and writes and the Performance tab
+(55 tests in all). `npm run test:jv2080` runs them on the real JV (`JV_PORT`, default H12MIDI-Pro
 Port 5): each test sends the JV its patch first and puts the JV's own back at the end; the tests that need the fake
-are skipped.
+are skipped (the write and Performance tests among them).
 
 ## Open questions
 
@@ -225,7 +229,7 @@ Need the JV-2080 on the bench:
 - ~~Raw → display for the EFX parameters, and that each type's list order is EFX Parameter 1–12.~~ Taken from
   tgoelles' measurements on a JV-2080 ([jv2080-max-for-live](https://github.com/tgoelles/jv2080-max-for-live)):
   the wire order differs from the manual's list for about half the types, and raw values index each parameter's
-  values (eg. −15…+15 dB = 0–30). Still unknown: the Hz / ms values of rates and times (74 parameters, raw 0–125
+  values (eg. −15…+15 dB = 0–30). Still unknown: the Hz / ms values of rates and times (75 parameters, raw 0–125
   or 0–126), shown raw for now.
 - ~~How the JV splits a tone RQ1 reply.~~ Answered on the bench (2026-11-14): it doesn't. Each tone comes back as
   a single DT1 carrying all 129 bytes, ~70 ms per tone over DIN.

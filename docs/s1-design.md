@@ -1,6 +1,9 @@
 # S-1 editor — design (draft)
 
-Status: **plan only** (2026-12-05). Nothing is built yet. Sources: Roland's S-1 owner's manual (v1.02, the MIDI
+Status: **steps 1 and 2 of the build order are built** (read, 2026-12-05; edit, 2026-12-06), with the pattern grid
+choosing patterns by program change and a packaged build (`npm run package:s1`). None of it has been tried on the
+S-1 yet. Steps 3 to 6 (Launchpad and CC learn, LIVE audio, restore, the sequence view) are not built; the mockup's
+audio meter and sequence strip are therefore not in the app. Sources: Roland's S-1 owner's manual (v1.02, the MIDI
 implementation chart on pp. 73–74, knob assignments p. 70, backup and restore p. 63, menus pp. 67–69), and
 [S1Utility](https://github.com/denzlobin/S1Utility) (C#/Avalonia, **GPL-3.0**), whose `docs/PRM_FORMAT.md` documents the
 `.PRM` backup format from hardware tests. S1Utility is a reference for facts only: no code is copied or ported from

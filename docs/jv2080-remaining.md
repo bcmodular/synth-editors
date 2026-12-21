@@ -3,7 +3,8 @@
 An inventory made 2026-11-16 from [jv2080-design.md](jv2080-design.md), [jv2080-not-in-editor.md](jv2080-not-in-editor.md),
 PLAN.md and the code in `apps/jv2080`; updated the same day after undo, the library, CC learn and the end-to-end
 tests went in, and again on 2026-11-24 after the controllers, CC learn on handles, the packaged build and the
-hardware test mode. Where these disagree, this list says which is current.
+hardware test mode, and on 2026-12-21 for the patch library, USER writes and the Performance tab. Where these
+disagree, this list says which is current.
 
 ## Where it stands
 
@@ -15,7 +16,13 @@ Phases 3, 4 and 5 are done. The editor has:
 - every patch parameter, the controller matrix and EFX control included;
 - undo / redo, the library sidebar (slots, sets, patch files, auditions), and CC learn from a controller;
 - a name and icon, and a packaged build (`npm run package:jv2080`);
-- end-to-end tests against a fake JV, and on the real one (`npm run test:jv2080`).
+- end-to-end tests against a fake JV, and on the real one (`npm run test:jv2080`);
+- BROWSE, the patch library of all 768 named patches (2026-12-06, §7);
+- WRITE to a USER slot, with a backup of the USER bank first, and a Performance tab: parts 6–10 on a desk, three EFX
+  buses, performances as `.jvperf` files, and a part's patch opened in the Patch tab when the part is selected
+  (2026-12-08 and 12-09). Its own to-do list is in
+  [jv2080-performance-design.md](jv2080-performance-design.md), "Where it stands": undo on the tab, the JV's mode
+  strip, Back up again, the desk's colours, and listening to EFX B and C. The 12-09 work hasn't been tried on the JV.
 
 ## 1. Check on the JV
 
@@ -96,7 +103,8 @@ Built 2026-11-16 (see jv2080-design.md, Phases). Left over:
 
 ## 6. Tests
 
-- [x] **End-to-end tests** (`npm run test:e2e:jv2080`, 19 tests) against a fake JV with a stand-in controller.
+- [x] **End-to-end tests** (`npm run test:e2e:jv2080`, 55 tests: editor 20, library 11, Performance 13, write 7,
+      CC 4) against a fake JV with a stand-in controller.
 - [x] A hardware mode (`npm run test:jv2080`, 2026-11-24) that restores the JV's patch afterwards; passing on the
       JV since 2026-11-25.
 - [x] Edits from the JV's own panel coming back into the editor.
@@ -107,7 +115,7 @@ Built 2026-11-16 (see jv2080-design.md, Phases). Left over:
 
 These were left out of v1 on purpose:
 - importing JV-1080 / JV-2080 bank dumps;
-- Performance mode (but see "A patch into a performance part" below);
+- ~~Performance mode~~ (built 2026-12-08: the Performance tab; the JV's own USER performances are still left out);
 - rhythm sets;
 - system settings;
 - expansion boards.

@@ -13,7 +13,7 @@ into a performance part". Addresses are from the manual, p. 188–189.
 | Parts for channels 6–9 | **Parts 6–9** (part = channel, the JV's default). Drums on channel 10 are **part 10**, the only part that holds a rhythm set. |
 | Where performances live | **In the app.** The chosen one is sent to the JV's temporary performance. The JV's 32 USER performances are never written. |
 | The JV's own performances | **Left out.** They stay reachable from the JV's panel. |
-| Editing a part's sound | **Pick and mix only.** A patch's sound is edited on the Patch tab. |
+| Editing a part's sound | **Pick and mix only.** A patch's sound is edited on the Patch tab. (Since 2026-12-09, selecting a part opens its patch there.) |
 | What a part can play | **A JV patch** (bank and number) **or a library patch**, sent whole into the part. |
 | Mixer | **A desk with sub-mixes**, like the SP-404 app's: part strips, EFX A / B / C buses, chorus and reverb, and the MIX, DIR 1 and DIR 2 outputs. |
 | Bus effects | **Edited on the bus**, with the Patch tab's EFX editor. |

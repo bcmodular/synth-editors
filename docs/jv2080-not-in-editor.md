@@ -1,5 +1,11 @@
 # JV-2080 editor — patch features not in the editor yet
 
+**Update, 2026-12-21:** nothing on this list is missing any more. Writing to USER memory and Performance mode, out
+of scope below, were built on 2026-12-08 ([jv2080-performance-design.md](jv2080-performance-design.md)), and open
+questions 1–3 at the end are answered (a library of one patch per `.syx`; WRITE with a backup of the USER bank
+first; a one-off preset scan). Questions 4–7 are still open, in [jv2080-remaining.md](jv2080-remaining.md) §3. The
+rest of this file is the record of how the parameters went in.
+
 **Update, 2026-11-24:** the controller matrix and the EFX control are in too (CONTROL in the mixer's header), so
 every patch parameter below is now in the editor.
 

@@ -1,8 +1,10 @@
 # X32 chat control: desk test checklist
 
-What's left to try on the real X32 Rack, as of 2026-11-29. Everything below is built and passes against the fake
-desk and a scripted model; the real model passes the prompt check (14 phrases). None of it has written to the real
-desk yet except the setup apply (22 Nov) and one FX library load into FX 8 (22 Nov). Tick items as you go and note
+What's left to try on the real X32 Rack, as of 2026-12-13. Everything below is built and passes against the fake
+desk and a scripted model; the real model passes the prompt check (14 phrases). What has written to the real desk:
+the setup apply and one FX library load into FX 8 (22 Nov), a snippet save, load and delete (25 Nov), and the FX 1-4
+defaults (29 Nov). The X32 was unplugged on 2026-12-19 for the Wing (docs/wing-patching.md), so the rest waits until
+it is connected again. Tick items as you go and note
 anything odd: a screenshot of the chat or the panel is enough.
 
 Every plan the app applies is read back. If something doesn't read back, it stops and says what it found: that's

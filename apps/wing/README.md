@@ -8,7 +8,9 @@ The Play tab:
 
 - **Chat:** ask for a send, an effect on a source, a setting, or why something is silent. It goes through the same
   plans as the panels: a change that takes something away waits for Apply. The API key is read from the Keychain
-  (service "Wing Chat Control", account "anthropic-api-key"; the X32 app's entry is used if there is none).
+  (service "Wing Chat Control", account "anthropic-api-key"; the X32 app's entry is used if there is none). To add
+  one, run `security add-generic-password -s "Wing Chat Control" -a anthropic-api-key -w`. The model is
+  `claude-haiku-5-5` unless `model` is set in `config.json` in the app's data folder.
 - **Tempo:** follows MIDI clock and keeps the delays' time on the beat.
 - **Sends:** send a source to a bus, or stop. A device's return is never sent to its own feed.
 - **Effects:** load one of the desk's 65 effects ([src/core/effectsCatalog.json](src/core/effectsCatalog.json)) into
@@ -25,7 +27,13 @@ is left to do by hand. Save a snapshot on the desk first: the app can't.
 Every write is to an address on a short allowed list, and is read back.
 
 What differs from the X32, what is ported and what is left are in [docs/wing-spec.md](../../docs/wing-spec.md).
-Nothing has been tried on a real Wing yet; the spec has the list for the first session with one.
+Nothing has been tried on a real Wing yet; the spec has the list for the first session with one. The studio's
+cabling for the Wing is in [docs/wing-patching.md](../../docs/wing-patching.md).
+
+Not ported from the X32 app: the live trace and meters, scenes and snippets, the extra-inputs takeover, the FX preset
+library (the Wing has none) and the prompt check against the real model, so the chat's prompt and tools have only
+met a scripted model. The rig file's fields and the troubleshooting notes are as in the
+[X32 app's README](../x32/README.md).
 
 ```bash
 npm run dev:wing                              # the app; on first run it finds the desk by broadcast

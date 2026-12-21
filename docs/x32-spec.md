@@ -3,6 +3,11 @@
 App: `apps/x32` in this repo. Its own Electron app, shaped like `apps/h12`. Repo conventions in CLAUDE.md
 take precedence over anything here.
 
+Status (2026-12-21): phases 0–8 of the build order are built; phase 9 is not. The Wing Rack is replacing the X32 Rack
+and SD16 in the studio (the X32 was unplugged on 2026-12-19, [wing-patching.md](wing-patching.md)), and the port to it
+is `apps/wing` ([wing-spec.md](wing-spec.md)). The desk checks still open in
+[x32-test-checklist.md](x32-test-checklist.md) need the X32 connected again.
+
 Type plain-language requests such as "route S-1 to the SP-404" or "add a synced delay as an insert on the TD-3", and
 the app makes the routing and effect changes on the Behringer X32 Rack over OSC. It is for setup and routing changes, so
 there's no clicking through X32-Edit. Faders, mutes and live send moves stay in X32-Edit (on a laptop or iPad).
@@ -23,8 +28,7 @@ works at once and shows up as drift until it's applied or written back into the 
   AES50-A (since 13 Dec) for 16 more inputs.
 - **Other clients:** X32-Edit on a laptop or iPad runs at the same time. This app must work alongside it.
 - **Rig:** `apps/x32/rig/studio.json` describes how the desk *should* be set up. The app reads how it *is* set up.
-- **Tempo bridge:** not built yet. It's built in this app (phase 5), reading
-  "Nome II Clock" itself. CoreMIDI lets the H12 app's Launchkey forwarder read the same port at the same time.
+- **Tempo bridge:** built in this app (phase 6), reading "Nome II Clock" itself. CoreMIDI lets the H12 app's Launchkey forwarder read the same port at the same time.
 - **Reference:** Patrick-Gilles Maillot, "Unofficial X32/M32 OSC Remote Protocol", and his X32 emulator for testing
   without the desk. Every OSC address in this plan is a starting point, to check against that document and the real
   desk.
@@ -151,6 +155,10 @@ All take names as the desk shows them, never channel numbers. All return a plan 
 | `undo()` | Reverse the last applied plan |
 
 `setSync` from the first draft is gone: a delay's note value lives on the desk (see Tempo bridge).
+
+The table is the plan's first list. As built (`src/core/tools.ts`, 17 tools, named in snake case) there are also
+`set_fx_type`, `find_presets`, `load_preset`, `check_path`, `trace_signal`, `check_rig` and `save_snippet`; the build
+order below says when each went in.
 
 ### Worked example: "route S-1 to the SP-404"
 
@@ -389,8 +397,8 @@ Each phase leaves the app runnable and ends with its tests passing, like the H12
    - Spare-channel user routing isn't needed: every source is on a channel since the 22 Nov layout, and ch 21-32
      are the DAW returns, so there are no spare channels.
    - Parameter tables since added: 3TAP and 4TAP (22 Nov), and the reverbs AMBI, RPLT, ROOM, CHAM, VREV, VRM, GATE and
-     RVRS (24 Nov), so the studio's Vintage Room can be tuned. Not yet: the modulation and dynamics types, and FX types
-     in the rig file.
+     RVRS (24 Nov), so the studio's Vintage Room can be tuned. Not yet: the modulation and dynamics types. FX types
+     went into the rig file on 29 Nov (see "Decided 29 Nov (three standard reverbs)").
    - **FX presets (22 Nov):** the desk's FX library holds 54 presets (`/-libs/fx/001-054/name`). A catalogue of them
      (name, type code, slots, a description and tags, written by Claude from each preset's settings) is in
      `apps/x32/rig/fx-presets.json`: they're Behringer's standard presets. The fake desk's library holds them in the

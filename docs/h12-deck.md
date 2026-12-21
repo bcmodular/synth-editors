@@ -45,8 +45,8 @@ pressed.
     recording).
 - **The strips** of three small screens on the right of each deck (display only, `src/core/deckStrip.ts`). Left:
   what the keys play, large (`ch 8`, or the SP-404's mode with its channel below; DAW), its sync mode, and the H12
-  (Ready, Writing, Waiting, or Problem: see the app). Right: what the chosen synth's channel on the Wing hears, and
-  two kept for later.
+  (Ready, Writing, Waiting, or Problem: see the app). Right: what the chosen synth's channel on the Wing hears, what went wrong in
+  Reaper (see **Playback**), and one kept for later.
 - **On a device key** the maker's logo and the name sit at the same heights on every key (`src/deck/keyImage.ts`,
   `LOGO_AT` and `NAME_AT`), so logos line up with logos and names with names; the OXI's logo is centred.
 - **The window's Deck tab** draws the same pictures as the decks (`src/deck/pictures.ts`), upright, with the strips

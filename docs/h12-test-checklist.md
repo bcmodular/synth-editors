@@ -1,6 +1,7 @@
 # H12 target switcher: hardware test checklist
 
-What's left to test on the hardware, as of 2026-12-05. Tick items as you go and note anything odd. The MIDI monitor
+What's left to test on the hardware, as of 2026-12-05 (sections 1–9), with the decks, Playback and Editor checks
+added on 2026-12-21 (section 10: built since, none ticked yet). Tick items as you go and note anything odd. The MIDI monitor
 logs each change the app makes (**App** rows) between the notes, so a screenshot of it shows what happened.
 
 ## Setup
@@ -111,6 +112,24 @@ volume).
 - [x] **First time with the deck** in [h12-deck.md](h12-deck.md) (2026-12-01): rev 2 (0300:3010), keys upright, key
       order right, 95px pictures fit, the strip on ids 16–18 turned like the keys. Blanks on quit, Ctrl-C included.
 - [ ] The OXI key.
+
+## 10. Two decks, Editor and Playback (docs/h12-deck.md)
+
+- [ ] **Both decks:** the left chooses the synth, the right shows its keys. If they're the wrong way round,
+      **Swap decks**; the sides survive a restart.
+- [ ] **One deck alone** keeps its side, and the other's keys work in the window's Deck tab.
+- [ ] **Unplug and replug a deck** with the app running: it comes back with all its keys and no error left behind.
+      **Recheck decks** finds one that didn't.
+- [ ] **Restart the app** with the keys on DAW: the right deck shows the synth chosen before, not blanks.
+- [ ] **The left deck with the window covered** or on another Space: its keys still draw.
+- [ ] **Editor:** on the TB-3, JV-2080, SP-404 and S-1, the key opens that editor on the Iiyama and the pointer
+      moves there; a second press brings the same window forward.
+- [ ] **Playback on the Wing** (never tried on the desk): the synth's channel switches to its recording and back,
+      and the right strip says which it hears. A channel following the desk's Main/Alt switch is taken off it first.
+- [ ] **All:** every recorded channel switches, and back.
+- [ ] **Playback in Reaper:** the same press moves the synth's tracks between their MIDI and Audio lanes. With
+      Reaper closed the Wing still switches and the strip says **No answer**.
+- [ ] **Reaper's record modes:** the numbers for force mono, stereo and MIDI (12, 13, 15 were from memory).
 
 ## Finish
 

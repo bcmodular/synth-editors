@@ -1,8 +1,12 @@
 # H12 target switcher — requirements
 
-App: `apps/h12` in this repo (not started). Repo conventions in CLAUDE.md take precedence over the stack suggestions here.
+App: `apps/h12` in this repo. Repo conventions in CLAUDE.md take precedence over the stack suggestions here.
 
-Pick one target synth, and the Launchkey 49 Mk4 and the DOREMIDI pedal both play that synth. The switch is done by writing routing and mapper settings to the CME H12MIDI Pro over SysEx, from a TypeScript module inside the existing Electron controller app.
+Status (2026-12-21): built as its own Electron app, and on test on the hardware. The check, target switching, the clock forwarder, sync modes, the clock guard and the dump with its rule check are in; what has been tried on the H12 is in [h12-test-checklist.md](h12-test-checklist.md) and `apps/h12/README.md`. Not built from this document: restore from a dump, saved presets of sync modes, live status (actions `0x06` / `0x07`), detecting HxMIDI Tools (the app only reminds you to close it), and the firmware 5.0 mapper format (the app won't switch targets on 5.0 or later).
+
+Since this was written the app has grown past it: two AJAZZ decks are the hardware switch, with an Editor key that opens the synth editors, and Playback keys that switch channels on the Wing Rack and track lanes in Reaper. Those are in [h12-deck.md](h12-deck.md). This document's "No other changes" rule is about the H12 only; what the app may write to the Wing and Reaper is in h12-deck.md › Playback.
+
+Pick one target synth, and the Launchkey 49 Mk4 and the DOREMIDI pedal both play that synth. The switch is done by writing routing and mapper settings to the CME H12MIDI Pro over SysEx, from a TypeScript module (first planned inside an existing Electron controller app).
 
 ## Context
 
@@ -226,7 +230,7 @@ Value ranges for "all values": word 0 and word 1 = `0x7F007F00`.
 - **Flash wear:** every write is saved to non-volatile memory. Only write on a target change, never in a loop, and skip writes whose value already matches.
 - **One writer:** HxMIDI Tools must be closed while the tool writes. Detect and warn if possible.
 - **SysEx port:** CME says to send to "its USB MIDI port". On start-up, send the status request `F0 00 20 63 0F 26 01 00 01 F7` (serial and firmware) to each H12 output port and use the one that answers. Check that this SysEx doesn't leak to synths on that lane; if it does, filter SysEx (message-filter bit 7) on the affected synth outputs, or ask before changing filters.
-- **Firmware check:** read the firmware from that status answer and warn if it's not 4.7 or later.
+- **Firmware check:** read the firmware from that status answer and warn if it's not 4.7 or later. (As built: it also refuses to switch targets on 5.0 or later, whose mapper format differs.)
 - **No other changes:** only touch the routing of inputs 25, 26 and 3 (the LPK25), mappers 18–23, the sync bits (9, 12–15) of the output message filters listed under Sync mode, the one-off change to input 24, and the clock bit (12) of the other inputs' message filters (Clock guard). Never touch channel filters, other inputs' routing, TRS type, preset names or USB reservations.
 
 ## Nice to have

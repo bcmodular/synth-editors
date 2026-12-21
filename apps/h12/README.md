@@ -3,18 +3,22 @@
 Picks one target synth for the Launchkey 49 Mk4 and the DOREMIDI pedal by writing routing and mapper settings to the
 CME H12MIDI Pro over SysEx. Requirements: [docs/h12-spec.md](../../docs/h12-spec.md).
 
-So far the app has a **read-only check** of the H12, **target switching** and **sync modes** (the only parts that
-write to the H12), a **MIDI monitor**, a **clock forwarder** for the Launchkey's arpeggiator, and a read-only **dump
-and rule check**, in four tabs:
+The app has a **read-only check** of the H12, **target switching**, **sync modes** and the **clock guard** (the only
+parts that write to the H12), a **MIDI monitor**, a **clock forwarder** for the Launchkey's arpeggiator, and a
+read-only **dump and rule check**. Two **AJAZZ decks** are its hardware switch: they choose the synth, open its
+editor, and switch its channel on the Wing Rack and its tracks in Reaper between live and recorded. It has four tabs:
 
 - **Deck** (shown at first): the two AJAZZ decks' keys and strips, drawn as the decks show them; a click does what a
   press on a deck does. Under them only problems and a line saying what the last press did.
 - **Sync**: every device's sync mode at once, All External, and Start/Stop from the Nome II.
 - **MIDI monitor**: the log, and **Enable**, the H12's copy to the Mac.
-- **Device status**: the H12 check with the backup (**Back up now**, **Restore**), the AJAZZ deck's connection and
-  brightness, the Launchkey clock, and the dump with its rule check.
+- **Device status**: the H12 check with the backup (**Back up now**, **Restore**), the AJAZZ decks' connection and
+  brightness (**Recheck decks** looks for them again, **Swap decks** swaps their sides), the Launchkey clock, and the
+  dump with its rule check.
 
-The window's position and size are kept between runs.
+The window's position and size are kept between runs. If its display turns up after the app (a DisplayLink screen at
+login), the window opens at the default place and goes back to its own when the display arrives. The synth chosen on
+the left deck is kept too, so the right deck isn't blank at start-up.
 
 ## Read-only check
 

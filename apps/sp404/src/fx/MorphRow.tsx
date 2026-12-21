@@ -2,7 +2,7 @@
 // the morph colour), and the track blends the bus's values towards it. Turning morph off keeps the blend.
 
 import type { Bus } from "../core/fxTypes";
-import { useValueDrag } from "../ui/useValueDrag";
+import { useValueDrag } from "@synth-editors/ui";
 import type { Fx } from "./useFx";
 
 const STEPS = 100;

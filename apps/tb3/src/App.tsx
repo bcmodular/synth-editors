@@ -22,7 +22,7 @@ import { LibraryBrowser } from "./editor/LibraryBrowser";
 import { MorphBlock, PatchBlock, SetBlock } from "./editor/PatchesBlock";
 import { AssignBlock, PerformBlock, Tb3Block } from "./editor/TopStrip";
 import { demoPatch } from "./editor/demoPatch";
-import { useFitZoom } from "./editor/useFitZoom";
+import { useFitZoom } from "@synth-editors/ui";
 import { LearnBar } from "./editor/CcSettings";
 import { SettingsWindow } from "./editor/SettingsWindow";
 import { useCcLearn } from "./editor/useCcLearn";
@@ -36,8 +36,8 @@ import { useSetActions } from "./editor/useSetActions";
 import { useSettingsWindow } from "./editor/useSettingsWindow";
 import { useTb3Audio } from "./editor/useTb3Audio";
 import { useTb3Midi } from "./editor/useTb3Midi";
-import { useUndoKeys } from "./editor/useUndoKeys";
-import { DialogHost } from "./ui/Dialog";
+import { useUndoKeys } from "@synth-editors/ui";
+import { DialogHost } from "@synth-editors/ui";
 import { TooltipLayer } from "./ui/Tooltip";
 
 // Esc backs out of one thing at a time: CC learn, slot modes, then assign mode.

@@ -101,7 +101,7 @@ After the first editor, a more compact layout, decided with the user:
   the type changes, so the editor sends the start values after the type (decided 2026-11-15).
 - What the editor can't set yet: [jv2080-not-in-editor.md](jv2080-not-in-editor.md).
 - LFO drawing / routing view: dropped (2026-11-14), not needed. **Fit zoom** ✅ (2026-11-15): the editor is laid out
-  at 1920 px wide and zoomed with CSS `zoom` to fit the window (`editor/useFitZoom.ts`, after the TB-3's); popovers
+  at 1920 px wide and zoomed with CSS `zoom` to fit the window (`useFitZoom`, now in `packages/ui`); popovers
   live inside it and divide screen positions by the zoom.
 - **Chorus and reverb** get dedicated layouts like the SP-404's, stacked; the patch settings always visible beside
   them. ✅
@@ -216,7 +216,7 @@ Follows the TB-3's split:
 that keeps its memory by address, answers RQ1s, loads presets on a program change and has a stand-in controller:
 reading on start, edits with undo, the bank browser, EFX start values, a JV that doesn't answer, the library, a
 relaunch, the controllers and CC learn, and since 2026-12-08 the USER backup and writes and the Performance tab
-(55 tests in all). `npm run test:jv2080` runs them on the real JV (`JV_PORT`, default H12MIDI-Pro
+(45 tests in all). `npm run test:jv2080` runs them on the real JV (`JV_PORT`, default H12MIDI-Pro
 Port 5): each test sends the JV its patch first and puts the JV's own back at the end; the tests that need the fake
 are skipped (the write and Performance tests among them).
 

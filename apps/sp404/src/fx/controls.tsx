@@ -2,7 +2,7 @@
 // note-value matrix and large latching buttons. Each works on a raw value (0–127); discrete ones set the raw
 // value where a step starts.
 
-import { useValueDrag } from "../ui/useValueDrag";
+import { useValueDrag } from "@synth-editors/ui";
 
 export interface StepOption {
   label: string;

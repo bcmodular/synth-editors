@@ -7,8 +7,8 @@ import { currentPatch } from "./sessionState";
 import type { MorphState, SessionState } from "./sessionState";
 import * as history from "./undoHistory";
 import type { History } from "./undoHistory";
-import { useLatest } from "./useLatest";
-import type { Latest } from "./useLatest";
+import { useLatest } from "@synth-editors/ui";
+import type { Latest } from "@synth-editors/ui";
 
 interface UndoDeps {
   session: Latest<SessionState>;

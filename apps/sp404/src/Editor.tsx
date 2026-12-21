@@ -27,7 +27,7 @@ import { ScopeView } from "./scope/ScopeView";
 import { useScopeSet } from "./scope/useScopeSet";
 import { SettingsPanel } from "./settings/SettingsPanel";
 import { useSettings } from "./settings/useSettings";
-import { useFitZoom } from "./ui/useFitZoom";
+import { useFitZoom } from "@synth-editors/ui";
 
 interface TopBarProps {
   device: Device;

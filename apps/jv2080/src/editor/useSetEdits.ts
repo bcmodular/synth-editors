@@ -7,7 +7,7 @@ import type { Slot, Slots } from "../core/patchSet";
 import * as rules from "./sessionState";
 import type { Move, SessionState } from "./sessionState";
 import type { JvSender } from "./useJvSender";
-import type { Latest } from "./useLatest";
+import type { Latest } from "@synth-editors/ui";
 import type { Undo } from "./useUndo";
 
 type Store = Latest<SessionState>;

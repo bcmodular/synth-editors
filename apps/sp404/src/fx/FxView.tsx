@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { FxDef, FxId } from "../core/fxTypes";
-import { useSize } from "../ui/useSize";
+import { useSize } from "@synth-editors/ui";
 import { isSyncOn, syncParam } from "../core/fx";
 import { setInView } from "./FxControls";
 import { FX_LAYOUT } from "./fxLayout";

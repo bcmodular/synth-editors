@@ -5,7 +5,7 @@ import { getRaw } from "../core/patch";
 import { paramById } from "../core/params";
 import { Knob } from "../ui/Knob";
 import { Section } from "../ui/controls";
-import { KEYS } from "../ui/platform";
+import { KEYS } from "@synth-editors/ui";
 import { ASSIGN_SLOTS, useEditor } from "./EditorContext";
 import { PERFORM_HELP } from "../core/help";
 import { sectionHelp } from "./help/content";

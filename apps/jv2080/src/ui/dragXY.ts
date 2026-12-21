@@ -2,7 +2,7 @@
 // gives the value it starts from, its range and how many px drag across the whole range; the values accumulate as
 // floats and are reported rounded. Shift = fine. Movement is in the layout's own px (undoing the fit zoom).
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { getZoom } from "./zoom";
+import { getZoom } from "@synth-editors/ui";
 
 const FINE = 0.15;
 

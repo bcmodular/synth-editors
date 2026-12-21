@@ -1,6 +1,6 @@
 // Knob and channel fader, adapted from the SP-404 app (apps/sp404/src/fx/controls.tsx and ui/controls.tsx) to take
 // any raw range. Drag up / down (Shift = fine), wheel steps, double-click resets.
-import { useValueDrag } from "./useValueDrag";
+import { useValueDrag } from "@synth-editors/ui";
 
 export interface RangeProps {
   value: number;

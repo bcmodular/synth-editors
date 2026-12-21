@@ -1,5 +1,5 @@
-// Copied from apps/sp404/src/ui/useValueDrag.ts (itself adapted from the TB-3 app's). Value interaction: relative
-// drag (Shift = fine), double-click reset, wheel steps, with an optional minimum.
+// Value interaction: relative drag (Shift = fine), double-click reset, wheel steps, with an optional minimum (the
+// SP-404's pan runs 14–114).
 import { useEffect, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { getZoom } from "./zoom";

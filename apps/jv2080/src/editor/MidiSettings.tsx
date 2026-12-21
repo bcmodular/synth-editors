@@ -3,7 +3,7 @@
 
 import { useRef, useState } from "react";
 import type { JvLink } from "../link/useJvLink";
-import { useDismiss } from "../ui/useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 
 const SIXTEEN = Array.from({ length: 16 }, (_, i) => i);
 const FIRST_DEVICE_ID = 0x10; // shown as 17 on the JV

@@ -83,8 +83,9 @@ From the open questions in [jv2080-not-in-editor.md](jv2080-not-in-editor.md#ope
 6. **The "⋯" popovers**, or an expanded single-tone view (the JV's Palette idea)?
 7. **TAP-SYNC in Tone Delay:** probably not on the JV-2080. Hide it, or leave it?
 8. From the design: copy the TB-3's library and controls again, or extract `packages/ui` and
-   `packages/bank-files` first? *Copied again for now* (each copied file says so in its first line); extracting is
-   still worth doing now that three apps share them.
+   `packages/bank-files` first? *Copied again at first.* The small shared pieces went to `packages/ui` on
+   2026-12-21 (fit zoom, value drag, dialogs, undo keys and a few hooks). The library browser, undo history, set
+   files and the Knob are still copies in each app.
 9. **Morph** (the TB-3's, byte-wise): v1 or later?
 
 ## 4. Phase 4 — library ✅
@@ -103,8 +104,8 @@ Built 2026-11-16 (see jv2080-design.md, Phases). Left over:
 
 ## 6. Tests
 
-- [x] **End-to-end tests** (`npm run test:e2e:jv2080`, 55 tests: editor 20, library 11, Performance 13, write 7,
-      CC 4) against a fake JV with a stand-in controller.
+- [x] **End-to-end tests** (`npm run test:e2e:jv2080`, 45 tests: editor 12, library 10, Performance 13, write 7,
+      CC 3) against a fake JV with a stand-in controller.
 - [x] A hardware mode (`npm run test:jv2080`, 2026-11-24) that restores the JV's patch afterwards; passing on the
       JV since 2026-11-25.
 - [x] Edits from the JV's own panel coming back into the editor.

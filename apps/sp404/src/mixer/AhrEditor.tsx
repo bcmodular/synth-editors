@@ -3,8 +3,8 @@
 
 import { useRef } from "react";
 import type { MixerPad, MixField } from "../core/mixer";
-import { useDismiss } from "../ui/useDismiss";
-import { useValueDrag } from "../ui/useValueDrag";
+import { useDismiss } from "@synth-editors/ui";
+import { useValueDrag } from "@synth-editors/ui";
 import { padLabel } from "./banks";
 
 // Attack and release run 0–127, hold 1–100 (as the device stores them).

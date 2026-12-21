@@ -11,7 +11,7 @@ import type { Stage } from "../ui/EnvelopeEditor";
 import { Section, Segmented, Stepper } from "../ui/controls";
 import type { SegOption } from "../ui/controls";
 import { WaveView } from "../ui/WaveView";
-import { useSize } from "../ui/useSize";
+import { useSize } from "@synth-editors/ui";
 import { XmodMatrix } from "../ui/XmodMatrix";
 import { useEditor } from "./EditorContext";
 import { LiveWave } from "./LiveWave";

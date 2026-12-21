@@ -5,8 +5,8 @@ import { useRef } from "react";
 import type { ReactNode } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { spreadTags } from "./envTags";
-import { useValueDrag } from "./useValueDrag";
-import { getZoom } from "./zoom";
+import { useValueDrag } from "@synth-editors/ui";
+import { getZoom } from "@synth-editors/ui";
 
 export type Stage = "a" | "d" | "s" | "r";
 const STAGES: Stage[] = ["a", "d", "s", "r"];

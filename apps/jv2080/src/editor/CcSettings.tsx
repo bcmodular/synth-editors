@@ -4,7 +4,7 @@ import type { CcAssignment, CcMode } from "@synth-editors/cc-learn";
 import type { PortInfo } from "@synth-editors/midi";
 import { useRef, useState } from "react";
 import type { JvLink } from "../link/useJvLink";
-import { useDismiss } from "../ui/useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 import { MODES, targetLabel } from "./ccTargets";
 import type { CcLearn } from "./useCcLearn";
 

@@ -5,7 +5,7 @@ import { efxTypes } from "../core/efx";
 import type { EfxButton, EfxNum, EfxSlot, EfxType } from "../core/efx";
 import { getEfxRaw, getEfxType } from "../core/patch";
 import { Knob } from "../ui/Knob";
-import { useSize } from "../ui/useSize";
+import { useSize } from "@synth-editors/ui";
 import { LedButton, Section, Segmented } from "../ui/controls";
 import { efxTarget } from "./ccTargets";
 import { useEditor } from "./EditorContext";

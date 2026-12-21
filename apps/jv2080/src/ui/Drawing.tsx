@@ -1,7 +1,7 @@
 // Building blocks for the effect drawings: an SVG as wide as its box, and a draggable handle.
 
 import { useState, type PointerEvent, type ReactNode } from "react";
-import { useSize } from "./useSize";
+import { useSize } from "@synth-editors/ui";
 
 // A drawing filling its box's width, and its height too when none is given (the box is then sized by the layout);
 // `children` gets the size to draw at.

@@ -6,7 +6,7 @@ import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { canLoad } from "../core/fx";
 import type { Bus, FxId } from "../core/fxTypes";
-import { useDismiss } from "../ui/useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 import { FX_GROUPS } from "./fxGroups";
 
 const CELLS = 8;

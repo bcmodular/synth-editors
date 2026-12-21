@@ -1,8 +1,8 @@
 // An encoder (after the JV-2080 app's ui/Knob.tsx, itself from the SP-404's): a cap in the section's colour (--led)
 // with a dark pointer, a ring showing the value (from the centre for bipolar ones), the label and value under it.
 // Drag up and down (Shift = fine), scroll to step, double-click to reset.
-import { knobArc } from "./knobArc";
-import { useValueDrag } from "./useValueDrag";
+import { knobArc } from "@synth-editors/ui";
+import { useValueDrag } from "@synth-editors/ui";
 
 export interface KnobProps {
   label: string;

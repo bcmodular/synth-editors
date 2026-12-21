@@ -20,6 +20,7 @@
     "@playwright/test": "^1.65.0",
     "@synth-editors/cc-learn": "*",
     "@synth-editors/midi": "*",
+    "@synth-editors/ui": "*",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",

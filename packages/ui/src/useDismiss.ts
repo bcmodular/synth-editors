@@ -1,13 +1,14 @@
-// Copied from apps/jv2080/src/ui/useDismiss.ts (itself from apps/sp404/src/ui/useDismiss.ts).
 // Close a panel on Escape or on a press outside it. `keep` (a selector) names panels opened from this one, such as a
-// chooser: presses in them don't close it, and while one is open Escape is left to it.
+// chooser: presses in them don't close it, and while one is open Escape is left to it. `enabled` false switches it
+// off altogether (the SP-404's help, while its chooser is up).
 import { useEffect, type RefObject } from "react";
 
 const keepOpen = (keep: string | undefined, target: Element) => !!keep && !!target.closest?.(keep);
 const childOpen = (keep: string | undefined) => !!keep && !!document.querySelector(keep);
 
-export function useDismiss(ref: RefObject<HTMLElement | null>, onClose: () => void, keep?: string) {
+export function useDismiss(ref: RefObject<HTMLElement | null>, onClose: () => void, keep?: string, enabled = true) {
   useEffect(() => {
+    if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !childOpen(keep)) onClose();
     };
@@ -22,5 +23,5 @@ export function useDismiss(ref: RefObject<HTMLElement | null>, onClose: () => vo
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("pointerdown", onDown, true);
     };
-  }, [ref, onClose, keep]);
+  }, [ref, onClose, keep, enabled]);
 }

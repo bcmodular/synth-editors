@@ -1,5 +1,5 @@
 // Mixer controls drawn as in the Layout D mockup: a channel fader with a cap and a pan knob.
-import { useValueDrag } from "./useValueDrag";
+import { useValueDrag } from "@synth-editors/ui";
 
 export interface ValueProps {
   value: number;

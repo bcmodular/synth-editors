@@ -5,7 +5,7 @@
 import { useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useDismiss } from "../../ui/useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 import type { VoiceSection } from "../../core/help";
 import { HotContext, useHot } from "./hot";
 import { VoiceDiagram } from "./VoiceDiagram";

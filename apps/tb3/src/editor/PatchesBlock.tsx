@@ -9,11 +9,11 @@ import type { CSSProperties, DragEvent, MouseEvent as ReactMouseEvent, PointerEv
 import type { Patch } from "../core/patch";
 import { nameFromPath } from "../core/patchSet";
 import { HFader } from "../ui/Fader";
-import { ContextMenu } from "../ui/Dialog";
-import { askName, confirmed, menuAt, useDialog } from "../ui/dialogs";
-import type { MenuState } from "../ui/dialogs";
+import { ContextMenu } from "@synth-editors/ui";
+import { askName, confirmed, menuAt, useDialog } from "@synth-editors/ui";
+import type { MenuState } from "@synth-editors/ui";
 import { Section } from "../ui/controls";
-import { copyHeld } from "../ui/platform";
+import { copyHeld } from "@synth-editors/ui";
 import { PATCH_DRAG_TYPE, SLOT_DRAG_TYPE } from "./dragTypes";
 import { rowColour } from "./slotColours";
 import { MORPH_RATES } from "./useSession";

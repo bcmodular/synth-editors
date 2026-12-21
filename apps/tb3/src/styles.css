@@ -84,7 +84,7 @@ button:focus-visible {
   word-spacing: normal;
 }
 
-/* Fixed design size, zoomed to fit the window (editor/useFitZoom.ts). */
+/* Fixed design size, zoomed to fit the window (useFitZoom in packages/ui). */
 .fit body {
   overflow: hidden;
 }

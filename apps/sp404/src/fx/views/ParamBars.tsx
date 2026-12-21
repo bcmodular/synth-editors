@@ -3,7 +3,7 @@
 
 import { displayValue, isSyncOn, syncParam } from "../../core/fx";
 import type { FxParam } from "../../core/fxTypes";
-import { useValueDrag } from "../../ui/useValueDrag";
+import { useValueDrag } from "@synth-editors/ui";
 import { hotSvgProps, useHot } from "../hot";
 import type { ViewProps } from "./types";
 

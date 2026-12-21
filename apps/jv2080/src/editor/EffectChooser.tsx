@@ -4,7 +4,7 @@
 import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { EFX_CELLS, EFX_GROUPS } from "../core/efxGroups";
-import { useDismiss } from "../ui/useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 
 export function EffectChooser({ current, onPick, onClose }: { current: number; onPick: (type: number) => void; onClose: () => void }) {
   const panel = useRef<HTMLDivElement>(null);

@@ -7,7 +7,7 @@
 import { useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Flow, FlowGet } from "../../core/efxHelp";
-import { useDismiss } from "../../ui/useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 import { FlowDiagram } from "./FlowDiagram";
 import { HotContext } from "./hot";
 

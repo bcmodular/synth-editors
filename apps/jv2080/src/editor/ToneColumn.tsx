@@ -14,7 +14,7 @@ import { PickTitle } from "../ui/PickTitle";
 import { HelpButton } from "./help/HelpPanel";
 import { Lit } from "./help/Lit";
 import { sectionContentHook } from "./help/sectionContent";
-import { useSize } from "../ui/useSize";
+import { useSize } from "@synth-editors/ui";
 import { paramTarget } from "./ccTargets";
 import { TONE_COLOURS, tintVars } from "./colours";
 import { useEditor } from "./EditorContext";

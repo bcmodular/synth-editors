@@ -3,7 +3,7 @@ import { useState } from "react";
 import { currentTone } from "../core/session";
 import { useLibrary } from "../link/useLibrary";
 import { useS1Link } from "../link/useS1Link";
-import { useFitZoom } from "../ui/useFitZoom";
+import { useFitZoom } from "@synth-editors/ui";
 import { EditContext } from "./controls";
 import { Panels } from "./Panels";
 import { Settings } from "./Settings";
@@ -11,7 +11,7 @@ import { Sidebar } from "./Sidebar";
 import { TopStrip } from "./TopStrip";
 import { useEditing } from "./useEditing";
 import { useSession } from "./useSession";
-import { useUndoKeys } from "./useUndoKeys";
+import { useUndoKeys } from "@synth-editors/ui";
 
 export function Editor() {
   const link = useS1Link();

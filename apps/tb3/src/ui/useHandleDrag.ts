@@ -1,7 +1,7 @@
 // Dragging a handle in a drawing (after the SP-404's views/useHandleDrag.ts): sideways moves one value, up and down
 // another, relative to where the drag started (Shift = fine). Each axis has its own range, crossed in `px` layout px.
 import type { PointerEvent as ReactPointerEvent } from "react";
-import { getZoom } from "./zoom";
+import { getZoom } from "@synth-editors/ui";
 
 export interface DragAxis {
   get: () => number; // the value now (read when the drag starts)

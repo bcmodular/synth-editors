@@ -2,7 +2,7 @@
 // or on a drawing's handle or an envelope point, picks it instead of changing it, and the target being listened for
 // is marked. Esc cancels learning.
 import { useEffect } from "react";
-import { useDialog } from "../ui/dialogs";
+import { useDialog } from "@synth-editors/ui";
 import { setDragPicker, type CcPick } from "../ui/dragXY";
 import type { CcLearn } from "./useCcLearn";
 

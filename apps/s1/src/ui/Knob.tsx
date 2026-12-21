@@ -2,8 +2,8 @@
 // showing the value (from the centre for bipolar ones), the label and value under it. Values are in the parameter's
 // own range (min–max). A mark beside the value says where it came from (core/session.ts): B from the backup, ? not
 // known, none when it's live. Without onChange it only shows the value (a parameter with no CC).
-import { knobArc } from "./knobArc";
-import { useValueDrag } from "./useValueDrag";
+import { knobArc } from "@synth-editors/ui";
+import { useValueDrag } from "@synth-editors/ui";
 
 export type Mark = "live" | "backup" | "unknown" | "readonly";
 

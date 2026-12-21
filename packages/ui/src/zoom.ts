@@ -1,4 +1,4 @@
-// The editor's fit zoom: CSS `zoom` on the root, set by editor/useFitZoom.ts. Pointer events
+// The editor's fit zoom: CSS `zoom` on the root, set by useFitZoom.ts. Pointer events
 // report viewport px, so drags divide their movement by it to work in the layout's own px.
 let current = 1;
 

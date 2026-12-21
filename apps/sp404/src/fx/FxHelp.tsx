@@ -7,7 +7,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { fxHelp, helpRows, loadsOn } from "../core/fxHelp";
 import type { Bus, FxDef, FxId } from "../core/fxTypes";
-import { useDismiss } from "../ui/useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 import { EffectChooser } from "./EffectChooser";
 import { HotContext, hotProps, type Hot } from "./hot";
 
@@ -40,7 +40,7 @@ function FxHelpPanel({ fx, bus, label, values, colour, side, onChoose, onClose }
   const [choosing, setChoosing] = useState(false);
   const [lit, setLit] = useState<ReadonlySet<string>>(new Set());
   const hot: Hot = { active: true, hot: lit, hover: (keys) => setLit(new Set(keys)) };
-  useDismiss(panel, onClose, !choosing);
+  useDismiss(panel, onClose, undefined, !choosing);
   const help = fxHelp(fx.id);
   const host = document.querySelector<HTMLElement>(".ld") ?? document.body;
   return createPortal(

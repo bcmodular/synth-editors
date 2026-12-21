@@ -6,7 +6,7 @@ import { noteName, padNote, type MidiMode, type PadMidiSettings } from "../core/
 import type { ScopeSet } from "../scope/useScopeSet";
 import type { Fx } from "../fx/useFx";
 import { LibraryFields } from "./LibraryFields";
-import { useDismiss } from "../ui/useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 import { BASE_CHANNEL_RANGE, NOTE_OFFSET_RANGE, type Settings } from "./useSettings";
 
 export interface SettingsPanelProps {

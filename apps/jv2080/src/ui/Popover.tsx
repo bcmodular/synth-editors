@@ -1,12 +1,12 @@
 // A small panel opened from a button, next to it: for the less-used controls of a part (a tone's "more" settings,
 // the structure of a tone pair, the key and velocity ranges). It takes the colour of where its button sits, stays
 // inside the window, and closes on Escape or a press outside. It lives inside the editor, so it zooms with it
-// (editor/useFitZoom.ts): screen positions are divided by the zoom to place it in the editor's own px.
+// (useFitZoom in packages/ui): screen positions are divided by the zoom to place it in the editor's own px.
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useDismiss } from "./useDismiss";
-import { getZoom } from "./zoom";
+import { useDismiss } from "@synth-editors/ui";
+import { getZoom } from "@synth-editors/ui";
 
 interface Anchor {
   left: number;

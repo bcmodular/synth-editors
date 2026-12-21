@@ -20,7 +20,7 @@ import * as rules from "./sessionState";
 import type { SessionState } from "./sessionState";
 import { useJvSender, type JvSender } from "./useJvSender";
 import { persistSession, restoreSession } from "./sessionPersist";
-import { useLatest, type Latest } from "./useLatest";
+import { useLatest, type Latest } from "@synth-editors/ui";
 import { useSetEdits, type SessionCore } from "./useSetEdits";
 import { useUndo } from "./useUndo";
 

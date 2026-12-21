@@ -222,7 +222,7 @@ input {
   padding: 10px 16px 30px;
   min-width: 1200px;
 }
-/* A fixed design size, zoomed to fit the window (editor/useFitZoom.ts). */
+/* A fixed design size, zoomed to fit the window (useFitZoom in packages/ui). */
 .fit body {
   overflow: hidden;
 }

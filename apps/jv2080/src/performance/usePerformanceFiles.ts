@@ -5,7 +5,7 @@ import { useCallback } from "react";
 import { nameFromPath } from "../core/patchSet";
 import { PERFORMANCE_EXT, performanceFromJson, performanceToJson } from "../core/performanceFile";
 import type { WriteNew } from "../editor/useWriteNew";
-import { useDialog } from "../ui/dialogs";
+import { useDialog } from "@synth-editors/ui";
 import type { Performances } from "./usePerformances";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));

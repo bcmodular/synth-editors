@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JvLink } from "../link/useJvLink";
 import { readPatch } from "../link/readPatch";
 import { bufferToPatch, emptyPatch, type Patch } from "../core/patch";
-import { DialogHost } from "../ui/Dialog";
+import { DialogHost } from "@synth-editors/ui";
 import { CcSettings, LearnBar } from "./CcSettings";
 import { CommonRow } from "./CommonRow";
 import { isDemo } from "./demoPatch";
@@ -24,13 +24,13 @@ import { usePatchKnowledge } from "./PatchBrowser";
 import { TopStrip, type Tab } from "./TopStrip";
 import { useCcLearn } from "./useCcLearn";
 import { useController } from "./useController";
-import { useFitZoom } from "./useFitZoom";
+import { useFitZoom } from "@synth-editors/ui";
 import { useJvSession, type JvSession } from "./useJvSession";
 import { useLearnPick } from "./useLearnPick";
 import { useLibrary, walk, type LibEntry, type Library } from "./useLibrary";
 import { useSetActions } from "./useSetActions";
 import { useWriteNew } from "./useWriteNew";
-import { useUndoKeys } from "./useUndoKeys";
+import { useUndoKeys } from "@synth-editors/ui";
 
 // What shows before there's a patch to edit.
 function waitingMessage(portsReady: boolean, readFailed: boolean): string {

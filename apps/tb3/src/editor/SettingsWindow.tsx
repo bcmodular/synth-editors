@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { PROFILE_ORDER, profileNamed } from "@synth-editors/launchpad";
-import { useDismiss } from "../ui/useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 import { CcPane } from "./CcSettings";
 import type { CcLearn } from "./useCcLearn";
 import type { LaunchpadSettings } from "./useLaunchpad";

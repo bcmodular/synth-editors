@@ -5,7 +5,7 @@
 import { useEffect, useId, useRef } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { EQ_MAX_HZ, EQ_MIN_HZ } from "../core/eqResponse";
-import { getZoom } from "./zoom";
+import { getZoom } from "@synth-editors/ui";
 
 const RANGE_DB = 24; // ± shown
 const FINE = 0.15;

@@ -2,7 +2,7 @@
 // steps per layout px (Shift for fine), relative to where the drag started, as in the designs.
 
 import { useRef, type PointerEvent as ReactPointerEvent } from "react";
-import { getZoom } from "../../ui/zoom";
+import { getZoom } from "@synth-editors/ui";
 
 export interface DragAxis {
   index: number; // the parameter it moves

@@ -2,7 +2,7 @@
 // before replacing one with the same name. Shared by the set, patch and performance "Save as".
 
 import { useCallback } from "react";
-import { confirmed, useDialog } from "../ui/dialogs";
+import { confirmed, useDialog } from "@synth-editors/ui";
 import { joinPath } from "./useLibrary";
 
 const isExists = (e: unknown) => (e instanceof Error ? e.message : String(e)).includes("EXISTS:");

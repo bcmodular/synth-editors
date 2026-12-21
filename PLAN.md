@@ -42,9 +42,11 @@ packages/
   cc-learn/       CC assignments, takeover modes, parsing stored assignments
   audio/          USB audio input, and the scopes' pure pieces (meters, spectrum, spectrogram)
   editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
+  ui/             What the editors' windows share: fit zoom, value drag, dialogs, undo keys, small hooks
 ```
 
-Each app keeps its own set files, dialogs and controls: the planned `bank-files` and `ui` packages were never needed.
+Each app keeps its own set files, controls and styles: the planned `bank-files` package was never built, and `ui`
+(2026-12-21) holds only the pieces that were the same in every editor.
 
 ## CC learn and controller behaviour
 

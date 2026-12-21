@@ -1,6 +1,6 @@
 // Horizontal fader in the style of the knobs (after the JV-2080's channel faders): a recessed slot, the level in the
 // section's colour (from the centre for bipolar values), a grip cap with a coloured line, and the value beside it.
-import { useValueDrag } from "./useValueDrag";
+import { useValueDrag } from "@synth-editors/ui";
 
 export interface FaderProps {
   value: number;

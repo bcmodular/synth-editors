@@ -7,7 +7,7 @@ import { currentPatch, type SessionState } from "./sessionState";
 import { mergeFor } from "./undoGesture";
 import * as history from "./undoHistory";
 import type { History } from "./undoHistory";
-import { useLatest, type Latest } from "./useLatest";
+import { useLatest, type Latest } from "@synth-editors/ui";
 
 export interface UndoDeps {
   session: Latest<SessionState>;

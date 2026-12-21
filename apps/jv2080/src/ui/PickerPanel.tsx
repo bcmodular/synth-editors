@@ -4,7 +4,7 @@
 
 import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { useDismiss } from "./useDismiss";
+import { useDismiss } from "@synth-editors/ui";
 
 export interface Filter {
   name: string;

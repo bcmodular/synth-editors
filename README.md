@@ -8,15 +8,23 @@ Also here:
 
 - **JV-2080 editor and librarian**, with CC learn, for the Roland JV-2080 over SysEx. Design notes in
   [docs/jv2080-design.md](docs/jv2080-design.md).
+- **S-1 editor**, for the Roland AIRA Compact S-1 over CCs and its USB backup drive. Reading and editing are built;
+  the rest of the plan is in [docs/s1-design.md](docs/s1-design.md).
 - **H12 target switcher**: picks one target synth for a Launchkey 49 Mk4 and a DOREMIDI pedal by writing routing and
-  mapper settings to a CME H12MIDI Pro. See [apps/h12/README.md](apps/h12/README.md).
+  mapper settings to a CME H12MIDI Pro. Two AJAZZ key decks are its hardware switch: they choose the synth, open its
+  editor, and switch its channels on the Wing and its tracks in Reaper between live and recorded. See
+  [apps/h12/README.md](apps/h12/README.md).
 - **X32 chat control**, for setting up and re-routing a Behringer X32 Rack in plain language over OSC ("route the S-1
   to the sampler", "an 80s gated reverb on the drum machine"), and keeping the desk matched to a rig file. See
   [apps/x32/README.md](apps/x32/README.md), including how to set it up for your own desk.
+- **Wing chat control**, a port of the X32 app to the Behringer Wing Rack over its native protocol (OSC as the
+  fallback). Not yet tried on a desk. See [apps/wing/README.md](apps/wing/README.md).
+- **Song Manager**, so far only a bridge to Reaper (a Lua script and a TypeScript client). See
+  [apps/song-manager/README.md](apps/song-manager/README.md).
 
-Status: the **TB-3 Editor** is released (v0.1.1, on the
-[releases page](https://github.com/bcmodular/synth-editors/releases)). The SP-404 MK2, JV-2080, H12 and X32 apps are
-in development and run from source. The roadmap is in [PLAN.md](PLAN.md).
+Status: the **TB-3 Editor** is released (v0.2.0, a pre-release on the
+[releases page](https://github.com/bcmodular/synth-editors/releases)). The other apps are in development and have no
+release: run them from source, or package them for your own Mac (below). The roadmap is in [PLAN.md](PLAN.md).
 
 ## Requirements
 
@@ -31,7 +39,9 @@ npm run dev:tb3      # Vite dev server + Electron window
 npm run dev:sp404    # SP40MORE, the SP-404 MK2 editor (the Phase 0 spike is at #spike)
 npm run dev:jv2080   # JV-2080 editor and librarian
 npm run dev:h12      # H12 target switcher
+npm run dev:s1       # S-1 editor
 npm run dev:x32      # X32 chat control (finds the desk on the network)
+npm run dev:wing     # Wing chat control
 npm test             # Vitest
 npm run typecheck
 ```
@@ -61,10 +71,16 @@ which asks for MIDI + SysEx permission on first load.
 apps/tb3/            TB-3 editor (Electron main in electron/, React renderer in src/)
 apps/sp404/          SP40MORE, the SP-404 MK2 editor (FX, pad mixer, scopes, controllers)
 apps/jv2080/         JV-2080 editor and librarian
-apps/h12/            H12 target switcher (CME H12MIDI Pro routing over SysEx)
+apps/s1/             S-1 editor (CCs, program changes and the backup drive)
+apps/h12/            H12 target switcher (CME H12MIDI Pro routing over SysEx, the AJAZZ decks)
 apps/x32/            X32 chat control (Electron; plain-language routing over OSC, rig file setup)
+apps/wing/           Wing chat control (a port of apps/x32 to the Wing Rack)
+apps/song-manager/   Song Manager: the Reaper bridge (no app window yet)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
+packages/cc-learn/   CC assignments and takeover modes
+packages/audio/      USB audio input and the scopes' pure pieces
+packages/editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
 ```
 
 ## Credits

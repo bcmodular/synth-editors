@@ -1,0 +1,6 @@
+{
+  "name": "@synth-editors/window-state",
+  "version": "0.0.0",
+  "private": true,
+  "main": "index.cjs"
+}

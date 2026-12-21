@@ -9,7 +9,7 @@ const net = require("node:net");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { keepWindowState, loadWindowState } = require("./windowState.cjs");
+const { keepWindowState, loadWindowState } = require("@synth-editors/window-state");
 
 // The desk takes its native protocol (TCP) and the discovery datagram (UDP) on 2222, and OSC (UDP) on 2223. An
 // address is "host" or "host:port", the port being the first of those. Anything on another port (the tests' fake

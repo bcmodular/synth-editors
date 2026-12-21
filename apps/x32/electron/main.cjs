@@ -7,7 +7,7 @@ const dgram = require("node:dgram");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { keepWindowState, loadWindowState } = require("./windowState.cjs");
+const { keepWindowState, loadWindowState } = require("@synth-editors/window-state");
 
 const X32_PORT = 10023;
 // End-to-end tests set this so the app can never reach the real desk: only a host on this machine (their fake,

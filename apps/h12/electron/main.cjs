@@ -7,7 +7,7 @@ const { app, BrowserWindow, ipcMain, session } = require("electron");
 const path = require("node:path");
 const { deckRoles } = require("./deckRoles.cjs");
 const { openEditor } = require("./editors.cjs");
-const { keepWindowState, loadWindowState } = require("./windowState.cjs");
+const { keepWindowState, loadWindowState } = require("@synth-editors/window-state");
 const { reaperRemote } = require("./reaper.cjs");
 const { wingRelay } = require("./wing.cjs");
 

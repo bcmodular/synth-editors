@@ -42,6 +42,7 @@ packages/
   cc-learn/       CC assignments, takeover modes, parsing stored assignments
   audio/          USB audio input, and the scopes' pure pieces (meters, spectrum, spectrogram)
   editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
+  window-state/   Main processes: the window's position and size kept between runs (H12, SP-404, X32, Wing)
   ui/             What the editors' windows share: fit zoom, value drag, dialogs, undo keys, small hooks
 ```
 

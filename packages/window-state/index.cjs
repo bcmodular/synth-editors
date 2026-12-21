@@ -1,12 +1,13 @@
-// The window's last position and size, kept in the app's user data folder and restored at launch. Not used by the
-// end-to-end tests (they run with H12_NO_REAL_MIDI), so a test run never moves the user's window. A display can come
-// after the app (DisplayLink's screens, at login): the window then opens at the default place, goes to its own when
-// that display arrives, and its position isn't saved in the meantime, so the default never replaces it.
+// For the apps' main processes (H12, SP-404, X32, Wing): the window's last position and size, kept in the app's user
+// data folder and restored at launch. Each app turns it off (`enabled` false) for its end-to-end tests, so a test run
+// never moves the user's window. A display can come after the app (DisplayLink's screens, at login): the window then
+// opens at the default place, goes to its own when that display arrives, and its position isn't saved in the
+// meantime, so the default never replaces it.
 const fs = require("node:fs");
 const path = require("node:path");
 const { app, screen } = require("electron");
 
-const DEFAULT = { width: 900, height: 700 };
+const DEFAULT = { width: 900, height: 700 }; // unless the app gives its own
 const SAVE_DELAY_MS = 500;
 
 const stateFile = () => path.join(app.getPath("userData"), "window-state.json");
@@ -31,10 +32,10 @@ function savedState() {
   }
 }
 
-// The saved state, if its display is there, or the default size.
-function loadWindowState(enabled) {
+// The saved state, if its display is there, or the default size (`size`, for an app with its own).
+function loadWindowState(enabled, size = DEFAULT) {
   const saved = enabled ? savedState() : undefined;
-  return saved && onSomeDisplay(saved) ? saved : { ...DEFAULT };
+  return saved && onSomeDisplay(saved) ? saved : { ...size };
 }
 
 // When the saved position's display isn't there yet: moves the window there as soon as it is. True while waiting.

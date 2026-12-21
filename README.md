@@ -85,6 +85,7 @@ packages/cc-learn/   CC assignments and takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces
 packages/ui/         What the editors' windows share: fit zoom, value drag, dialogs, small hooks
 packages/editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
+packages/window-state/   Main processes: the window's position and size kept between runs
 ```
 
 ## Credits

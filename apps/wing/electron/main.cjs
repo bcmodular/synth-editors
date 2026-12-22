@@ -7,15 +7,13 @@ const { execFile } = require("node:child_process");
 const dgram = require("node:dgram");
 const net = require("node:net");
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
+const { NATIVE_PORT, OSC_PORT, broadcastAddresses, discover: discoverDesks } = require("@synth-editors/wing-net");
 const { keepWindowState, loadWindowState } = require("@synth-editors/window-state");
 
 // The desk takes its native protocol (TCP) and the discovery datagram (UDP) on 2222, and OSC (UDP) on 2223. An
 // address is "host" or "host:port", the port being the first of those. Anything on another port (the tests' fake
 // desk) takes all three on that one number.
-const NATIVE_PORT = 2222;
-const OSC_PORT = 2223;
 const PROTOCOLS = ["native", "osc"];
 // End-to-end tests set this so the app can never reach the real desk: only a host on this machine (their fake,
 // e2e/fakeWing.ts) is accepted.
@@ -159,37 +157,17 @@ function identify(query) {
   });
 }
 
-// Finding desks: send the renderer's query (the text "WING?") to the discovery port of every broadcast address and
-// hand back whatever answers in time.
+// Finding desks (packages/wing-net): send the renderer's query (the text "WING?") to the discovery port of every
+// broadcast address and hand back whatever answers in time.
 // In tests only WING_DISCOVER_TO (the fake desk, on this machine) is asked, so nothing goes onto the network.
-const DISCOVER_MS = 1200;
-
 function broadcastTargets() {
   if (NO_REAL_DESK) return process.env.WING_DISCOVER_TO ? [parseHost(process.env.WING_DISCOVER_TO)].filter(Boolean) : [];
-  const subnets = Object.values(os.networkInterfaces()).flat()
-    .filter((l) => l && l.family === "IPv4" && !l.internal)
-    .map((l) => {
-      const mask = l.netmask.split(".").map(Number);
-      return l.address.split(".").map((o, i) => o | (~mask[i] & 255)).join(".");
-    });
-  return [...new Set(["255.255.255.255", ...subnets])].map((address) => ({ address, port: NATIVE_PORT }));
+  return broadcastAddresses().map((address) => ({ address, port: NATIVE_PORT }));
 }
 
-function discover(query) {
-  return new Promise((resolve) => {
-    const replies = [];
-    const s = dgram.createSocket("udp4");
-    s.on("message", (msg, rinfo) => replies.push({ from: `${rinfo.address}:${rinfo.port}`, bytes: new Uint8Array(msg) }));
-    s.on("error", () => resolve(replies));
-    s.bind(0, () => {
-      s.setBroadcast(true);
-      for (const t of broadcastTargets()) s.send(Buffer.from(query), t.port, t.address);
-      setTimeout(() => {
-        s.close();
-        resolve(replies);
-      }, DISCOVER_MS);
-    });
-  });
+async function discover(query) {
+  const replies = await discoverDesks({ query, targets: broadcastTargets() });
+  return replies.map((r) => ({ from: `${r.address}:${r.port}`, bytes: r.bytes }));
 }
 
 // The Claude relay (docs/wing-spec.md, "Chat"). The API key comes from the macOS Keychain and stays in this process:

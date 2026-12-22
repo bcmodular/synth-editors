@@ -5,6 +5,9 @@
   "private": true,
   "type": "module",
   "main": "electron/main.cjs",
+  "exports": {
+    "./fake": "./e2e/fakeWing.ts"
+  },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "vite build",
@@ -30,6 +33,7 @@
     "@anthropic-ai/sdk": "^1.12.0",
     "@synth-editors/midi": "*",
     "@synth-editors/osc": "*",
+    "@synth-editors/wing-net": "*",
     "@synth-editors/window-state": "*"
   }
 }

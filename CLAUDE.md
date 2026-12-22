@@ -27,6 +27,7 @@ packages/audio/      USB audio input and the scopes' pure pieces (meters, spectr
 packages/ui/         What the editors' windows share: fit zoom, value drag, dialogs, undo keys, small hooks (each app styles them)
 packages/editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
 packages/window-state/   Every app's main process: the window's position and size kept between runs
+packages/wing-net/       The Wing's ports and finding it on the network, for the main processes of apps/wing and apps/h12
 ```
 
 ## Commands

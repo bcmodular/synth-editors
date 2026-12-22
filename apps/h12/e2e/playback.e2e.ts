@@ -1,10 +1,10 @@
-// The right deck's Playback keys against the Wing app's fake desk (apps/wing/e2e/fakeWing.ts), over real UDP through
+// The right deck's Playback keys against the Wing app's fake desk (@synth-editors/wing/fake), over real UDP through
 // the main process's relay: its studio has two recordings, the JV-2080's (ch 3, back on USB 27) and the S-1's (ch 11,
 // USB 41). A fake Reaper web remote takes the requests that switch the synths' tracks to their recordings.
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { expect, test, type Page } from "@playwright/test";
-import { FakeWing } from "../../wing/e2e/fakeWing.ts";
+import { FakeWing } from "@synth-editors/wing/fake";
 import { finish, pressDeckN, start, type H12App } from "./h12";
 
 let running: H12App | undefined;

@@ -7,14 +7,14 @@ Sections A and B were checked against the code on 22 Dec. Sections C to E come f
 which were only spot-checked, so treat single items there as leads.
 
 Already done since the review: the docs pass, `packages/osc`, `packages/ui`, `packages/window-state` (now in every
-app), and the one editor list. Dropped: the shared chat package for the X32 and Wing apps, since `apps/x32` is frozen.
+app), the one editor list, and A1 and A2 (22 Dec): finding the Wing is in `packages/wing-net` for both apps, and the
+H12's tests take the Wing's fake desk as `@synth-editors/wing/fake`, a declared dependency. Each app keeps its own
+few lines that pass packets between the desk and its page. Dropped: the shared chat package for the X32 and Wing apps, since `apps/x32` is frozen.
 
 ## A. Shared code still duplicated
 
 | # | Topic | What it is | Size | Suggest | Decision |
 |---|---|---|---|---|---|
-| A1 | H12's tests import the Wing's fake desk by path | `apps/h12/e2e/playback.e2e.ts` imports `../../wing/e2e/fakeWing.ts` with no declared dependency, so moving `apps/wing` breaks the H12 suite | Small | Do | |
-| A2 | H12 has its own Wing discovery and UDP relay | `apps/h12/electron/wing.cjs` repeats what `apps/wing` does to find the desk and send to it | Small to medium | Do with A1 | |
 | A3 | Library and undo code shared by TB-3 and JV-2080 | `editQueue`, `libraryTree`, `dragTypes`, `useLibrary`, `undoHistory` and `LibraryBrowser` differ by 1 to 32 lines between the two apps | Medium | Do: the next step for `packages/ui` | |
 | A4 | CC-learn glue written per editor | `useCcLearn`, `ccTargets` and `CcSettings` differ by 75 to 123 lines between TB-3 and JV-2080; SP-404 has a third version | Medium | Defer until the S-1 needs it (C4), then extract while adding it | |
 | A5 | `Knob` per app | 81 lines differ between TB-3 and JV-2080; each app draws its own | Medium | Defer: the looks differ on purpose | |
@@ -68,7 +68,6 @@ None of these can be done from the code; each needs you at the device.
 ## Suggested order
 
 1. D6 and D5: the Wing and the H12's Wing playback on the real desk. Everything in C5 and C6 waits on what they show.
-2. A1 and A2: small, and they remove the last link from the H12 app into `apps/wing`.
-3. A3, then B1: the shared library and undo code, then undo for the SP-404.
-4. D4, then C4: the S-1 on its hardware, then its remaining steps (with A4 and B2).
-5. D3 and the Performance to-dos in C3.
+2. A3, then B1: the shared library and undo code, then undo for the SP-404.
+3. D4, then C4: the S-1 on its hardware, then its remaining steps (with A4 and B2).
+4. D3 and the Performance to-dos in C3.

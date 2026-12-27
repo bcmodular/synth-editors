@@ -10,7 +10,7 @@ import {
 import { performanceFrom, performanceToJson } from "../core/performanceFile";
 import { PRESET_NAMES } from "../core/presetNames";
 import { demoPatch } from "../editor/demoPatch";
-import { createEditQueue } from "../editor/editQueue";
+import { createEditQueue } from "@synth-editors/ui";
 import { sendPaced, sleep } from "../link/readPatch";
 import { PATCH_MODE, PERFORMANCE_MODE, setSoundMode } from "../link/soundMode";
 import type { JvLink } from "../link/useJvLink";

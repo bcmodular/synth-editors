@@ -4,7 +4,8 @@
 import { useMemo } from "react";
 import { nameFromPath } from "../core/patchSet";
 import { Section } from "../ui/controls";
-import { walk, type Library } from "../editor/useLibrary";
+import { walk } from "@synth-editors/ui";
+import type { Library } from "../editor/useLibrary";
 import type { Performances } from "./usePerformances";
 import type { PerformanceFiles } from "./usePerformanceFiles";
 

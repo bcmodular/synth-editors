@@ -9,7 +9,7 @@ import type { ParamDef } from "../core/params";
 import { addrHex } from "../core/sysex";
 import { sendPaced } from "../link/readPatch";
 import type { JvLink } from "../link/useJvLink";
-import { createEditQueue } from "./editQueue";
+import { createEditQueue } from "@synth-editors/ui";
 
 export function useJvSender(link: JvLink, offline: boolean) {
   const { device } = link;

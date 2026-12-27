@@ -1,12 +1,15 @@
 // Undo and redo, after apps/tb3/src/editor/useUndo.ts: session snapshots taken by `remember` just before each
 // undoable action, and library file steps recorded by `rememberFile` once done. Off while auditioning (the editor
-// shows the auditioned patch, read only) and while a file step is running. See undoHistory.ts.
+// shows the auditioned patch, read only) and while a file step is running. See undoHistory in packages/ui.
 import { useCallback, useRef } from "react";
 import type { Patch } from "../core/patch";
 import { currentPatch, type SessionState } from "./sessionState";
 import { mergeFor } from "./undoGesture";
-import * as history from "./undoHistory";
-import type { History } from "./undoHistory";
+import { undoHistory as history } from "@synth-editors/ui";
+import { restoreSnapshot, takeSnapshot, type Snapshot } from "./undoSnapshot";
+
+type History = history.History<Snapshot>;
+type Step = history.Step<Snapshot>;
 import { useLatest, type Latest } from "@synth-editors/ui";
 
 export interface UndoDeps {
@@ -19,7 +22,7 @@ export interface UndoDeps {
 // A file step runs after the history has moved; if it fails, it is dropped and nothing changes.
 function useRunFile(hist: Latest<History>, onError: (msg: string) => void) {
   const busy = useRef(false);
-  const run = useCallback((action: () => Promise<void>, step: history.Step, verb: string) => {
+  const run = useCallback((action: () => Promise<void>, step: Step, verb: string) => {
     busy.current = true;
     action()
       .catch((e: unknown) => {
@@ -36,12 +39,12 @@ function useRunFile(hist: Latest<History>, onError: (msg: string) => void) {
 export function useUndo({ session, sendPatch, previewing, onError }: UndoDeps) {
   const hist = useLatest<History>(history.emptyHistory);
   const { busy, run: runFile } = useRunFile(hist, onError);
-  const snapshot = useCallback(() => history.takeSnapshot(session.ref.current), [session.ref]);
-  const add = useCallback((step: history.Step) => hist.commit(history.record(hist.ref.current, step)), [hist]);
+  const snapshot = useCallback(() => takeSnapshot(session.ref.current), [session.ref]);
+  const add = useCallback((step: Step) => hist.commit(history.record(hist.ref.current, step)), [hist]);
 
   // Put a snapshot back, and the JV in line with it.
-  const restore = useCallback((snap: history.Snapshot) => {
-    const back = history.restoreSnapshot(session.ref.current, snap);
+  const restore = useCallback((snap: Snapshot) => {
+    const back = restoreSnapshot(session.ref.current, snap);
     session.commit(back);
     const cur = currentPatch(back);
     if (cur) sendPatch(cur);

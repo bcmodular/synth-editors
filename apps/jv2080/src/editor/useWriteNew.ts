@@ -3,7 +3,7 @@
 
 import { useCallback } from "react";
 import { confirmed, useDialog } from "@synth-editors/ui";
-import { joinPath } from "./useLibrary";
+import { joinPath } from "@synth-editors/ui";
 
 const isExists = (e: unknown) => (e instanceof Error ? e.message : String(e)).includes("EXISTS:");
 

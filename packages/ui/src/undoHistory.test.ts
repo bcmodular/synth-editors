@@ -1,6 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { demoPatch } from "./demoPatch";
-import { chooseMorphTarget, deleteSlot, freshSession, markSaved, noMorph, storeSlot, loadBuffer } from "./sessionState";
 import {
   HISTORY_DEPTH,
   MERGE_MS,
@@ -11,16 +9,20 @@ import {
   record,
   redo,
   redoLabel,
-  restoreSnapshot,
   sessionStep,
-  takeSnapshot,
   undo,
   undoLabel,
 } from "./undoHistory";
-import type { History, Snapshot, Travel } from "./undoHistory";
+import type { History as HistoryOf, Travel as TravelOf } from "./undoHistory";
 
-// A distinct snapshot per number, told apart by the active slot.
-const snap = (n: number): Snapshot => ({ ...takeSnapshot(freshSession(), noMorph), active: n });
+// The apps snapshot their sessions; a number will do here.
+interface Snapshot {
+  active: number;
+}
+type History = HistoryOf<Snapshot>;
+type Travel = TravelOf<Snapshot>;
+
+const snap = (n: number): Snapshot => ({ active: n });
 const step = (n: number, label = `step ${n}`) => sessionStep(label, snap(n));
 const edit = (n: number, key: string, at: number) => sessionStep(`edit ${key}`, snap(n), { key, at });
 const restored = (t: Travel) => (t.change.kind === "session" ? t.change.before : null);
@@ -57,14 +59,14 @@ describe("undo history", () => {
   });
 
   it("keeps at most the last HISTORY_DEPTH steps", () => {
-    let h = emptyHistory;
+    let h: History = emptyHistory;
     for (let i = 0; i < HISTORY_DEPTH + 5; i++) h = record(h, step(i));
     expect(h.past).toHaveLength(HISTORY_DEPTH);
     expect(h.past[0]!.change).toEqual({ kind: "session", before: snap(5) });
   });
 
   it("merges edits to one param in quick succession into the first step", () => {
-    let h = emptyHistory;
+    let h: History = emptyHistory;
     for (let i = 0; i < 5; i++) h = record(h, edit(i, "cutoff", i * (MERGE_MS / 2)));
     expect(h.past).toHaveLength(1);
     expect(restored(undo(h, snap(9))!)).toEqual(snap(0));
@@ -114,21 +116,5 @@ describe("library file steps", () => {
     const kept = keepFileSteps(u.history);
     expect(kept.past.map((s) => s.label)).toEqual(["Move Bass"]);
     expect(kept.future).toHaveLength(0);
-  });
-});
-
-describe("snapshots", () => {
-  it("restore the slots, active patch and morph, but not the saved state", () => {
-    const before = loadBuffer(storeSlot(loadBuffer(freshSession(), demoPatch(), "x.syx"), 2)!, demoPatch(), "y");
-    const morph = chooseMorphTarget(2);
-    const s = takeSnapshot(before, morph);
-    const later = markSaved(deleteSlot(before, 2), "saved.tb3set");
-    const back = restoreSnapshot(later, s);
-    expect(back.morph).toBe(morph);
-    expect(back.session.slots).toBe(before.slots);
-    expect(back.session.buffer).toBe(before.buffer);
-    expect(back.session.bufferName).toBe("y");
-    expect(back.session.setPath).toBe("saved.tb3set");
-    expect(back.session.savedKeys).toBe(later.savedKeys);
   });
 });

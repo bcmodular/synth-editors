@@ -5,7 +5,7 @@ model (16 slots + JSON banks). Here the file system is a first-class part of the
 
 Code: `core/patchSet.ts` (file and set formats), `editor/useSession.ts` (slots, active patch, what
 the TB-3 holds, preview, store, morph, recovery), `editor/useLibrary.ts` + `electron/main.cjs`
-(file access over IPC), `editor/PatchesBlock.tsx` (PATCHES and MORPH), `editor/LibraryBrowser.tsx`.
+(file access over IPC), `editor/PatchesBlock.tsx` (PATCHES and MORPH), `editor/LibraryBrowser.tsx` (the browser itself, with the library folder and tree helpers, is in `packages/ui`).
 
 ## Concepts
 
@@ -153,7 +153,7 @@ header. After trying it, the library moved into the sidebar so it's always to ha
   still empty). If Finder has changed things so a step can't be reversed (the name is taken, the
   folder isn't empty, another library folder was chosen), it says so and the step is dropped.
 - **Each step is a snapshot** of the slots, the active slot, the unslotted buffer and the morph
-  (target, amount, base), taken just before the action (`editor/undoHistory.ts`). It leaves out
+  (target, amount, base), taken just before the action (`editor/undoSnapshot.ts`; the history itself is `undoHistory` in `packages/ui`). It leaves out
   the set's path and saved state, so undoing after a save still marks the slot modified.
 - **Edit grouping**: one fader drag or wheel run is one step. Consecutive edits to the same
   param merge until another param is edited, another action happens, or 1 s passes.

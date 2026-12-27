@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { PATCH_EXT, SET_EXT, emptySlots, nameFromPath, patchToBytes, setFromJson, setToJson } from "../core/patchSet";
 import type { Patch } from "../core/patch";
 import { confirmed, useDialog } from "@synth-editors/ui";
-import { joinPath } from "./useLibrary";
+import { joinPath } from "@synth-editors/ui";
 import type { Session } from "./useSession";
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));

@@ -4,7 +4,8 @@ import { patchName, type Patch } from "../core/patch";
 import { samePatch } from "../core/userBank";
 import { nameFromPath, type Slots } from "../core/patchSet";
 import type { PartSound, PartSource } from "../core/performance";
-import { walk, type LibEntry } from "../editor/useLibrary";
+import { walk } from "@synth-editors/ui";
+import type { LibEntry } from "../editor/useLibrary";
 
 const NAME_MAX = 12;
 

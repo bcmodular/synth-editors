@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { patchToSysex, runToSysex } from "../core/patch";
 import type { Patch } from "../core/patch";
-import { createEditQueue } from "./editQueue";
+import { createEditQueue } from "@synth-editors/ui";
 import { PUMP_MS, emptyBucket, pumpStep } from "./morphPump";
 import { persistRate, restoreRate } from "./sessionPersist";
 import type { Tb3Sender } from "./pacer";

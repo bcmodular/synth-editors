@@ -1,12 +1,15 @@
 // Undo and redo: session snapshots taken by `remember` just before each undoable action, and
 // library file steps recorded by `rememberFile` once done. Off while previewing (the editor shows
-// the auditioned patch, read only) and while a file step is running. See undoHistory.ts.
+// the auditioned patch, read only) and while a file step is running. See undoHistory in packages/ui.
 import { useCallback, useRef } from "react";
 import type { Patch } from "../core/patch";
 import { currentPatch } from "./sessionState";
 import type { MorphState, SessionState } from "./sessionState";
-import * as history from "./undoHistory";
-import type { History } from "./undoHistory";
+import { undoHistory as history } from "@synth-editors/ui";
+import { restoreSnapshot, takeSnapshot, type Snapshot } from "./undoSnapshot";
+
+type History = history.History<Snapshot>;
+type Step = history.Step<Snapshot>;
 import { useLatest } from "@synth-editors/ui";
 import type { Latest } from "@synth-editors/ui";
 
@@ -21,8 +24,8 @@ interface UndoDeps {
 // Put a session snapshot back, and the TB-3 in line with it.
 function useRestore({ session, morphs, sendPatch }: UndoDeps) {
   return useCallback(
-    (snap: history.Snapshot) => {
-      const back = history.restoreSnapshot(session.ref.current, snap);
+    (snap: Snapshot) => {
+      const back = restoreSnapshot(session.ref.current, snap);
       session.commit(back.session);
       morphs.commit(back.morph);
       const cur = currentPatch(back.session);
@@ -36,7 +39,7 @@ function useRestore({ session, morphs, sendPatch }: UndoDeps) {
 function useRunFile(hist: Latest<History>, onError: (msg: string) => void) {
   const busy = useRef(false);
   const run = useCallback(
-    (action: () => Promise<void>, step: history.Step, verb: string) => {
+    (action: () => Promise<void>, step: Step, verb: string) => {
       busy.current = true;
       action()
         .catch((e: unknown) => {
@@ -58,10 +61,10 @@ export function useUndo(deps: UndoDeps) {
   const restore = useRestore(deps);
   const { busy, run: runFile } = useRunFile(hist, deps.onError);
   const snapshot = useCallback(
-    () => history.takeSnapshot(session.ref.current, morphs.ref.current),
+    () => takeSnapshot(session.ref.current, morphs.ref.current),
     [morphs.ref, session.ref],
   );
-  const add = useCallback((step: history.Step) => hist.commit(history.record(hist.ref.current, step)), [hist]);
+  const add = useCallback((step: Step) => hist.commit(history.record(hist.ref.current, step)), [hist]);
 
   // `mergeKey`: edits to one param in quick succession are one step.
   const remember = useCallback(

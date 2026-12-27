@@ -561,6 +561,12 @@ Same approach as the TB-3 app: JSON files with a version field, autosave, no `.t
 - **Mix scenes**: per SP-404 project, keyed by project number (localStorage for now; a file later).
 - **Settings**: ports, MIDI mode and note offset, Direct FX assumption, Launchpad brightness, CC learn assignments.
 
+**Undo** (built, `src/undo/`): one history for the window, on `packages/ui`'s undo history. An FX step is a snapshot of
+the FX state (buses, presets, defaults, scenes) taken before the change, and going back sends what differs. A mixer
+step sends the desk's earlier values back to the SP-404 (`mixer/deskSnapshot.ts`), since the mixer's values live on
+the device; mixer steps are dropped when the project changes. Storing and deleting mix scenes, renames and LOCK aren't
+steps.
+
 Lock state isn't in the library file (as in TouchOSC); the app remembers it between runs on its own.
 
 ## Open risks

@@ -13,7 +13,8 @@ few lines that pass packets between the desk and its page. A3 (27 Dec): the libr
 folder and tree helpers, the undo history and the edit queue are in `packages/ui`; TB-3 and JV-2080 keep their kinds
 of file, their snapshot of the session and their drag types. A5 (27 Dec): one knob in `packages/ui` for
 all four editors, without the value ring (the TB-3 and S-1 lost theirs); each app keeps a thin wrapper for its own
-options and styles. Dropped: the shared chat package for the X32 and Wing apps, since `apps/x32` is frozen.
+options and styles. B1 (27 Dec): undo in the SP-404 editor, for the effects and the pad mixer, on the shared history
+(not tried on the SP-404 itself). Dropped: the shared chat package for the X32 and Wing apps, since `apps/x32` is frozen.
 
 ## A. Shared code still duplicated
 
@@ -25,7 +26,6 @@ options and styles. Dropped: the shared chat package for the X32 and Wing apps, 
 
 | # | Topic | What it is | Size | Suggest | Decision |
 |---|---|---|---|---|---|
-| B1 | Undo in the SP-404 editor | TB-3 and JV-2080 have undo; SP40MORE has none | Medium | Do: the shared undo history is in `packages/ui` now | |
 | B2 | Hardware test runs for SP-404 and S-1 | There is `test:tb3` and `test:jv2080`, but nothing that runs a suite against the real SP-404 or S-1 | Medium each | Do for the S-1 with C4; defer the SP-404 | |
 | B3 | Reaper in two places | The H12 app switches lanes over Reaper's web remote; Song Manager has a fuller bridge. The deck's blank keys kept for Reaper (arm, plugins) are where they could meet | Large | Defer until Song Manager has an app window | |
 
@@ -70,6 +70,5 @@ None of these can be done from the code; each needs you at the device.
 ## Suggested order
 
 1. D6 and D5: the Wing and the H12's Wing playback on the real desk. Everything in C5 and C6 waits on what they show.
-2. B1: undo for the SP-404, on the shared history.
-3. D4, then C4: the S-1 on its hardware, then its remaining steps (with A4 and B2).
-4. D3 and the Performance to-dos in C3.
+2. D4, then C4: the S-1 on its hardware, then its remaining steps (with A4 and B2).
+3. D3 and the Performance to-dos in C3.

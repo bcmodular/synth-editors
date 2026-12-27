@@ -48,6 +48,7 @@ From the left:
   version. **FW ?** means the SP-404 didn't answer.
 - **LAUNCHPAD**: lit when a Launchpad Pro is connected. See [Launchpad Pro](#launchpad-pro).
 - **BCR2000**: lit when a Behringer BCR2000 is connected (see [BCR2000](#bcr2000)).
+- **UNDO** and **REDO**: see [Undo](#undo).
 - **LEARN**: assigns a knob or fader on another controller to a parameter. See [CC learn](#cc-learn).
 - **DEL** (red) and **AUDITION** (white): modes for the presets and scenes. Each stays on until you press it again.
   See [Presets](#presets).
@@ -350,6 +351,23 @@ An assignment drives that slot of the bus, whatever effect is loaded. It starts 
 nothing until it reaches the value, then follows. Settings › **CC LEARN** lists the assignments: change a mode to
 **jump** (follows at once) or **relative** (for encoders that send steps), learn a new CC, or forget it. The SP-404's,
 the BCR2000's and the Launchpad's ports aren't used for learning.
+
+## Undo
+
+**UNDO** in the top bar (⌘Z; Ctrl+Z on Windows) takes back the last change, and **REDO** (⇧⌘Z; Ctrl+Y) makes it again.
+Hover over either to see what it would do. Up to 100 steps are kept, until the editor quits.
+
+- **Effects**: choosing an effect, a parameter, ON/OFF, KEEP TUNING, a morph, clearing a bus, and recalling, storing or
+  deleting a preset, the defaults or an FX scene (so a preset deleted by mistake comes back), and importing a library.
+  The SP-404 is sent what changes.
+- **Pad mixer**: a pad's values, MUTE and SOLO, the bank volumes and their MUTE and SOLO, and recalling a mix scene.
+  Undoing sends the earlier values to the SP-404. These steps are forgotten when the SP-404 changes project.
+- One drag of a knob or fader is one step, and so is turning one from a controller without a pause.
+- It isn't available while a preset or scene is being auditioned.
+
+Not undone: storing or deleting a mix scene, renaming a pad or the project, LOCK, RECALL SAFE and the settings; and
+anything changed on the SP-404 itself. The Launchpad's **Undo** button is something else: it recalls a bus's defaults
+(see [Launchpad Pro](#launchpad-pro)).
 
 ## Between sessions
 

@@ -11,6 +11,7 @@ import {
 import { applyMorph, morphTarget, startMorph, type BusMorph } from "./fxMorph";
 import type { Buses } from "../core/fxModel";
 import type { FxState } from "./fxState";
+import { busName } from "../undo/labels";
 import type { Change, FxStore } from "./useFxStore";
 
 // DEL: a press deletes (a bus number clears its bus), until DEL is pressed again.
@@ -58,7 +59,8 @@ function usePreview(store: FxStore) {
     if (before.current) store.apply(withBuses(before.current));
     before.current = null;
   }, [store]);
-  return { hold, release };
+  const holding = useCallback(() => before.current !== null, []);
+  return { hold, release, holding };
 }
 
 function useMorphs(store: FxStore) {
@@ -81,7 +83,7 @@ function useMorphs(store: FxStore) {
     if (!m) return;
     const next = { ...m, amount: value };
     put({ ...latest.current, [bus]: next });
-    store.apply((s) => applyMorph(s, bus, next));
+    store.apply((s) => applyMorph(s, bus, next), { label: `Morph on ${busName(bus)}`, mergeKey: `morph:${bus}` });
   }, [store]);
   const end = useCallback((bus: Bus) => {
     const { [bus]: _gone, ...rest } = latest.current;
@@ -113,6 +115,9 @@ function previews(held: boolean, mode: FxMode, stored: unknown): boolean {
   return held && Boolean(stored);
 }
 
+// What a press on a slot does, for the undo step's name: delete in DEL mode, else recall what's there or store.
+const pressVerb = (mode: FxMode, stored: unknown): string => (mode === "delete" ? "Delete" : stored ? "Recall" : "Store");
+
 const storedSlot = (store: FxStore, { bus, slot }: SlotRef) => slotsOn(store.current.current, bus)[slot];
 
 type Preview = ReturnType<typeof usePreview>;
@@ -124,23 +129,25 @@ function usePresses(store: FxStore, { mode, locks }: Modes, preview: Preview, mo
     const stored = storedSlot(store, ref);
     if (morph.morphs[ref.bus]) return void (stored && morph.target(ref.bus, ref.slot));
     if (previews(held, mode, stored)) return preview.hold((s) => recallPresetAt(s, ref));
-    store.apply(presetChange(mode, ref, locks));
+    store.apply(presetChange(mode, ref, locks), { label: `${pressVerb(mode, stored)} preset on ${busName(ref.bus)}` });
   }, [mode, locks, morph, preview, store]);
 
   const pressScene = useCallback((slot: number, held: boolean) => {
-    if (previews(held, mode, store.current.current.scenes[slot])) return preview.hold((s) => recallSceneAt(s, slot, locks));
-    store.apply(sceneChange(mode, slot, locks));
+    const stored = store.current.current.scenes[slot];
+    if (previews(held, mode, stored)) return preview.hold((s) => recallSceneAt(s, slot, locks));
+    store.apply(sceneChange(mode, slot, locks), { label: `${pressVerb(mode, stored)} FX scene ${slot + 1}` });
   }, [mode, locks, preview, store]);
 
-  const pressDefaults = useCallback((bus: Bus) => store.apply((s) => recallDefaults(s, bus)), [store]);
+  const pressDefaults = useCallback((bus: Bus) =>
+    store.apply((s) => recallDefaults(s, bus), { label: `Recall defaults on ${busName(bus)}` }), [store]);
   // Store the bus's values as its effect's defaults (the Launchpad's Click + bus button).
-  const storeDefaults = useCallback((bus: Bus) => store.apply((s) => storeDefaultsOn(s, bus, locks)), [locks, store]);
+  const storeDefaults = useCallback((bus: Bus) => store.apply((s) => storeDefaultsOn(s, bus, locks), { label: `Store defaults on ${busName(bus)}` }), [locks, store]);
 
   // A bus number in DEL mode clears the bus.
   const pressBus = useCallback((bus: Bus) => {
     if (mode !== "delete") return;
     morph.end(bus);
-    store.apply((s) => clearBus(s, bus, locks));
+    store.apply((s) => clearBus(s, bus, locks), { label: `Clear ${busName(bus)}` });
   }, [mode, locks, morph, store]);
 
   return { pressPreset, pressScene, pressDefaults, storeDefaults, pressBus };
@@ -153,7 +160,7 @@ export function useFxPlay(store: FxStore) {
   const presses = usePresses(store, modes, preview, morph);
   return {
     ...modes, ...presses, morphs: morph.morphs, toggleMorph: morph.toggleMorph, setMorphAmount: morph.amount,
-    endMorph: morph.end, release: preview.release,
+    endMorph: morph.end, release: preview.release, auditioning: preview.holding,
   };
 }
 

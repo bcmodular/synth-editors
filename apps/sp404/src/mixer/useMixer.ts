@@ -10,6 +10,9 @@ import {
   toggleMute, toggleSolo, viewBank, viewPad, type BankEdit, type BankView, type Buttons, type ButtonsEdit, type DeskPad,
   type MixMemory,
 } from "./mixerState";
+import {
+  restoreBanks, restorePads, snapshotBanks, snapshotPads, type BanksSnapshot, type DeskSnapshot, type PadsSnapshot,
+} from "./deskSnapshot";
 import { recallScene } from "./mixScenes";
 import type { Device } from "./useDevice";
 
@@ -68,7 +71,12 @@ function usePads(device: Device["device"], session: Session) {
   const mute = useCallback((pad: number) => press(toggleMute(memory, pad)), [press, memory]);
   const solo = useCallback((pad: number) => press(toggleSolo(memory, pad)), [press, memory]);
 
-  return { pads, setValue, setValues, mute, solo, recall };
+  // For undo (deskSnapshot.ts): the pads as they are, and putting them back.
+  const snapshot = useCallback(() => snapshotPads(pads, memory), [pads, memory]);
+  const restore = useCallback((snap: PadsSnapshot) => apply(restorePads(device.pads, memory, snap)),
+    [apply, device.pads, memory]);
+
+  return { pads, setValue, setValues, mute, solo, recall, snapshot, restore };
 }
 
 // The bank volumes, with MUTE and SOLO across the banks.
@@ -93,7 +101,11 @@ function useBanks(device: Device["device"], session: Session) {
   const muteBank = useCallback((bank: number) => press(toggleMute(memory, bank)), [press, memory]);
   const soloBank = useCallback((bank: number) => press(toggleSolo(memory, bank)), [press, memory]);
 
-  return { banks, setBankVolume, muteBank, soloBank };
+  const snapshot = useCallback(() => snapshotBanks(banks, memory), [banks, memory]);
+  const restore = useCallback((snap: BanksSnapshot) => apply(restoreBanks(device.bankVolumes, snap)),
+    [apply, device.bankVolumes]);
+
+  return { banks, setBankVolume, muteBank, soloBank, snapshot, restore };
 }
 
 // Renaming pads' samples and the current project.
@@ -104,7 +116,14 @@ function useNames(session: Session) {
 }
 
 export function useMixer({ device, session }: Device) {
-  return { ...usePads(device, session), ...useBanks(device, session), ...useNames(session), status: device.status };
+  const pads = usePads(device, session);
+  const banks = useBanks(device, session);
+  const snapshot = useCallback((): DeskSnapshot => ({ pads: pads.snapshot(), banks: banks.snapshot() }), [pads, banks]);
+  const restore = useCallback((snap: DeskSnapshot) => {
+    pads.restore(snap.pads);
+    banks.restore(snap.banks);
+  }, [pads, banks]);
+  return { ...pads, ...banks, ...useNames(session), status: device.status, snapshot, restore };
 }
 
 export type Mixer = ReturnType<typeof useMixer>;

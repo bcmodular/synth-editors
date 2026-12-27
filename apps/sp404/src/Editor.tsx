@@ -27,7 +27,9 @@ import { ScopeView } from "./scope/ScopeView";
 import { useScopeSet } from "./scope/useScopeSet";
 import { SettingsPanel } from "./settings/SettingsPanel";
 import { useSettings } from "./settings/useSettings";
-import { useFitZoom } from "@synth-editors/ui";
+import { useHistory, type EditorHistory } from "./undo/useHistory";
+import { useUndoableMixer } from "./undo/useUndoableMixer";
+import { useFitZoom, useUndoKeys } from "@synth-editors/ui";
 
 interface TopBarProps {
   device: Device;
@@ -37,6 +39,7 @@ interface TopBarProps {
   launchpad?: string;
   learn: CcLearn;
   firmware: Firmware;
+  history: EditorHistory;
   onSettings: () => void;
 }
 
@@ -45,7 +48,19 @@ const LinkPill = ({ label, name }: { label: string; name?: string }) => (
   <span className={`pill ${name ? "on" : ""}`} title={name ?? `No ${label} connected`}>{`${label} ${name ? "●" : "○"}`}</span>
 );
 
-function TopBar({ device, fx, midiInput, bcr, launchpad, learn, firmware, onSettings }: TopBarProps) {
+// UNDO and REDO: each says what it would take back or redo.
+function HistoryPills({ history: h }: { history: EditorHistory }) {
+  return (
+    <>
+      <button className="pill" disabled={!h.undoLabel} title={h.undoLabel ? `Undo ${h.undoLabel}` : "Nothing to undo"}
+        onClick={h.undo}>UNDO</button>
+      <button className="pill" disabled={!h.redoLabel} title={h.redoLabel ? `Redo ${h.redoLabel}` : "Nothing to redo"}
+        onClick={h.redo}>REDO</button>
+    </>
+  );
+}
+
+function TopBar({ device, fx, midiInput, bcr, launchpad, learn, firmware, history, onSettings }: TopBarProps) {
   const { link, device: d, error, connect } = device;
   const midiOutput = fx.outputName;
   const project = d.project === undefined ? "" : ` · PROJECT ${String(d.project + 1).padStart(2, "0")}`;
@@ -64,6 +79,7 @@ function TopBar({ device, fx, midiInput, bcr, launchpad, learn, firmware, onSett
       <LinkPill label="BCR2000" name={bcr} />
       {error && <span className="error" role="alert">{error}</span>}
       <span className="sp" />
+      <HistoryPills history={history} />
       <LearnPill learn={learn} />
       <FxModes fx={fx} />
       <button className="pill" onClick={onSettings}>SETTINGS</button>
@@ -86,10 +102,12 @@ export function Editor() {
   const [root, setRoot] = useState<HTMLDivElement | null>(null);
   useFitZoom(root);
   const device = useDevice();
-  const mixer = useMixer(device);
+  const history = useHistory();
+  useUndoKeys(history);
+  const mixer = useUndoableMixer(useMixer(device), history, device.device.project);
   const loadedBanks = useMemo(() => new Set(mixer.pads.map((p) => bankOf(p.pad))), [mixer.pads]);
   const banks = useShownBanks(device.device.project, loadedBanks);
-  const fx = useFx();
+  const fx = useFx(history);
   const mixScenes = useMixScenes(device.device.project, mixer, fx.play.mode);
   const bcr = useBcr(fx);
   const launchpad = useLaunchpad(fx);
@@ -105,7 +123,7 @@ export function Editor() {
   return (
     <div className={`ld ${learn.learning === "pick" ? "cc-pick" : ""}`} ref={setRoot}>
       <TopBar device={device} fx={fx} midiInput={midiHits.inputName} bcr={bcr.name}
-        launchpad={launchpad.name} learn={learn} firmware={firmware}
+        launchpad={launchpad.name} learn={learn} firmware={firmware} history={history}
         onSettings={() => setSettingsOpen(true)} />
       <LearnBar learn={learn} fx={fx} />
       <FxRow fx={fx} />

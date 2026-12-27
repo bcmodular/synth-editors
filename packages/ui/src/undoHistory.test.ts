@@ -6,6 +6,7 @@ import {
   emptyHistory,
   fileStep,
   keepFileSteps,
+  keepSessionSteps,
   record,
   redo,
   redoLabel,
@@ -116,5 +117,22 @@ describe("library file steps", () => {
     const kept = keepFileSteps(u.history);
     expect(kept.past.map((s) => s.label)).toEqual(["Move Bass"]);
     expect(kept.future).toHaveLength(0);
+  });
+
+  it("keeps only session steps when the file steps no longer apply", () => {
+    const action = { undo: async () => {}, redo: async () => {} };
+    const h = record(record(record(emptyHistory, fileStep("Fader A1", action)), step(0)), fileStep("MUTE A2", action));
+    expect(keepSessionSteps(h).past.map((s) => s.label)).toEqual(["step 0"]);
+  });
+
+  it("merges file steps with one key in quick succession, keeping the first one's undo", () => {
+    const first = { undo: async () => {}, redo: async () => {} };
+    const later = { undo: async () => {}, redo: async () => {} };
+    let h: History = record(emptyHistory, fileStep("Level A1", first, { key: "level:1", at: 0 }));
+    h = record(h, fileStep("Level A1", later, { key: "level:1", at: MERGE_MS / 2 }));
+    expect(h.past).toHaveLength(1);
+    expect(h.past[0]!.change).toEqual({ kind: "file", action: first });
+    h = record(h, fileStep("Level A1", later, { key: "level:1", at: MERGE_MS * 3 }));
+    expect(h.past).toHaveLength(2);
   });
 });

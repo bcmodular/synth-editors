@@ -1,6 +1,6 @@
 // Undo history for an editor. Session steps are snapshots of the session taken just before the action (what a
-// snapshot holds is the app's business: `S`); library file steps (rename, move, new folder) carry their own undo and
-// redo. See docs/tb3-phase3-design.md (Undo history).
+// snapshot holds is the app's business: `S`); file steps carry their own undo and redo (a library rename, move or new
+// folder; in the SP-404 editor, a change on the device's mixer). See docs/tb3-phase3-design.md (Undo history).
 
 export const HISTORY_DEPTH = 100;
 export const MERGE_MS = 1000; // consecutive edits to one param within this merge into one step
@@ -36,7 +36,12 @@ export const sessionStep = <S>(label: string, before: S, merge?: Merge): Step<S>
   merge,
 });
 
-export const fileStep = (label: string, action: FileAction): Step<never> => ({ label, change: { kind: "file", action } });
+// `merge`: as for a session step, a further one with the same key soon after joins it (the first one's undo stands).
+export const fileStep = (label: string, action: FileAction, merge?: Merge): Step<never> => ({
+  label,
+  change: { kind: "file", action },
+  merge,
+});
 
 // A further edit to the same param soon after the last step joins that step.
 function joinsLast(last: Step<unknown> | undefined, merge: Merge | undefined): boolean {
@@ -98,6 +103,12 @@ export const discard = <S>(h: History<S>, step: Step<S>): History<S> => ({
 export const keepFileSteps = <S>(h: History<S>): History<S> => ({
   past: sealed(h.past.filter((s) => s.change.kind === "file")),
   future: h.future.filter((s) => s.change.kind === "file"),
+});
+
+// The other way round (the SP-404's project changed: its mixer steps no longer apply, the session's still do).
+export const keepSessionSteps = <S>(h: History<S>): History<S> => ({
+  past: sealed(h.past.filter((s) => s.change.kind === "session")),
+  future: h.future.filter((s) => s.change.kind === "session"),
 });
 
 export const undoLabel = (h: History<unknown>): string | null => h.past.at(-1)?.label ?? null;

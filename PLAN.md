@@ -117,14 +117,14 @@ those blocks through a typed parameter table. This replaces the TouchOSC split b
 
 - Built: the five buses and all 46 effects, each with its own drawing; 8 presets per effect per bus, defaults,
   recent values, 16 FX scenes and morph, in a library file; a pad mixer over the SP-404's USB serial port, with mix
-  scenes and recall safe; scopes from its USB audio; the Launchpad, BCR2000, Launchkey (KEYS) and CC learn; a
-  packaged build and a release workflow.
+  scenes and recall safe; scopes from its USB audio; the Launchpad, BCR2000, Launchkey (KEYS) and CC learn; undo
+  for the effects and the mixer; a packaged build and a release workflow.
 - To do:
   - Try it on the SP-404: the FX UI, the library, the scopes and the firmware reply haven't been checked on the
     device (only the Phase 0 spike has recorded findings).
   - A first release: no `sp404-v*` tag has been pushed. Signing and the Windows build, as for the TB-3.
   - Mix scenes in a file (they're in localStorage); an on-screen control for storing defaults (the Launchpad's
-    Click does it now); undo.
+    Click does it now).
   - Pad sends ([docs/sp404-sends-research.md](docs/sp404-sends-research.md)): research only, nothing built.
 
 A P-6 editor was started and stopped on 2026-11-28 ([docs/p6-design.md](docs/p6-design.md)); its app was removed.

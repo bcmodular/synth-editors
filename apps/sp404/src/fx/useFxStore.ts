@@ -7,6 +7,7 @@ import { busDiffMessages, type MidiMessage } from "../core/midi";
 import { readFxState, type FxState } from "./fxState";
 import { libraryJson, loadLibrary, localLibrary, saveLibrary } from "./libraryFile";
 import { MidiSender } from "./midiSender";
+import type { EditorHistory, UndoStep } from "../undo/useHistory";
 import { useMidiOut } from "./useMidiOut";
 
 export type Change = (s: FxState) => FxState;
@@ -39,7 +40,7 @@ function useLibraryLoad(onLoad: (s: FxState) => void) {
   }, [onLoad]);
 }
 
-export function useFxStore() {
+export function useFxStore(history: EditorHistory) {
   const output = useMidiOut();
   const [state, setState] = useState<FxState>(() => readFxState(localLibrary()));
   const current = useRef(state);
@@ -59,13 +60,21 @@ export function useFxStore() {
     if (send) sender.current?.send(diff(before, after));
   }, [sender]);
 
-  // Apply a change and send what it changed.
-  const apply = useCallback((change: Change) => set(change(current.current), true), [set]);
+  // Apply a change and send what it changed. With `step`, a change that changes anything is an undo step.
+  const { rememberFx } = history;
+  const apply = useCallback((change: Change, step?: UndoStep) => {
+    const before = current.current;
+    const after = change(before);
+    if (step && after !== before) rememberFx(step, before);
+    set(after, true);
+  }, [rememberFx, set]);
+  // Undo and redo put a state back, sending what differs.
+  const restore = useCallback((s: FxState) => set(s, true), [set]);
   // Replace the library without sending (an import).
   const replace = useCallback((next: FxState) => set(next, false), [set]);
   const send = useCallback((messages: MidiMessage[]) => sender.current?.send(messages), [sender]);
 
-  return { state, current, apply, replace, send, outputName: output?.name ?? undefined };
+  return { state, current, apply, replace, restore, send, outputName: output?.name ?? undefined };
 }
 
 export type FxStore = ReturnType<typeof useFxStore>;

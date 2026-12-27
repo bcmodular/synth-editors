@@ -83,7 +83,7 @@ packages/osc/        OSC messages and bundles, for the X32, Wing and H12 apps
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 packages/cc-learn/   CC assignments and takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces
-packages/ui/         What the editors' windows share: fit zoom, value drag, dialogs, the library browser, undo history, small hooks
+packages/ui/         What the editors' windows share: fit zoom, value drag, the knob, dialogs, the library browser, undo history, small hooks
 packages/editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
 packages/window-state/   Main processes: the window's position and size kept between runs
 packages/wing-net/       Main processes: the Wing's ports and finding it on the network (apps/wing, apps/h12)

@@ -2,7 +2,7 @@
 // note-value matrix and large latching buttons. Each works on a raw value (0–127); discrete ones set the raw
 // value where a step starts.
 
-import { useValueDrag } from "@synth-editors/ui";
+import { BaseKnob } from "@synth-editors/ui";
 
 export interface StepOption {
   label: string;
@@ -16,21 +16,12 @@ export interface StepControlProps {
   onPick: (raw: number) => void;
 }
 
-// A knob, 0–127. `stepped` draws the ring that marks a stepped knob.
+// A knob, 0–127 (packages/ui's). `stepped` draws the ring that marks a stepped knob.
 export function Knob(p: { label: string; value: number; text: string; stepped?: boolean; reset?: number;
   onChange: (raw: number) => void }) {
-  const drag = useValueDrag<HTMLDivElement>({
-    value: p.value, max: 127, onChange: p.onChange, defaultValue: p.reset ?? 64, axis: "y", length: 160,
-  });
-  const angle = -135 + (p.value / 127) * 270;
   return (
-    <div className={`kn ${p.stepped ? "st" : ""}`} ref={drag.ref} role="slider" aria-label={p.label}
-      aria-valuemin={0} aria-valuemax={127} aria-valuenow={p.value} aria-valuetext={p.text}
-      onPointerDown={drag.onPointerDown} onDoubleClick={drag.onDoubleClick}>
-      <i style={{ ["--a" as string]: `${angle}deg` }} />
-      <span className="lbl">{p.label}</span>
-      <em>{p.text}</em>
-    </div>
+    <BaseKnob label={p.label} value={p.value} max={127} onChange={p.onChange} text={p.text} reset={p.reset ?? 64}
+      className={p.stepped ? "st" : ""} />
   );
 }
 

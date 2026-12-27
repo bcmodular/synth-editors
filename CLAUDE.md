@@ -24,7 +24,7 @@ packages/osc/        OSC 1.0 encode and decode, shared by apps/x32, apps/wing an
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 packages/cc-learn/   CC assignments, takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces (meters, spectrum, spectrogram)
-packages/ui/         What the editors' windows share: fit zoom, value drag, dialogs, the library browser, undo history, small hooks (each app styles them)
+packages/ui/         What the editors' windows share: fit zoom, value drag, the knob, dialogs, the library browser, undo history, small hooks (each app styles them)
 packages/editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
 packages/window-state/   Every app's main process: the window's position and size kept between runs
 packages/wing-net/       The Wing's ports and finding it on the network, for the main processes of apps/wing and apps/h12

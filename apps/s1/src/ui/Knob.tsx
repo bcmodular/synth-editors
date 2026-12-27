@@ -1,9 +1,8 @@
-// An encoder, as the TB-3's (apps/tb3/src/ui/Knob.tsx): a cap in the section's colour with a dark pointer, a ring
-// showing the value (from the centre for bipolar ones), the label and value under it. Values are in the parameter's
-// own range (min–max). A mark beside the value says where it came from (core/session.ts): B from the backup, ? not
-// known, none when it's live. Without onChange it only shows the value (a parameter with no CC).
-import { knobArc } from "@synth-editors/ui";
-import { useValueDrag } from "@synth-editors/ui";
+// An encoder: packages/ui's knob as the S-1 editor draws it, a cap in the section's colour with a dark pointer, the
+// label and value under it. Values are in the parameter's own range (min–max). A mark beside the value says where it
+// came from (core/session.ts): B from the backup, ? not known, none when it's live. Without onChange it only shows
+// the value (a parameter with no CC).
+import { BaseKnob } from "@synth-editors/ui";
 
 export type Mark = "live" | "backup" | "unknown" | "readonly";
 
@@ -13,7 +12,7 @@ export interface KnobProps {
   min?: number;
   max: number;
   text: string;
-  center?: number;
+  center?: number; // bipolar: double-click returns here
   mark?: Mark;
   small?: boolean;
   onChange?: (v: number) => void;
@@ -28,33 +27,18 @@ const MARK_TITLE: Record<Mark, string> = {
 };
 
 export function Knob(p: KnobProps) {
-  const min = p.min ?? 0;
-  const span = p.max - min;
-  const drag = useValueDrag<HTMLDivElement>({
-    value: p.value - min,
-    max: span,
-    onChange: (raw) => p.onChange?.(raw + min),
-    defaultValue: (p.center ?? min) - min,
-    axis: "y",
-    length: 160,
-    disabled: !p.onChange,
-  });
   const mark = p.mark ?? "live";
-  const arc = knobArc({ value: p.value - min, max: span, center: p.center === undefined ? undefined : p.center - min });
   const unknown = mark === "unknown";
-  const cls = ["kn", p.small ? "s" : "", mark, p.onChange ? "" : "ro-input"];
+  const cls = [p.small ? "s" : "", mark, p.onChange ? "" : "ro-input"];
+  const text = (
+    <>
+      {unknown ? "?" : p.text}
+      {MARK_TEXT[mark] && <span className="src">{MARK_TEXT[mark]}</span>}
+    </>
+  );
   return (
-    <div ref={drag.ref} className={cls.join(" ")} role="slider" aria-label={p.label} aria-valuemin={min} aria-valuemax={p.max}
-      aria-valuenow={p.value} aria-valuetext={unknown ? "unknown" : p.text} title={MARK_TITLE[mark]} data-source={mark}
-      onPointerDown={drag.onPointerDown} onDoubleClick={drag.onDoubleClick}>
-      <span className="dial" style={{ ["--from" as string]: `${arc.from}deg`, ["--len" as string]: `${unknown ? 0 : arc.length}deg` }}>
-        <i style={{ ["--a" as string]: `${arc.pointer}deg` }} />
-      </span>
-      <span className="lbl">{p.label}</span>
-      <em>
-        {unknown ? "?" : p.text}
-        {MARK_TEXT[mark] && <span className="src">{MARK_TEXT[mark]}</span>}
-      </em>
-    </div>
+    <BaseKnob label={p.label} value={p.value} min={p.min} max={p.max} onChange={p.onChange} text={text}
+      valueText={unknown ? "unknown" : p.text} reset={p.center} className={cls.join(" ")} title={MARK_TITLE[mark]}
+      source={mark} />
   );
 }

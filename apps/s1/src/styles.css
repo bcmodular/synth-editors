@@ -91,24 +91,20 @@ span.btn { cursor: default; } /* a switch with no CC only shows the backup's set
 .opt.unknown .btn { opacity: 0.6; }
 .src { font-size: 9px; font-weight: 600; color: var(--dim); border: 1px solid #4a4b52; padding: 1px 2px 0; line-height: 1; font-style: normal; }
 
-/* Encoders (apps/tb3/src/ui/Knob.tsx) */
+/* Encoders (ui/Knob.tsx, packages/ui's knob) */
 .knobs { display: flex; justify-content: space-around; gap: 10px; flex-wrap: wrap; }
 .kn { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; --cap: 30px; cursor: ns-resize; touch-action: none; }
 .kn.ro-input { cursor: default; }
 .kn.s { --cap: 24px; min-width: 46px; }
-.kn .dial { position: relative; display: block; width: calc(var(--cap) + 12px); height: calc(var(--cap) + 12px); border-radius: 50%;
-  background: conic-gradient(from var(--from), var(--arc, var(--led)) 0deg var(--len), transparent var(--len)), conic-gradient(from -135deg, #34363c 0deg 270deg, transparent 270deg);
-  -webkit-mask: radial-gradient(circle, #000 calc(var(--cap) / 2 + 0.5px), transparent calc(var(--cap) / 2 + 1px), transparent calc(var(--cap) / 2 + 2px), #000 calc(var(--cap) / 2 + 2.5px)); }
-.kn .dial > i { position: absolute; inset: 6px; border-radius: 50%; border: 1px solid #000; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--led) 70%, #fff), var(--led) 45%, color-mix(in srgb, var(--led) 50%, #000) 100%); }
-.kn .dial > i::after { content: ""; position: absolute; left: 50%; top: 2px; width: 2px; height: calc(var(--cap) * 0.36); background: #111; transform-origin: 50% calc(var(--cap) / 2 - 3px); transform: translateX(-50%) rotate(var(--a, 0deg)); }
+.kn > i { position: relative; display: block; flex: none; width: var(--cap); height: var(--cap); border-radius: 50%; border: 1px solid #000; background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--led) 70%, #fff), var(--led) 45%, color-mix(in srgb, var(--led) 50%, #000) 100%); }
+.kn > i::after { content: ""; position: absolute; left: 50%; top: 2px; width: 2px; height: calc(var(--cap) * 0.36); background: #111; transform-origin: 50% calc(var(--cap) / 2 - 3px); transform: translateX(-50%) rotate(var(--a, 0deg)); }
 .kn .lbl { font-size: var(--text-xs); color: var(--dim); white-space: nowrap; }
 .kn em { font-style: normal; font-weight: 600; font-size: var(--text-l); color: var(--val); white-space: nowrap; line-height: 1; position: relative; }
 .kn em .src { position: absolute; left: 100%; top: -1px; margin-left: 3px; }
-/* Where the value came from: backup (paler ring, B), unknown (grey cap, ?), read-only (no CC: dimmed cap, B). */
-.kn.backup { --arc: color-mix(in srgb, var(--led) 45%, #6c6e76); }
+/* Where the value came from: backup (B), unknown (grey cap, ?), read-only (no CC: dimmed cap, B). */
 .kn.unknown { --led: #55575e; }
 .kn.unknown em { color: var(--dim); }
-.kn.readonly .dial > i { filter: saturate(0.3) brightness(0.65); }
+.kn.readonly > i { filter: saturate(0.3) brightness(0.65); }
 .kn.readonly em { color: var(--dim); }
 
 /* Patterns: 8 × 8, one colour per bank; the playing one green. */

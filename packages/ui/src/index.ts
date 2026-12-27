@@ -8,7 +8,7 @@ export { useSize } from "./useSize";
 export { useDismiss } from "./useDismiss";
 export { useLatest, type Latest } from "./useLatest";
 export { useUndoKeys } from "./useUndoKeys";
-export { knobArc, type KnobArc, type KnobRange } from "./knobArc";
+export { Knob as BaseKnob, knobAngle, type KnobProps as BaseKnobProps } from "./Knob";
 export * from "./platform";
 export * from "./dialogs";
 export * from "./Dialog";

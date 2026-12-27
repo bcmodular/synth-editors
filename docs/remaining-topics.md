@@ -11,14 +11,15 @@ app), the one editor list, and A1 and A2 (22 Dec): finding the Wing is in `packa
 H12's tests take the Wing's fake desk as `@synth-editors/wing/fake`, a declared dependency. Each app keeps its own
 few lines that pass packets between the desk and its page. A3 (27 Dec): the library browser, the library
 folder and tree helpers, the undo history and the edit queue are in `packages/ui`; TB-3 and JV-2080 keep their kinds
-of file, their snapshot of the session and their drag types. Dropped: the shared chat package for the X32 and Wing apps, since `apps/x32` is frozen.
+of file, their snapshot of the session and their drag types. A5 (27 Dec): one knob in `packages/ui` for
+all four editors, without the value ring (the TB-3 and S-1 lost theirs); each app keeps a thin wrapper for its own
+options and styles. Dropped: the shared chat package for the X32 and Wing apps, since `apps/x32` is frozen.
 
 ## A. Shared code still duplicated
 
 | # | Topic | What it is | Size | Suggest | Decision |
 |---|---|---|---|---|---|
 | A4 | CC-learn glue written per editor | `useCcLearn`, `ccTargets` and `CcSettings` differ by 75 to 123 lines between TB-3 and JV-2080; SP-404 has a third version | Medium | Defer until the S-1 needs it (C4), then extract while adding it | |
-| A5 | `Knob` per app | Four copies of one knob that drifted: SP-404's was adapted for the JV-2080, the TB-3's follows the JV-2080's, and the S-1 has its own. The interaction is the same; TB-3 adds the value ring, sizes and a bipolar centre, JV-2080 adds `min`, a CC target and a colour. Nothing conflicts | Medium | Do: one knob in `packages/ui` taking both sets of options. Each app's look needs checking by eye, which the e2e suites don't do | Do (27 Dec): one knob without the value ring for all four editors. Confirmed for the TB-3 too, which loses the ring it has today |
 
 ## B. Features one app has and another lacks
 

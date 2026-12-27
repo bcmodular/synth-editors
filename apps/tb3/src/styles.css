@@ -1419,8 +1419,8 @@ svg .handle:hover > .dot {
   white-space: nowrap;
 }
 
-/* Encoders (ui/Knob.tsx, after the JV-2080's): a cap in the section's colour with a dark pointer, inside a ring
-   that shows the value; the label and value under it. */
+/* Encoders (ui/Knob.tsx, packages/ui's knob): a cap in the section's colour with a dark pointer; the label and
+   value under it. */
 .kn {
   display: flex;
   flex-direction: column;
@@ -1437,27 +1437,18 @@ svg .handle:hover > .dot {
 .kn.xs {
   --cap: 18px;
 }
-.kn .dial {
+.kn > i {
   position: relative;
   display: block;
-  width: calc(var(--cap) + 12px);
-  height: calc(var(--cap) + 12px);
-  border-radius: 50%;
-  background:
-    conic-gradient(from var(--from), var(--arc, var(--led)) 0deg var(--len), transparent var(--len)),
-    conic-gradient(from -135deg, #34363c 0deg 270deg, transparent 270deg);
-  -webkit-mask: radial-gradient(circle, #000 calc(var(--cap) / 2 + 0.5px), transparent calc(var(--cap) / 2 + 1px),
-    transparent calc(var(--cap) / 2 + 2px), #000 calc(var(--cap) / 2 + 2.5px));
-}
-.kn .dial > i {
-  position: absolute;
-  inset: 6px;
+  flex: none;
+  width: var(--cap);
+  height: var(--cap);
   border-radius: 50%;
   border: 1px solid #000;
   background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--led) 70%, #fff), var(--led) 45%,
     color-mix(in srgb, var(--led) 50%, #000) 100%);
 }
-.kn .dial > i::after {
+.kn > i::after {
   content: "";
   position: absolute;
   left: 50%;
@@ -1484,8 +1475,8 @@ svg .handle:hover > .dot {
   white-space: nowrap;
   line-height: 1;
 }
-.kn.neg {
-  --arc: var(--alt);
+.kn.neg em {
+  color: var(--alt);
 }
 /* Side: the knob, then its label over its value. */
 .kn.beside {
@@ -1495,7 +1486,7 @@ svg .handle:hover > .dot {
   align-items: center;
   justify-items: start;
 }
-.kn.beside .dial {
+.kn.beside > i {
   grid-row: span 2;
 }
 .kn.beside .lbl {
@@ -1510,7 +1501,7 @@ svg .handle:hover > .dot {
   min-width: 30px;
   text-align: right;
 }
-.kn.dim .dial > i {
+.kn.dim > i {
   filter: saturate(0.25) brightness(0.6);
 }
 .kn.dim em {

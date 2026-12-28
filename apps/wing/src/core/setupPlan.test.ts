@@ -39,11 +39,18 @@ describe("desiredTargets", () => {
     expect(valueAt("/aux/8/send/1/mode")).toBe("POST");
     expect(valueAt("/bus/1/fdr")).toBe(0);
     expect(valueAt("/bus/1/main/1/on")).toBe(1);
-    expect(valueAt("/bus/5/main/1/on")).toBe(0);
+    expect(valueAt("/bus/6/main/1/on")).toBe(0);
   });
 
-  it("feeds the XLR outs: the left side alone for the mono pedal, both for the samplers", () => {
-    expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["BUS", 9]);
+  it("puts the pedal in an FX slot: the External effect, sent from its XLR out and returned on its socket", () => {
+    expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["SEND", 9]); // FX 5's send, left side
+    expect([valueAt("/fx/5/mdl"), valueAt("/fx/5/egrp"), valueAt("/fx/5/ein"), valueAt("/fx/5/emode")]).toEqual(["EXT", "LCL", 23, "M"]);
+    const step = (address: string) => targets.find((t) => t.param.address === address)!.step!;
+    expect(step("/fx/5/mdl")).toBeLessThan(step("/fx/5/egrp")); // the settings exist only once the model is loaded
+    expect(valueAt("/ch/16/name")).toBe(""); // no return channel
+  });
+
+  it("feeds the samplers' XLR outs from both sides of their bus", () => {
     expect([valueAt("/io/out/LCL/5/in"), valueAt("/io/out/LCL/6/in")]).toEqual([11, 12]);
   });
 

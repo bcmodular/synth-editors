@@ -52,12 +52,22 @@ export interface RigFx {
   bus: number; // the bus the slot is inserted on
 }
 
+// Outboard gear in an FX slot (the desk's External effect): sent from XLR outs, returned on a socket. The slot is
+// then inserted on one strip at a time, by whoever is mixing.
+export interface RigExternal {
+  slot: number;
+  name: string;
+  send: number[]; // XLR outs: one (the send's left side) or a pair
+  back: Socket; // where it returns
+}
+
 export interface RigFile {
   sources: RigSource[];
   spareChannels: Strip[];
   spareBuses: number[];
   buses: RigBus[];
   fx: RigFx[];
+  externals: RigExternal[];
   usbMixes: RigUsbMix[];
   monitors: RigMonitor[];
   mainOutputs: number[]; // XLR outs carrying the main mix, left then right
@@ -174,6 +184,17 @@ function effect(f: Json): RigFx {
   return { slot: f.slot, bus: busNumber(Number(m[1])) };
 }
 
+// { "slot": 5, "name": "King Rat", "send": "XLR out 4", "return": "LCL 23" }
+function external(e: Json): RigExternal {
+  const name = text(e.name);
+  if (!name || !within(e.slot, FX_SLOTS)) return fail(`the insert "${name}" needs a name and an FX slot, not ${String(e.slot)}`);
+  const send = xlrOuts({ name, raw: { output: e.send } });
+  const back = socket(text(e.return));
+  const width = back ? (back.stereo ? 2 : 1) : 0;
+  if (!back || send.length !== width) return fail(`${name} needs a send and a return of the same width`);
+  return { slot: e.slot, name, send, back };
+}
+
 // The front headphone jack is aux out 7-8 on the Rack.
 const FRONT_PHONES = { group: "AUX", first: 7 } as const;
 
@@ -232,9 +253,9 @@ function check(rig: RigFile): RigFile {
   unique(rig.sources, (s) => `${s.strip.kind} ${s.strip.n}`, "the strip");
   unique(rig.buses, (b) => b.name, "the bus name");
   unique(rig.buses, (b) => `bus ${b.bus}`, "the bus");
-  unique(rig.fx, (f) => `FX ${f.slot}`, "the slot");
+  unique([...rig.fx, ...rig.externals], (f) => `FX ${f.slot}`, "the slot");
   const monitored = rig.monitors.filter((m) => m.group === "LCL").flatMap((m) => pair(m.first, true));
-  unique([...rig.buses.flatMap((b) => b.outputs), ...monitored, ...rig.mainOutputs], (n) => `XLR out ${n}`, "the output");
+  unique([...rig.buses.flatMap((b) => b.outputs), ...monitored, ...rig.mainOutputs, ...rig.externals.flatMap((e) => e.send)], (n) => `XLR out ${n}`, "the output");
   unique(rig.monitors, (m) => m.kind, "the monitor");
   unique(usbOuts(rig), (n) => `USB out ${n}`, "the output");
   unique(usbIns(rig), (n) => `USB ${n}`, "the input");
@@ -259,6 +280,7 @@ export function parseRigFile(raw: unknown): RigFile {
     spareBuses: (Array.isArray(spare.buses) ? spare.buses : []).flatMap((b) => span(text(b).replace(/^bus\s+/i, ""))),
     buses: list(file.buses).map(bus),
     fx: list(file.fx).map(effect),
+    externals: list(file.inserts).map(external),
     usbMixes: list(((file.usb ?? {}) as Json).outputs).map(usbMix),
     monitors: monitors(list(file.outputs)),
     mainOutputs: mainOutputs(list(file.outputs)),

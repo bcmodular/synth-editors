@@ -2,12 +2,12 @@
 // the rig file"): every setting the file asks for, grouped by area, with what the desk has now. Pure: the desk's
 // values come in through a lookup. Never phantom power or preamp gain.
 
-import { config, fader, input, inputSocket, insert, insertPoints, mainSend, output, send, SPEAKER_LEVEL, strip, STRIP_COUNT, type InputKind, type Param, type Strip } from "./addresses";
+import { config, fader, fx, input, inputSocket, insert, insertPoints, mainSend, output, send, SPEAKER_LEVEL, strip, STRIP_COUNT, type InputKind, type Param, type Strip } from "./addresses";
 import { sameValue, showValue, type Write } from "./applier";
-import { busSide, insertName, MONITOR_FIRST, OUTPUT_FROM_BUS, OUTPUT_FROM_MAIN, OUTPUT_FROM_MONITOR, TAP_MODE } from "./enums";
+import { busSide, EXTERNAL_MODEL, fxSendSide, insertName, MONITOR_FIRST, OUTPUT_FROM_BUS, OUTPUT_FROM_FX_SEND, OUTPUT_FROM_MAIN, OUTPUT_FROM_MONITOR, TAP_MODE } from "./enums";
 import { formatDb, LEVEL_TOLERANCE_DB } from "./levels";
 import { stripLabel, type Lookup } from "./rig";
-import type { RigBus, RigFile, RigFx, RigMonitor, RigSource, RigUsbMix } from "./rigFile";
+import type { RigBus, RigExternal, RigFile, RigFx, RigMonitor, RigSource, RigUsbMix } from "./rigFile";
 import type { DeskValue } from "./value";
 
 export type Area = "inputs" | "channels" | "buses" | "outputs" | "recording" | "fx";
@@ -16,6 +16,7 @@ export const AREAS: Area[] = ["inputs", "channels", "buses", "outputs", "recordi
 // Written in this order: inputs, bus settings, outputs, recording, effects, then names and colours.
 const STEP: Record<Area, number> = { inputs: 1, buses: 2, outputs: 3, recording: 4, fx: 5, channels: 6 };
 const NAMES = STEP.channels;
+const FX_SETTINGS = STEP.fx + 0.5; // an effect's own settings exist only once its model is loaded
 
 export interface Target extends Write {
   area: Area;
@@ -35,7 +36,8 @@ export interface SetupPlan {
 // Everything setup may write, and nothing else: an input socket's width, where a channel takes its input, names and
 // colours, a send's tap point, a bus's master, main assignment and insert, what an XLR, phones or USB out carries, the
 // level the desk sends the speakers at, and a
-// channel's alternate input (never the switch to it: that is for whoever is listening).
+// channel's alternate input (never the switch to it: that is for whoever is listening), and the External effect in a
+// slot with the socket it returns from.
 export const SETUP_ALLOWED: RegExp[] = [
   /^\/io\/in\/[A-Z]+\/\d+\/mode$/,
   /^\/(ch|aux)\/\d+\/in\/conn\/(grp|in|altgrp|altin)$/,
@@ -47,6 +49,7 @@ export const SETUP_ALLOWED: RegExp[] = [
   /^\/bus\/\d+\/(pre|post)ins\/(on|ins)$/,
   /^\/io\/out\/(LCL|AUX|USB)\/\d+\/(grp|in)$/,
   /^\/cfg\/mon\/2\/lvl$/,
+  /^\/fx\/\d+\/(mdl|egrp|ein|emode)$/,
 ];
 
 const at = (area: Area, step = STEP[area]) => (param: Param, value: DeskValue, what: string): Target => ({ area, step, param, value, what });
@@ -155,13 +158,32 @@ function fxTargets(f: RigFx, get: Lookup): Target[] {
   return [at("fx")(ins.slot, insertName(f.slot), `FX ${f.slot} inserted on bus ${f.bus}`), at("fx")(ins.on, 1, `bus ${f.bus} insert on`)];
 }
 
+// Outboard gear in a slot: the External effect, returning from its socket, with the slot's send on its XLR outs.
+// Which strip the slot is inserted on is left to whoever is mixing.
+function externalTargets(e: RigExternal): Target[] {
+  const slot = fx(e.slot);
+  const { group, n, stereo } = e.back;
+  const sends = e.send.flatMap((out, i) => {
+    const o = output("LCL", out);
+    const side = fxSendSide(e.slot, i === 0 ? 0 : 1);
+    return [at("outputs")(o.group, OUTPUT_FROM_FX_SEND, `XLR out ${out} ← FX ${e.slot}'s send (${e.name})`), at("outputs")(o.n, side, `XLR out ${out} from FX send side ${side}`)];
+  });
+  return [
+    ...sends,
+    at("fx")(slot.model, EXTERNAL_MODEL, `FX ${e.slot} is the External effect (${e.name})`),
+    at("fx", FX_SETTINGS)(slot.external.group, group, `${e.name} returns on ${group} ${n}`),
+    at("fx", FX_SETTINGS)(slot.external.n, n, `${e.name} return socket ${n}`),
+    at("fx", FX_SETTINGS)(slot.external.mode, stereo ? "ST" : "M", `${e.name} return ${stereo ? "stereo" : "mono"}`),
+  ];
+}
+
 export function desiredTargets(rig: RigFile, get: Lookup): Target[] {
   const spareBuses = rig.spareBuses.flatMap((n) => looks("buses", strip("bus", n), { name: "", colour: null }));
   return [
     ...rig.sources.flatMap(socketTargets), ...channelTargets(rig), ...rig.buses.flatMap(busTargets), ...spareBuses,
     ...rig.buses.flatMap(outputTargets), ...rig.monitors.flatMap(monitorTargets), ...mainOutTargets(rig.mainOutputs),
     ...rig.sources.flatMap(trackTargets), ...rig.usbMixes.flatMap(mixTargets),
-    ...rig.fx.flatMap((f) => fxTargets(f, get)),
+    ...rig.fx.flatMap((f) => fxTargets(f, get)), ...rig.externals.flatMap(externalTargets),
   ];
 }
 

@@ -110,14 +110,6 @@
       "notes": "Scarlett 6i6 outputs: the iPad, whichever app is sampling (Koala or another)."
     },
     {
-      "strip": "ch 16",
-      "name": "King Rat",
-      "colour": "medium blue",
-      "socket": "LCL 23",
-      "track": "USB 44",
-      "notes": "Return of the King Rat loop (fed by the To King Rat bus, 5)."
-    },
-    {
       "strip": "ch 17",
       "name": "Guitar",
       "colour": "pink",
@@ -222,9 +214,11 @@
   "spare": {
     "channels": [
       "ch 6",
+      "ch 16",
       "ch 33-40"
     ],
     "buses": [
+      "bus 5",
       "bus 7-16"
     ],
     "outputs": [
@@ -267,15 +261,6 @@
       "main": true
     },
     {
-      "bus": 5,
-      "name": "To King Rat",
-      "colour": "medium blue",
-      "tap": "post",
-      "level": "0 dB",
-      "output": "XLR out 4",
-      "notes": "The King Rat is mono: the bus's left side. An XLR out is hotter than the pedal expects: start sends low. Keep this bus's send at zero on ch 16, the King Rat return."
-    },
-    {
       "bus": 6,
       "name": "To samplers",
       "colour": "turquoise",
@@ -316,15 +301,20 @@
     }
   ],
   "fxNotes": "Each effect is inserted on its bus at 100 % mix, and the bus goes to the main mix (the Wing has no FX returns). The Wing's models and parameters differ from the X32's: the models are still to choose, by ear, with the X32 settings as the starting point. Reverbs and delays only load in slots 1-8.",
+  "inserts": [
+    {
+      "slot": 5,
+      "name": "King Rat",
+      "send": "XLR out 4",
+      "return": "LCL 23",
+      "notes": "The King Rat pedal as an insert: FX slot 5 holds the desk's External effect, which sends from XLR out 4 and returns on socket 23. Insert FX5 on whichever channel or bus should go through the pedal, one at a time. The pedal is mono. An XLR out is hotter than the pedal expects: bring the slot's trim down if it overdrives harder than its knobs suggest."
+    }
+  ],
   "outputs": [
     {
       "output": "XLR out 1-2",
       "source": "main",
       "notes": "To the speakers by way of the Mackie Big Knob Passive, which sets the listening level and has mono, mute and dim. The main mix directly, at a fixed level: the desk's speaker monitor gave no sound on these outputs (its level read fully down whatever it was set to), and the phones monitor follows the front PHONES knob. So a soloed channel is heard on the headphones only."
-    },
-    {
-      "output": "XLR out 4",
-      "source": "bus 5"
     },
     {
       "output": "XLR out 5-6",
@@ -340,7 +330,7 @@
     "about": "Recording to the DAW and playing it back. A source with a track is recorded dry, straight from its socket, on those USB outputs, and the same USB inputs come back as its channel's alternate input: switching the channel to its alternate input (or all of them, with the desk's global switch) plays the recording through the channel's own EQ, inserts, sends and fader. In the DAW, a track records from and plays to the same USB numbers. The mixes below are recorded as heard.",
     "inputs": {
       "USB 1-20": "ch 19-32",
-      "USB 25-48": "the alternate inputs of ch 1-5 and 7-18"
+      "USB 25-48": "the alternate inputs of ch 1-5, 7-15 and 17-18 (USB 44 is free)"
     },
     "outputs": [
       {

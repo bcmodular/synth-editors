@@ -47,6 +47,11 @@ export const OUTPUT_FROM_MAIN = "MAIN";
 // The monitor path is the "MON" group: phones are its first two, speakers its next two (read from the Rack's own
 // names for them, "PHONES" and "SPEAKERS"). A soloed channel is heard there, not on the main mix.
 export const OUTPUT_FROM_MONITOR = "MON";
+// An FX slot's send is two numbers in the "SEND" group, left then right (the Rack names 9 and 10 "FX SEND 5").
+export const OUTPUT_FROM_FX_SEND = "SEND";
+export const fxSendSide = (slot: number, side: 0 | 1): number => slot * 2 - 1 + side;
+// The effect that puts outboard gear in an FX slot: it returns from a socket (or a pair) the slot names.
+export const EXTERNAL_MODEL = "EXT";
 export const MONITOR_FIRST = { phones: 1, speakers: 3 } as const;
 export type MonitorKind = keyof typeof MONITOR_FIRST;
 export const busSide = (bus: number, side: 0 | 1): number => bus * 2 - 1 + side;

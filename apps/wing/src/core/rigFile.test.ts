@@ -14,17 +14,18 @@ const minimal = () => ({
 describe("parseRigFile", () => {
   it("reads the studio's rig file", () => {
     const rig = parseRigFile(studio);
-    expect(rig.sources).toHaveLength(31);
+    expect(rig.sources).toHaveLength(30);
     expect(rig.sources.find((s) => s.name === "TR-8S")).toMatchObject({ strip: { kind: "ch", n: 9 }, socket: { group: "LCL", n: 1, stereo: true }, colour: 9 });
     expect(rig.sources.find((s) => s.name === "DAW 18")!.socket).toEqual({ group: "USB", n: 18, stereo: false });
     expect(rig.buses.map((b) => [b.bus, b.name, b.main, b.outputs])).toEqual([
       [1, "Reverb 1", true, []], [2, "Reverb 2", true, []], [3, "Reverb 3", true, []], [4, "Delay", true, []],
-      [5, "To King Rat", false, [4]], [6, "To samplers", false, [5, 6]],
+      [6, "To samplers", false, [5, 6]],
     ]);
-    expect(rig.buses[5]).toMatchObject({ tap: "pre", levelDb: 0 });
+    expect(rig.buses[4]).toMatchObject({ tap: "pre", levelDb: 0 });
     expect(rig.fx).toEqual([{ slot: 1, bus: 1 }, { slot: 2, bus: 2 }, { slot: 3, bus: 3 }, { slot: 4, bus: 4 }]);
-    expect(rig.spareChannels.map((s) => s.n)).toEqual([6, 33, 34, 35, 36, 37, 38, 39, 40]);
-    expect(rig.spareBuses).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+    expect(rig.spareChannels.map((s) => s.n)).toEqual([6, 16, 33, 34, 35, 36, 37, 38, 39, 40]);
+    expect(rig.externals).toEqual([{ slot: 5, name: "King Rat", send: [4], back: { group: "LCL", n: 23, stereo: false } }]);
+    expect(rig.spareBuses).toEqual([5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
   });
 
   it("reads each source's recording track and the mixes recorded as heard", () => {
@@ -75,6 +76,8 @@ describe("parseRigFile", () => {
     ["a level that isn't in dB", (r) => (r.buses[0]!.level = "loud"), /isn't in dB/],
     ["an output that isn't an XLR out", (r) => (r.buses[1]!.output = "P16 3"), /isn't an XLR out/],
     ["an output used twice", (r) => Object.assign(r.buses[0]!, { output: "XLR out 4" }), /the output "XLR out 4" is there twice/],
+    ["an insert in a slot an effect has", (r) => Object.assign(r, { inserts: [{ slot: r.fx[0]!.slot, name: "Pedal", send: "XLR out 8", return: "LCL 23" }] }), /the slot "FX \d+" is there twice/],
+    ["an insert sent as a pair and returned on one socket", (r) => Object.assign(r, { inserts: [{ slot: 9, name: "Pedal", send: "XLR out 7-8", return: "LCL 23" }] }), /same width/],
     ["an effect that isn't on a bus", (r) => (r.fx[0]!.on = "ch 1"), /isn't an FX slot on a bus/],
   ];
   it.each(broken)("refuses %s", (_what, breakIt, why) => {

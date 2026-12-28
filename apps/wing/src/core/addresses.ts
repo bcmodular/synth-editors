@@ -102,6 +102,8 @@ export function fx(slot: number) {
   return {
     model: p(`/fx/${slot}/mdl`, "s"), // "NONE", "HALL", "ST-DL" …
     mix: p(`/fx/${slot}/fxmix`, "f"), // 0-100 %
+    // While the External effect is loaded: the socket its return comes from, and whether that is one socket or a pair.
+    external: { group: p(`/fx/${slot}/egrp`, "s"), n: p(`/fx/${slot}/ein`, "i"), mode: p(`/fx/${slot}/emode`, "s") },
     // A model's own parameters, by name ("time", "dcy"): they exist only while that model is loaded.
     par: (name: string) => p(`/fx/${slot}/${name}`, "f"),
   };

@@ -151,6 +151,8 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
 - Setup applied all 490 differences from the rig file and each read back; a second check matched (611 settings).
   That shows the desk takes the values, including "M" and "ST" for a socket's mode and a send's mode on every
   input at once. It doesn't show what is heard: nothing was plugged in.
+- A channel shows its source's name, colour and icon, not its own, while `/ch/N/clink` is 1 (the default), and a
+  socket's are blank. Setup sets it to 0 on each named channel; `$name` and `$col` then read back as written.
 
 Not tried yet: OSC, the app beside Mixing Station, effects, inserts, tempo, playback switching, and anything by ear.
 

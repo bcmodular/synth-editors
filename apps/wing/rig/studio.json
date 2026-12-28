@@ -30,7 +30,7 @@
       "colour": "green",
       "socket": "LCL 17-18",
       "track": "USB 27-28",
-      "notes": "Its MIX OUT. DIR1 has its own channel (ch 5); DIR2 isn't connected, and ch 6 is kept for it."
+      "notes": "Its MIX OUT. DIR1 has its own channel (ch 5); DIR2 isn't connected."
     },
     {
       "strip": "ch 5",

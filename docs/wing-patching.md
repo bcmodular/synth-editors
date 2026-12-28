@@ -39,7 +39,7 @@ The desk shows channels in pages of eight. A channel takes its input from any so
 | 3 | TD-3-MO | 15 |
 | 4 | JV-2080 | 17-18 |
 | 5 | JV-2080 Dir1 | 19-20 |
-| 6 | kept for the JV-2080's DIR2 | none yet |
+| 6 | spare | |
 | 7 | TB-3 | 7-8 |
 | 8 | S-1 | 9-10 |
 | **Page 2: drum machines and samplers** |  |  |

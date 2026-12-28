@@ -29,7 +29,7 @@ describe("desiredTargets", () => {
     expect(valueAt("/ch/9/name")).toBe("TR-8S");
     expect(valueAt("/ch/9/col")).toBe(9);
     expect(valueAt("/ch/9/clink")).toBe(0); // or the desk shows the socket's blank name
-    expect(valueAt("/ch/6/name")).toBe(""); // kept for the JV-2080's DIR2
+    expect(valueAt("/ch/6/name")).toBe(""); // spare
     expect(valueAt("/bus/8/name")).toBe("To samplers");
     expect(valueAt("/bus/7/name")).toBe("");
   });

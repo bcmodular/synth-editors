@@ -142,3 +142,18 @@ test("the category chosen is written with the patch and files the slot under it"
   await writePanel(page).getByRole("button", { name: /EL\.PIANO/ }).first().click();
   await expect(slotButton(page, "KEYS")).toBeVisible();
 });
+
+test("BACK UP AGAIN reads the bank once more: a slot stored on the JV's panel shows its new name, and a dated copy is kept", async () => {
+  const t = (running = await start());
+  const { page } = t;
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await openWrite(page);
+  await storeOnJv(page, 9, setPatchName(PATCHES.b, "PANEL STORE"));
+  await expect(slotButton(page, "PANEL STORE")).toHaveCount(0);
+  await writePanel(page).getByRole("button", { name: "BACK UP AGAIN" }).click();
+  await expect(toast(page)).toContainText("backed up again", { timeout: 20_000 });
+  await expect(slotButton(page, "PANEL STORE")).toHaveCount(1);
+  const files = await readdir(backups(t));
+  expect(files).toContain("USER original.syx");
+  expect(files.some((f) => /^USER \d/.test(f))).toBe(true); // the dated copy
+});

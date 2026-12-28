@@ -67,7 +67,14 @@ function useUserWrites(session: JvSession, user: UserBank, tell: Tell) {
     return !problem;
   };
 
-  return { write, restore, ready };
+  // BACK UP AGAIN: the bank read once more, the record brought up to date and a dated copy kept.
+  const backupAgain = async () => {
+    const problem = await user.backup();
+    if (problem) tell.onError(problem);
+    else tell.onNotice("The USER bank is backed up again: a dated copy is in the backups folder.");
+  };
+
+  return { write, restore, ready, backupAgain };
 }
 
 // A right-click on a USER slot: its original back, if it isn't the original now.
@@ -137,6 +144,7 @@ export function PatchBrowser({ session, tell, knowledge }: { session: JvSession;
       {open === "write" && user.state && session.patch && (
         <WriteLibrary bank={user.state} known={known} name={patchName(session.patch)}
           category={getParam(session.patch, CATEGORY)} onMenu={slotMenu.open}
+          onBackup={() => void writes.backupAgain()} progress={user.progress}
           onWrite={(slot, name, category) => void writes.write(slot, name, category)} onClose={close} />
       )}
       <ContextMenu menu={slotMenu.menu} onClose={slotMenu.close} />

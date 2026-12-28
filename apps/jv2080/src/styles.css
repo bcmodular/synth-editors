@@ -2671,3 +2671,15 @@ input {
   justify-content: center;
   padding-top: 4px;
 }
+
+/* The JV isn't in the tab's mode. */
+.mode-strip {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  border: 1px solid #c79a3a;
+  background: color-mix(in srgb, #c79a3a 16%, #0b0b0c);
+  color: #f0d59a;
+  font-size: var(--text-l);
+}

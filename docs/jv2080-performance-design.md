@@ -242,11 +242,19 @@ all at 127, so those are the defaults: the part's sends scale the patch's own.
       "Three editable buses from one EFX block" applies.
 - [x] The first write to the real JV's USER memory and Restore original on it (USER 128, above). The three checks
       under "To check on the JV first" in section 1 are still open.
-- [ ] Undo on the Performance tab (⌘Z still acts on the patch editor's patch there).
-- [ ] The strip for the JV's mode changed on its panel, and the JV found in Performance mode at start.
-- [ ] USER names in the write panel after a panel WRITE on the JV: **Back up again** has no button yet (the hook's
-      `backup` does it; a later read of a slot already updates its record).
-- [ ] The desk's colours following the route (the help's drawing does; the strips don't yet).
+- [x] Undo on the Performance tab (2026-12-28): UNDO, REDO and ⌘Z / ⇧⌘Z act on the performance there (each edit a
+      step, one drag one step), and the JV is sent what differs. Opening another performance or a new one clears the
+      steps. SOLO isn't a step (it isn't part of the performance).
+- [x] The strip for the JV's mode (2026-12-28, `performance/useJvMode.ts`): "The JV is in Patch mode" on the
+      Performance tab, with **SWITCH TO PERFORMANCE MODE**, which sends the whole performance again; performance edits
+      aren't sent meanwhile. On the Patch tab, the JV found in Performance (or GM) mode shows the same strip with
+      **SWITCH TO PATCH MODE**. The mode is read when the ports are known and when the window comes to the front, and
+      heard in any DT1 the JV sends for it. *To check on the JV:* whether it sends one when the mode is changed on its
+      panel (Tx Edit Data on); if not, the strip appears when the window next comes to the front.
+- [x] **BACK UP AGAIN** in the write panel (2026-12-28): reads the bank once more, so the slots show what the JV holds
+      after a WRITE on its panel, and keeps a dated copy.
+- [x] The desk's colours following the route (2026-12-28): a part's strip takes the colour of the bus or output it
+      feeds, grey for AS PATCH.
 - [ ] Renaming or moving a performance file in the library while it is open leaves the open performance pointing at
       the old path (the same as for sets): SAVE would write the old name again.
 - The backup also gives every USER slot its real name and category at once, in place of learning them load by load.

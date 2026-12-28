@@ -35,7 +35,7 @@ function Name({ name, onRename }: { name: string; onRename: (name: string) => vo
 export function PerformanceHeader({ performances: s, help }: { performances: Performances; help: ReactNode }) {
   return (
     <div className="pf-head">
-      <Name name={s.perf.name} onRename={(name) => s.update((p) => ({ ...p, name }))} />
+      <Name name={s.perf.name} onRename={(name) => s.update((p) => ({ ...p, name }), "rename")} />
       <span className="pf-file-name" title={s.path ?? undefined}>
         {s.path ? nameFromPath(s.path) : "unsaved"}{s.dirty ? " ●" : ""}
       </span>

@@ -186,9 +186,21 @@ function usePartSelection(link: JvLink, session: JvSession, performances: Perfor
   }, [openPart]);
   const patchForPart = useCallback((e: LibEntry) => {
     if (selected === null) return onError("Click a part's name on the desk first, then choose its patch.");
-    if (e.patch) update((cur) => setPart(cur, selected, { sound: fileSound(e.path, e.patch!) }));
+    if (e.patch) update((cur) => setPart(cur, selected, { sound: fileSound(e.path, e.patch!) }), `part ${PART_NUMBERS[selected]}'s patch`);
   }, [selected, update, onError]);
   return { selected, selectPart, patchForPart };
+}
+
+// Shown when the JV isn't in the tab's mode (changed on its panel, or found so at the start), with the way back.
+function ModeStrip({ performances: { wrongMode, matchMode }, tab }: { performances: Performances; tab: Tab }) {
+  if (!wrongMode) return null;
+  const wanted = tab === "performance" ? "PERFORMANCE" : "PATCH";
+  return (
+    <div className="mode-strip" role="status">
+      <span>The JV is in {wrongMode} mode{tab === "performance" ? ": edits here aren't sent to it" : ""}.</span>
+      <button className="btn" onClick={matchMode}>SWITCH TO {wanted} MODE</button>
+    </div>
+  );
 }
 
 function EditorApp({ link }: { link: JvLink }) {
@@ -198,7 +210,6 @@ function EditorApp({ link }: { link: JvLink }) {
   const session = useJvSession(link, { demo, onError: setError });
   const { patch, setValue, sendParam, resync: reread } = session;
   const ready = useFirstContact(link, demo, session);
-  useUndoKeys(session);
   useEscape(session);
   const library = useLibrary();
   const side = useSidebar();
@@ -214,12 +225,14 @@ function EditorApp({ link }: { link: JvLink }) {
   const { syncToJv, guard } = session;
   const backToPatch = useCallback(() => void syncToJv(), [syncToJv]);
   const performances = usePerformances({
-    link, offline: demo, showing: tab === "performance" && ready, guard, onError: setError, onLeave: backToPatch,
+    link, offline: demo, connected: ready, showing: tab === "performance" && ready, guard, onError: setError, onLeave: backToPatch,
   });
   const findLibraryPatch = useCallback((path: string) => {
     for (const e of walk(library.tree)) if (e.path === path) return e.patch;
     return undefined;
   }, [library.tree]);
+  const steps = tab === "performance" ? performances : session; // what UNDO, REDO and their keys act on
+  useUndoKeys(steps);
   const { selected, selectPart, patchForPart } = usePartSelection(link, session, performances, setError);
   const openSet = useMemo(() => ({ path: session.state.setPath, slots: session.state.slots }),
     [session.state.setPath, session.state.slots]);
@@ -234,7 +247,8 @@ function EditorApp({ link }: { link: JvLink }) {
           performances={performances} onPatchForPart={patchForPart} />}
         <div className="editor">
           <TopStrip link={link} session={session} sideOpen={side.open} onToggleSide={side.toggle} tell={tell}
-            knowledge={knowledge} tab={tab} onTab={setTab} cc={<CcSettings link={link} learn={learn} />} />
+            knowledge={knowledge} tab={tab} onTab={setTab} steps={steps} cc={<CcSettings link={link} learn={learn} />} />
+          <ModeStrip performances={performances} tab={tab} />
           {tab === "performance" ? (
             <PerformanceTab link={link} performances={performances} known={knowledge.known} onError={setError}
               editorPatch={session.patchNow} findLibraryPatch={findLibraryPatch} libraryTree={library.tree}

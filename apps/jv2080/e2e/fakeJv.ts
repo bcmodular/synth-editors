@@ -28,8 +28,8 @@ export function installFakeJv(init: FakeJvInit) {
   const write = (blocks: Record<number, number[]>) =>
     Object.entries(blocks).forEach(([at, bytes]) => bytes.forEach((b, i) => mem.set(Number(at) + i, b)));
   write(init.temp);
-  // System Common: PR-A 001 chosen; Receive Program Change, Bank Select; the patch channel.
-  write({ 0x02: [0, 3, 0, 0], 0x14: [init.ignoresPrograms ? 0 : 1, 1], 0x1d: [init.patchChannel] });
+  // System Common: Patch mode; PR-A 001 chosen; Receive Program Change, Bank Select; the patch channel.
+  write({ 0x00: [1], 0x02: [0, 3, 0, 0], 0x14: [init.ignoresPrograms ? 0 : 1, 1], 0x1d: [init.patchChannel] });
   // USER memory: every slot a copy of the temporary patch, named "USER 001" … "USER 128".
   const USER = 0x11 << 21;
   const TEMP = 0x03 << 21;

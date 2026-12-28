@@ -15,7 +15,7 @@ import { busPatch } from "./busEditing";
 import { busesHelp, deskHelp, returnsHelp } from "./help/content";
 import { fileSound, updateFor } from "./partSounds";
 import { PartStrip } from "./PartStrip";
-import { PART_COLOURS } from "./routes";
+import { routeColour } from "./routes";
 import type { PerformanceTabProps } from "./PerformanceTab";
 
 const FIRST_BUS_ROUTE = 1;
@@ -35,7 +35,7 @@ async function partCommon(link: JvLink, part: PerfPart, number: number): Promise
 
 function usePartActions(p: PerformanceTabProps) {
   const { perf, update } = p.performances;
-  const change = (i: number) => (c: Partial<PerfPart>) => update((cur) => setPart(cur, i, c));
+  const change = (i: number) => (c: Partial<PerfPart>) => update((cur) => setPart(cur, i, c), `part ${PART_NUMBERS[i]}`);
   const fromEditor = (i: number) => {
     const patch = p.editorPatch();
     if (patch) change(i)({ sound: { kind: "patch", name: patchName(patch), patch } });
@@ -59,7 +59,7 @@ function Parts(p: DeskProps) {
   return (
     <>
       {perf.parts.map((part, i) => (
-        <PartStrip key={PART_NUMBERS[i]} number={PART_NUMBERS[i]!} part={part} colour={PART_COLOURS[i]!} soloed={solo.has(i)}
+        <PartStrip key={PART_NUMBERS[i]} number={PART_NUMBERS[i]!} part={part} colour={routeColour(part.route)} soloed={solo.has(i)}
           onChange={act.change(i)} onSolo={() => toggleSolo(i)} onChoose={() => p.onChoose(i)}
           onFromEditor={() => act.fromEditor(i)} onDropPatch={(path) => act.dropped(i, path)}
           selected={p.selected === i} onSelect={() => p.onSelect(i)} canUpdate={Boolean(act.newer(i))}
@@ -73,11 +73,11 @@ function useBusActions(p: PerformanceTabProps) {
   const { perf, update } = p.performances;
   const copyFrom = async (bus: number, i: number) => {
     const common = await partCommon(p.link, perf.parts[i]!, PART_NUMBERS[i]!);
-    if (common) update((cur) => busFromPatch(cur, bus, common));
+    if (common) update((cur) => busFromPatch(cur, bus, common), `copy to ${BUS_NAMES[bus]}`);
     else p.onError(`Part ${PART_NUMBERS[i]}'s patch couldn't be read from the JV.`);
   };
   const setOnBus = (bus: number) => (id: string, value: number) =>
-    update((cur) => setBus(cur, bus, setParam(busPatch(cur, bus), param(id), value)[0]!));
+    update((cur) => setBus(cur, bus, setParam(busPatch(cur, bus), param(id), value)[0]!), BUS_NAMES[bus]);
   return { copyFrom, setOnBus };
 }
 

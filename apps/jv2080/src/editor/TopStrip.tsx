@@ -21,15 +21,18 @@ function PortSelect(p: { label: string; ports: PortInfo[]; value: string; onChan
   );
 }
 
+// What UNDO and REDO act on: the patch editor's session, or on the Performance tab the performance.
+export type Steps = Pick<JvSession, "undo" | "redo" | "undoLabel" | "redoLabel">;
+
 // UNDO / REDO, each titled with the step it would take back or redo (⌘Z, ⇧⌘Z).
-function UndoButtons({ session }: { session: JvSession }) {
-  const { undoLabel, redoLabel } = session;
+function UndoButtons({ steps }: { steps: Steps }) {
+  const { undoLabel, redoLabel } = steps;
   return (
     <div className="row tight">
       <button className="btn" disabled={!undoLabel} title={undoLabel ? `Undo ${undoLabel} (⌘Z)` : "Nothing to undo"}
-        onClick={session.undo}>UNDO</button>
+        onClick={steps.undo}>UNDO</button>
       <button className="btn" disabled={!redoLabel} title={redoLabel ? `Redo ${redoLabel} (⇧⌘Z)` : "Nothing to redo"}
-        onClick={session.redo}>REDO</button>
+        onClick={steps.redo}>REDO</button>
     </div>
   );
 }
@@ -44,6 +47,7 @@ export interface TopStripProps {
   knowledge: PatchKnowledge;
   tab: Tab;
   onTab: (t: Tab) => void;
+  steps: Steps;
 }
 
 export type Tab = "patch" | "performance";
@@ -63,10 +67,10 @@ function Tabs({ tab, onTab, busy }: { tab: Tab; onTab: (t: Tab) => void; busy: b
 }
 
 // What belongs to the patch being edited: undo, its name, sync, the patch library and WRITE.
-function PatchControls({ session, tell, knowledge }: Pick<TopStripProps, "session" | "tell" | "knowledge">) {
+function PatchControls({ session, tell, knowledge, steps }: Pick<TopStripProps, "session" | "tell" | "knowledge" | "steps">) {
   return (
     <>
-      <UndoButtons session={session} />
+      <UndoButtons steps={steps} />
       <PatchName patch={session.patch} onRename={session.setName} />
       {session.readFailed && (
         <span className="read-failed" title="Check the ports and the MIDI settings, and that the JV is on">
@@ -90,7 +94,8 @@ export function TopStrip(p: TopStripProps) {
         onClick={p.onToggleSide}>LIBRARY</button>
       <h1>JV-2080</h1>
       <Tabs tab={p.tab} onTab={p.onTab} busy={session.busy} />
-      {p.tab === "patch" && <PatchControls session={session} tell={p.tell} knowledge={p.knowledge} />}
+      {p.tab === "patch" ? <PatchControls session={session} tell={p.tell} knowledge={p.knowledge} steps={p.steps} />
+        : <UndoButtons steps={p.steps} />}
       <PortSelect label="OUT" ports={link.outputs} value={link.outName} onChange={link.setOutName} />
       <PortSelect label="IN" ports={link.inputs} value={link.inName} onChange={link.setInName} />
       <div className="row tight end">

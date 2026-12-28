@@ -268,3 +268,80 @@ test("the buses' and the returns' (i) open their help beside a copy of those str
   await page.getByRole("button", { name: "About the chorus and reverb returns" }).click();
   await expect(page.getByRole("dialog", { name: "About the chorus and reverb" })).toContainText("one chorus and one reverb");
 });
+
+// The JV's mode changed on its own panel (the fake sends the change, as for any panel edit).
+const panelMode = (page: Page, mode: number) =>
+  page.evaluate((m) => (window as unknown as { __fakeJv: { panel(at: number, b: number[]): void } }).__fakeJv.panel(0, [m]), mode);
+const modeStrip = (page: Page) => page.locator(".mode-strip");
+const undo = (page: Page) => page.locator(".top").getByRole("button", { name: "UNDO" });
+const redo = (page: Page) => page.locator(".top").getByRole("button", { name: "REDO" });
+
+test("undo and redo on the Performance tab act on the performance, and the JV follows", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  await expect(undo(page)).toBeDisabled();
+  const p7 = part(page, "PART 7");
+  await p7.getByRole("group", { name: "Output" }).getByRole("button", { name: "B", exact: true }).click();
+  await expect.poll(async () => (await partBlock(page, 7))[0x19]).toBe(1);
+  await p7.getByRole("button", { name: "MUTE" }).click();
+  await expect.poll(async () => (await partBlock(page, 7))[0]).toBe(0);
+  await expect(undo(page)).toHaveAttribute("title", "Undo part 7 (⌘Z)");
+
+  await page.keyboard.press("ControlOrMeta+z"); // the mute
+  await expect.poll(async () => (await partBlock(page, 7))[0]).toBe(1);
+  expect((await partBlock(page, 7))[0x19]).toBe(1);
+  await undo(page).click(); // the route
+  await expect(page.getByRole("group", { name: "EFX B" })).toContainText("nothing routed here");
+  await expect.poll(async () => (await partBlock(page, 7))[0x19]).toBe(0);
+  await expect(undo(page)).toBeDisabled();
+
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect(page.getByRole("group", { name: "EFX B" })).toContainText("1 part");
+  await expect.poll(async () => (await partBlock(page, 7))[0x19]).toBe(1);
+  await redo(page).click();
+  await expect.poll(async () => (await partBlock(page, 7))[0]).toBe(0);
+  await expect(redo(page)).toBeDisabled();
+});
+
+test("a part's strip takes the colour of the bus or output it feeds", async () => {
+  const { page } = (running = await start());
+  await openPerformance(page);
+  const p6 = part(page, "PART 6");
+  const colour = () => p6.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--sc"));
+  const busColour = (name: string) =>
+    page.getByRole("group", { name, exact: true }).evaluate((el) => (el as HTMLElement).style.getPropertyValue("--sc"));
+  const dry = await colour();
+  await p6.getByRole("group", { name: "Output" }).getByRole("button", { name: "C", exact: true }).click();
+  expect(await colour()).toBe(await busColour("EFX C"));
+  expect(await colour()).not.toBe(dry);
+});
+
+test("the JV's mode changed on its panel shows a strip; performance edits wait until it is switched back", async () => {
+  const { page } = (running = await start());
+  await expect(modeStrip(page)).toHaveCount(0);
+  await openPerformance(page);
+  await expect(modeStrip(page)).toHaveCount(0);
+
+  await panelMode(page, 1);
+  await expect(modeStrip(page)).toContainText("The JV is in Patch mode");
+  await part(page, "PART 7").getByRole("button", { name: "MUTE" }).click();
+  await page.waitForTimeout(300);
+  expect((await partBlock(page, 7))[0]).toBe(1); // not sent
+
+  await modeStrip(page).getByRole("button", { name: "SWITCH TO PERFORMANCE MODE" }).click();
+  await expect(modeStrip(page)).toHaveCount(0);
+  expect(await soundMode(page)).toBe(0);
+  await expect.poll(async () => (await partBlock(page, 7))[0]).toBe(0); // the whole performance went, with the mute
+});
+
+test("the JV found in Performance mode on the Patch tab shows a strip that puts it back in Patch mode", async () => {
+  const { page } = (running = await start());
+  await expect(patchTitle(page)).toHaveText("ON THE JV");
+  await panelMode(page, 0);
+  await expect(modeStrip(page)).toContainText("The JV is in Performance mode");
+  await takeSent(page);
+  await modeStrip(page).getByRole("button", { name: "SWITCH TO PATCH MODE" }).click();
+  await expect(modeStrip(page)).toHaveCount(0);
+  expect(await soundMode(page)).toBe(1);
+  await expect.poll(async () => (await takeSent(page)).some((m) => m[4] === 0x12 && m[5] === 3)).toBe(true); // the patch again
+});

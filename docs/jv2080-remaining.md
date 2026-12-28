@@ -21,8 +21,9 @@ Phases 3, 4 and 5 are done. The editor has:
 - WRITE to a USER slot, with a backup of the USER bank first, and a Performance tab: parts 6–10 on a desk, three EFX
   buses, performances as `.jvperf` files, and a part's patch opened in the Patch tab when the part is selected
   (2026-12-08 and 12-09). Its own to-do list is in
-  [jv2080-performance-design.md](jv2080-performance-design.md), "Where it stands": undo on the tab, the JV's mode
-  strip, Back up again, the desk's colours, and listening to EFX B and C. The 12-09 work hasn't been tried on the JV.
+  [jv2080-performance-design.md](jv2080-performance-design.md), "Where it stands". Undo on the tab, the JV's mode
+  strip, BACK UP AGAIN and the desk's colours were built on 2026-12-28; listening to EFX B and C is still to do.
+  The work since 12-09 hasn't been tried on the JV.
 
 ## 1. Check on the JV
 
@@ -104,7 +105,7 @@ Built 2026-11-16 (see jv2080-design.md, Phases). Left over:
 
 ## 6. Tests
 
-- [x] **End-to-end tests** (`npm run test:e2e:jv2080`, 45 tests: editor 12, library 10, Performance 13, write 7,
+- [x] **End-to-end tests** (`npm run test:e2e:jv2080`, 50 tests: editor 12, library 10, Performance 17, write 8,
       CC 3) against a fake JV with a stand-in controller.
 - [x] A hardware mode (`npm run test:jv2080`, 2026-11-24) that restores the JV's patch afterwards; passing on the
       JV since 2026-11-25.

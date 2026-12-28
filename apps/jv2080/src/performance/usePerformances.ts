@@ -10,9 +10,11 @@ import {
 import { performanceFrom, performanceToJson } from "../core/performanceFile";
 import { PRESET_NAMES } from "../core/presetNames";
 import { demoPatch } from "../editor/demoPatch";
-import { createEditQueue } from "@synth-editors/ui";
+import { mergeFor } from "../editor/undoGesture";
+import { createEditQueue, undoHistory as history, useLatest } from "@synth-editors/ui";
 import { sendPaced, sleep } from "../link/readPatch";
 import { PATCH_MODE, PERFORMANCE_MODE, setSoundMode } from "../link/soundMode";
+import { useJvMode, wrongModeName } from "./useJvMode";
 import type { JvLink } from "../link/useJvLink";
 
 const KEY = "jv2080.performance";
@@ -50,32 +52,62 @@ function keep(kept: Kept) {
   }
 }
 
-// The performance and its file, with the edits that change them.
+type History = history.History<Performance>;
+const DEFAULT_LABEL = "performance edit";
+
+// The performance and its file, with the edits that change them, and undo: each edit is a step that keeps the
+// performance as it was (the file it came from isn't part of a step, so undoing after a save shows it unsaved). Edits
+// in one pointer gesture, or with one label in quick succession, are one step (editor/undoGesture.ts).
 function useKept() {
-  const [kept, setKept] = useState(restore);
+  const { state: kept, ref, commit } = useLatest<Kept>(restore);
+  const hist = useLatest<History>(history.emptyHistory);
+  const { ref: histRef, commit: commitHist } = hist;
   useEffect(() => {
     const t = setTimeout(() => keep(kept), 300);
     return () => clearTimeout(t);
   }, [kept]);
   useEffect(() => {
-    const flush = () => setKept((k) => (keep(k), k));
+    const flush = () => keep(ref.current);
     window.addEventListener("beforeunload", flush);
     return () => window.removeEventListener("beforeunload", flush);
-  }, []);
-  const update = useCallback((fn: (p: Performance) => Performance) => setKept((k) => ({ ...k, perf: fn(k.perf) })), []);
+  }, [ref]);
+  const update = useCallback((fn: (p: Performance) => Performance, label = DEFAULT_LABEL) => {
+    const before = ref.current.perf;
+    const perf = fn(before);
+    if (perf === before) return;
+    commitHist(history.record(histRef.current, history.sessionStep(label, before, mergeFor(label))));
+    commit({ ...ref.current, perf });
+  }, [commit, commitHist, histRef, ref]);
+  // Another performance: the steps were for the one before.
+  const replace = useCallback((next: Kept) => {
+    commitHist(history.emptyHistory);
+    commit(next);
+  }, [commit, commitHist]);
   // A performance opened from a file, or a new one.
   const open = useCallback((perf: Performance, path: string) =>
-    setKept({ perf, path, saved: performanceToJson(perf) }), []);
-  const startNew = useCallback(() => setKept(keptNew()), []);
+    replace({ perf, path, saved: performanceToJson(perf) }), [replace]);
+  const startNew = useCallback(() => replace(keptNew()), [replace]);
   const markSaved = useCallback((path: string, saved: Performance) =>
-    setKept((k) => ({ ...k, path, saved: performanceToJson(saved) })), []);
+    commit({ ...ref.current, path, saved: performanceToJson(saved) }), [commit, ref]);
   const dirty = useMemo(() => performanceToJson(kept.perf) !== kept.saved, [kept.perf, kept.saved]);
-  return { kept, dirty, update, open, startNew, markSaved };
+
+  // The JV follows: the performance it holds is compared with the one put back, and what differs is sent.
+  const travel = useCallback((go: typeof history.undo) => {
+    const r = go(histRef.current, ref.current.perf);
+    if (r?.change.kind !== "session") return;
+    commitHist(r.history);
+    commit({ ...ref.current, perf: r.change.before });
+  }, [commit, commitHist, histRef, ref]);
+  const undo = useCallback(() => travel(history.undo), [travel]);
+  const redo = useCallback(() => travel(history.redo), [travel]);
+  const steps = { undo, redo, undoLabel: history.undoLabel(hist.state), redoLabel: history.redoLabel(hist.state) };
+  return { kept, dirty, update, open, startNew, markSaved, ...steps };
 }
 
 export interface PerformanceOptions {
   link: JvLink;
   offline: boolean;
+  connected: boolean; // the JV's ports are known
   showing: boolean; // the Performance tab is up
   guard: <T>(fn: () => Promise<T>) => Promise<T>;
   onError: (msg: string) => void;
@@ -130,41 +162,77 @@ async function leaveMode(link: JvLink, idle: () => Promise<unknown>, done: { onL
   else done.onError("The JV didn't change back to Patch mode.");
 }
 
-// Keeps the JV's temporary performance as `want` while `showing`.
-function useJvPerformance(want: Performance, { link, offline, showing, guard, onError, onLeave }: PerformanceOptions) {
-  const { held, sendWhole, sendChange, idle } = useJvSends(link.send, link.device);
-  const [inMode, setInMode] = useState(false);
-  const latest = useRef({ want, onError, onLeave });
-  latest.current = { want, onError, onLeave };
-  const active = showing && !offline;
+interface ModeDeps {
+  link: JvLink;
+  active: boolean; // the Performance tab is up, with a JV to follow it
+  guard: PerformanceOptions["guard"];
+  sendWhole: (perf: Performance) => Promise<unknown>;
+  idle: () => Promise<unknown>;
+  latest: { current: { want: Performance; onError: (msg: string) => void; onLeave: () => void } };
+  onLeft: () => void; // the tab has gone: what the JV held is no longer known
+}
 
-  // Into Performance mode with the whole performance when the tab comes up; back to Patch mode when it goes.
+// The JV's mode following the tab: into Performance mode with the whole performance when the tab comes up, back to
+// Patch mode when it goes. `match` does the same again (the mode was changed on the JV's panel).
+function useTabMode({ link, active, guard, sendWhole, idle, latest, onLeft }: ModeDeps) {
+  const [inMode, setInMode] = useState(false);
+  const [switching, setSwitching] = useState(0); // mode changes of the editor's own under way
+  const during = useCallback(<T,>(fn: () => Promise<T>) => {
+    setSwitching((n) => n + 1);
+    return guard(fn).finally(() => setSwitching((n) => n - 1));
+  }, [guard]);
+  const enter = useCallback((stillHere: () => boolean) => during(() => enterMode(link, async () => {
+    if (!stillHere()) return;
+    await sendWhole(latest.current.want);
+    setInMode(true);
+  }, latest.current.onError)), [during, link.send, link.subscribe, link.device, sendWhole, latest]); // eslint-disable-line react-hooks/exhaustive-deps
+  const leave = useCallback(() => during(() => leaveMode(link, idle, latest.current)),
+    [during, link.send, link.subscribe, link.device, idle, latest]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!active) return;
     let left = false;
-    const sendIfHere = async () => {
-      if (left) return;
-      await sendWhole(latest.current.want);
-      setInMode(true);
-    };
-    void guard(() => enterMode(link, sendIfHere, latest.current.onError));
+    void enter(() => !left);
     return () => {
       left = true;
-      held.current = null;
+      onLeft();
       setInMode(false);
-      void guard(() => leaveMode(link, idle, latest.current));
+      void leave();
     };
     // The link's functions are stable while the ports are; a change of port starts over.
-  }, [active, guard, link.send, link.subscribe, link.device, sendWhole, idle, held]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, enter, leave, onLeft]);
 
-  // Each change after that.
+  const match = useCallback(() => void (active ? enter(() => true) : leave()), [active, enter, leave]);
+  return { inMode, settled: switching === 0, match };
+}
+
+type Sends = ReturnType<typeof useJvSends>;
+
+// Each change once the JV has the performance; none while it is in another mode (the whole performance goes when it
+// is put back).
+function useChanges(want: Performance, inMode: boolean, held: Sends["held"], sendChange: Sends["sendChange"]) {
   useEffect(() => {
     const before = inMode ? held.current : null;
     if (before && before !== want) sendChange(before, want);
   }, [want, inMode, held, sendChange]);
+}
 
+// Keeps the JV's temporary performance as `want` while `showing`.
+function useJvPerformance(want: Performance, options: PerformanceOptions) {
+  const { link, offline, connected, showing, guard, onError, onLeave } = options;
+  const { held, sendWhole, sendChange, idle } = useJvSends(link.send, link.device);
+  const latest = useRef({ want, onError, onLeave });
+  latest.current = { want, onError, onLeave };
+  const active = showing && !offline;
+  const onLeft = useCallback(() => void (held.current = null), [held]);
+  const tab = useTabMode({ link, active, guard, sendWhole, idle, latest, onLeft });
+  // The mode the JV is in when it isn't the tab's (changed on its panel, or found so at the start), by name.
+  const jvMode = useJvMode(link, connected && !offline);
+  const wrongMode = tab.settled ? wrongModeName(jvMode, active, tab.inMode) : null;
+  const inMode = tab.inMode && !wrongMode;
+  useChanges(want, inMode, held, sendChange);
   const resend = useCallback(() => (inMode ? void sendWhole(latest.current.want) : undefined), [inMode, sendWhole]);
-  return { inMode, resend };
+  return { inMode, resend, wrongMode, matchMode: tab.match };
 }
 
 export function usePerformances(options: PerformanceOptions) {

@@ -7,7 +7,7 @@ import { BANKS } from "../core/banks";
 import { getParam, type Patch } from "../core/patch";
 import type { Known } from "../core/patchCategories";
 import { param } from "../core/paramValue";
-import { BUS_NAMES, setPart, type PartSound, type Performance } from "../core/performance";
+import { BUS_NAMES, PART_NUMBERS, setPart, type PartSound, type Performance } from "../core/performance";
 import { presetName, type PresetRef } from "../core/presetNames";
 import { Chorus, Efx, Reverb } from "../editor/CommonRow";
 import { EditorContext } from "../editor/EditorContext";
@@ -44,10 +44,13 @@ function soundOf(known: Known, at: PresetRef): PartSound {
   return { kind: "jv", groupId: bank.groupId, number: at.patch, name: presetName(bank, at.patch, known.names) ?? "" };
 }
 
+// An undo step's name for a new sound on a part.
+const partSound = (i: number) => `part ${PART_NUMBERS[i]}'s patch`;
+
 // Under the desk: the chosen bus's effect, and the performance's chorus and reverb (kept with bus A).
 function Effects({ perf, bus, update, help }: { perf: Performance; bus: number; update: Performances["update"]; help: ReactNode }) {
-  const busApi = useBusEditor(perf, bus, update);
-  const sharedApi = useBusEditor(perf, 0, update);
+  const busApi = useBusEditor(perf, bus, update, `${BUS_NAMES[bus]}'s effect`);
+  const sharedApi = useBusEditor(perf, 0, update, "chorus and reverb");
   return (
     <div className="pf-fx">
       <div className="pf-fx-bus" aria-label={`${BUS_NAMES[bus]} effect`}>
@@ -69,11 +72,11 @@ export function PerformanceTab(p: PerformanceTabProps) {
   const [bus, setBus_] = useState(0);
   const [choosing, setChoosing] = useState<number | null>(null); // the part whose patch is being chosen
   const pick = (at: PresetRef) => {
-    if (choosing !== null) update((cur) => setPart(cur, choosing, { sound: soundOf(p.known, at) }));
+    if (choosing !== null) update((cur) => setPart(cur, choosing, { sound: soundOf(p.known, at) }), partSound(choosing));
   };
   const pickSlot = (slot: number) => {
     const s = p.openSet.slots[slot];
-    if (choosing !== null && s) update((cur) => setPart(cur, choosing, { sound: slotSound(p.openSet.path, slot, s.name, s.patch) }));
+    if (choosing !== null && s) update((cur) => setPart(cur, choosing, { sound: slotSound(p.openSet.path, slot, s.name, s.patch) }), partSound(choosing));
   };
   const desk = { ...p, bus, onBus: setBus_, onChoose: setChoosing };
   const reverbIsDelay = getParam(busPatch(perf, 0), param("reverbType")) >= 6;

@@ -139,8 +139,8 @@ manual: [docs/jv2080-sysex-map.md](docs/jv2080-sysex-map.md); mockup:
 - Built: the editor with every patch parameter, the library, undo, CC learn, a packaged build; a browser of all 768
   named patches; a Performance tab and writes to USER memory, with a backup of the USER bank first
   ([docs/jv2080-performance-design.md](docs/jv2080-performance-design.md)).
-- To do: [docs/jv2080-remaining.md](docs/jv2080-remaining.md). Mostly checks on the JV, the Performance tab's own
-  list, and rates and times in real units.
+- To do: [docs/jv2080-remaining.md](docs/jv2080-remaining.md). Mostly checks on the JV (the Performance tab's undo, mode
+  strip and BACK UP AGAIN among them, built 2026-12-28), and rates and times in real units.
 
 ## S-1 — reading and editing built (2026-12-05 to 2026-12-10)
 

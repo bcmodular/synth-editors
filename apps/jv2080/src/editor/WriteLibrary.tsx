@@ -6,7 +6,7 @@ import { useMemo, useState, type MouseEvent } from "react";
 import { NAME_LENGTH } from "../core/patch";
 import { allPatches, findPatches, type Known, type PatchEntry } from "../core/patchCategories";
 import { PATCH_CATEGORIES } from "../core/paramsMore";
-import { slotMark, type SlotMark, type UserBankState } from "../core/userBank";
+import { slotMark, USER_SLOTS, type SlotMark, type UserBankState } from "../core/userBank";
 import { FilterList, PickerPanel } from "../ui/PickerPanel";
 import { MASTER_COLOUR } from "./colours";
 
@@ -26,7 +26,19 @@ export interface WriteLibraryProps {
   category: number; // and its category (raw, 0 = NO ASSIGN)
   onWrite: (slot: PatchEntry, name: string, category: number) => void;
   onMenu: (slot: PatchEntry, e: MouseEvent) => void;
+  onBackup: () => void; // read the USER bank again, eg. after a WRITE on the JV's own panel
+  progress: number | null; // slots read so far, while a backup runs
   onClose: () => void;
+}
+
+// BACK UP AGAIN: the bank read again, so the slots show what the JV holds now; kept as a dated copy.
+function BackupAgain({ progress, onBackup }: Pick<WriteLibraryProps, "progress" | "onBackup">) {
+  return (
+    <button className="btn pl-backup" disabled={progress !== null} onClick={onBackup}
+      title="Read all 128 USER patches again and keep a dated copy: the slots then show what the JV holds now">
+      {progress === null ? "BACK UP AGAIN" : `READING ${progress}/${USER_SLOTS}`}
+    </button>
+  );
 }
 
 function NameField(p: { name: string; onName: (n: string) => void }) {
@@ -52,7 +64,8 @@ function CategoryField(p: { category: number; onCategory: (c: number) => void })
   );
 }
 
-export function WriteLibrary({ bank, known, name: initial, category: initialCategory, onWrite, onMenu, onClose }: WriteLibraryProps) {
+export function WriteLibrary(p: WriteLibraryProps) {
+  const { bank, known, name: initial, category: initialCategory, onWrite, onMenu, onClose } = p;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState(ALL);
   const [name, setName] = useState(initial);
@@ -82,6 +95,7 @@ export function WriteLibrary({ bank, known, name: initial, category: initialCate
         <>
           <NameField name={name} onName={setName} />
           <CategoryField category={category} onCategory={setCategory} />
+          <BackupAgain progress={p.progress} onBackup={p.onBackup} />
         </>
       )}
       filters={<FilterList filters={filters} on={filter} onChoose={setFilter} />}

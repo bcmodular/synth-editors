@@ -35,7 +35,7 @@ options and styles. B1 (27 Dec): undo in the SP-404 editor, for the effects and 
 |---|---|---|---|---|
 | C1 | TB-3 | Code signing; morph stays experimental | Defer | |
 | C2 | SP-404 | Mix scenes to a file; an on-screen control for storing defaults; a first release (the README points at releases that don't exist) | Do the release; the rest after | |
-| C3 | JV-2080 | Performance tab: undo, a "JV is in Patch mode" strip, a "Back up again" button, route colours on the strips. 75 EFX parameters still show raw values. Whole-bank `.syx` | Do the Performance to-dos; defer the rest | |
+| C3 | JV-2080 | The Performance tab's to-dos are built (28 Dec: undo, the mode strip, BACK UP AGAIN, route colours; not tried on the JV). Left: 75 EFX parameters still show raw values. Whole-bank `.syx` | Defer | |
 | C4 | S-1 | Steps 3 to 6: Launchpad and CC learn, audio meter, restore, sequence strip, single-pattern library | Do: the app furthest from finished | |
 | C5 | H12 | Capture on the deck; blank keys kept for Reaper; restore from a dump; saved sync presets | Defer until D5 is through | |
 | C6 | Wing | Meters and trace; effect models and the monitor path in setup; scenes; takeover; a live check of the prompt | Defer until D6: nothing has run on the desk | |
@@ -71,4 +71,4 @@ None of these can be done from the code; each needs you at the device.
 
 1. D6 and D5: the Wing and the H12's Wing playback on the real desk. Everything in C5 and C6 waits on what they show.
 2. D4, then C4: the S-1 on its hardware, then its remaining steps (with A4 and B2).
-3. D3 and the Performance to-dos in C3.
+3. D3: the JV-2080 checks, now with the Performance tab's undo and mode strip.

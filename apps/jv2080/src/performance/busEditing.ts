@@ -13,13 +13,14 @@ const TONES = demoPatch().slice(1); // only the Common block means anything
 export const busPatch = (perf: Performance, bus: number): Patch => [perf.buses[bus]!, ...TONES];
 
 // The patch editor's controls, working on a bus: an edit to Patch Common changes the bus.
-export function useBusEditor(perf: Performance, bus: number, update: Performances["update"]): EditorApi {
+// `what`: the undo step's name.
+export function useBusEditor(perf: Performance, bus: number, update: Performances["update"], what: string): EditorApi {
   return useMemo(() => ({
     patch: busPatch(perf, bus),
     setValue: (def: ParamDef, value: number) => {
-      if (def.block === "common") update((p) => setBus(p, bus, setParam(busPatch(p, bus), def, value)[0]!));
+      if (def.block === "common") update((p) => setBus(p, bus, setParam(busPatch(p, bus), def, value)[0]!), what);
     },
     sendParam: () => {},
     resync: () => {},
-  }), [perf, bus, update]);
+  }), [perf, bus, update, what]);
 }

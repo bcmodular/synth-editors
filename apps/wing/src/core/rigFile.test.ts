@@ -19,13 +19,13 @@ describe("parseRigFile", () => {
     expect(rig.sources.find((s) => s.name === "DAW 18")!.socket).toEqual({ group: "USB", n: 18, stereo: false });
     expect(rig.buses.map((b) => [b.bus, b.name, b.main, b.outputs])).toEqual([
       [1, "Reverb 1", true, []], [2, "Reverb 2", true, []], [3, "Reverb 3", true, []], [4, "Delay", true, []],
-      [15, "To samplers", false, [5, 6]],
+      [15, "To SP-404", false, [5, 6]], [16, "To tablet", false, [7, 8]],
     ]);
     expect(rig.buses[4]).toMatchObject({ tap: "pre", levelDb: 0 });
     expect(rig.fx).toEqual([{ slot: 1, bus: 1 }, { slot: 2, bus: 2 }, { slot: 3, bus: 3 }, { slot: 4, bus: 4 }]);
     expect(rig.spareChannels.map((s) => s.n)).toEqual([6, 16, 33, 34, 35, 36, 37, 38, 39, 40]);
     expect(rig.externals).toEqual([{ slot: 16, name: "King Rat", send: [4], back: { group: "LCL", n: 23, stereo: false } }]);
-    expect(rig.spareBuses).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]);
+    expect(rig.spareBuses).toEqual([5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
   });
 
   it("reads each source's recording track and the mixes recorded as heard", () => {

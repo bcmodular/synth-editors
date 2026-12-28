@@ -27,7 +27,7 @@ TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket.
 
 ## Channels
 
-The King Rat has no channel: it is an insert. FX slot 16 (the last one: FX slots 1-14 pair with buses 1-14 for the send effects, and the sampler send is bus 15) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23; insert FX16 on whichever channel or bus should go through the pedal, one at a time.
+The King Rat has no channel: it is an insert. FX slot 16 (the last one: FX slots 1-14 pair with buses 1-14 for the send effects, and the sampler sends are buses 15 and 16) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23; insert FX16 on whichever channel or bus should go through the pedal, one at a time.
 
 The desk shows channels in pages of eight. A channel takes its input from any socket, so this order is independent of where things plug in.
 
@@ -66,8 +66,8 @@ Channels 33-40 are spare.
 | :---- | :---- |
 | XLR out 1-2 | Mackie Big Knob Passive, then the speakers (the main mix, at a fixed level) |
 | XLR out 4 | King Rat input (mono), from FX slot 16's send |
-| XLR out 5-6 | SP-404 line inputs |
-| Rear headphone jack 5/6 | Scarlett inputs, for the iPad (the jack carries the same signal as XLR out 5-6) |
+| XLR out 5-6 | SP-404 line inputs (bus 15, "To SP-404") |
+| XLR out 7-8 | The tablet's audio interface inputs (bus 16, "To tablet") |
 | Front headphone jack | Headphones |
 | USB | The Mac |
 
@@ -75,7 +75,7 @@ XLR outs 3 and 7-8 are spare.
 
 ## Before powering things on
 
-- A freshly initialised desk may send the main mix to XLR out 5-6. Check that before turning the SP-404 and the Scarlett on, or it comes straight back in on their channels.  
+- A freshly initialised desk may send the main mix to XLR out 5-8. Check that before turning the SP-404 and the tablet's interface on, or it comes straight back in on their channels.  
 - Keep phantom power off on every input except the mic's (and only there if the mic needs it). The app never sets phantom or preamp gain.  
 - Set each line-level synth's preamp gain low by hand.  
 - Set each stereo pair of sockets to stereo on the desk.  
@@ -137,7 +137,6 @@ A Neutrik NYS-SSR8: eight channels, each a stereo breakout on ¼" jacks. By the 
 
 - **Volcas:** 3.5 mm TRS to ¼" TRS into SEND/RETURN, then a TS cable from SEND to the Wing. The ring's side stays unconnected.  
 - **S-1:** the same cable in, then SEND and RETURN to inputs 9 and 10.  
-- **Rear headphone jack 5/6 to the Scarlett:** TRS into SEND/RETURN, then SEND and RETURN to the Scarlett's two inputs.  
 - **King Rat from rear headphone jack 3/4 instead of XLR out 4:** TRS into SEND/RETURN, then a TS cable to the King Rat from SEND or RETURN, whichever carries out 4 (not confirmed: try SEND first). The level is the same as the XLR out's, so start the send low. A plain TS cable straight from the jack would short out 3 to ground.
 
 ### Out of the Wing
@@ -147,12 +146,11 @@ A Neutrik NYS-SSR8: eight channels, each a stereo breakout on ¼" jacks. By the 
 | XLR out 1-2 | Big Knob Passive inputs (¼", balanced / unbalanced) | two XLR female to TRS | two XLR female to TS (unbalanced) |
 | XLR out 4 | King Rat input (¼" jack) | XLR female to TS | rear headphone jack 3/4: TRS into the splitter box, then TS |
 | XLR out 5-6 | SP-404 LINE IN (¼" phone, unbalanced) | two XLR female to TS | none |
-| Rear headphone jack 5/6 | Scarlett inputs (TRS balanced or TS unbalanced) | one stereo TRS to two TS (a breakout) | TRS into the splitter box, then two TS; XLR out 7-8: two XLR female to TRS |
+| XLR out 7-8 | The tablet's interface inputs (TRS balanced or TS unbalanced) | two XLR female to TRS | two XLR female to TS (unbalanced) |
 | Front headphone jack | Headphones | the headphones' own stereo plug |  |
 | Big Knob Passive outputs | The speakers | TRS at the Big Knob; the speakers' end wasn't looked up |  |
 
-- **Scarlett from XLR out 7-8:** electrically the better feed (balanced, and it doesn't depend on a headphone jack working beside its XLR pair), but the rig file doesn't send bus 15 there yet. Until it does, the jack is the one that matches the desk's setup.  
-- **Rear headphone jack to the Scarlett:** the jack is one stereo socket, so this is a stereo breakout or "insert" cable: one TRS to two TS. On the Scarlett's front inputs, keep INST off. Whether the jack can be used while XLR out 5-6 also feeds the SP-404 is the open question below.  
+- **The tablet's interface from XLR out 7-8, not the rear headphone jack:** on test (2026-12-28) the jack 5/6 was far quieter than XLR out 5-6, too quiet to sample from without noise. The tablet has its own bus (16), so its level is set apart from the SP-404's.  
 - **XLR to TS (SP-404, King Rat):** the usual cable of this kind joins the XLR's pin 3 to its shield. Behringer gives the XLR outs an unbalanced output impedance (75 Ω, the same as balanced), so driving an unbalanced input is within its figures; the level into the SP-404 may be about 6 dB lower than a balanced connection would give.
 
 ### Not confirmed
@@ -162,7 +160,7 @@ A Neutrik NYS-SSR8: eight channels, each a stereo breakout on ¼" jacks. By the 
 - **Splitter box:** how it is wired is read from the diagram printed on it, not from Neutrik's datasheet.  
 - **The guitar's DI box:** the model isn't recorded, so its sockets weren't looked up.  
 - **Wing Rack inputs:** Behringer says the combo sockets take XLR or ¼" TRS and gives one input impedance figure (1 kΩ unbalanced, 2 kΩ balanced) and a \+21 dBu maximum. It doesn't say whether the TRS contact goes through the same preamp as the XLR, nor whether phantom power reaches it. A Rack owner on the unofficial Behringer forum reports that line-level sources work on the TRS contact and that the 48 V switch can still be turned on there; their reading was that phantom only reaches the XLR pins. That is one report: keep phantom off.  
-- **Rear headphone jacks, and using one beside its XLR pair:** the quick start guide says they follow outputs 1/2, 3/4, 5/6 and 7/8, and owners agree each is wired in parallel with its XLR pair and carries the same signal at the same level. They disagree on whether both can be loaded at once: one Gearspace poster reads it as "either/or", while others use the jack as an unbalanced stereo line out. The rig file relies on both at once (XLR out 5-6 to the SP-404, jack 5/6 to the Scarlett). Try it on the desk; if it doesn't work, feed the Scarlett from spare XLR outs 7-8 instead (two XLR females to two TRS or TS).  
+- **Rear headphone jacks, and using one beside its XLR pair:** the quick start guide says they follow outputs 1/2, 3/4, 5/6 and 7/8, and owners agree each is wired in parallel with its XLR pair and carries the same signal at the same level. On this desk (2026-12-28) jack 5/6 was far quieter than XLR out 5-6, so the level claim did not hold here. They disagree on whether both can be loaded at once: one Gearspace poster reads it as "either/or", while others use the jack as an unbalanced stereo line out. The rig file relies on both at once (XLR out 5-6 to the SP-404, jack 5/6 to the Scarlett). Try it on the desk; if it doesn't work, feed the Scarlett from spare XLR outs 7-8 instead (two XLR females to two TRS or TS).  
 - **Which side of a rear headphone jack is the tip:** not stated. One owner describes the jacks as labelled "2/1", so don't assume the odd output is on the tip: check left and right when it's first connected.  
 - **Scarlett 6i6:** the jack types are from the 2nd Gen user guide. Which generation is in the studio isn't recorded.  
 - &nbsp;

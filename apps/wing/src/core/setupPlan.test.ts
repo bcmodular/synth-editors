@@ -30,7 +30,7 @@ describe("desiredTargets", () => {
     expect(valueAt("/ch/9/col")).toBe(9);
     expect(valueAt("/ch/9/clink")).toBe(0); // or the desk shows the socket's blank name
     expect(valueAt("/ch/6/name")).toBe(""); // spare
-    expect(valueAt("/bus/15/name")).toBe("To samplers");
+    expect(valueAt("/bus/15/name")).toBe("To SP-404");
     expect(valueAt("/bus/7/name")).toBe("");
   });
 
@@ -58,6 +58,7 @@ describe("desiredTargets", () => {
 
   it("feeds the samplers' XLR outs from both sides of their bus", () => {
     expect([valueAt("/io/out/LCL/5/in"), valueAt("/io/out/LCL/6/in")]).toEqual([29, 30]);
+    expect([valueAt("/io/out/LCL/7/grp"), valueAt("/io/out/LCL/7/in"), valueAt("/io/out/LCL/8/in")]).toEqual(["BUS", 31, 32]);
   });
 
   it("puts the main mix on the speakers' XLR outs and the phones on the monitor path", () => {
@@ -67,7 +68,8 @@ describe("desiredTargets", () => {
   });
 
   it("puts speakers on the monitor path when the file asks, with their level", () => {
-    const file = { ...studioFile, outputs: [{ output: "XLR out 7-8", source: "monitor speakers", level: "0 dB" }] };
+    const buses = studioFile.buses.filter((b) => b.bus !== 16); // the tablet's bus has these XLR outs in the studio's file
+    const file = { ...studioFile, buses, outputs: [{ output: "XLR out 7-8", source: "monitor speakers", level: "0 dB" }] };
     const at = (address: string) => desiredTargets(parseRigFile(file), studio().get).find((t) => t.param.address === address)?.value;
     expect([at("/io/out/LCL/7/grp"), at("/io/out/LCL/7/in"), at("/io/out/LCL/8/in"), at("/cfg/mon/2/lvl")]).toEqual(["MON", 3, 4, 0]);
   });

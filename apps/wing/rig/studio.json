@@ -218,12 +218,10 @@
       "ch 33-40"
     ],
     "buses": [
-      "bus 5-14",
-      "bus 16"
+      "bus 5-14"
     ],
     "outputs": [
-      "XLR out 3",
-      "XLR out 7-8"
+      "XLR out 3"
     ],
     "notes": "Unnamed. TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket: the X32 and SD16 had 28 analogue inputs between them, the Rack has 24."
   },
@@ -262,12 +260,21 @@
     },
     {
       "bus": 15,
-      "name": "To samplers",
+      "name": "To SP-404",
       "colour": "turquoise",
       "tap": "pre",
       "level": "0 dB",
       "output": "XLR out 5-6",
-      "notes": "Feeds the SP-404 (from the XLRs) and the iPad's Scarlett (from the rear headphone jack 6/5, a hardwired copy of the same outputs): both get the same signal, as only one samples at a time. Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB; the headphone jack is unbalanced and hotter than a line out, so set the Scarlett's input gain low. Turn input monitoring off on the SP-404 and in the iPad app."
+      "notes": "Feeds the SP-404's line inputs. Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB. Turn input monitoring off on the SP-404, and keep its own channel's send to this bus off."
+    },
+    {
+      "bus": 16,
+      "name": "To tablet",
+      "colour": "turquoise",
+      "tap": "pre",
+      "level": "0 dB",
+      "output": "XLR out 7-8",
+      "notes": "Feeds the audio interface of whichever tablet is sampling (Koala or another app). Its own bus, so its level is set apart from the SP-404's. From the XLR outs, not the rear headphone jack: on test the jack was far quieter, too quiet to sample from without noise. Pre-fader. Turn input monitoring off in the app, and keep the tablet's own channel's send to this bus off."
     }
   ],
   "fx": [
@@ -321,6 +328,10 @@
       "source": "bus 15"
     },
     {
+      "output": "XLR out 7-8",
+      "source": "bus 16"
+    },
+    {
       "output": "front phones",
       "source": "monitor phones",
       "notes": "The front headphone jack is aux out 7-8. The rear jacks copy the XLR outs, so they aren't for listening."
@@ -361,6 +372,6 @@
     "Turn input monitoring off on the SP-404 and in the iPad app.",
     "In the DAW, keep track monitoring off, listen through the Wing, and match its sample rate. A track that plays back to a channel's alternate input (USB 25-48) is heard only while that channel is switched to it.",
     "On the TR-8S, set assignable out 1 to the kick (ch 10).",
-    "After initialising the desk, check what it sends to XLR out 5-6 before turning the SP-404 and the Scarlett on: a main mix there comes straight back in on their channels."
+    "After initialising the desk, check what it sends to XLR out 5-8 before turning the SP-404 and the tablet's interface on: a main mix there comes straight back in on their channels."
   ]
 }

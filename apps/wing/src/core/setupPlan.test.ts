@@ -48,6 +48,12 @@ describe("desiredTargets", () => {
     const step = (address: string) => targets.find((t) => t.param.address === address)!.step!;
     expect(step("/fx/5/mdl")).toBeLessThan(step("/fx/5/egrp")); // the settings exist only once the model is loaded
     expect(valueAt("/ch/16/name")).toBe(""); // no return channel
+    expect(valueAt("/io/in/LCL/23/name")).toBe("King Rat"); // an FX slot has no name of its own
+  });
+
+  it("never touches a channel's icon: those are chosen on the desk", () => {
+    expect(targets.filter((t) => /icon/.test(t.param.address))).toEqual([]);
+    expect(SETUP_ALLOWED.some((allowed) => allowed.test("/ch/7/icon"))).toBe(false);
   });
 
   it("feeds the samplers' XLR outs from both sides of their bus", () => {

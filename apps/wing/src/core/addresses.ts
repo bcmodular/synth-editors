@@ -119,7 +119,10 @@ export const muteGroup = (n: number): Param => p(`/mgrp/${n}/mute`, "i"); // 1 =
 
 // A physical input socket's own settings. Only its width is used: "M" (mono), "ST" (stereo with the next socket) or
 // "M/S". Its gain and phantom power are here too on the desk, and the app never writes them.
-export const inputSocket = (socket: { group: string; n: number }) => ({ mode: p(`/io/in/${socket.group}/${socket.n}/mode`, "s") });
+export const inputSocket = (socket: { group: string; n: number }) => ({
+  mode: p(`/io/in/${socket.group}/${socket.n}/mode`, "s"),
+  name: p(`/io/in/${socket.group}/${socket.n}/name`, "s"), // an FX slot has no name: an insert's return socket carries it
+});
 
 // The speakers' level on the monitor path, in dB. (The phones' is the knob on the Rack: `/cfg/mon/1/$lvl`, read-only.)
 export const SPEAKER_LEVEL = p("/cfg/mon/2/lvl", "f");

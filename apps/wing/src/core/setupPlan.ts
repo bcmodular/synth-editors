@@ -37,9 +37,9 @@ export interface SetupPlan {
 // colours, a send's tap point, a bus's master, main assignment and insert, what an XLR, phones or USB out carries, the
 // level the desk sends the speakers at, and a
 // channel's alternate input (never the switch to it: that is for whoever is listening), and the External effect in a
-// slot with the socket it returns from.
+// slot with the socket it returns from, which takes the gear's name. Never a channel's icon: those are chosen on the desk.
 export const SETUP_ALLOWED: RegExp[] = [
-  /^\/io\/in\/[A-Z]+\/\d+\/mode$/,
+  /^\/io\/in\/[A-Z]+\/\d+\/(mode|name)$/,
   /^\/(ch|aux)\/\d+\/in\/conn\/(grp|in|altgrp|altin)$/,
   /^\/(ch|aux|bus)\/\d+\/(name|col)$/,
   /^\/(ch|aux)\/\d+\/clink$/,
@@ -174,6 +174,7 @@ function externalTargets(e: RigExternal): Target[] {
     at("fx", FX_SETTINGS)(slot.external.group, group, `${e.name} returns on ${group} ${n}`),
     at("fx", FX_SETTINGS)(slot.external.n, n, `${e.name} return socket ${n}`),
     at("fx", FX_SETTINGS)(slot.external.mode, stereo ? "ST" : "M", `${e.name} return ${stereo ? "stereo" : "mono"}`),
+    ...sides(stereo).map((i) => at("fx", NAMES)(inputSocket({ group, n: n + i }).name, e.name, `${group} ${n + i} named "${e.name}"`)),
   ];
 }
 

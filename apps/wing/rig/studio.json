@@ -307,7 +307,7 @@
       "name": "King Rat",
       "send": "XLR out 4",
       "return": "LCL 23",
-      "notes": "The King Rat pedal as an insert: FX slot 5 holds the desk's External effect, which sends from XLR out 4 and returns on socket 23. Insert FX5 on whichever channel or bus should go through the pedal, one at a time. The pedal is mono. An XLR out is hotter than the pedal expects: bring the slot's trim down if it overdrives harder than its knobs suggest."
+      "notes": "The King Rat pedal as an insert: FX slot 5 holds the desk's External effect, which sends from XLR out 4 and returns on socket 23. Insert FX5 on whichever channel or bus should go through the pedal, one at a time. The pedal is mono. An XLR out is hotter than the pedal expects: bring the slot's trim down if it overdrives harder than its knobs suggest. An FX slot has no name on the desk, so Setup gives the return socket the insert's name."
     }
   ],
   "outputs": [

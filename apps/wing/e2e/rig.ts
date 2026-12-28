@@ -71,7 +71,10 @@ function blankGroups(values: Values): void {
   put(values, SPEAKER_LEVEL, OFF_DB);
   put(values, mute(strip("main", 1)), 0);
   put(values, fader(strip("main", 1)), 0);
-  for (const group of SOCKET_GROUPS) numbers(SOURCE_GROUPS[group]!).forEach((n) => put(values, inputSocket({ group, n }).mode, "M"));
+  for (const group of SOCKET_GROUPS) numbers(SOURCE_GROUPS[group]!).forEach((n) => {
+    put(values, inputSocket({ group, n }).mode, "M");
+    put(values, inputSocket({ group, n }).name, "");
+  });
   for (const group of [...LOCAL_OUTPUTS.map((o) => o.group), "USB"]) {
     numbers(OUTPUT_GROUPS[group]!).forEach((n) => {
       put(values, output(group, n).group, "OFF");

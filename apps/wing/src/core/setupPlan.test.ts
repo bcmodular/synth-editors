@@ -18,18 +18,18 @@ describe("desiredTargets", () => {
 
   it("puts each source's socket on its channel, as a pair or alone", () => {
     expect(valueAt("/io/in/LCL/1/mode")).toBe("ST");
-    expect(valueAt("/ch/6/in/conn/grp")).toBe("LCL");
-    expect(valueAt("/ch/6/in/conn/in")).toBe(1);
+    expect(valueAt("/ch/9/in/conn/grp")).toBe("LCL");
+    expect(valueAt("/ch/9/in/conn/in")).toBe(1);
     expect(valueAt("/io/in/LCL/21/mode")).toBe("M");
-    expect(valueAt("/ch/21/in/conn/grp")).toBe("USB");
+    expect(valueAt("/ch/19/in/conn/grp")).toBe("USB");
     expect(valueAt("/io/in/USB/1/mode")).toBe("ST");
   });
 
   it("names and colours the strips, and unnames the spare ones", () => {
-    expect(valueAt("/ch/6/name")).toBe("TR-8S");
-    expect(valueAt("/ch/6/col")).toBe(9);
-    expect(valueAt("/ch/6/clink")).toBe(0); // or the desk shows the socket's blank name
-    expect(valueAt("/ch/18/name")).toBe("");
+    expect(valueAt("/ch/9/name")).toBe("TR-8S");
+    expect(valueAt("/ch/9/col")).toBe(9);
+    expect(valueAt("/ch/9/clink")).toBe(0); // or the desk shows the socket's blank name
+    expect(valueAt("/ch/6/name")).toBe(""); // kept for the JV-2080's DIR2
     expect(valueAt("/bus/6/name")).toBe("To samplers");
     expect(valueAt("/bus/7/name")).toBe("");
   });
@@ -61,9 +61,9 @@ describe("desiredTargets", () => {
 
   it("records each source dry from its socket, and brings the track back as the channel's alternate input", () => {
     expect([valueAt("/io/out/USB/27/grp"), valueAt("/io/out/USB/27/in"), valueAt("/io/out/USB/28/in")]).toEqual(["LCL", 17, 18]);
-    expect([valueAt("/ch/3/in/conn/altgrp"), valueAt("/ch/3/in/conn/altin"), valueAt("/io/in/USB/27/mode")]).toEqual(["USB", 27, "ST"]);
-    expect([valueAt("/io/out/USB/48/in"), valueAt("/ch/17/in/conn/altin"), valueAt("/io/in/USB/48/mode")]).toEqual([6, 48, "M"]);
-    expect(valueAt("/ch/21/in/conn/altgrp")).toBeUndefined(); // a DAW return has no track
+    expect([valueAt("/ch/4/in/conn/altgrp"), valueAt("/ch/4/in/conn/altin"), valueAt("/io/in/USB/27/mode")]).toEqual(["USB", 27, "ST"]);
+    expect([valueAt("/io/out/USB/48/in"), valueAt("/ch/13/in/conn/altin"), valueAt("/io/in/USB/48/mode")]).toEqual([6, 48, "M"]);
+    expect(valueAt("/ch/19/in/conn/altgrp")).toBeUndefined(); // a DAW return has no track
     expect(targets.filter((t) => t.param.address.endsWith("/in/set/altsrc"))).toEqual([]); // the switch is the listener's
   });
 
@@ -87,7 +87,7 @@ describe("planSetup", () => {
     const desk = studio();
     const plan = planSetup(desiredTargets(rig, desk.get), desk.get, rig.manual);
     expect(plan.changes.length).toBeGreaterThan(50);
-    expect(plan.byArea.channels.map((c) => c.what)).toContain('ch 4 named "iPad"');
+    expect(plan.byArea.channels.map((c) => c.what)).toContain('ch 15 named "iPad"');
     expect(plan.byArea.channels.map((c) => c.what)).not.toContain('ch 1 named "Volca Kick"'); // already so
     expect(plan.manual).toEqual(rig.manual);
     for (const c of plan.changes) desk.set(c.param.address, c.value);

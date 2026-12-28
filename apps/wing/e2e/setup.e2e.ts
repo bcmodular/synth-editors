@@ -21,23 +21,23 @@ for (const protocol of ["native", "osc"] as const) {
   test(`checks without writing, then applies every area and matches (${protocol})`, async () => {
     const r = await checked(protocol);
     expect(r.fake!.writes).toEqual([]);
-    await expect(panel(r.page).locator('.area[data-area="channels"]')).toContainText('ch 4 named "iPad"');
+    await expect(panel(r.page).locator('.area[data-area="channels"]')).toContainText('ch 15 named "iPad"');
     await expect(panel(r.page).locator(".manual")).toContainText("Choose each effect by ear");
     const apply = panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ });
     await expect(apply).toBeDisabled(); // until a snapshot is saved on the desk
     await panel(r.page).getByLabel("I've saved a snapshot on the desk").check();
     await apply.click();
     await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });
-    expect(r.fake!.get("/ch/6/name")).toBe("TR-8S");
-    expect(r.fake!.get("/ch/6/clink")).toBe(0);
+    expect(r.fake!.get("/ch/9/name")).toBe("TR-8S");
+    expect(r.fake!.get("/ch/9/clink")).toBe(0);
     expect(r.fake!.get("/io/in/LCL/1/mode")).toBe("ST");
-    expect(r.fake!.get("/ch/11/in/conn/in")).toBe(7);
+    expect(r.fake!.get("/ch/7/in/conn/in")).toBe(7);
     expect(r.fake!.get("/ch/1/send/6/mode")).toBe("PRE");
     expect(r.fake!.get("/io/out/LCL/4/in")).toBe(9);
     expect([r.fake!.get("/io/out/LCL/1/grp"), r.fake!.get("/io/out/LCL/2/in"), r.fake!.get("/cfg/mon/2/lvl")]).toEqual(["MAIN", 2, -144]);
     expect(r.fake!.get("/bus/4/preins/ins")).toBe("FX4");
     expect([r.fake!.get("/io/out/USB/33/grp"), r.fake!.get("/io/out/USB/34/in")]).toEqual(["LCL", 2]);
-    expect([r.fake!.get("/ch/6/in/conn/altgrp"), r.fake!.get("/ch/6/in/conn/altin")]).toEqual(["USB", 33]);
+    expect([r.fake!.get("/ch/9/in/conn/altgrp"), r.fake!.get("/ch/9/in/conn/altin")]).toEqual(["USB", 33]);
     expect(r.fake!.get("/io/out/USB/1/grp")).toBe("MAIN");
     expect(r.fake!.writes.filter((w) => w.address.endsWith("/altsrc"))).toEqual([]);
     expect(r.fake!.writes.filter((w) => /\/(g|vph)$/.test(w.address))).toEqual([]);
@@ -53,6 +53,6 @@ test("applies only the areas left ticked", async () => {
   await panel(r.page).getByLabel("I've saved a snapshot on the desk").check();
   await panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ }).click();
   await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });
-  expect(r.fake!.get("/ch/4/name")).toBe("iPad");
+  expect(r.fake!.get("/ch/15/name")).toBe("iPad");
   expect(r.fake!.writes.every((w) => /^\/ch\/\d+\/(name|col|clink)$/.test(w.address))).toBe(true);
 });

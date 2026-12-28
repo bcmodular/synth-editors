@@ -8,20 +8,20 @@ The Rack has 24 inputs in three rows of eight. Each is a combo socket: it takes 
 
 | Socket | Device | Channel |
 | :---- | :---- | :---- |
-| 1-2 | TR-8S MIX OUT | 6 |
-| 3-6 | TR-8S assignable outs 1-4 (out 1 \= kick) | 7, 8, 16, 17 |
-| 7-8 | TB-3 | 11 |
-| 9-10 | S-1 | 12 |
-| 11-12 | SP-404 | 5 |
-| 13-14 | iPad (Scarlett 6i6 line outputs) | 4 |
-| 15 | TD-3-MO | 13 |
-| 16 | Guitar, through the DI box | 10 |
-| 17-18 | JV-2080 MIX OUT | 3 |
-| 19-20 | JV-2080 DIR1 | 15 |
+| 1-2 | TR-8S MIX OUT | 9 |
+| 3-6 | TR-8S assignable outs 1-4 (out 1 \= kick) | 10, 11, 12, 13 |
+| 7-8 | TB-3 | 7 |
+| 9-10 | S-1 | 8 |
+| 11-12 | SP-404 | 14 |
+| 13-14 | iPad (Scarlett 6i6 line outputs) | 15 |
+| 15 | TD-3-MO | 3 |
+| 16 | Guitar, through the DI box | 17 |
+| 17-18 | JV-2080 MIX OUT | 4 |
+| 19-20 | JV-2080 DIR1 | 5 |
 | 21 | Volca Kick (splitter box) | 1 |
 | 22 | Volca Bass (splitter box) | 2 |
-| 23 | King Rat return | 14 |
-| 24 | Mic (not connected yet) | 9 |
+| 23 | King Rat return | 16 |
+| 24 | Mic (not connected yet) | 18 |
 
 TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket.
 

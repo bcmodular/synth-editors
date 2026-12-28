@@ -16,7 +16,7 @@ apps/sp404/          SP40MORE, the SP-404 MK2 editor: FX, pad mixer over serial,
 apps/jv2080/         JV-2080 editor and librarian (docs/jv2080-design.md; to do: docs/jv2080-remaining.md)
 apps/h12/            H12 target switcher: H12 check, target switching, clock forwarder, AJAZZ deck (docs/h12-spec.md)
 apps/x32/            X32 Rack chat control over OSC (plan and build order: docs/x32-spec.md)
-apps/wing/           Wing Rack chat control over its native protocol (OSC as fallback): a port of apps/x32, not yet tried on the desk (docs/wing-spec.md)
+apps/wing/           Wing Rack chat control over its native protocol (OSC as fallback): a port of apps/x32; Setup applied on the desk, the rest not yet tried (docs/wing-spec.md)
 apps/s1/             S-1 editor: reads and sends CCs, reads program changes and the backup drive (steps 1–2 built: docs/s1-design.md)
 apps/song-manager/   Song Manager: only the Reaper bridge so far, no app window (apps/song-manager/README.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers

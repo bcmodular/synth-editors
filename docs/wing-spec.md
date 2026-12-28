@@ -141,6 +141,19 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
 3. **The monitor path in setup:** speakers and phones are the "MONITOR" source group.
 4. **Snapshots:** a backup before setup and recall by name, if a way to save one over either protocol turns up.
 
+## Found on the desk
+
+2026-12-28, a Rack on firmware 3.0.5, nothing plugged in, over the native protocol:
+
+- The discovery answer calls it "wing-rack".
+- A numbered node (a channel, a socket, an FX slot) is defined with no name: its index is its step of the path.
+- Every address the app uses answered (3,451 values, in under a second), with no oddities.
+- Setup applied all 490 differences from the rig file and each read back; a second check matched (611 settings).
+  That shows the desk takes the values, including "M" and "ST" for a socket's mode and a send's mode on every
+  input at once. It doesn't show what is heard: nothing was plugged in.
+
+Not tried yet: OSC, the app beside Mixing Station, effects, inserts, tempo, playback switching, and anything by ear.
+
 ## To check on the desk
 
 First session, in this order (all read-only):

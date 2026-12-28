@@ -27,7 +27,8 @@ is left to do by hand. Save a snapshot on the desk first: the app can't.
 Every write is to an address on a short allowed list, and is read back.
 
 What differs from the X32, what is ported and what is left are in [docs/wing-spec.md](../../docs/wing-spec.md).
-Nothing has been tried on a real Wing yet; the spec has the list for the first session with one. The studio's
+On the real Rack the app has connected, read everything and applied Setup (2026-12-28, nothing plugged in); the
+spec has what was found and what is still to check. The studio's
 cabling for the Wing is in [docs/wing-patching.md](../../docs/wing-patching.md).
 
 Not ported from the X32 app: the live trace and meters, scenes and snippets, the extra-inputs takeover, the FX preset

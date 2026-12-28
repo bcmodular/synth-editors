@@ -13,7 +13,7 @@ The Rack has 24 inputs in three rows of eight. Each is a combo socket: it takes 
 | 7-8 | TB-3 | 7 |
 | 9-10 | S-1 | 8 |
 | 11-12 | SP-404 | 14 |
-| 13-14 | iPad (Scarlett 6i6 line outputs) | 15 |
+| 13-14 | Tablet (its audio interface's line outputs) | 15 |
 | 15 | TD-3-MO | 3 |
 | 16 | Guitar, through the DI box | 17 |
 | 17-18 | JV-2080 MIX OUT | 4 |
@@ -49,7 +49,7 @@ The desk shows channels in pages of eight. A channel takes its input from any so
 | 12 | TR-8S Out 3 | 5 |
 | 13 | TR-8S Out 4 | 6 |
 | 14 | SP-404 | 11-12 |
-| 15 | iPad | 13-14 |
+| 15 | Tablet | 13-14 |
 | 16 | spare | |
 | **Page 3: guitar, mic and DAW returns** |  |  |
 | 17 | Guitar | 16 |
@@ -79,7 +79,7 @@ XLR outs 3 and 7-8 are spare.
 - Keep phantom power off on every input except the mic's (and only there if the mic needs it). The app never sets phantom or preamp gain.  
 - Set each line-level synth's preamp gain low by hand.  
 - Set each stereo pair of sockets to stereo on the desk.  
-- Turn input monitoring off on the SP-404 and in the iPad app.  
+- Turn input monitoring off on the SP-404 and in the tablet's app.  
 - An XLR out is hotter (+4 dBu nominal, \+21 dBu maximum) than the King Rat expects: bring FX slot 16's trim down if it overdrives harder than its knobs suggest.
 
 ## Cables

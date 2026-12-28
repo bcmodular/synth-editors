@@ -102,7 +102,7 @@ describe("planSetup", () => {
     const desk = studio();
     const plan = planSetup(desiredTargets(rig, desk.get), desk.get, rig.manual);
     expect(plan.changes.length).toBeGreaterThan(50);
-    expect(plan.byArea.channels.map((c) => c.what)).toContain('ch 15 named "iPad"');
+    expect(plan.byArea.channels.map((c) => c.what)).toContain('ch 15 named "Tablet"');
     expect(plan.byArea.channels.map((c) => c.what)).not.toContain('ch 1 named "Volca Kick"'); // already so
     expect(plan.manual).toEqual(rig.manual);
     for (const c of plan.changes) desk.set(c.param.address, c.value);

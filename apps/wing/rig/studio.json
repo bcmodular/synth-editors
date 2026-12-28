@@ -103,11 +103,11 @@
     },
     {
       "strip": "ch 15",
-      "name": "iPad",
+      "name": "Tablet",
       "colour": "turquoise",
       "socket": "LCL 13-14",
       "track": "USB 29-30",
-      "notes": "Scarlett 6i6 outputs: the iPad, whichever app is sampling (Koala or another)."
+      "notes": "The line outputs of the audio interface of whichever tablet is sampling (the Teclast or the iPad, in Koala or another app)."
     },
     {
       "strip": "ch 17",
@@ -369,7 +369,7 @@
   "manual": [
     "Set each line-level synth's preamp gain low (the app never sets gain).",
     "Set each stereo device's socket pair to stereo on the desk.",
-    "Turn input monitoring off on the SP-404 and in the iPad app.",
+    "Turn input monitoring off on the SP-404 and in the tablet's app.",
     "In the DAW, keep track monitoring off, listen through the Wing, and match its sample rate. A track that plays back to a channel's alternate input (USB 25-48) is heard only while that channel is switched to it.",
     "On the TR-8S, set assignable out 1 to the kick (ch 10).",
     "After initialising the desk, check what it sends to XLR out 5-8 before turning the SP-404 and the tablet's interface on: a main mix there comes straight back in on their channels."

@@ -21,7 +21,7 @@ for (const protocol of ["native", "osc"] as const) {
   test(`checks without writing, then applies every area and matches (${protocol})`, async () => {
     const r = await checked(protocol);
     expect(r.fake!.writes).toEqual([]);
-    await expect(panel(r.page).locator('.area[data-area="channels"]')).toContainText('ch 15 named "iPad"');
+    await expect(panel(r.page).locator('.area[data-area="channels"]')).toContainText('ch 15 named "Tablet"');
     await expect(panel(r.page).locator(".manual")).toContainText("Choose each effect by ear");
     const apply = panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ });
     await expect(apply).toBeDisabled(); // until a snapshot is saved on the desk
@@ -56,6 +56,6 @@ test("applies only the areas left ticked", async () => {
   await panel(r.page).getByLabel("I've saved a snapshot on the desk").check();
   await panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ }).click();
   await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });
-  expect(r.fake!.get("/ch/15/name")).toBe("iPad");
+  expect(r.fake!.get("/ch/15/name")).toBe("Tablet");
   expect(r.fake!.writes.every((w) => /^\/ch\/\d+\/(name|col|clink)$/.test(w.address))).toBe(true);
 });

@@ -290,24 +290,28 @@
       "slot": 1,
       "on": "bus 1",
       "role": "Reverb 1, the small studio ambience: felt, not heard. Short decay, almost no pre-delay, highs rolled off.",
+      "wing": "Ambience: pre-delay 10 ms, decay 0.6 s, low cut 100 Hz, high cut 6 kHz",
       "x32": "Ambiance: pre-delay 10 ms, decay 0.6 s, lo cut 100 Hz, hi cut 6 kHz"
     },
     {
       "slot": 2,
       "on": "bus 2",
       "role": "Reverb 2, the textural reverb: a bright, dense plate, meant to be heard. Pre-delay keeps transients clear of the wash.",
+      "wing": "Plate Reverb: pre-delay 50 ms, decay 1.8 s, low cut 200 Hz, high cut 12 kHz",
       "x32": "Rich Plate: pre-delay 50 ms, decay 1.8 s, lo cut 200 Hz, hi cut 12 kHz"
     },
     {
       "slot": 3,
       "on": "bus 3",
       "role": "Reverb 3, the big throw: used sparingly, on send throws that fill gaps between phrases.",
+      "wing": "Hall Reverb: pre-delay 80 ms, decay 4 s, low cut 350 Hz, high cut 8 kHz",
       "x32": "Hall Reverb: pre-delay 80 ms, decay 4 s, lo cut 350 Hz, hi cut 8 kHz"
     },
     {
       "slot": 4,
       "on": "bus 4",
       "role": "Delay: a stereo delay whose time follows the tempo.",
+      "wing": "Stereo Delay, as the desk loads it, mix 100 %",
       "x32": "Stereo Delay, mix 100 %"
     }
   ],

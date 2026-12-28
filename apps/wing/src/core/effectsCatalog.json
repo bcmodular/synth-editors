@@ -386,7 +386,7 @@
         {"name": "mode", "type": "choice", "choices": ["ST", "X", "M"]},
         {"name": "fact", "label": "factor", "type": "choice", "choices": ["1/4", "1/3", "1/2", "2/3", "3/4", "1", "3/8", "5/4", "4/3", "3/2", "2"]},
         {"name": "pat", "label": "pattern", "type": "choice", "choices": ["1/2:1", "2/3:1", "3/4:1", "7/8:1", "1:1", "1:9/8", "1:5/4", "1:4/3", "1:3/2"]},
-        {"name": "offset", "type": "int", "min": -50, "max": 50, "unit": "ms"},
+        {"name": "offs", "label": "offset", "type": "int", "min": -50, "max": 50, "unit": "ms"},
         {"name": "feed", "type": "linear", "min": 0, "max": 100, "steps": 101, "unit": "%"},
         {"name": "flc", "label": "feed L cut", "type": "log", "min": 20, "max": 400, "steps": 51, "unit": "Hz"},
         {"name": "fhc", "label": "feed H cut", "type": "log", "min": 200, "max": 20000, "steps": 51, "unit": "Hz"},

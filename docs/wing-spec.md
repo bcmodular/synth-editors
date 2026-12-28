@@ -106,6 +106,16 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   through the same planners as the panels. The Claude relay is in the main process, with the key from the Keychain
   (this app's entry, else the X32 app's). Tools: `get_state`, `send_to`, `remove_send`, `find_effects`, `insert_fx`,
   `remove_insert`, `set_fx_param`, `load_effect`, `check_path`, `check_rig`, `undo`.
+- **Routing guard** (`core/routingGuard.ts`, `guard/`): a routing setting changed by mistake on the desk or in WING
+  Edit (a channel's input moved to a bus, an output fed from the wrong place) is easy to make and hard to find, and
+  the desk has no lock for it. So while connected the app watches the routing the rig file asks for, the same
+  targets as Setup's without names, colours and levels: input sockets' widths, each channel's input and alternate
+  input, send tap points, a bus's main assignment and insert, what the XLR, phones and USB outs carry, and the
+  External effect's slot. It reads them once the desk is read, looks again whenever the desk announces a change, and
+  reads them again every minute. What has moved shows above the tabs with what the desk has now and what the file
+  asks for; "Put it back" writes those through the applier (Setup's allowed list, every value read back), "Ignore"
+  hides that state until something else moves. More than 12 at once is a desk that was never set up, not a slip:
+  the notice sends that to the Setup tab, which asks for a snapshot first. The guard is paused while Setup applies.
 - **Set up from the rig file** (`core/rigFile.ts`, `core/setupPlan.ts`, the Setup panel): reads
   `apps/wing/rig/studio.json`, checks the desk against it (reads only) and applies the ticked areas: each input
   socket's width (mono or a stereo pair) and the channel that takes it, names and colours (spare strips unnamed),

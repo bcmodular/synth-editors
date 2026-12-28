@@ -8,6 +8,8 @@ import { useChat } from "./chat/useChat";
 import { DeskPanel } from "./desk/DeskPanel";
 import { deskReady, useDesk } from "./desk/useDesk";
 import { EffectsPanel } from "./effects/EffectsPanel";
+import { GuardNotice } from "./guard/GuardNotice";
+import { useGuard } from "./guard/useGuard";
 import { useLoadedSettings } from "./effects/useLoadedSettings";
 import { useOperator } from "./plans/useOperator";
 import { PlaybackPanel } from "./playback/PlaybackPanel";
@@ -39,12 +41,14 @@ export function App() {
   const chat = useChat(desk, plans);
   const tempo = useTempoBridge(plans);
   const setup = useSetup(desk);
+  const guard = useGuard(desk, setup.state.kind === "applying");
   useLoadedSettings(desk, rig);
   const connected = deskReady(desk); // and read in full: nothing is planned from half a desk
   const [tab, setTab] = useState<Tab>("Play");
   return (
     <main>
       <DeskPanel desk={desk} />
+      <GuardNotice guard={guard} />
       <Tabs tab={tab} set={setTab} />
       <div className="tab" role="tabpanel" aria-label="Play" hidden={tab !== "Play"}>
         <ChatPanel chat={chat} connected={connected} />

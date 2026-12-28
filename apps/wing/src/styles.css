@@ -197,7 +197,8 @@ h2 {
   cursor: pointer;
 }
 
-.setup .changes {
+.setup .changes,
+.guard .changes {
   margin: 6px 0 0;
   padding-left: 24px;
   max-height: 260px;
@@ -510,4 +511,13 @@ select,
 
 .playback .tracks li.playing {
   font-weight: 600;
+}
+
+.guard {
+  border-color: var(--error);
+}
+
+.guard .actions {
+  display: flex;
+  gap: 8px;
 }

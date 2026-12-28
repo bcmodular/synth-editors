@@ -9,7 +9,7 @@ import type { Setup, SetupState } from "./useSetup";
 
 const AREA_TITLE: Record<Area, string> = { inputs: "Inputs", channels: "Channels", buses: "Buses", outputs: "Outputs", recording: "Recording", fx: "FX" };
 
-function ChangeList({ changes }: { changes: Change[] }) {
+export function ChangeList({ changes }: { changes: Change[] }) {
   return (
     <ul className="changes">
       {changes.map((c) => (

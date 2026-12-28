@@ -205,12 +205,24 @@
       "name": "DAW 18",
       "colour": "yellow",
       "socket": "USB 18"
+    },
+    {
+      "strip": "ch 31",
+      "name": "DAW 19",
+      "colour": "yellow",
+      "socket": "USB 19"
+    },
+    {
+      "strip": "ch 32",
+      "name": "DAW 20",
+      "colour": "yellow",
+      "socket": "USB 20"
     }
   ],
   "spare": {
     "channels": [
       "ch 6",
-      "ch 31-40"
+      "ch 33-40"
     ],
     "buses": [
       "bus 7-16"
@@ -323,7 +335,7 @@
   "usb": {
     "about": "Recording to the DAW and playing it back. A source with a track is recorded dry, straight from its socket, on those USB outputs, and the same USB inputs come back as its channel's alternate input: switching the channel to its alternate input (or all of them, with the desk's global switch) plays the recording through the channel's own EQ, inserts, sends and fader. In the DAW, a track records from and plays to the same USB numbers. The mixes below are recorded as heard.",
     "inputs": {
-      "USB 1-18": "ch 19-30",
+      "USB 1-20": "ch 19-32",
       "USB 25-48": "the alternate inputs of ch 1-5 and 7-18"
     },
     "outputs": [

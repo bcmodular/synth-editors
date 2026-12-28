@@ -51,6 +51,11 @@ describe("parseRigFile", () => {
     expect(() => parseRigFile({ ...minimal(), outputs: [{ output: "XLR out 3", source: "monitor speakers" }] })).toThrow(/needs a pair of XLR outs/);
   });
 
+  it("reads the main mix on a pair of XLR outs", () => {
+    expect(parseRigFile({ ...minimal(), outputs: [{ output: "XLR out 1-2", source: "main" }] }).mainOutputs).toEqual([1, 2]);
+    expect(() => parseRigFile({ ...minimal(), outputs: [{ output: "XLR out 1", source: "main" }] })).toThrow(/needs a pair of XLR outs/);
+  });
+
   it("turns what the app can't set into steps by hand", () => {
     expect(parseRigFile(minimal()).manual).toEqual([
       "Mic: phantom power, check first (switch it on the desk; the app never does)",

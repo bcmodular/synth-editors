@@ -47,10 +47,16 @@ describe("desiredTargets", () => {
     expect([valueAt("/io/out/LCL/5/in"), valueAt("/io/out/LCL/6/in")]).toEqual([11, 12]);
   });
 
-  it("puts the speakers and the phones on the monitor path, and sets the speakers' level", () => {
-    expect([valueAt("/io/out/LCL/1/grp"), valueAt("/io/out/LCL/1/in"), valueAt("/io/out/LCL/2/in")]).toEqual(["MON", 3, 4]);
+  it("puts the main mix on the speakers' XLR outs and the phones on the monitor path", () => {
+    expect([valueAt("/io/out/LCL/1/grp"), valueAt("/io/out/LCL/1/in"), valueAt("/io/out/LCL/2/in")]).toEqual(["MAIN", 1, 2]);
     expect([valueAt("/io/out/AUX/7/grp"), valueAt("/io/out/AUX/7/in"), valueAt("/io/out/AUX/8/in")]).toEqual(["MON", 1, 2]);
-    expect(valueAt("/cfg/mon/2/lvl")).toBe(0);
+    expect(valueAt("/cfg/mon/2/lvl")).toBeUndefined(); // only with speakers on the monitor path
+  });
+
+  it("puts speakers on the monitor path when the file asks, with their level", () => {
+    const file = { ...studioFile, outputs: [{ output: "XLR out 7-8", source: "monitor speakers", level: "0 dB" }] };
+    const at = (address: string) => desiredTargets(parseRigFile(file), studio().get).find((t) => t.param.address === address)?.value;
+    expect([at("/io/out/LCL/7/grp"), at("/io/out/LCL/7/in"), at("/io/out/LCL/8/in"), at("/cfg/mon/2/lvl")]).toEqual(["MON", 3, 4, 0]);
   });
 
   it("records each source dry from its socket, and brings the track back as the channel's alternate input", () => {

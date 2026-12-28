@@ -113,6 +113,13 @@ function monitorTargets(m: RigMonitor): Target[] {
   return [...outs, { ...at("outputs")(SPEAKER_LEVEL, m.levelDb, `speaker level at ${formatDb(m.levelDb)}`), tolerance: LEVEL_TOLERANCE_DB, unit: "dB" }];
 }
 
+// The main mix straight to XLR outs, left then right, at the level the main fader gives it.
+const mainOutTargets = (outs: number[]): Target[] =>
+  outs.flatMap((n, i) => {
+    const o = output("LCL", n);
+    return [at("outputs")(o.group, OUTPUT_FROM_MAIN, `XLR out ${n} ← the main mix`), at("outputs")(o.n, 1 + i, `XLR out ${n} from main side ${1 + i}`)];
+  });
+
 const sides = (stereo: boolean): (0 | 1)[] => (stereo ? [0, 1] : [0]);
 const usbOut = (n: number, from: { group: string; n: number }, what: string): Target[] => {
   const o = output("USB", n);
@@ -152,7 +159,8 @@ export function desiredTargets(rig: RigFile, get: Lookup): Target[] {
   const spareBuses = rig.spareBuses.flatMap((n) => looks("buses", strip("bus", n), { name: "", colour: null }));
   return [
     ...rig.sources.flatMap(socketTargets), ...channelTargets(rig), ...rig.buses.flatMap(busTargets), ...spareBuses,
-    ...rig.buses.flatMap(outputTargets), ...rig.monitors.flatMap(monitorTargets), ...rig.sources.flatMap(trackTargets), ...rig.usbMixes.flatMap(mixTargets),
+    ...rig.buses.flatMap(outputTargets), ...rig.monitors.flatMap(monitorTargets), ...mainOutTargets(rig.mainOutputs),
+    ...rig.sources.flatMap(trackTargets), ...rig.usbMixes.flatMap(mixTargets),
     ...rig.fx.flatMap((f) => fxTargets(f, get)),
   ];
 }

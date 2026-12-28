@@ -110,7 +110,7 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   `apps/wing/rig/studio.json`, checks the desk against it (reads only) and applies the ticked areas: each input
   socket's width (mono or a stereo pair) and the channel that takes it, names and colours (spare strips unnamed),
   each bus's tap point on every input, its master and whether it goes to the main mix, the XLR outs fed by a bus,
-  the speakers and phones on the monitor path with the speakers' level,
+  the main mix or the monitor path (speakers with their level, or phones) on a pair of outputs,
   recording, and each effect slot inserted on its bus. Recording: a source's `track` in the file is recorded dry,
   its socket straight to those USB outputs, and the same USB inputs become its channel's alternate input, so the
   desk mixes the playback through the same strip; the main mix and the effect buses go to USB as heard. Setup
@@ -155,6 +155,10 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   input at once. It doesn't show what is heard: nothing was plugged in.
 - A channel shows its source's name, colour and icon, not its own, while `/ch/N/clink` is 1 (the default), and a
   socket's are blank. Setup sets it to 0 on each named channel; `$name` and `$col` then read back as written.
+- The speaker monitor (`MON` 3-4 on XLR out 1-2, `/cfg/mon/2/lvl` at 0 dB) gave no sound: `/cfg/mon/2/$lvlact`
+  read fully down whatever `lvl` was set to, with no solo, mute or dim on. Why isn't known. The phones monitor
+  (`MON` 1-2) works on the same outputs, at the level of the front PHONES knob. The rig file now puts the main mix
+  straight on XLR out 1-2, so a solo is heard on the headphones only.
 
 Not tried yet: OSC, the app beside Mixing Station, effects, inserts, tempo, playback switching, and anything by ear.
 

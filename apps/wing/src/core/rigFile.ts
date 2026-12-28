@@ -60,6 +60,7 @@ export interface RigFile {
   fx: RigFx[];
   usbMixes: RigUsbMix[];
   monitors: RigMonitor[];
+  mainOutputs: number[]; // XLR outs carrying the main mix, left then right
   manual: string[];
 }
 
@@ -192,6 +193,14 @@ function monitors(outputs: Json[]): RigMonitor[] {
   });
 }
 
+// { "output": "XLR out 1-2", "source": "main" }: the main mix straight to a pair of XLR outs.
+function mainOutputs(outputs: Json[]): number[] {
+  return outputs.filter((o) => /^main$/i.test(text(o.source))).flatMap((o) => {
+    const outs = xlrOuts({ name: "the main mix", raw: o });
+    return outs.length === 2 ? outs : fail(`the main mix needs a pair of XLR outs, not "${text(o.output)}"`);
+  });
+}
+
 const usbPair = (s: Socket): boolean => s.group === "USB" && s.stereo;
 
 // { "output": "USB 3-4", "source": "bus 1" } or "main": always a pair.
@@ -225,7 +234,7 @@ function check(rig: RigFile): RigFile {
   unique(rig.buses, (b) => `bus ${b.bus}`, "the bus");
   unique(rig.fx, (f) => `FX ${f.slot}`, "the slot");
   const monitored = rig.monitors.filter((m) => m.group === "LCL").flatMap((m) => pair(m.first, true));
-  unique([...rig.buses.flatMap((b) => b.outputs), ...monitored], (n) => `XLR out ${n}`, "the output");
+  unique([...rig.buses.flatMap((b) => b.outputs), ...monitored, ...rig.mainOutputs], (n) => `XLR out ${n}`, "the output");
   unique(rig.monitors, (m) => m.kind, "the monitor");
   unique(usbOuts(rig), (n) => `USB out ${n}`, "the output");
   unique(usbIns(rig), (n) => `USB ${n}`, "the input");
@@ -252,6 +261,7 @@ export function parseRigFile(raw: unknown): RigFile {
     fx: list(file.fx).map(effect),
     usbMixes: list(((file.usb ?? {}) as Json).outputs).map(usbMix),
     monitors: monitors(list(file.outputs)),
+    mainOutputs: mainOutputs(list(file.outputs)),
     manual: manualSteps(file, sources),
   });
 }

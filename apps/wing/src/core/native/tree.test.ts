@@ -17,6 +17,13 @@ describe("DeskTree", () => {
     expect(tree.at("")?.type).toBe("node");
   });
 
+  it("takes a nameless definition's index as its step of the path", () => {
+    const tree = new DeskTree();
+    tree.add(def(0, 10, "fx"));
+    expect(tree.add(def(10, 11, "", { index: 1 }))?.path).toBe("/fx/1");
+    expect(tree.add(def(10, 12, "", { index: 2 }))?.path).toBe("/fx/2");
+  });
+
   it("can't place a definition whose parent it hasn't seen", () => {
     expect(new DeskTree().add(def(99, 100, "lost"))).toBeNull();
   });

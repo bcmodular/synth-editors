@@ -228,7 +228,10 @@ export class NativeDesk {
   }
 
   private definition(node: FakeNode): Definition {
-    const head = { parent: node.parent, hash: node.hash, index: node.index, name: node.name, longName: node.name.toUpperCase(), readOnly: false };
+    // A numbered node (a channel, a socket, an FX slot) has no name on the real desk: its number is its index.
+    const numbered = /^\d+$/.test(node.name);
+    const called = numbered ? { index: Number(node.name), name: "", longName: "" } : { index: node.index, name: node.name, longName: node.name.toUpperCase() };
+    const head = { parent: node.parent, hash: node.hash, ...called, readOnly: false };
     const arg = this.values.get(node.path);
     if (!arg) return { ...head, type: "node" };
     if (arg.type !== "s") return { ...head, type: numberType(node, arg), min: -144, max: 127, steps: 0 };

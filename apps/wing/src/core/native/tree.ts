@@ -43,11 +43,13 @@ export class DeskTree {
     }
   }
 
-  // A definition from the desk. Its parent must be known already, or there is no path to give it.
+  // A definition from the desk. Its parent must be known already, or there is no path to give it. A numbered node
+  // (a channel, a socket, an FX slot) arrives with no name: its index is its step of the path (seen on a Rack, 3.0.5).
   add(d: Definition): DeskNode | null {
     const parent = this.byHash.get(d.parent);
     if (!parent) return null;
-    const node: DeskNode = { path: `${parent.path}/${d.name}`, hash: d.hash, type: d.type, readOnly: d.readOnly, items: d.items ?? [] };
+    const step = d.name || String(d.index);
+    const node: DeskNode = { path: `${parent.path}/${step}`, hash: d.hash, type: d.type, readOnly: d.readOnly, items: d.items ?? [] };
     this.byPath.set(node.path, node);
     this.byHash.set(node.hash, node);
     return node;

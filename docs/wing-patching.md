@@ -1,6 +1,6 @@
 # Wing Rack: what plugs in where
 
-The sockets come from [apps/wing/rig/studio.json](../apps/wing/rig/studio.json), which the Wing app's Setup tab checks the desk against. If the two disagree, the rig file is right. Written 2026-12-19, before the desk was connected: nothing here has been tried on it.
+The sockets come from [apps/wing/rig/studio.json](../apps/wing/rig/studio.json), which the Wing app's Setup tab checks the desk against. If the two disagree, the rig file is right. The cable advice was written 2026-12-19, before the desk was connected. The sockets and channels are as set on the desk on 2026-12-28.
 
 ## Inputs
 
@@ -25,11 +25,44 @@ The Rack has 24 inputs in three rows of eight. Each is a combo socket: it takes 
 
 TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket.
 
+## Channels
+
+The desk shows channels in pages of eight. A channel takes its input from any socket, so this order is independent of where things plug in.
+
+| Channel | Source | Socket |
+| :---- | :---- | :---- |
+| **Page 1: synths** |  |  |
+| 1 | Volca Kick | 21 |
+| 2 | Volca Bass | 22 |
+| 3 | TD-3-MO | 15 |
+| 4 | JV-2080 | 17-18 |
+| 5 | JV-2080 Dir1 | 19-20 |
+| 6 | kept for the JV-2080's DIR2 | none yet |
+| 7 | TB-3 | 7-8 |
+| 8 | S-1 | 9-10 |
+| **Page 2: drum machines and samplers** |  |  |
+| 9 | TR-8S | 1-2 |
+| 10 | TR-8S Kick | 3 |
+| 11 | TR-8S Out 2 | 4 |
+| 12 | TR-8S Out 3 | 5 |
+| 13 | TR-8S Out 4 | 6 |
+| 14 | SP-404 | 11-12 |
+| 15 | iPad | 13-14 |
+| 16 | King Rat | 23 |
+| **Page 3: guitar, mic and DAW returns** |  |  |
+| 17 | Guitar | 16 |
+| 18 | Mic | 24 |
+| 19-24 | DAW 1-2, 3-4, 5-6, 7-8, 9-10, 11-12 (stereo) | USB 1-12 |
+| **Page 4: DAW returns** |  |  |
+| 25-32 | DAW 13 to DAW 20 (mono) | USB 13-20 |
+
+Channels 33-40 are spare.
+
 ## Outputs
 
 | Output | Goes to |
 | :---- | :---- |
-| XLR out 1-2 | Mackie Big Knob Passive, then the speakers |
+| XLR out 1-2 | Mackie Big Knob Passive, then the speakers (the main mix, at a fixed level) |
 | XLR out 4 | King Rat input (mono) |
 | XLR out 5-6 | SP-404 line inputs |
 | Rear headphone jack 5/6 | Scarlett inputs, for the iPad (the jack carries the same signal as XLR out 5-6) |

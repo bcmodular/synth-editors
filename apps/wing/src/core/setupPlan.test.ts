@@ -30,23 +30,23 @@ describe("desiredTargets", () => {
     expect(valueAt("/ch/9/col")).toBe(9);
     expect(valueAt("/ch/9/clink")).toBe(0); // or the desk shows the socket's blank name
     expect(valueAt("/ch/6/name")).toBe(""); // spare
-    expect(valueAt("/bus/8/name")).toBe("To samplers");
+    expect(valueAt("/bus/15/name")).toBe("To samplers");
     expect(valueAt("/bus/7/name")).toBe("");
   });
 
   it("sets each bus's tap on every input, its master, and whether it goes to the main mix", () => {
-    expect(valueAt("/ch/1/send/8/mode")).toBe("PRE");
+    expect(valueAt("/ch/1/send/15/mode")).toBe("PRE");
     expect(valueAt("/aux/8/send/1/mode")).toBe("POST");
     expect(valueAt("/bus/1/fdr")).toBe(0);
     expect(valueAt("/bus/1/main/1/on")).toBe(1);
-    expect(valueAt("/bus/8/main/1/on")).toBe(0);
+    expect(valueAt("/bus/15/main/1/on")).toBe(0);
   });
 
   it("puts the pedal in an FX slot: the External effect, sent from its XLR out and returned on its socket", () => {
-    expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["SEND", 17]); // FX 9's send, left side
-    expect([valueAt("/fx/9/mdl"), valueAt("/fx/9/egrp"), valueAt("/fx/9/ein"), valueAt("/fx/9/emode")]).toEqual(["EXT", "LCL", 23, "M"]);
+    expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["SEND", 31]); // FX 16's send, left side
+    expect([valueAt("/fx/16/mdl"), valueAt("/fx/16/egrp"), valueAt("/fx/16/ein"), valueAt("/fx/16/emode")]).toEqual(["EXT", "LCL", 23, "M"]);
     const step = (address: string) => targets.find((t) => t.param.address === address)!.step!;
-    expect(step("/fx/9/mdl")).toBeLessThan(step("/fx/9/egrp")); // the settings exist only once the model is loaded
+    expect(step("/fx/16/mdl")).toBeLessThan(step("/fx/16/egrp")); // the settings exist only once the model is loaded
     expect(valueAt("/ch/16/name")).toBe(""); // no return channel
     expect(valueAt("/io/in/LCL/23/name")).toBe("King Rat"); // an FX slot has no name of its own
   });
@@ -57,7 +57,7 @@ describe("desiredTargets", () => {
   });
 
   it("feeds the samplers' XLR outs from both sides of their bus", () => {
-    expect([valueAt("/io/out/LCL/5/in"), valueAt("/io/out/LCL/6/in")]).toEqual([15, 16]);
+    expect([valueAt("/io/out/LCL/5/in"), valueAt("/io/out/LCL/6/in")]).toEqual([29, 30]);
   });
 
   it("puts the main mix on the speakers' XLR outs and the phones on the monitor path", () => {

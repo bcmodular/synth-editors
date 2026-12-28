@@ -20,14 +20,14 @@ The Rack has 24 inputs in three rows of eight. Each is a combo socket: it takes 
 | 19-20 | JV-2080 DIR1 | 5 |
 | 21 | Volca Kick (splitter box) | 1 |
 | 22 | Volca Bass (splitter box) | 2 |
-| 23 | King Rat return | none: FX slot 9 |
+| 23 | King Rat return | none: FX slot 16 |
 | 24 | Mic (not connected yet) | 18 |
 
 TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket.
 
 ## Channels
 
-The King Rat has no channel: it is an insert. FX slot 9 (a standard slot, which leaves the premium slots, 1-8, for reverbs and delays) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23; insert FX9 on whichever channel or bus should go through the pedal, one at a time.
+The King Rat has no channel: it is an insert. FX slot 16 (the last one: FX slots 1-14 pair with buses 1-14 for the send effects, and the sampler send is bus 15) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23; insert FX16 on whichever channel or bus should go through the pedal, one at a time.
 
 The desk shows channels in pages of eight. A channel takes its input from any socket, so this order is independent of where things plug in.
 
@@ -65,7 +65,7 @@ Channels 33-40 are spare.
 | Output | Goes to |
 | :---- | :---- |
 | XLR out 1-2 | Mackie Big Knob Passive, then the speakers (the main mix, at a fixed level) |
-| XLR out 4 | King Rat input (mono), from FX slot 9's send |
+| XLR out 4 | King Rat input (mono), from FX slot 16's send |
 | XLR out 5-6 | SP-404 line inputs |
 | Rear headphone jack 5/6 | Scarlett inputs, for the iPad (the jack carries the same signal as XLR out 5-6) |
 | Front headphone jack | Headphones |
@@ -80,7 +80,7 @@ XLR outs 3 and 7-8 are spare.
 - Set each line-level synth's preamp gain low by hand.  
 - Set each stereo pair of sockets to stereo on the desk.  
 - Turn input monitoring off on the SP-404 and in the iPad app.  
-- An XLR out is hotter (+4 dBu nominal, \+21 dBu maximum) than the King Rat expects: bring FX slot 9's trim down if it overdrives harder than its knobs suggest.
+- An XLR out is hotter (+4 dBu nominal, \+21 dBu maximum) than the King Rat expects: bring FX slot 16's trim down if it overdrives harder than its knobs suggest.
 
 ## Cables
 
@@ -151,7 +151,7 @@ A Neutrik NYS-SSR8: eight channels, each a stereo breakout on ¼" jacks. By the 
 | Front headphone jack | Headphones | the headphones' own stereo plug |  |
 | Big Knob Passive outputs | The speakers | TRS at the Big Knob; the speakers' end wasn't looked up |  |
 
-- **Scarlett from XLR out 7-8:** electrically the better feed (balanced, and it doesn't depend on a headphone jack working beside its XLR pair), but the rig file doesn't send bus 8 there yet. Until it does, the jack is the one that matches the desk's setup.  
+- **Scarlett from XLR out 7-8:** electrically the better feed (balanced, and it doesn't depend on a headphone jack working beside its XLR pair), but the rig file doesn't send bus 15 there yet. Until it does, the jack is the one that matches the desk's setup.  
 - **Rear headphone jack to the Scarlett:** the jack is one stereo socket, so this is a stereo breakout or "insert" cable: one TRS to two TS. On the Scarlett's front inputs, keep INST off. Whether the jack can be used while XLR out 5-6 also feeds the SP-404 is the open question below.  
 - **XLR to TS (SP-404, King Rat):** the usual cable of this kind joins the XLR's pin 3 to its shield. Behringer gives the XLR outs an unbalanced output impedance (75 Ω, the same as balanced), so driving an unbalanced input is within its figures; the level into the SP-404 may be about 6 dB lower than a balanced connection would give.
 

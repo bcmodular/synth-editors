@@ -2,12 +2,12 @@
 // the rig file"): every setting the file asks for, grouped by area, with what the desk has now. Pure: the desk's
 // values come in through a lookup. Never phantom power or preamp gain.
 
-import { config, fader, input, inputSocket, insert, insertPoints, mainSend, output, send, strip, STRIP_COUNT, type InputKind, type Param, type Strip } from "./addresses";
+import { config, fader, input, inputSocket, insert, insertPoints, mainSend, output, send, SPEAKER_LEVEL, strip, STRIP_COUNT, type InputKind, type Param, type Strip } from "./addresses";
 import { sameValue, showValue, type Write } from "./applier";
-import { busSide, insertName, OUTPUT_FROM_BUS, OUTPUT_FROM_MAIN, TAP_MODE } from "./enums";
+import { busSide, insertName, MONITOR_FIRST, OUTPUT_FROM_BUS, OUTPUT_FROM_MAIN, OUTPUT_FROM_MONITOR, TAP_MODE } from "./enums";
 import { formatDb, LEVEL_TOLERANCE_DB } from "./levels";
 import { stripLabel, type Lookup } from "./rig";
-import type { RigBus, RigFile, RigFx, RigSource, RigUsbMix } from "./rigFile";
+import type { RigBus, RigFile, RigFx, RigMonitor, RigSource, RigUsbMix } from "./rigFile";
 import type { DeskValue } from "./value";
 
 export type Area = "inputs" | "channels" | "buses" | "outputs" | "recording" | "fx";
@@ -33,7 +33,8 @@ export interface SetupPlan {
 }
 
 // Everything setup may write, and nothing else: an input socket's width, where a channel takes its input, names and
-// colours, a send's tap point, a bus's master, main assignment and insert, what an XLR or USB out carries, and a
+// colours, a send's tap point, a bus's master, main assignment and insert, what an XLR, phones or USB out carries, the
+// level the desk sends the speakers at, and a
 // channel's alternate input (never the switch to it: that is for whoever is listening).
 export const SETUP_ALLOWED: RegExp[] = [
   /^\/io\/in\/[A-Z]+\/\d+\/mode$/,
@@ -44,7 +45,8 @@ export const SETUP_ALLOWED: RegExp[] = [
   /^\/bus\/\d+\/fdr$/,
   /^\/bus\/\d+\/main\/1\/on$/,
   /^\/bus\/\d+\/(pre|post)ins\/(on|ins)$/,
-  /^\/io\/out\/(LCL|USB)\/\d+\/(grp|in)$/,
+  /^\/io\/out\/(LCL|AUX|USB)\/\d+\/(grp|in)$/,
+  /^\/cfg\/mon\/2\/lvl$/,
 ];
 
 const at = (area: Area, step = STEP[area]) => (param: Param, value: DeskValue, what: string): Target => ({ area, step, param, value, what });
@@ -100,6 +102,17 @@ const outputTargets = (b: RigBus): Target[] =>
     return [at("outputs")(o.group, OUTPUT_FROM_BUS, `XLR out ${n} ← ${b.name}`), at("outputs")(o.n, side, `XLR out ${n} from bus side ${side}`)];
   });
 
+// The speakers or the phones on a pair of sockets, from the monitor path (so a soloed channel is heard there).
+function monitorTargets(m: RigMonitor): Target[] {
+  const outs = ([0, 1] as const).flatMap((i) => {
+    const o = output(m.group, m.first + i);
+    const from = MONITOR_FIRST[m.kind] + i;
+    return [at("outputs")(o.group, OUTPUT_FROM_MONITOR, `${m.label} ← the monitor ${m.kind}`), at("outputs")(o.n, from, `${m.label} from monitor side ${from}`)];
+  });
+  if (m.kind !== "speakers" || m.levelDb === null) return outs;
+  return [...outs, { ...at("outputs")(SPEAKER_LEVEL, m.levelDb, `speaker level at ${formatDb(m.levelDb)}`), tolerance: LEVEL_TOLERANCE_DB, unit: "dB" }];
+}
+
 const sides = (stereo: boolean): (0 | 1)[] => (stereo ? [0, 1] : [0]);
 const usbOut = (n: number, from: { group: string; n: number }, what: string): Target[] => {
   const o = output("USB", n);
@@ -139,7 +152,7 @@ export function desiredTargets(rig: RigFile, get: Lookup): Target[] {
   const spareBuses = rig.spareBuses.flatMap((n) => looks("buses", strip("bus", n), { name: "", colour: null }));
   return [
     ...rig.sources.flatMap(socketTargets), ...channelTargets(rig), ...rig.buses.flatMap(busTargets), ...spareBuses,
-    ...rig.buses.flatMap(outputTargets), ...rig.sources.flatMap(trackTargets), ...rig.usbMixes.flatMap(mixTargets),
+    ...rig.buses.flatMap(outputTargets), ...rig.monitors.flatMap(monitorTargets), ...rig.sources.flatMap(trackTargets), ...rig.usbMixes.flatMap(mixTargets),
     ...rig.fx.flatMap((f) => fxTargets(f, get)),
   ];
 }

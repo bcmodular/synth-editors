@@ -45,7 +45,12 @@ describe("desiredTargets", () => {
   it("feeds the XLR outs: the left side alone for the mono pedal, both for the samplers", () => {
     expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["BUS", 9]);
     expect([valueAt("/io/out/LCL/5/in"), valueAt("/io/out/LCL/6/in")]).toEqual([11, 12]);
-    expect(valueAt("/io/out/LCL/1/grp")).toBeUndefined(); // the monitor path is patched by hand
+  });
+
+  it("puts the speakers and the phones on the monitor path, and sets the speakers' level", () => {
+    expect([valueAt("/io/out/LCL/1/grp"), valueAt("/io/out/LCL/1/in"), valueAt("/io/out/LCL/2/in")]).toEqual(["MON", 3, 4]);
+    expect([valueAt("/io/out/AUX/7/grp"), valueAt("/io/out/AUX/7/in"), valueAt("/io/out/AUX/8/in")]).toEqual(["MON", 1, 2]);
+    expect(valueAt("/cfg/mon/2/lvl")).toBe(0);
   });
 
   it("records each source dry from its socket, and brings the track back as the channel's alternate input", () => {

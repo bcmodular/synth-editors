@@ -119,6 +119,9 @@ export const muteGroup = (n: number): Param => p(`/mgrp/${n}/mute`, "i"); // 1 =
 // "M/S". Its gain and phantom power are here too on the desk, and the app never writes them.
 export const inputSocket = (socket: { group: string; n: number }) => ({ mode: p(`/io/in/${socket.group}/${socket.n}/mode`, "s") });
 
+// The speakers' level on the monitor path, in dB. (The phones' is the knob on the Rack: `/cfg/mon/1/$lvl`, read-only.)
+export const SPEAKER_LEVEL = p("/cfg/mon/2/lvl", "f");
+
 // Physical outputs: a group of sockets ("LCL", "AUX", "USB"; enums.ts) and a number in it. Each takes a source
 // group ("BUS", "MAIN", "OFF") and a number in that.
 export const output = (group: string, n: number) => ({

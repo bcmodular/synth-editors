@@ -44,5 +44,10 @@ export const LOCAL_OUTPUTS = [{ group: "LCL", label: "XLR out" }, { group: "AUX"
 export const OUTPUT_FROM_BUS = "BUS";
 // The main mix is the first two of the "MAIN" group, left then right.
 export const OUTPUT_FROM_MAIN = "MAIN";
+// The monitor path is the "MON" group: phones are its first two, speakers its next two (read from the Rack's own
+// names for them, "PHONES" and "SPEAKERS"). A soloed channel is heard there, not on the main mix.
+export const OUTPUT_FROM_MONITOR = "MON";
+export const MONITOR_FIRST = { phones: 1, speakers: 3 } as const;
+export type MonitorKind = keyof typeof MONITOR_FIRST;
 export const busSide = (bus: number, side: 0 | 1): number => bus * 2 - 1 + side;
 export const outputBus = (group: string, n: number): number | null => (group === OUTPUT_FROM_BUS && n >= 1 ? Math.ceil(n / 2) : null);

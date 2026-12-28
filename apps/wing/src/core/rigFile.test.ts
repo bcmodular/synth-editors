@@ -44,10 +44,16 @@ describe("parseRigFile", () => {
     expect(() => parseRigFile({ ...minimal(), usb: { outputs: [{ output: "USB 3-4", source: "aux 1" }] } })).toThrow(/isn't main or a bus/);
   });
 
+  it("reads the monitor path: the speakers on a pair of XLR outs, the phones on the front jack", () => {
+    expect(parseRigFile(minimal()).monitors).toEqual([{ kind: "speakers", group: "LCL", first: 1, label: "XLR out 1-2", levelDb: null }]);
+    const phones = { ...minimal(), outputs: [{ output: "front phones", source: "monitor phones" }, { output: "XLR out 7-8", source: "monitor speakers", level: "0 dB" }] };
+    expect(parseRigFile(phones).monitors.map((m) => [m.kind, m.group, m.first, m.levelDb])).toEqual([["phones", "AUX", 7, null], ["speakers", "LCL", 7, 0]]);
+    expect(() => parseRigFile({ ...minimal(), outputs: [{ output: "XLR out 3", source: "monitor speakers" }] })).toThrow(/needs a pair of XLR outs/);
+  });
+
   it("turns what the app can't set into steps by hand", () => {
     expect(parseRigFile(minimal()).manual).toEqual([
       "Mic: phantom power, check first (switch it on the desk; the app never does)",
-      "Patch XLR out 1-2 to the monitor speakers on the desk (the app doesn't set the monitor path).",
       "Choose each effect by ear and load it from the Effects panel or the chat: the rig file doesn't name the Wing's models yet.",
       "Set gains by hand.",
     ]);

@@ -19,7 +19,8 @@ The Play tab:
   from the DAW. A channel set to follow the desk's global Main/Alt switch is taken off it first.
 
 The Setup tab checks the desk against [rig/studio.json](rig/studio.json) and applies what you tick: input sockets,
-names and colours, send taps, bus masters, outputs, recording and each effect slot on its bus. Recording sends each
+names and colours, send taps, bus masters, outputs (with the speakers and phones on the monitor path), recording and
+each effect slot on its bus. Recording sends each
 source dry from its socket to its own USB outputs and brings the same USB inputs back as the channel's alternate
 input, so a recording plays through the strip it was made on. It never sets gain or phantom power, and lists what
 is left to do by hand. Save a snapshot on the desk first: the app can't.

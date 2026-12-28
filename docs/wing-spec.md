@@ -110,13 +110,14 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   `apps/wing/rig/studio.json`, checks the desk against it (reads only) and applies the ticked areas: each input
   socket's width (mono or a stereo pair) and the channel that takes it, names and colours (spare strips unnamed),
   each bus's tap point on every input, its master and whether it goes to the main mix, the XLR outs fed by a bus,
+  the speakers and phones on the monitor path with the speakers' level,
   recording, and each effect slot inserted on its bus. Recording: a source's `track` in the file is recorded dry,
   its socket straight to those USB outputs, and the same USB inputs become its channel's alternate input, so the
   desk mixes the playback through the same strip; the main mix and the effect buses go to USB as heard. Setup
   never flips a channel to its alternate input (`in/set/altsrc`); the signal check says when one is. It never
   writes gain or phantom power. The app can't save a snapshot on
   the Wing, so Apply waits for a tick that one was saved on the desk. What the file asks for that the app doesn't
-  set is listed under "By hand": phantom power, the monitor path (speakers and phones), the choice of effect models,
+  set is listed under "By hand": phantom power, the choice of effect models,
   and the file's own list.
 - **Playback** (`core/playbackPlanner.ts`, the Playback panel, the chat's `set_playback`): switches a channel
   between its input and its alternate input (`in/set/altsrc`), one channel or every channel that has an alternate
@@ -138,7 +139,8 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
    1/256 dB). The signal check only reads settings.
 2. **Effect models in the rig file:** the file gives each slot's role and its X32 settings; once the Wing's models
    are chosen by ear, name them and their settings in the file and have setup load them.
-3. **The monitor path in setup:** speakers and phones are the "MONITOR" source group.
+3. *(Done: setup puts the speakers and phones on the monitor path, the "MON" group, phones 1-2 and speakers 3-4,
+   and sets the speakers' level, `/cfg/mon/2/lvl`.)*
 4. **Snapshots:** a backup before setup and recall by name, if a way to save one over either protocol turns up.
 
 ## Found on the desk

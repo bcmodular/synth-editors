@@ -1,9 +1,9 @@
 // The rig file (apps/wing/rig/studio.json), read and checked: the studio's intended setup, as written by a person.
-// What the app can't set from it (phantom power, preamp gain, the monitor path, the choice of effects) comes out as
+// What the app can't set from it (phantom power, preamp gain, the choice of effects) comes out as
 // steps to do by hand.
 
 import { FX_SLOTS, strip, STRIP_COUNT, type Strip } from "./addresses";
-import { colourNumber, SOURCE_GROUPS, type Tap } from "./enums";
+import { colourNumber, SOURCE_GROUPS, type MonitorKind, type Tap } from "./enums";
 
 export interface Socket {
   group: string; // "LCL", "USB"
@@ -38,6 +38,15 @@ export interface RigBus {
   outputs: number[]; // XLR outs: one (the bus's left side) or a pair
 }
 
+// A pair of sockets on the monitor path: the speakers (with the level the desk sends them at, if given) or the phones.
+export interface RigMonitor {
+  kind: MonitorKind;
+  group: "LCL" | "AUX";
+  first: number;
+  label: string; // as the file writes it: "XLR out 1-2"
+  levelDb: number | null;
+}
+
 export interface RigFx {
   slot: number;
   bus: number; // the bus the slot is inserted on
@@ -50,6 +59,7 @@ export interface RigFile {
   buses: RigBus[];
   fx: RigFx[];
   usbMixes: RigUsbMix[];
+  monitors: RigMonitor[];
   manual: string[];
 }
 
@@ -163,6 +173,25 @@ function effect(f: Json): RigFx {
   return { slot: f.slot, bus: busNumber(Number(m[1])) };
 }
 
+// The front headphone jack is aux out 7-8 on the Rack.
+const FRONT_PHONES = { group: "AUX", first: 7 } as const;
+
+function monitorSockets(entry: Entry): Pick<RigMonitor, "group" | "first"> {
+  if (/^front phones$/i.test(text(entry.raw.output))) return FRONT_PHONES;
+  const outs = xlrOuts(entry);
+  return outs.length === 2 && outs[1] === outs[0]! + 1 ? { group: "LCL", first: outs[0]! } : fail(`${entry.name} needs a pair of XLR outs or "front phones"`);
+}
+
+// { "output": "XLR out 1-2", "source": "monitor speakers", "level": "0 dB" }; other sources are the buses' own.
+function monitors(outputs: Json[]): RigMonitor[] {
+  return outputs.flatMap((o) => {
+    const m = /^monitor (speakers|phones)$/i.exec(text(o.source));
+    if (!m) return [];
+    const entry = { name: `the monitor ${m[1]!.toLowerCase()}`, raw: o };
+    return [{ kind: m[1]!.toLowerCase() as MonitorKind, ...monitorSockets(entry), label: text(o.output), levelDb: level(entry) }];
+  });
+}
+
 const usbPair = (s: Socket): boolean => s.group === "USB" && s.stereo;
 
 // { "output": "USB 3-4", "source": "bus 1" } or "main": always a pair.
@@ -195,20 +224,19 @@ function check(rig: RigFile): RigFile {
   unique(rig.buses, (b) => b.name, "the bus name");
   unique(rig.buses, (b) => `bus ${b.bus}`, "the bus");
   unique(rig.fx, (f) => `FX ${f.slot}`, "the slot");
-  unique(rig.buses.flatMap((b) => b.outputs), (n) => `XLR out ${n}`, "the output");
+  const monitored = rig.monitors.filter((m) => m.group === "LCL").flatMap((m) => pair(m.first, true));
+  unique([...rig.buses.flatMap((b) => b.outputs), ...monitored], (n) => `XLR out ${n}`, "the output");
+  unique(rig.monitors, (m) => m.kind, "the monitor");
   unique(usbOuts(rig), (n) => `USB out ${n}`, "the output");
   unique(usbIns(rig), (n) => `USB ${n}`, "the input");
   return rig;
 }
 
-// What only a person can do, or the app can't yet: phantom power, the monitor path, and the file's own list.
+// What only a person can do, or the app can't yet: phantom power, the effect models, and the file's own list.
 function manualSteps(raw: Json, sources: RigSource[]): string[] {
   const phantom = sources.filter((s) => s.phantom).map((s) => `${s.name}: phantom power, ${s.phantom} (switch it on the desk; the app never does)`);
-  const monitor = list(raw.outputs)
-    .filter((o) => text(o.source).startsWith("monitor"))
-    .map((o) => `Patch ${text(o.output)} to the ${text(o.source)} on the desk (the app doesn't set the monitor path).`);
   const models = list(raw.fx).length ? ["Choose each effect by ear and load it from the Effects panel or the chat: the rig file doesn't name the Wing's models yet."] : [];
-  return [...phantom, ...monitor, ...models, ...(Array.isArray(raw.manual) ? raw.manual.map(text).filter(Boolean) : [])];
+  return [...phantom, ...models, ...(Array.isArray(raw.manual) ? raw.manual.map(text).filter(Boolean) : [])];
 }
 
 export function parseRigFile(raw: unknown): RigFile {
@@ -223,6 +251,7 @@ export function parseRigFile(raw: unknown): RigFile {
     buses: list(file.buses).map(bus),
     fx: list(file.fx).map(effect),
     usbMixes: list(((file.usb ?? {}) as Json).outputs).map(usbMix),
+    monitors: monitors(list(file.outputs)),
     manual: manualSteps(file, sources),
   });
 }

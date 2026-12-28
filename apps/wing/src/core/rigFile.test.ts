@@ -24,7 +24,7 @@ describe("parseRigFile", () => {
     expect(rig.buses[4]).toMatchObject({ tap: "pre", levelDb: 0 });
     expect(rig.fx).toEqual([{ slot: 1, bus: 1 }, { slot: 2, bus: 2 }, { slot: 3, bus: 3 }, { slot: 4, bus: 4 }]);
     expect(rig.spareChannels.map((s) => s.n)).toEqual([6, 16, 33, 34, 35, 36, 37, 38, 39, 40]);
-    expect(rig.externals).toEqual([{ slot: 5, name: "King Rat", send: [4], back: { group: "LCL", n: 23, stereo: false } }]);
+    expect(rig.externals).toEqual([{ slot: 9, name: "King Rat", send: [4], back: { group: "LCL", n: 23, stereo: false } }]);
     expect(rig.spareBuses).toEqual([5, 6, 7, 9, 10, 11, 12, 13, 14, 15, 16]);
   });
 

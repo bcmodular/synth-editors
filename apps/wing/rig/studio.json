@@ -303,11 +303,11 @@
   "fxNotes": "Each effect is inserted on its bus at 100 % mix, and the bus goes to the main mix (the Wing has no FX returns). The Wing's models and parameters differ from the X32's: the models are still to choose, by ear, with the X32 settings as the starting point. Reverbs and delays only load in slots 1-8.",
   "inserts": [
     {
-      "slot": 5,
+      "slot": 9,
       "name": "King Rat",
       "send": "XLR out 4",
       "return": "LCL 23",
-      "notes": "The King Rat pedal as an insert: FX slot 5 holds the desk's External effect, which sends from XLR out 4 and returns on socket 23. Insert FX5 on whichever channel or bus should go through the pedal, one at a time. The pedal is mono. An XLR out is hotter than the pedal expects: bring the slot's trim down if it overdrives harder than its knobs suggest. An FX slot has no name on the desk, so Setup gives the return socket the insert's name."
+      "notes": "The King Rat pedal as an insert: FX slot 9 (a standard slot, which leaves the premium ones for reverbs and delays) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23. Insert FX9 on whichever channel or bus should go through the pedal, one at a time. The pedal is mono. An XLR out is hotter than the pedal expects: bring the slot's trim down if it overdrives harder than its knobs suggest. An FX slot has no name on the desk, so Setup gives the return socket the insert's name."
     }
   ],
   "outputs": [

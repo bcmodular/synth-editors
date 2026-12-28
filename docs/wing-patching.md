@@ -20,14 +20,14 @@ The Rack has 24 inputs in three rows of eight. Each is a combo socket: it takes 
 | 19-20 | JV-2080 DIR1 | 5 |
 | 21 | Volca Kick (splitter box) | 1 |
 | 22 | Volca Bass (splitter box) | 2 |
-| 23 | King Rat return | none: FX slot 5 |
+| 23 | King Rat return | none: FX slot 9 |
 | 24 | Mic (not connected yet) | 18 |
 
 TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket.
 
 ## Channels
 
-The King Rat has no channel: it is an insert. FX slot 5 holds the desk's External effect, which sends from XLR out 4 and returns on socket 23; insert FX5 on whichever channel or bus should go through the pedal, one at a time.
+The King Rat has no channel: it is an insert. FX slot 9 (a standard slot, which leaves the premium slots, 1-8, for reverbs and delays) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23; insert FX9 on whichever channel or bus should go through the pedal, one at a time.
 
 The desk shows channels in pages of eight. A channel takes its input from any socket, so this order is independent of where things plug in.
 
@@ -65,7 +65,7 @@ Channels 33-40 are spare.
 | Output | Goes to |
 | :---- | :---- |
 | XLR out 1-2 | Mackie Big Knob Passive, then the speakers (the main mix, at a fixed level) |
-| XLR out 4 | King Rat input (mono), from FX slot 5's send |
+| XLR out 4 | King Rat input (mono), from FX slot 9's send |
 | XLR out 5-6 | SP-404 line inputs |
 | Rear headphone jack 5/6 | Scarlett inputs, for the iPad (the jack carries the same signal as XLR out 5-6) |
 | Front headphone jack | Headphones |
@@ -80,7 +80,7 @@ XLR outs 3 and 7-8 are spare.
 - Set each line-level synth's preamp gain low by hand.  
 - Set each stereo pair of sockets to stereo on the desk.  
 - Turn input monitoring off on the SP-404 and in the iPad app.  
-- An XLR out is hotter (+4 dBu nominal, \+21 dBu maximum) than the King Rat expects: bring FX slot 5's trim down if it overdrives harder than its knobs suggest.
+- An XLR out is hotter (+4 dBu nominal, \+21 dBu maximum) than the King Rat expects: bring FX slot 9's trim down if it overdrives harder than its knobs suggest.
 
 ## Cables
 

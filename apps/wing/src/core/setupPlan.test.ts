@@ -43,10 +43,10 @@ describe("desiredTargets", () => {
   });
 
   it("puts the pedal in an FX slot: the External effect, sent from its XLR out and returned on its socket", () => {
-    expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["SEND", 9]); // FX 5's send, left side
-    expect([valueAt("/fx/5/mdl"), valueAt("/fx/5/egrp"), valueAt("/fx/5/ein"), valueAt("/fx/5/emode")]).toEqual(["EXT", "LCL", 23, "M"]);
+    expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["SEND", 17]); // FX 9's send, left side
+    expect([valueAt("/fx/9/mdl"), valueAt("/fx/9/egrp"), valueAt("/fx/9/ein"), valueAt("/fx/9/emode")]).toEqual(["EXT", "LCL", 23, "M"]);
     const step = (address: string) => targets.find((t) => t.param.address === address)!.step!;
-    expect(step("/fx/5/mdl")).toBeLessThan(step("/fx/5/egrp")); // the settings exist only once the model is loaded
+    expect(step("/fx/9/mdl")).toBeLessThan(step("/fx/9/egrp")); // the settings exist only once the model is loaded
     expect(valueAt("/ch/16/name")).toBe(""); // no return channel
     expect(valueAt("/io/in/LCL/23/name")).toBe("King Rat"); // an FX slot has no name of its own
   });

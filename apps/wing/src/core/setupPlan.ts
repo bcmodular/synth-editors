@@ -39,6 +39,7 @@ export const SETUP_ALLOWED: RegExp[] = [
   /^\/io\/in\/[A-Z]+\/\d+\/mode$/,
   /^\/(ch|aux)\/\d+\/in\/conn\/(grp|in|altgrp|altin)$/,
   /^\/(ch|aux|bus)\/\d+\/(name|col)$/,
+  /^\/(ch|aux)\/\d+\/clink$/,
   /^\/(ch|aux)\/\d+\/send\/\d+\/mode$/,
   /^\/bus\/\d+\/fdr$/,
   /^\/bus\/\d+\/main\/1\/on$/,
@@ -68,7 +69,9 @@ function looks(area: Area, s: Strip, item: { name: string; colour: number | null
 
 function channelTargets(rig: RigFile): Target[] {
   const spare = rig.spareChannels.flatMap((s) => looks("channels", s, { name: "", colour: null }));
-  return [...rig.sources.flatMap((s) => looks("channels", s.strip, s)), ...spare];
+  // A channel shows its source's name and colour unless told to show its own (seen on the Rack: named, yet blank).
+  const own = rig.sources.map((s) => at("channels", NAMES)(input(s.strip).looksFromSource, 0, `${stripLabel(s.strip)} shows its own name and colour`));
+  return [...rig.sources.flatMap((s) => looks("channels", s.strip, s)), ...own, ...spare];
 }
 
 const INPUT_KINDS: InputKind[] = ["ch", "aux"];

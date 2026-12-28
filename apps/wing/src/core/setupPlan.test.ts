@@ -28,6 +28,7 @@ describe("desiredTargets", () => {
   it("names and colours the strips, and unnames the spare ones", () => {
     expect(valueAt("/ch/6/name")).toBe("TR-8S");
     expect(valueAt("/ch/6/col")).toBe(9);
+    expect(valueAt("/ch/6/clink")).toBe(0); // or the desk shows the socket's blank name
     expect(valueAt("/ch/18/name")).toBe("");
     expect(valueAt("/bus/6/name")).toBe("To samplers");
     expect(valueAt("/bus/7/name")).toBe("");

@@ -38,6 +38,7 @@ function blankInput(values: Values, s: Strip): void {
   put(values, i.altN, 1);
   put(values, i.useAlt, 0);
   put(values, i.followsGlobal, 0);
+  put(values, i.looksFromSource, 1);
   numbers(STRIP_COUNT.bus).forEach((bus) => blankSend(values, s, bus));
 }
 

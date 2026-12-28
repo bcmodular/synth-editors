@@ -58,6 +58,9 @@ export function input(s: Strip) {
     altN: p(`${base}/conn/altin`, "i"),
     useAlt: p(`${base}/set/altsrc`, "i"),
     followsGlobal: p(`${base}/set/srcauto`, "i"),
+    // "Customisation link": 1 (the desk's default) shows the source's name, colour and icon on the strip in place
+    // of the strip's own. A socket's are blank, so a strip named by the app shows nothing until this is 0.
+    looksFromSource: p(`${stripPath(s)}/clink`, "i"),
   };
 }
 

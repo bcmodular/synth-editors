@@ -29,6 +29,7 @@ for (const protocol of ["native", "osc"] as const) {
     await apply.click();
     await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });
     expect(r.fake!.get("/ch/6/name")).toBe("TR-8S");
+    expect(r.fake!.get("/ch/6/clink")).toBe(0);
     expect(r.fake!.get("/io/in/LCL/1/mode")).toBe("ST");
     expect(r.fake!.get("/ch/11/in/conn/in")).toBe(7);
     expect(r.fake!.get("/ch/1/send/6/mode")).toBe("PRE");
@@ -52,5 +53,5 @@ test("applies only the areas left ticked", async () => {
   await panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ }).click();
   await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });
   expect(r.fake!.get("/ch/4/name")).toBe("iPad");
-  expect(r.fake!.writes.every((w) => /^\/ch\/\d+\/(name|col)$/.test(w.address))).toBe(true);
+  expect(r.fake!.writes.every((w) => /^\/ch\/\d+\/(name|col|clink)$/.test(w.address))).toBe(true);
 });

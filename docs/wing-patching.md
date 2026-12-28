@@ -151,7 +151,7 @@ A Neutrik NYS-SSR8: eight channels, each a stereo breakout on ¼" jacks. By the 
 | Front headphone jack | Headphones | the headphones' own stereo plug |  |
 | Big Knob Passive outputs | The speakers | TRS at the Big Knob; the speakers' end wasn't looked up |  |
 
-- **Scarlett from XLR out 7-8:** electrically the better feed (balanced, and it doesn't depend on a headphone jack working beside its XLR pair), but the rig file doesn't send bus 6 there yet. Until it does, the jack is the one that matches the desk's setup.  
+- **Scarlett from XLR out 7-8:** electrically the better feed (balanced, and it doesn't depend on a headphone jack working beside its XLR pair), but the rig file doesn't send bus 8 there yet. Until it does, the jack is the one that matches the desk's setup.  
 - **Rear headphone jack to the Scarlett:** the jack is one stereo socket, so this is a stereo breakout or "insert" cable: one TRS to two TS. On the Scarlett's front inputs, keep INST off. Whether the jack can be used while XLR out 5-6 also feeds the SP-404 is the open question below.  
 - **XLR to TS (SP-404, King Rat):** the usual cable of this kind joins the XLR's pin 3 to its shield. Behringer gives the XLR outs an unbalanced output impedance (75 Ω, the same as balanced), so driving an unbalanced input is within its figures; the level into the SP-404 may be about 6 dB lower than a balanced connection would give.
 

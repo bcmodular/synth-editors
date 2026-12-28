@@ -218,8 +218,8 @@
       "ch 33-40"
     ],
     "buses": [
-      "bus 5",
-      "bus 7-16"
+      "bus 5-7",
+      "bus 9-16"
     ],
     "outputs": [
       "XLR out 3",
@@ -261,7 +261,7 @@
       "main": true
     },
     {
-      "bus": 6,
+      "bus": 8,
       "name": "To samplers",
       "colour": "turquoise",
       "tap": "pre",
@@ -318,7 +318,7 @@
     },
     {
       "output": "XLR out 5-6",
-      "source": "bus 6"
+      "source": "bus 8"
     },
     {
       "output": "front phones",

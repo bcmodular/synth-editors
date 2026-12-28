@@ -3,7 +3,7 @@
 // desk's one OSC subscription, so another OSC client's updates stop while that runs).
 // With WING_CAPTURE set to a folder, the traffic is kept there, for checking the fake against it.
 import { expect, test } from "@playwright/test";
-import { facts, finish, start, status, type WingApp } from "./wing";
+import { facts, finish, showSetup, start, status, type WingApp } from "./wing";
 
 let running: WingApp | undefined;
 test.afterEach(async () => finish(running));
@@ -34,4 +34,15 @@ test("reads every address the app uses", async () => {
   console.log(`Values known: ${f["Values known"]}; didn't answer: ${missing || "none"}`);
   const oddities = await r.page.locator(".oddities li").allInnerTexts();
   console.log(`Oddities:\n${oddities.join("\n") || "none"}`);
+});
+
+test("checks the desk against the rig file, writing nothing", async () => {
+  test.setTimeout(120_000);
+  const r = (running = await start("real"));
+  await expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
+  await showSetup(r.page);
+  const panel = r.page.locator(".panel.setup");
+  await panel.getByRole("button", { name: "Check against rig file" }).click();
+  await expect(panel.locator(".area, .matches").first()).toBeVisible({ timeout: 60_000 });
+  console.log(`Setup:\n${await panel.innerText()}`);
 });

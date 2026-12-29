@@ -176,6 +176,7 @@ comes to the front). These apps can't be told where to open, so a helper, **Synt
 
 - **It needs the Accessibility permission**, once: macOS asks the first time (System Settings › Privacy & Security ›
   Accessibility). Without it the apps still open, wherever they last were.
+  A helper that was already waiting doesn't notice the permission being given: press the key again.
 - macOS ties that permission to the exact build of an app with no signing certificate, so the H12 app would lose it
   at every rebuild. The helper is an app of its own, in `~/Library/Application Support/synth-editors`, built by
   `scripts/windowPlacer.cjs` (Xcode's `swiftc`) when it's first needed and again only when its source changes. After

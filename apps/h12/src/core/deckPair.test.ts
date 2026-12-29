@@ -100,11 +100,19 @@ describe("rightKeys", () => {
 describe("DAW chosen", () => {
   const daw = { ...state({ off: true }), chosen: DAW };
 
-  it("has only Launch App on the right, which opens Reaper", () => {
-    expect(labels(rightKeys(SLOTS, daw)).filter(Boolean)).toEqual(["Launch App"]);
+  it("has Keys → here and Launch App on the right, which opens Reaper", () => {
+    expect(labels(rightKeys(SLOTS, daw)).slice(0, 5)).toEqual(["", "Keys", "", "", "Launch App"]);
     expect(pressRight(SLOTS, daw, 4)).toEqual({ kind: "editor", editor: "reaper" });
+    expect(labels(rightKeys(SLOTS, state({ off: true }))).filter(Boolean)).toEqual(["Keys", "Launch App"]); // nothing chosen yet
+  });
+
+  it("moves the keys only from Keys → here, unless they're there already or the H12 is busy", () => {
+    const fromTb3 = { ...on("TB-3"), chosen: DAW };
+    expect(rightKeys(SLOTS, fromTb3)[1]).toMatchObject({ label: "Keys", sub: "→ here", dot: false, lit: false, name: "Keys to DAW" });
+    expect(pressRight(SLOTS, fromTb3, 1)).toEqual({ kind: "off" });
+    expect(pressRight(SLOTS, { ...fromTb3, busy: true }, 1)).toEqual({ kind: "none" });
+    expect(rightKeys(SLOTS, daw)[1]).toMatchObject({ dot: true, lit: true, name: "Keys play DAW" });
     expect(pressRight(SLOTS, daw, 1)).toEqual({ kind: "none" });
-    expect(labels(rightKeys(SLOTS, state({ off: true }))).filter(Boolean)).toEqual(["Launch App"]); // nothing chosen yet
   });
 
   it("lights DAW only while it's chosen, with a dot while the keys go there", () => {
@@ -129,9 +137,9 @@ describe("pressLeft", () => {
     expect(pressLeft(SLOTS, state({ ready: false }), at("S-1"))).toEqual({ kind: "choose", device: "S-1" });
   });
 
-  it("switches to DAW, unless busy; does nothing on the plugin keys", () => {
-    expect(pressLeft(SLOTS, on("TB-3"), 14)).toEqual({ kind: "off" });
-    expect(pressLeft(SLOTS, { ...on("TB-3"), busy: true }, 14)).toEqual({ kind: "none" });
+  it("chooses DAW the same way; does nothing on the plugin keys", () => {
+    expect(pressLeft(SLOTS, on("TB-3"), 14)).toEqual({ kind: "choose", device: DAW });
+    expect(pressLeft(SLOTS, { ...on("TB-3"), busy: true }, 14)).toEqual({ kind: "choose", device: DAW });
     expect(pressLeft(SLOTS, on("TB-3"), 10)).toEqual({ kind: "none" });
   });
 });
@@ -195,7 +203,7 @@ describe("playback on the Wing", () => {
 
   it("keeps All with no synth chosen", () => {
     const s = state({ off: true, playback: [TB3] });
-    expect(labels(rightKeys(SLOTS, s)).filter(Boolean)).toEqual(["Launch App", "All"]);
+    expect(labels(rightKeys(SLOTS, s)).filter(Boolean)).toEqual(["Keys", "Launch App", "All"]);
     expect(pressRight(SLOTS, s, 14)).toEqual({ kind: "playback", channel: null, on: true });
   });
 

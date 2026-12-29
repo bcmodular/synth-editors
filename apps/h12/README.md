@@ -42,7 +42,7 @@ right deck. There, **Keys → here** switches to it, with ▼ ▲ either side th
 can list `channels`) or the SP-404's modes, then **Pedal** (the pedal CC, on a number pad), and its sync modes in
 row 2. **DAW** is in the left deck's bottom right. Beside the left deck's keys, its strip: the channel, the sync mode
 and the H12's state.
-**DAW** (off, in the code): the keys and the pedal reach no synth, for when the DAW or another app plays from the
+**DAW** (off, in the code), chosen the same way, with its own **Keys → here**: the keys and the pedal reach no synth, for when the DAW or another app plays from the
 Launchkey's own USB port. Off writes only the two inputs' routing (to nothing) and leaves the mappers as they are, so
 the next target keeps the pedal CC. The key with a dot is the target the H12 is set to now, worked out by reading its
 settings back. Keys → here for another (clicked, or pressed on the deck):

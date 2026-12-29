@@ -24,13 +24,14 @@ pressed.
 - **Left: the synths.** Rows 1–2 have one key per device, the OXI among them, in the order of
   `apps/h12/src/deck.json`. The chosen one is lit, a frame and tint in its maker's colour (see **Brands and logos**),
   and a dot in the corner marks the one the keys and the pedal play (they can differ). Row 3 has four keys kept for Reaper's
-  instrument plugins, then **DAW** bottom right (no synth; called off in the code), which routes the keys to the DAW
-  straight away. It's lit in white when chosen, with the dot while the keys go there. Choosing works whatever the H12 is
+  instrument plugins, then **DAW** bottom right (no synth; called off in the code), chosen like a
+  synth: lit in white, with the dot while the keys go there. Choosing works whatever the H12 is
   doing.
 - **Right: the chosen synth.** With no synth chosen, it shows the one the keys play. The choice is kept across
   restarts (`src/deck/useChosen.ts`), so the right deck isn't blank at start-up with the keys on DAW.
-  - **DAW** has one key there, **Launch App**: it opens Reaper, or brings it to the front on whichever
-    screen it's on.
+  - **DAW** has two keys there: **Keys → here**, which takes the keys and the pedal off every synth, and **Launch
+    App**, which opens Reaper, or brings it to the front on whichever screen it's on. No channel to choose: the
+    Launchkey reaches the Mac over its own USB, not through the H12.
   - **Keys → here**, always second from the left at the top, moves the Launchkey and the pedal to it (lit while they
     play it). A device with variants (the JV-2080's channels, the SP-404's modes) has **▼** and **▲** either side of
     it, each with where it goes below it, and the channel or mode it goes to on it. No wrapping: ▼ is greyed out on

@@ -4,14 +4,14 @@
 // Left: rows 1–2 the ten devices, in the order of src/deck.json, the chosen one lit and the one the keys play with a
 // dot; row 3 four keys kept for Reaper's plugins, then DAW bottom right. Choosing a device writes nothing; its strip
 // shows what the keys play (channel, sync mode) and the H12.
-// Right, for DAW: Launch App, for Reaper. For the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
+// Right, for DAW: Keys → here, and Launch App, for Reaper. For the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
 // channel or mode it goes to on it, for a device with variants), Pedal, Launch App (a device with an editor, ours or its maker's); row 2 its
 // sync modes, and its maker's app at the end for a device with both; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
 // the synth and its track from the DAW, All bottom right does every recorded channel. Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
 // device the keys don't play pick where Keys → here goes, and write nothing.
 
 import {
-  activeDevice, BLANK, KEYS, NONE, offKey, ownsActive, pedalKey, pressable, pressStep, pressSync, startOf, stepKeys,
+  activeDevice, BLANK, KEYS, NONE, ownsActive, pedalKey, pressable, pressStep, pressSync, startOf, stepKeys,
   syncKeys, TOP, topKey, type DeckAction, type DeckDevice, type DeckState, type KeyView,
 } from "./deckLayout";
 import { stripTiles, type StripTile } from "./deckStrip";
@@ -32,7 +32,7 @@ const KEYS_HERE = 1; // second from the left at the top, for every device (betwe
 
 const blanks = (): KeyView[] => Array.from({ length: KEYS }, () => BLANK);
 
-// What `chosen` is once DAW has been pressed: no device, and the right deck has Reaper's key.
+// What `chosen` is once DAW has been pressed: no device, and the right deck has DAW's keys.
 export const DAW = "DAW";
 const DAW_APP = "reaper"; // in electron/makersApps.json
 
@@ -52,10 +52,13 @@ function deviceKey(d: DeckDevice, s: DeckState, chosen: DeckDevice | undefined):
     name: plays ? `${k.name}, the keys play it` : k.name };
 }
 
-// DAW, like a device: lit when the right deck is DAW's, with a dot while the keys go to the DAW.
+// DAW, like a device: lit when the right deck is DAW's, with a dot while the keys go to the DAW (no synth: the keys and
+// the pedal reach nothing on the H12, and the DAW plays from the Launchkey's own USB port).
 function dawKey(s: DeckState): KeyView {
-  const k = offKey(s);
-  return { ...k, lit: showsDaw(s), dot: s.off, name: s.off ? `${k.name}, the keys play it` : k.name };
+  const hint = "no synth: the keys go to the DAW over the Launchkey's USB";
+  const name = `DAW (${hint})`;
+  return { kind: "off", label: DAW, brand: "reaper", hint, name: s.off ? `${name}, the keys play it` : name,
+    lit: showsDaw(s), dot: s.off, enabled: true };
 }
 
 export function leftKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
@@ -88,20 +91,28 @@ function appOn(d: DeckDevice | undefined, s: DeckState, index: number): string |
   return showsDaw(s) ? DAW_APP : d?.editor;
 }
 
-// Keys → here: lit while the keys play the device; else a press routes the Launchkey and the pedal to it. Between
-// ▼ and ▲ it shows the channel or mode (`variant`) it goes to, or plays.
-function keysKey(d: DeckDevice, s: DeckState, variant?: string): KeyView {
-  const plays = ownsActive(d, s.active);
-  const what = variant ? `${d.label}, ${variant}` : d.label;
+// Where Keys → here goes, and how it looks: a device, on the channel or mode (`variant`) shown between ▼ and ▲, or DAW.
+interface KeysTo {
+  what: string;
+  variant?: string;
+  brand?: string;
+  plays: boolean; // the keys play it already
+}
+
+// Keys → here: lit while the keys play it; else a press routes the Launchkey and the pedal to it.
+function keysKey({ what, variant, brand, plays }: KeysTo, s: DeckState): KeyView {
   const hint = plays ? "the keys play it" : `the Launchkey and the pedal to ${what}`;
-  return { kind: "keys", label: variant ?? "Keys", sub: plays && variant ? undefined : "→ here", dot: plays, brand: d.brand, hint,
+  return { kind: "keys", label: variant ?? "Keys", sub: plays && variant ? undefined : "→ here", dot: plays, brand, hint,
     name: `${plays ? "Keys play" : "Keys to"} ${what}`, lit: plays, enabled: s.ready && !s.busy };
 }
+
+const deviceKeysKey = (d: DeckDevice, s: DeckState, variant?: string): KeyView =>
+  keysKey({ what: variant ? `${d.label}, ${variant}` : d.label, variant, brand: d.brand, plays: ownsActive(d, s.active) }, s);
 
 // ▼, Keys → here with the channel or mode, ▲.
 function variantKeys(d: DeckDevice, s: DeckState): KeyView[] {
   const [down, now, up] = stepKeys(d, s);
-  return [down!, keysKey(d, s, now!.label), up!];
+  return [down!, deviceKeysKey(d, s, now!.label), up!];
 }
 
 // The chosen synth's recording, if the Wing has one for it.
@@ -128,7 +139,7 @@ function allKey(s: DeckState): KeyView {
 // The keys for the chosen device, put on `keys`.
 function putDeviceKeys(keys: KeyView[], d: DeckDevice, s: DeckState): void {
   if (d.variants.length > 1) variantKeys(d, s).forEach((k, i) => (keys[i] = k));
-  else keys[KEYS_HERE] = keysKey(d, s);
+  else keys[KEYS_HERE] = deviceKeysKey(d, s);
   keys[PEDAL] = pedalKey(s);
   if (d.editor) keys[EDITOR] = editorKey(d);
   if (d.makersApp) keys[MAKERS_APP] = makersAppKey(d);
@@ -137,17 +148,23 @@ function putDeviceKeys(keys: KeyView[], d: DeckDevice, s: DeckState): void {
   if (r) keys[PLAYBACK] = playbackKey(d, r);
 }
 
+// The keys for DAW: where a device's are.
+function putDawKeys(keys: KeyView[], s: DeckState): void {
+  keys[KEYS_HERE] = keysKey({ what: DAW, brand: "reaper", plays: s.off }, s);
+  keys[EDITOR] = reaperKey;
+}
+
 export function rightKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
   const keys = blanks();
   const d = chosenDevice(slots, s);
   if (s.playback?.length) keys[ALL] = allKey(s); // there with no synth chosen too
-  if (showsDaw(s)) keys[EDITOR] = reaperKey;
+  if (showsDaw(s)) putDawKeys(keys, s);
   if (d) putDeviceKeys(keys, d, s);
   return keys;
 }
 
 export function pressLeft(slots: readonly DeckDevice[], s: DeckState, index: number): DeckAction {
-  if (index === DAW_KEY) return pressable(s, index) ? { kind: "off" } : NONE;
+  if (index === DAW_KEY) return { kind: "choose", device: DAW };
   const d = index < TOP ? slots[index] : undefined;
   return d ? { kind: "choose", device: d.label } : NONE;
 }
@@ -173,6 +190,9 @@ function pressFor(d: DeckDevice, s: DeckState, index: number): DeckAction {
   return index >= SYNC_FROM && index < TOP ? pressSync(index - SYNC_FROM, d.sync) : NONE;
 }
 
+// Keys → here on DAW's page: the keys off every synth.
+const pressDaw = (s: DeckState, index: number): DeckAction => (index === KEYS_HERE && !s.off ? { kind: "off" } : NONE);
+
 // The Wing's keys, which don't wait for the H12.
 function pressPlayback(d: DeckDevice | undefined, s: DeckState, index: number): DeckAction | undefined {
   const r = index === PLAYBACK ? recordingOf(d, s) : undefined;
@@ -186,7 +206,9 @@ export function pressRight(slots: readonly DeckDevice[], s: DeckState, index: nu
   if (playback) return playback;
   const opens = appOn(d, s, index);
   if (opens) return { kind: "editor", editor: opens };
-  return d && pressable(s, index) ? pressFor(d, s, index) : NONE;
+  if (!pressable(s, index)) return NONE;
+  if (showsDaw(s)) return pressDaw(s, index);
+  return d ? pressFor(d, s, index) : NONE;
 }
 
 const EMPTY: StripTile = { big: "", tone: "dim" };

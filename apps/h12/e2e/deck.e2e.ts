@@ -79,9 +79,9 @@ test("a press on the deck chooses a synth, and only the changed keys are redrawn
 test("a click in the app shows on the deck", async () => {
   const r = (running = await start({}, {}));
   const before = await onTb3(r.page);
-  await keyOnScreen(r.page, /^DAW /).click();
+  await keysTo(r.page, "DAW");
   await expect(keyOnScreen(r.page, /^DAW /)).toHaveAttribute("aria-pressed", "true");
-  // TB-3 (still chosen, without its dot now) and DAW (id 3, bottom right; maybe pending first) change, and so does the
+  // TB-3 (no longer chosen, its dot gone) and DAW (id 3, bottom right; maybe pending first) change, and so does the
   // strip: DAW, no sync, writing then ready (16–18).
   await expect.poll(async () => redrawn(await imagesSince(r.page, before)))
     .toEqual(redrawn([idOf("TB-3"), 3, 16, 17, 18]));
@@ -194,7 +194,7 @@ test("the synth chosen on the left is kept: after a restart the right deck still
   await expect(deckOnScreen(r.page, "Right deck").getByRole("button", { name: /Open the JV-2080 editor/ })).toBeVisible();
 });
 
-test("DAW puts Reaper on the right deck, in place of the last synth's editor", async () => {
+test("DAW puts Keys → here and Reaper on the right deck, in place of the last synth's editor", async () => {
   const r = (running = await start({}, { count: 2 }));
   await h12Ready(r.page);
   await pressDeckN(r.page, { deck: 0, key: at("JV-2080") });
@@ -202,6 +202,7 @@ test("DAW puts Reaper on the right deck, in place of the last synth's editor", a
   await expect(right.getByRole("button", { name: /Open the JV-2080 editor/ })).toBeVisible();
   await pressDeckN(r.page, { deck: 0, key: 14 }); // DAW
   await expect(right.getByRole("button", { name: /Open Reaper/ })).toBeVisible();
+  await expect(right.getByRole("button", { name: /^Keys (to|play) DAW/ })).toBeVisible();
   await expect(right.getByRole("button", { name: /editor/ })).toHaveCount(0);
   await pressDeckN(r.page, { deck: 1, key: 4 });
   await expect.poll(() => editorsOpened(r.page)).toEqual(["reaper"]);

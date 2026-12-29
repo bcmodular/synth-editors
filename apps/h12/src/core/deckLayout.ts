@@ -180,12 +180,6 @@ export function topKey(d: DeckDevice, s: DeckState): KeyView {
     enabled: s.ready && !s.busy };
 }
 
-// No synth: the keys and the pedal reach nothing on the H12, for the DAW playing from the Launchkey's own USB port.
-export function offKey(s: DeckState): KeyView {
-  const hint = "no synth: the keys go to the DAW over the Launchkey's USB";
-  return { kind: "off", label: "DAW", brand: "reaper", hint, name: `DAW (${hint})`, lit: s.off, enabled: s.ready && !s.busy };
-}
-
 export function pedalKey(s: DeckState): KeyView {
   const hint = "set the CC the pedal sends";
   return { kind: "pedal", label: "Pedal", sub: `CC ${s.pedalCc}`, hint, name: `Pedal CC ${s.pedalCc}: ${hint}`,

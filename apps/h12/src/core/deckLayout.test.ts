@@ -4,7 +4,7 @@ import makersApps from "../../electron/makersApps.json";
 import deckJson from "../deck.json";
 import list from "../targets.json";
 import {
-  offKey, parseDeck, pedalKey, pressStep, pressSync, startOf, stepKeys, syncKeys, topKey, type DeckDevice, type DeckState,
+  parseDeck, pedalKey, pressStep, pressSync, startOf, stepKeys, syncKeys, topKey, type DeckDevice, type DeckState,
 } from "./deckLayout";
 import { SYNC_DEVICES, type SyncMode, type SyncState } from "./sync";
 import { parseTargets, type Target } from "./targets";
@@ -147,11 +147,8 @@ describe("pressSync", () => {
   });
 });
 
-describe("Pedal and DAW", () => {
-  it("shows the pedal's CC, and lights DAW when the keys reach no synth", () => {
+describe("Pedal", () => {
+  it("shows the pedal's CC", () => {
     expect(pedalKey(on("TB-3"))).toMatchObject({ label: "Pedal", sub: "CC 11", enabled: true });
-    expect(offKey(state({ off: true })).lit).toBe(true);
-    expect(offKey(on("TB-3"))).toMatchObject({ label: "DAW", lit: false, enabled: true });
-    expect(offKey({ ...on("TB-3"), busy: true }).enabled).toBe(false);
   });
 });

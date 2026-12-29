@@ -34,6 +34,7 @@ apps/
   h12/            H12 target switcher
   x32/            X32 Rack chat control over OSC
   wing/           Wing Rack chat control over its native protocol (a port of x32, in progress)
+  tr8s/           TR-8S Kit Loader (Python, based on TR8orS Kit Loader by Luka Margiani)
   song-manager/   Song Manager (only the Reaper bridge so far)
 packages/
   midi/           Web MIDI access, port listing, remembered port choices, SysEx helpers

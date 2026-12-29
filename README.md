@@ -21,6 +21,9 @@ Also here:
 - **X32 chat control**, the app the Wing's was ported from, for a Behringer X32 Rack over OSC. Frozen since
   2026-12-21: the studio's X32 is being replaced by the Wing. See [apps/x32/README.md](apps/x32/README.md), including
   how to set it up for your own desk.
+- **TR-8S Kit Loader**, for building and trying out sample kits for the Roland TR-8S. A Python app, based on
+  [TR8orS Kit Loader](https://github.com/LukaMargiani/TR8orS-Kit-Loader) by Luka Margiani (MIT). Not yet tested with a
+  TR-8S. See [apps/tr8s/README.md](apps/tr8s/README.md).
 - **Song Manager**, so far only a bridge to Reaper (a Lua script and a TypeScript client). See
   [apps/song-manager/README.md](apps/song-manager/README.md).
 
@@ -77,6 +80,7 @@ apps/s1/             S-1 editor (CCs, program changes and the backup drive)
 apps/h12/            H12 target switcher (CME H12MIDI Pro routing over SysEx, the AJAZZ decks)
 apps/wing/           Wing chat control (Electron; plain-language routing, rig file setup; a port of apps/x32)
 apps/x32/            X32 chat control (frozen: the Wing replaces the X32)
+apps/tr8s/           TR-8S Kit Loader (Python and Tk; its own MIT license, setup and self-test)
 apps/song-manager/   Song Manager: the Reaper bridge (no app window yet)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
 packages/osc/        OSC messages and bundles, for the X32, Wing and H12 apps

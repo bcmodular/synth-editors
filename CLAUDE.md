@@ -18,6 +18,7 @@ apps/h12/            H12 target switcher: H12 check, target switching, clock for
 apps/x32/            X32 Rack chat control over OSC (plan and build order: docs/x32-spec.md)
 apps/wing/           Wing Rack chat control over its native protocol (OSC as fallback): a port of apps/x32; Setup applied on the desk, the rest not yet tried (docs/wing-spec.md)
 apps/s1/             S-1 editor: reads and sends CCs, reads program changes and the backup drive (steps 1–2 built: docs/s1-design.md)
+apps/tr8s/           TR-8S Kit Loader: Python and Tk, not Electron; based on Luka Margiani's TR8orS Kit Loader (apps/tr8s/README.md)
 apps/song-manager/   Song Manager: only the Reaper bridge so far, no app window (apps/song-manager/README.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
 packages/osc/        OSC 1.0 encode and decode, shared by apps/x32, apps/wing and apps/h12
@@ -48,6 +49,8 @@ npm run test:e2e:s1                               # Playwright against a fake S-
 TB3_PORT="H12MIDI-Pro Port 4" npm run test:tb3    # Playwright against the real TB-3 (restores its sound afterwards)
 npm run test:jv2080                               # the same against the real JV-2080 (JV_PORT, default H12 Port 5)
 npm run test:h12                                  # the read-only check on the real H12
+apps/tr8s/run-mac.command                         # TR-8S Kit Loader (Python: setup in apps/tr8s/README.md)
+(cd apps/tr8s && .venv/bin/python selftest.py)    # its self-test, without a TR-8S; npm test doesn't cover it
 npm run test:x32                                  # read-only checks on the real X32 (test:wing for the Wing)
 ```
 
@@ -105,6 +108,13 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   MIDI without audible problems, so only use a native library if the forwarder turns out not to be good enough.
 - Never write to the H12 without reading back afterwards, and skip writes that match current values (flash wear).
   HxMIDI Tools must be closed while the app writes.
+
+## TR-8S Kit Loader
+
+- Keep the credit and licence: `apps/tr8s/LICENSE` has Luka Margiani's MIT notice and covers only that folder. Never add
+  the original's logo.
+- Not yet tested with a TR-8S. Don't send, delete or optimise on it until the user has made a backup.
+- It isn't an npm workspace, and `package:local` doesn't package it.
 
 ## Conventions
 

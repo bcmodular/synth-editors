@@ -10,15 +10,13 @@ import os
 import queue
 import random
 import re
-import shutil
 import struct
-import subprocess
 import sys
 import tempfile
 import threading
 import time
-import zipfile
 import tkinter as tk
+import zipfile
 from collections import Counter
 from tkinter import filedialog, messagebox, ttk
 from tkinter import font as tkfont
@@ -29,49 +27,18 @@ from PIL import Image, ImageDraw, ImageTk
 from scipy import signal
 from tkinterdnd2 import DND_FILES, TkinterDnD
 
+import config
 import groove
 import library as lib
 import output
+import preview
 import sounds
 import t8k
+from config import APP, ASSETS, MAC, NEED_KIT_PARAMS, PROJ_EXT, VERSION, take_over_settings
+from dsp import EXTS, RATE, SLOPES, folder_hits, is_audio, load_audio, loud_range, resample, safe
+from slot import FADE_MAX, HPF_OFF, KIT_MAX, LPF_OFF, PARAM_DEFAULTS, SLOT_KEYS, SLOT_MAX, Slot
 
-MAC = sys.platform == 'darwin'
-if sys.platform == 'win32':
-    import winsound
-
-APP = 'TR-8S Kit Loader'
-OLD_APP = 'TR8orS-Kit-Loader'  # the app this one was made from; its settings are taken over once
-VERSION = '0.1.0'
-RATE, LO_RATE = t8k.RATE, 22050
-SLOT_MAX, KIT_MAX = 4 << 20, 12 << 20
-EXTS = lib.EXTS
-KITS_DIR = os.path.join(os.path.expanduser('~'), 'Documents', APP)
-APP_DATA = (os.path.join(os.path.expanduser('~'), 'Library', 'Application Support') if MAC else
-            os.environ.get('APPDATA', os.path.expanduser('~')))
-SETTINGS = os.path.join(APP_DATA, APP, 'settings.json')
-MEMORY = os.path.join(os.path.dirname(SETTINGS), 'tr8s_live.json')  # last live read of the TR-8S
-LIBRARY = os.path.join(os.path.dirname(SETTINGS), 'library_index.jsonl')  # the sample folders as last read
-UPLOADS = os.path.join(os.path.dirname(SETTINGS), 'tr8s_uploads.json')  # library files sent to the TR-8S
-# kit parameters for brand-new kit files, copied from the user's own TR-8S (none ship with the app)
-KIT_PARAMS = os.path.join(os.path.dirname(SETTINGS), 'kit_params_from_tr8s.bin')
-NEED_KIT_PARAMS = ('A kit file needs a starting kit (effects, tune, decay…). Connect your TR-8S by USB and '
-                   'press Read TR-8S once (the app copies the settings of a kit from it), or open a .t8k '
-                   'exported from your TR-8S.')
-PREVIEW = os.path.join(tempfile.gettempdir(), 'tr8s_kit_loader_preview.wav')
-FIT_FADE_MS, DECLICK_MS = 30, 3  # fade where Fit shortens a sound; tiny fade on any edge cut into one
-HPF_OFF, LPF_OFF, FADE_MAX = 20.0, 20000.0, 10000.0
-PROJ_EXT = '.tr8proj'
-KIT_SAMPLES = os.path.join(KITS_DIR, 'Kit samples')  # samples of opened kits, as library files
 KEYS = '1234567890-'  # keyboard shortcuts that play pads BD..RC
-# pad settings that change the audio sent: any difference means the TR-8S stores another copy
-PARAM_KEYS = ('mono', 'lo', 'fit', 'start', 'end', 'fade_in', 'fade_out', 'hpf', 'lpf', 'gain', 'norm', 'hpf_slope',
-              'lpf_slope', 'linear')
-# settings added later: copies sent before them were made with these values
-PARAM_DEFAULTS = dict(hpf_slope=24, lpf_slope=24, linear=False)
-SLOPES = (6, 12, 24, 36, 48)  # filter slopes in dB/oct (Butterworth order = slope / 6)
-SLOT_KEYS = ('name', 'rom', 'src', 'type', 'mono', 'lo', 'fit', 'start', 'end', 'fade_in', 'fade_out', 'hpf', 'lpf',
-             'hpf_slope', 'lpf_slope', 'linear',
-             'gain', 'norm')
 
 # Ableton-style dark gray theme; HEX follows t8k.COLORS (the TR-8S color order)
 BG, PANEL, RAISED, HOVER, FIELD, LINE = '#2b2b2b', '#363636', '#454545', '#525252', '#1e1e1e', '#1a1a1a'
@@ -93,7 +60,6 @@ try:  # draw at the screen's real resolution; otherwise Windows stretches (blurs
 except (AttributeError, OSError):
     DPI = 1.0
 
-
 UI_FONT, MONO_FONT = ('Helvetica Neue', 'Menlo') if MAC else ('Segoe UI', 'Consolas')
 
 
@@ -104,8 +70,6 @@ def px(n):
 
 PAD_W, PAD_WAVE_H = px(210), px(60)  # pad width / waveform height at 100 %
 F = {}  # the named fonts, made by theme()
-# logo and icon: next to app.py, or unpacked by PyInstaller into sys._MEIPASS for the .exe
-ASSETS = os.path.join(getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__))), 'assets')
 
 # our sample types -> the TR-8S's own sample categories (its browser groups user samples by these)
 TR8S_CATEGORY = {k: t8k.CATEGORIES.index(v) for k, v in dict(
@@ -167,189 +131,6 @@ RULES = [
      'your computer before unplugging Storage mode.'),
 ]
 
-
-# ---- audio: float32 arrays shaped (frames, channels) at 44.1 kHz ----
-
-def resample(a, sr, to=RATE):
-    if sr == to:
-        return a
-    g = math.gcd(sr, to)
-    return signal.resample_poly(a, to // g, sr // g, axis=0).astype('float32')
-
-
-def load_audio(path):
-    a, sr = sf.read(path, dtype='float32', always_2d=True)
-    if len(a) < 2:
-        raise ValueError('file has no audio')
-    return resample(a[:, :2], sr)
-
-
-def fade(a, ms, out):
-    """Fade in / out over `ms` with an S-curve (raised cosine): no corner at either end, so no click, and a
-    fade-out always lands exactly on zero."""
-    n = min(len(a), int(RATE * ms / 1000))
-    if n <= 0:
-        return a
-    r = (0.5 - 0.5 * np.cos(np.linspace(0, np.pi, n, dtype='float32')))[:, None]
-    a = a.copy()
-    if out:
-        a[-n:] *= r[::-1]
-    else:
-        a[:n] *= r
-    return a
-
-
-def filt(a, kind, hz, slope=24, linear=False):
-    """Butterworth filter, slope 6-48 dB/oct. linear: the same magnitude with no phase shift (applied in the
-    frequency domain), which keeps phase intact but can smear a hit's attack with a faint pre-echo."""
-    sos = signal.butter(slope // 6, hz, kind, fs=RATE, output='sos')
-    if not linear:
-        return signal.sosfilt(sos, a, axis=0).astype('float32')
-    n = 1 << (2 * len(a) - 1).bit_length()  # zero padding, so the response's tails do not wrap around
-    h = np.abs(signal.sosfreqz(sos, np.fft.rfftfreq(n, 1 / RATE), fs=RATE)[1])
-    return np.fft.irfft(np.fft.rfft(a, n, axis=0) * h[:, None], n, axis=0)[:len(a)].astype('float32')
-
-
-def guard(a):
-    """Clip guard: audio over 0 dB (e.g. after cutting the lows, or Volume above 0 dB) is turned down as a whole so
-    its peak is 0 dB, instead of being clipped (distorted). Audio at or below 0 dB is left untouched."""
-    peak = np.abs(a).max() if len(a) else 0.0
-    return a / peak if peak > 1 else a
-
-
-def loud_range(a, db=-60):
-    loud = np.nonzero(np.abs(a).max(axis=1) > 10 ** (db / 20))[0]
-    if len(loud) < 2:
-        raise ValueError('Sample is silent')
-    return int(loud[0]), int(loud[-1]) + 1
-
-
-player = None  # the running afplay process (macOS)
-out = output.Output()  # where all sound goes
-
-
-def stop():
-    """Stop the current preview, so its file can be overwritten."""
-    global player
-    out.stop()
-    if not MAC:
-        winsound.PlaySound(None, 0)
-    elif player:
-        player.kill()
-        player.wait()
-        player = None
-
-
-def play(a, rate):
-    global player
-    stop()
-    if len(a) and not out.play(a, rate):
-        sf.write(PREVIEW, a, rate, subtype='PCM_16')
-        if MAC:
-            player = subprocess.Popen(['/usr/bin/afplay', PREVIEW], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        else:
-            winsound.PlaySound(PREVIEW, winsound.SND_FILENAME | winsound.SND_ASYNC)
-
-
-def is_audio(name):
-    """Audio file by name; '._' files are macOS metadata, left on memory cards next to the real ones."""
-    return name.lower().endswith(EXTS) and not os.path.basename(name).startswith('._')
-
-
-def folder_hits(d):
-    """The samples directly in this folder, without its loops."""
-    return [os.path.join(d, f) for f in sorted(os.listdir(d)) if is_audio(f) and not sounds.is_loop(f)]
-
-
-def safe(name):
-    return ''.join(c if c.isalnum() or c in '-_ ' else '_' for c in name).strip() or 'KIT'
-
-
-class Slot:
-    """One pad. `audio` is never modified; everything else is applied on export (non-destructive)."""
-
-    def __init__(self):
-        self.clear()
-
-    def clear(self):
-        self.name, self.audio, self.rom, self.src, self.type = '', None, None, None, 'Other'
-        self.mono = self.lo = self.fit = False
-        self.reset()
-
-    def set(self, name, audio, lo=False, src=None):
-        self.clear()
-        self.name, self.audio, self.lo, self.src = name[:16], audio, lo, src
-        self.type = lib.categorize(src or name)
-        self.reset()
-
-    def entry(self):
-        """What sending this pad adds to the TR-8S (if it is not there yet)."""
-        return dict(name=self.name, type=self.type, bytes=lib.cost(self.nbytes()))
-
-    def reset(self):
-        """Editor parameters back to neutral."""
-        self.start, self.end = 0, 0 if self.audio is None else len(self.audio)
-        self.fade_in = self.fade_out = 0.0
-        self.hpf, self.lpf = HPF_OFF, LPF_OFF
-        self.gain, self.norm = 0.0, False
-        for k, v in PARAM_DEFAULTS.items():
-            setattr(self, k, v)
-
-    def channels(self):
-        return 1 if self.mono else self.audio.shape[1]
-
-    def params(self):
-        return {k: getattr(self, k) for k in PARAM_KEYS}
-
-    def fit_frames(self, lo=None):
-        """Longest length (44.1 kHz frames) that fits in one 128 KB block with this pad's Mono / 22.05 kHz settings:
-        1.48 s mono, 0.74 s stereo, twice that at 22.05 kHz."""
-        rate = LO_RATE if (self.lo if lo is None else lo) else RATE
-        return int(lib.BLOCK_BYTES // (2 * self.channels()) * RATE / rate) - 4  # margin for resampling
-
-    def length(self, lo=None):
-        """Frames (at 44.1 kHz) that go to the TR-8S: start to end marker, shortened by Fit if it is on."""
-        n = self.end - self.start
-        return min(n, self.fit_frames(lo)) if self.fit else n
-
-    def nbytes(self, lo=None):
-        """Bytes this pad takes on the TR-8S (before rounding up to whole blocks)."""
-        rate = LO_RATE if (self.lo if lo is None else lo) else RATE
-        return int(self.length(lo) * rate / RATE) * self.channels() * 2
-
-    def process(self):
-        """Float audio as it goes to the TR-8S, before the 22.05 kHz resample and the 16-bit conversion."""
-        a = self.audio[self.start:self.end]
-        if self.mono:
-            a = a.mean(axis=1, keepdims=True)
-        if self.hpf > HPF_OFF:
-            a = filt(a, 'highpass', self.hpf, self.hpf_slope, self.linear)
-        if self.lpf < LPF_OFF:
-            a = filt(a, 'lowpass', self.lpf, self.lpf_slope, self.linear)
-        peak = np.abs(a).max() if self.norm else 0
-        a = a * (10 ** (self.gain / 20) / (peak if peak > 0 else 1))  # -inf dB -> silence
-        n = self.length()
-        if n < len(a):  # Fit: shorten to one block and fade the new end out
-            a = fade(a[:n], FIT_FADE_MS, True)
-        a = fade(fade(a, self.fade_in, False), self.fade_out, True)
-        # de-click: a start marker that cuts into the sound, and any end that is not on the zero line (end marker or
-        # the sample's own last frame), get a tiny fade, so playback starts and stops on the axis. A sample that
-        # already ends on zero and is otherwise untouched stays bit-identical (needed to recognise it on the TR-8S).
-        if self.start > 0 and self.fade_in < DECLICK_MS:
-            a = fade(a, DECLICK_MS, False)
-        if self.fade_out < DECLICK_MS and (self.end < len(self.audio) or np.abs(a[-1]).max() * 32768 >= 0.5):
-            a = fade(a, DECLICK_MS, True)
-        return guard(a)
-
-    def render(self):
-        """(int16 array, sample rate) exactly as it goes to the TR-8S."""
-        a = self.process()
-        rate = LO_RATE if self.lo else RATE
-        # x32768 (not 32767): an untouched 16-bit sample comes back bit-identical, so the TR-8S can match it
-        return np.clip((guard(resample(a, RATE, rate)) * 32768).round(), -32768, 32767).astype('<i2'), rate
-
-
-# ---- widgets ----
 
 def font_scale(root):
     """Tk 8.6 on macOS draws a point as one pixel; Tk 9 and Windows at 100 % draw 1.33. Same text size on both."""
@@ -711,10 +492,10 @@ class App:
         old = cfg.get('kit_dir')  # settings from before the single SD folder: ...\ROLAND\TR-8S\EXPORT\KIT
         self.sd_dir = tk.StringVar(value=cfg.get('sd_dir') or (os.path.dirname(os.path.dirname(old)) if old else ''))
         self.save_wavs = cfg.get('save_wavs', False)
-        self.mem = lib.Snapshot(MEMORY)
-        self.uploads = lib.Uploads(UPLOADS)
-        self.groove, self.pattern, self.bpm = groove.Player(out), 0, groove.PATTERNS[0].bpm
-        out.name, out.missing = cfg.get('output'), False
+        self.mem = lib.Snapshot(config.MEMORY)
+        self.uploads = lib.Uploads(config.UPLOADS)
+        self.groove, self.pattern, self.bpm = groove.Player(preview.out), 0, groove.PATTERNS[0].bpm
+        preview.out.name, preview.out.missing = cfg.get('output'), False
         self.history, self.kit_name = [], None  # pads before each kit folder, Shuffle…; the name a kit folder gave
         self.kit, self.keep_to_kit = None, cfg.get('keep_to_kit', True)  # the files of the kit folder on the pads
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
@@ -980,7 +761,7 @@ class App:
 
     @staticmethod
     def output_text():
-        return f"Output: {out.name or 'Mac'}{' (not connected)' if out.missing else ''} ▾"
+        return f"Output: {preview.out.name or 'Mac'}{' (not connected)' if preview.out.missing else ''} ▾"
 
     def show_output(self):
         """The button says so when the picked output turned out not to be connected, or is back."""
@@ -989,16 +770,16 @@ class App:
 
     def output_menu(self):
         try:
-            names, default = list(out.devices()), out.default()
+            names, default = list(preview.out.devices()), preview.out.default()
         except Exception as ex:  # no sounddevice, or no sound output at all
             messagebox.showerror(APP, f'Could not list the sound outputs:\n{ex}')
             return
-        out.missing = out.name is not None and out.name not in names
+        preview.out.missing = preview.out.name is not None and preview.out.name not in names
         self.light_pattern()
         menu = tk.Menu(self.root, tearoff=0, font=F['base'])
         menu.add_command(label="Play this app's sound through:", state='disabled')
-        self.output_var = tk.StringVar(value=out.name or '')
-        for name in ['', *names, *([out.name] if out.missing else [])]:
+        self.output_var = tk.StringVar(value=preview.out.name or '')
+        for name in ['', *names, *([preview.out.name] if preview.out.missing else [])]:
             text = name or f'The Mac\'s sound output (now {default})'
             menu.add_radiobutton(label=text + (' (not connected)' if name and name not in names else ''), value=name,
                                  variable=self.output_var, command=lambda name=name: self.set_output(name or None))
@@ -1006,8 +787,8 @@ class App:
 
     def set_output(self, name):
         """Play through this output from now on (None: the Mac's own). A pattern that is playing starts again there."""
-        stop()
-        out.name, out.missing = name, False
+        preview.stop()
+        preview.out.name, preview.out.missing = name, False
         if self.groove.playing:
             self.groove.stop()
             self.start_groove()
@@ -1039,7 +820,7 @@ class App:
     @staticmethod
     def load_settings():
         try:
-            with open(SETTINGS, encoding='utf-8') as f:
+            with open(config.SETTINGS, encoding='utf-8') as f:
                 return json.load(f)
         except (OSError, ValueError):
             return {}
@@ -1048,14 +829,14 @@ class App:
         if not self.confirm_discard():
             return
         try:
-            os.makedirs(os.path.dirname(SETTINGS), exist_ok=True)
-            with open(SETTINGS, 'w', encoding='utf-8') as f:
+            os.makedirs(os.path.dirname(config.SETTINGS), exist_ok=True)
+            with open(config.SETTINGS, 'w', encoding='utf-8') as f:
                 json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), sd_dir=self.sd_dir.get(),
-                               save_wavs=self.save_wavs, output=out.name, keep_to_kit=self.keep_to_kit,
+                               save_wavs=self.save_wavs, output=preview.out.name, keep_to_kit=self.keep_to_kit,
                                roots=self.browser.roots), f)
         except OSError:
             pass  # settings are a convenience; never block closing
-        stop()
+        preview.stop()
         self.groove.stop()
         self.root.destroy()
 
@@ -1234,7 +1015,7 @@ class App:
     def base_params():
         """The base kit's settings, or None if there is none yet."""
         try:
-            with open(KIT_PARAMS, 'rb') as f:
+            with open(config.KIT_PARAMS, 'rb') as f:
                 data = f.read()
         except OSError:
             return None
@@ -1265,7 +1046,7 @@ class App:
                                  '(USB) still gives a new kit the settings of the slot it goes into.')
 
     def base_from_file(self):
-        p = filedialog.askopenfilename(title='Use the settings of this kit', initialdir=KITS_DIR,
+        p = filedialog.askopenfilename(title='Use the settings of this kit', initialdir=config.KITS_DIR,
                                        filetypes=[('TR-8S kit', '*.t8k')])
         if not p:
             return
@@ -1357,7 +1138,7 @@ class App:
 
     def play(self, i):
         if self.slots[i].audio is not None:
-            play(*self.slots[i].render())
+            preview.play(*self.slots[i].render())
             self.show_output()
 
     def edit(self, i):
@@ -1554,7 +1335,7 @@ class App:
     def open(self, p=None):
         if not self.confirm_discard():
             return
-        p = p or filedialog.askopenfilename(initialdir=KITS_DIR, filetypes=[
+        p = p or filedialog.askopenfilename(initialdir=config.KITS_DIR, filetypes=[
             ('Projects and kits', f'*{PROJ_EXT} *.t8k'), ('Kit Loader project', f'*{PROJ_EXT}'), ('TR-8S kit', '*.t8k')])
         if not p:
             return
@@ -1585,7 +1366,7 @@ class App:
         pads = [(i, s) for i, s in enumerate(self.slots) if s.audio is not None and not (s.src and os.path.exists(s.src))]
         if not pads:
             return
-        d = os.path.join(KIT_SAMPLES, safe(kit))
+        d = os.path.join(config.KIT_SAMPLES, safe(kit))
         os.makedirs(d, exist_ok=True)
         for i, s in pads:
             s.src = os.path.join(d, f'{i + 1:02d} {t8k.SLOTS[i]} {safe(s.name)}.wav')
@@ -1599,8 +1380,8 @@ class App:
     # so it reopens exactly as left even if the original sample files move or were never files (opened kits).
 
     def save_project(self):
-        os.makedirs(KITS_DIR, exist_ok=True)
-        p = filedialog.asksaveasfilename(title='Save project', defaultextension=PROJ_EXT, initialdir=KITS_DIR,
+        os.makedirs(config.KITS_DIR, exist_ok=True)
+        p = filedialog.asksaveasfilename(title='Save project', defaultextension=PROJ_EXT, initialdir=config.KITS_DIR,
                                          filetypes=[('Kit Loader project', f'*{PROJ_EXT}')],
                                          initialfile=f'{safe(self.name.get())}{PROJ_EXT}')
         if not p:
@@ -1703,9 +1484,9 @@ class App:
         kit = self.build()
         if not kit:
             return
-        os.makedirs(KITS_DIR, exist_ok=True)
+        os.makedirs(config.KITS_DIR, exist_ok=True)
         p = filedialog.asksaveasfilename(defaultextension='.t8k', filetypes=[('TR-8S kit', '*.t8k')],
-                                         initialdir=KITS_DIR, initialfile=f'{safe(kit[0])}.t8k')
+                                         initialdir=config.KITS_DIR, initialfile=f'{safe(kit[0])}.t8k')
         if not p:
             return
         try:
@@ -2130,7 +1911,7 @@ class Browser(tk.Frame):
         super().__init__(parent, bg=BG)
         # a folder that is not there now (a drive not plugged in) stays in the library
         self.app, self.roots, self.type, self.press_at = app, [os.path.normpath(r) for r in roots], None, None
-        self.lib, self.index, self.kit_files = lib.Library(), lib.Index(LIBRARY, ('.t8k', PROJ_EXT)), {}
+        self.lib, self.index, self.kit_files = lib.Library(), lib.Index(config.LIBRARY, ('.t8k', PROJ_EXT)), {}
         self.scan, self.scanning, self.read = 0, threading.Lock(), 0  # number of the latest scan; files it has read
         self.away = None  # library folders that were not there at the last scan
         self.matches, self.typing, self.shown = None, None, ()  # shown: the selection last previewed
@@ -2203,7 +1984,7 @@ class Browser(tk.Frame):
         mine, roots, first, out = self.scan, list(self.roots), self.scan == 1, queue.SimpleQueue()
 
         def kit_files():
-            return [os.path.join(d, f) for d, _, fs in os.walk(KITS_DIR) for f in fs
+            return [os.path.join(d, f) for d, _, fs in os.walk(config.KITS_DIR) for f in fs
                     if f.lower().endswith(('.t8k', PROJ_EXT))]
 
         def work():
@@ -2453,7 +2234,7 @@ class Browser(tk.Frame):
         elif len(files) == 1 and not files[0].startswith((self.TR8S, self.KIT)):  # TR-8S audio is not on the PC
             try:
                 a, sr = sf.read(files[0], dtype='float32', always_2d=True)
-                play(a[:, :2], sr)
+                preview.play(a[:, :2], sr)
                 self.app.show_output()
             except RuntimeError:
                 pass  # unreadable file: preview is best-effort
@@ -2539,11 +2320,11 @@ def save_kit_params(params):
     """Keep these kit settings as the base of new kit files (written aside first: never half a file)."""
     if len(params) != t8k.KIT_SIZE:
         raise ValueError('Not the settings of a TR-8S kit')
-    os.makedirs(os.path.dirname(KIT_PARAMS), exist_ok=True)
-    tmp = KIT_PARAMS + '.tmp'
+    os.makedirs(os.path.dirname(config.KIT_PARAMS), exist_ok=True)
+    tmp = config.KIT_PARAMS + '.tmp'
     with open(tmp, 'wb') as f:
         f.write(params)
-    os.replace(tmp, KIT_PARAMS)
+    os.replace(tmp, config.KIT_PARAMS)
 
 
 def on_device(app, parent, work, what):
@@ -2560,7 +2341,7 @@ def on_device(app, parent, work, what):
                 return None
             work(dev)
             state = dev.read_all()
-            if not os.path.exists(KIT_PARAMS):  # one-time copy from the user's own TR-8S (an empty "----" kit if any)
+            if not os.path.exists(config.KIT_PARAMS):  # one-time copy from the user's own TR-8S (an empty "----" kit if any)
                 k = next((k['id'] for k in state['kits'] if k['name'].strip('-') == ''), 0)
                 save_kit_params(dev.get_data('kit', k))
         finally:
@@ -2801,14 +2582,6 @@ def details(app):
     for key in ('<Delete>', '<BackSpace>'):  # the Mac's delete key sends BackSpace
         samples.bind(key, lambda e: delete_selected())
     show()
-
-
-def take_over_settings():
-    """The first start under this app's own name: copy the settings and library list kept under the old one."""
-    new = os.path.dirname(SETTINGS)
-    old = os.path.join(os.path.dirname(new), OLD_APP)
-    if os.path.isdir(old) and not os.path.exists(new):
-        shutil.copytree(old, new)
 
 
 def check():

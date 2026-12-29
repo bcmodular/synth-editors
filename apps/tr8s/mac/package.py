@@ -11,8 +11,8 @@ import sys
 import sysconfig
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CODE = ['app.py', 'groove.py', 'library.py', 'output.py', 'sounds.py', 't8k.py', 'tr8s_usb.py', 'assets', 'LICENSE',
-        'THIRD_PARTY_NOTICES.md']
+CODE = [f for f in sorted(os.listdir(HERE)) if f.endswith('.py') and f != 'selftest.py'] + [
+    'assets', 'LICENSE', 'THIRD_PARTY_NOTICES.md']
 LIB = f'python{sys.version_info.major}.{sys.version_info.minor}'
 # not needed to run the app
 SKIP_STDLIB = {'site-packages', 'test', 'idlelib', 'ensurepip', 'lib2to3', 'turtledemo', '__pycache__'}

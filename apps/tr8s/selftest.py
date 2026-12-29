@@ -15,10 +15,14 @@ import time
 import numpy as np
 
 import app
+import config
+import dsp
+import preview
+import slot
 import t8k
 
 with open(os.path.join(os.path.dirname(os.path.abspath(app.__file__)), 'package.json'), encoding='utf-8') as f:
-    assert json.load(f)['version'] == app.VERSION  # the packaged app shows the first, the window the second
+    assert json.load(f)['version'] == config.VERSION  # the packaged app shows the first, the window the second
 
 # USB protocol encoding (Roland SysEx), checked against addresses from Roland's own TR-8S config
 import tr8s_usb as usb  # noqa: E402
@@ -32,25 +36,25 @@ assert usb.unpack7(usb.pack7(list(blob))) == blob and usb.pack7([0x80, 1, 0xff])
 imp = np.zeros((4096, 1), 'float32')
 imp[2048] = 1
 spec = lambda x: np.abs(np.fft.rfft(x[:, 0]))
-f = np.fft.rfftfreq(4096, 1 / app.RATE)
+f = np.fft.rfftfreq(4096, 1 / dsp.RATE)
 at = lambda x, hz: spec(x)[np.argmin(abs(f - hz))]
-low = {sl: at(app.filt(imp, 'highpass', 1000, sl), 250) for sl in app.SLOPES}  # two octaves below the cutoff
-assert all(low[a] > low[b] for a, b in zip(app.SLOPES, app.SLOPES[1:]))  # steeper slope, less left
+low = {sl: at(dsp.filt(imp, 'highpass', 1000, sl), 250) for sl in dsp.SLOPES}  # two octaves below the cutoff
+assert all(low[a] > low[b] for a, b in zip(dsp.SLOPES, dsp.SLOPES[1:]))  # steeper slope, less left
 assert abs(20 * np.log10(low[24]) + 48) < 2  # 24 dB/oct: about -48 dB two octaves down
-lin = app.filt(imp, 'highpass', 1000, 24, linear=True)
+lin = dsp.filt(imp, 'highpass', 1000, 24, linear=True)
 assert abs(at(lin, 250) - low[24]) < 1e-3 and np.argmax(abs(lin[:, 0])) == 2048  # same magnitude, peak not delayed
 # a TR-8S copy sent before slopes existed (24 dB/oct, not linear) still matches a pad with those settings
-old = app.Slot()
+old = slot.Slot()
 old.set('x', imp)
-assert app.PARAM_DEFAULTS.items() <= old.params().items()
+assert slot.PARAM_DEFAULTS.items() <= old.params().items()
 
 # clip guard: a pad pushed over 0 dB is turned down as a whole (same shape), never clipped
-hot = app.Slot()
+hot = slot.Slot()
 hot.set('hot', (0.9 * np.sin(np.linspace(0, 40 * np.pi, 4410))).astype('float32')[:, None])
 hot.gain = 6.0
 x = hot.render()[0][:, 0].astype(float)
 assert abs(x).max() <= 32768 and np.corrcoef(x, hot.audio[:, 0])[0, 1] > 0.9999  # a sine, not a squared-off one
-assert app.guard(np.array([[0.5], [-1.0]])).max() == 0.5  # at or below 0 dB: untouched (bit-identical re-use)
+assert dsp.guard(np.array([[0.5], [-1.0]])).max() == 0.5  # at or below 0 dB: untouched (bit-identical re-use)
 
 # the kit data sent over USB is the .t8k KIT data with the pad tone ids, colors and name filled in
 body = t8k.kit_body('usb kit', [624, 635] + [27] * 9, [9] * 11, bytes(1312))
@@ -102,13 +106,13 @@ assert n2 == 'MY KIT' and s2[0][0] == 'KICK' and s2[2][1] == 0x10 and s2[1][2] =
 assert all(np.array_equal(a[1], b[1]) for a, b in zip(new, s2))
 
 # an untouched kit sample exports bit-identical (needed for the TR-8S to recognise it as the same sample)
-s = app.Slot()
+s = slot.Slot()
 s.set('orig', slots[1][1].astype('float32') / 32768)
 assert np.array_equal(s.render()[0], slots[1][1])
 
 # pad rendering: everything non-destructive, applied on export
 ones = np.full((44100, 2), 0.5, 'float32')
-s = app.Slot()
+s = slot.Slot()
 s.set('pad', ones)
 s.start, s.end, s.fade_in, s.fade_out = 100, 22150, 10, 10
 x, rate = s.render()
@@ -134,15 +138,15 @@ assert np.all(x[0] == 0) and np.all(x[-1] == 0) and np.abs(x[300]).max() > 20000
 s.set('own end', loud[:-37])  # untouched, but the sound's own last frame is far off the axis: de-clicked too
 x, _ = s.render()
 assert np.all(x[-1] == 0) and abs(int(loud[-38, 0] * 32768)) > 1000
-f = app.fade(np.ones((441, 1), 'float32'), 10, False)[:, 0]
+f = dsp.fade(np.ones((441, 1), 'float32'), 10, False)[:, 0]
 assert f[0] == 0 and abs(f[-1] - 1) < 1e-6 and f[1] < 0.001 and abs(f[220] - 0.5) < 0.01  # S-curve, not a line
 sine = np.sin(np.arange(44100) * 2 * np.pi * 5000 / 44100).astype('float32')[:, None] * 0.9
 s.set('sine', sine)
 s.lpf = 200.0
 assert np.abs(s.render()[0][4410:]).max() < 400
-s.lpf, s.hpf = app.LPF_OFF, 200.0
+s.lpf, s.hpf = slot.LPF_OFF, 200.0
 assert np.abs(s.render()[0][4410:]).max() > 25000
-s.hpf, s.gain = app.HPF_OFF, -math.inf
+s.hpf, s.gain = slot.HPF_OFF, -math.inf
 assert not s.render()[0].any()
 s.gain, s.norm = 0.0, True
 s.audio = sine * 0.25
@@ -150,29 +154,29 @@ assert abs(int(np.abs(s.render()[0]).max()) - 32767) <= 1
 s.gain = 6.0  # +6 dB on a normalized sample clips, never wraps
 assert np.abs(s.render()[0]).max() == 32767
 assert abs(app.pos_to_db(app.db_to_pos(0.0))) < 1e-9 and app.pos_to_db(0) == -math.inf and app.pos_to_db(1) == 6.0
-assert app.loud_range(np.pad(ones, ((100, 100), (0, 0)))) == (100, 44200)
-assert len(app.resample(np.zeros((48000, 1), 'float32'), 48000)) == 44100
-assert app.fmt_time(0) == 'Off' and app.fmt_time(1500) == '1.50 s' and app.fmt_hz(20000, app.LPF_OFF) == 'Off'
+assert dsp.loud_range(np.pad(ones, ((100, 100), (0, 0)))) == (100, 44200)
+assert len(dsp.resample(np.zeros((48000, 1), 'float32'), 48000)) == 44100
+assert app.fmt_time(0) == 'Off' and app.fmt_time(1500) == '1.50 s' and app.fmt_hz(20000, slot.LPF_OFF) == 'Off'
 
 # fit-to-RAM: Cut only touches pads that have it on; then only the largest pads get downsampled (user says yes)
 app.messagebox.askyesno = lambda *a, **k: True
 app.messagebox.showinfo = lambda *a, **k: None
-app.SETTINGS, app.MEMORY = os.path.join(tmp, 'settings.json'), os.path.join(tmp, 'live.json')  # never the user's
-app.UPLOADS = os.path.join(tmp, 'uploads.json')
-app.LIBRARY = os.path.join(tmp, 'library_index.jsonl')
-app.SETTINGS, real_settings = os.path.join(tmp, 'support', app.APP, 'settings.json'), app.SETTINGS
-os.makedirs(os.path.join(tmp, 'support', app.OLD_APP))
+config.SETTINGS, config.MEMORY = os.path.join(tmp, 'settings.json'), os.path.join(tmp, 'live.json')  # never the user's
+config.UPLOADS = os.path.join(tmp, 'uploads.json')
+config.LIBRARY = os.path.join(tmp, 'library_index.jsonl')
+config.SETTINGS, real_settings = os.path.join(tmp, 'support', config.APP, 'settings.json'), config.SETTINGS
+os.makedirs(os.path.join(tmp, 'support', config.OLD_APP))
 for text in ('old', 'changed later'):  # the old app's settings are taken over once, and left where they are
-    with open(os.path.join(tmp, 'support', app.OLD_APP, 'settings.json'), 'w') as f:
+    with open(os.path.join(tmp, 'support', config.OLD_APP, 'settings.json'), 'w') as f:
         f.write(text)
-    app.take_over_settings()
-    with open(app.SETTINGS) as f:
+    config.take_over_settings()
+    with open(config.SETTINGS) as f:
         assert f.read() == 'old'
-app.SETTINGS = real_settings
-app.KITS_DIR, app.KIT_SAMPLES = os.path.join(tmp, 'kits'), os.path.join(tmp, 'kits', 'Kit samples')
-app.KIT_PARAMS = os.path.join(tmp, 'kit_params.bin')  # as if copied from a TR-8S
-open(app.KIT_PARAMS, 'wb').write(meta['kit'])
-app.play = lambda *a: None
+config.SETTINGS = real_settings
+config.KITS_DIR, config.KIT_SAMPLES = os.path.join(tmp, 'kits'), os.path.join(tmp, 'kits', 'Kit samples')
+config.KIT_PARAMS = os.path.join(tmp, 'kit_params.bin')  # as if copied from a TR-8S
+open(config.KIT_PARAMS, 'wb').write(meta['kit'])
+preview.play = lambda *a: None
 root = app.TkinterDnD.Tk()
 root.withdraw()
 ui = app.App(root)
@@ -339,7 +343,7 @@ if os.path.exists(prev.upper()):
     assert hashlib.sha256(open(prev, 'rb').read()).hexdigest() == prev_hash
 
 # macOS metadata files next to the samples are not audio
-assert app.is_audio('/x/Kick.WAV') and not app.is_audio('/x/._Kick.wav') and not app.is_audio('/x/notes.txt')
+assert dsp.is_audio('/x/Kick.WAV') and not dsp.is_audio('/x/._Kick.wav') and not dsp.is_audio('/x/notes.txt')
 
 # base kit: its settings reach a new kit file; a damaged file is refused and leaves the old one in place
 based = bytearray(range(256)) * 5 + bytearray(32)
@@ -374,7 +378,7 @@ usb.TR8S, app.pick_kit = real_device, real_pick
 ui.mem.state = None
 if own_kit:
     ui.meta['kit'] = own_kit
-open(app.KIT_PARAMS, 'wb').write(meta['kit'])
+open(config.KIT_PARAMS, 'wb').write(meta['kit'])
 
 # project round-trip: every parameter and the source audio come back exactly
 proj = os.path.join(tmp, 'p.tr8proj')
@@ -382,12 +386,12 @@ app.filedialog.asksaveasfilename = lambda **k: proj
 ui.slots[5].gain, ui.meta['colors'][5] = -math.inf, 9
 ui.name.set('proj kit')
 assert ui.save_project() and not ui.dirty
-want = [{k: getattr(s, k) for k in app.SLOT_KEYS} for s in ui.slots]
+want = [{k: getattr(s, k) for k in slot.SLOT_KEYS} for s in ui.slots]
 audio = [s.audio for s in ui.slots]
 for s in ui.slots:
     s.clear()
 ui.open_project(proj)
-assert [{k: getattr(s, k) for k in app.SLOT_KEYS} for s in ui.slots] == want
+assert [{k: getattr(s, k) for k in slot.SLOT_KEYS} for s in ui.slots] == want
 assert all((a is None and s.audio is None) or np.array_equal(a, s.audio) for a, s in zip(audio, ui.slots))
 assert ui.name.get() == 'proj kit' and ui.meta['colors'][5] == 9
 
@@ -574,14 +578,14 @@ for _ in range(steps + 10):
     ui.back()
 assert ui.slots[2].name == 'mine' and ui.kit is None
 # no kit: the folder the pad's own sample is in
-ui.slots[0].set('BD 1', app.load_audio(three[0]), src=three[0])
+ui.slots[0].set('BD 1', dsp.load_audio(three[0]), src=three[0])
 ui.shuffle([0])
 assert ui.slots[0].name == 'BD 2'
 ui.toggle_keep()
 assert 'keep' not in ui.pat_bar.lit
 
 # from the library: another sample of the same type, never the same file, a loop or a sampler copy; the pad's switches stay
-ui.slots[0].set('BD A', app.load_audio(one_kit[0]), src=one_kit[0])
+ui.slots[0].set('BD A', dsp.load_audio(one_kit[0]), src=one_kit[0])
 ui.slots[0].mono = ui.slots[0].fit = True
 seen = set()
 for _ in range(40):
@@ -605,7 +609,7 @@ ui.back()
 assert ui.slots[1].rom == t8k.USER_TONE and ui.slots[3].audio is None
 b.q.set('dirt kit')  # two kicks, both on a pad: none is offered twice
 for k_, n_ in ((0, 0), (1, 1)):
-    ui.slots[k_].set(KIT[n_], app.load_audio(one_kit[n_]), src=one_kit[n_])
+    ui.slots[k_].set(KIT[n_], dsp.load_audio(one_kit[n_]), src=one_kit[n_])
 ui.shuffle([0])
 assert ui.slots[0].src == one_kit[0] and 'dirt kit' in said[-1]
 b.q.set('nothing like this')
@@ -617,7 +621,7 @@ b.q.set('')
 # the index: unchanged files are not opened again, changes are seen, a missing drive keeps its list and its folder
 probed, probe = [], app.lib._probe
 app.lib._probe = lambda p, size: probed.append(p) or probe(p, size)
-again = app.lib.Index(app.LIBRARY)
+again = app.lib.Index(config.LIBRARY)
 again.load()
 again.update([drums])
 assert not probed and len(again.library([drums]).items) == len(b.items)
@@ -638,9 +642,9 @@ names = [s.name for s in ui.slots]
 ui.load_kit(b.lib.kits[0])
 assert 'drive' in errors[-1] and [s.name for s in ui.slots] == names  # nothing lost
 os.rename(drums + ' away', drums)
-with open(app.LIBRARY, 'w') as f:
+with open(config.LIBRARY, 'w') as f:
     f.write('{"version": 1, "rules": 1}\n[broken')
-again = app.lib.Index(app.LIBRARY)
+again = app.lib.Index(config.LIBRARY)
 again.load()  # a damaged index is read again from the folders
 again.update([drums])
 assert len(again.library([drums]).items) == n
@@ -785,12 +789,12 @@ except output.sound().CallbackStop:
 connected.clear()
 assert not o.play(np.zeros((10, 2), 'float32'), 44100) and o.missing and o.stream is None
 text = lambda: next((it['text'] for it in ui.pat_bar.items if it['key'] == 'output'), None)
-if app.MAC:
+if config.MAC:
     starts = []
-    ui.groove.start = lambda: (starts.append(app.out.name), setattr(ui.groove, 'stream', True))
+    ui.groove.start = lambda: (starts.append(preview.out.name), setattr(ui.groove, 'stream', True))
     ui.set_output('Mixer')
     assert starts == ['Mixer'] and ui.groove.playing and text() == 'Output: Mixer ▾'  # goes on there
-    app.out.missing = True
+    preview.out.missing = True
     ui.show_output()
     assert text() == 'Output: Mixer (not connected) ▾'
     ui.set_output(None)

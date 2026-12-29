@@ -64,7 +64,7 @@ Channels 33-40 are spare.
 
 | Output | Goes to |
 | :---- | :---- |
-| XLR out 1-2 | Mackie Big Knob Passive, then the speakers (the main mix, at a fixed level) |
+| XLR out 1-2 | Mackie Big Knob Passive, then the speakers (the speaker monitor at a fixed level: the main mix, or whatever is soloed) |
 | XLR out 4 | King Rat input (mono), from FX slot 16's send |
 | XLR out 5-6 | SP-404 line inputs (bus 5, "To SP-404") |
 | XLR out 7-8 | The tablet's audio interface inputs (bus 6, "To tablet") |

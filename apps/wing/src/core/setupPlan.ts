@@ -2,7 +2,7 @@
 // the rig file"): every setting the file asks for, grouped by area, with what the desk has now. Pure: the desk's
 // values come in through a lookup. Never phantom power or preamp gain.
 
-import { config, fader, fx, input, inputSocket, insert, insertPoints, mainSend, output, send, SPEAKER_LEVEL, strip, STRIP_COUNT, type InputKind, type Param, type Strip } from "./addresses";
+import { BOTH_MONITOR_PATHS, config, fader, fx, input, inputSocket, insert, insertPoints, mainSend, MONITOR_PATHS, output, send, SPEAKER_LEVEL, strip, STRIP_COUNT, type InputKind, type Param, type Strip } from "./addresses";
 import { sameValue, showValue, type Write } from "./applier";
 import { busSide, EXTERNAL_MODEL, fxSendSide, insertName, MONITOR_FIRST, OUTPUT_FROM_BUS, OUTPUT_FROM_FX_SEND, OUTPUT_FROM_MAIN, OUTPUT_FROM_MONITOR, TAP_MODE } from "./enums";
 import { formatDb, LEVEL_TOLERANCE_DB } from "./levels";
@@ -49,6 +49,7 @@ export const SETUP_ALLOWED: RegExp[] = [
   /^\/bus\/\d+\/(pre|post)ins\/(on|ins)$/,
   /^\/io\/out\/(LCL|AUX|USB)\/\d+\/(grp|in)$/,
   /^\/cfg\/mon\/2\/lvl$/,
+  /^\/cfg\/solo\/mon$/,
   /^\/fx\/\d+\/(mdl|egrp|ein|emode)$/,
 ];
 
@@ -115,6 +116,14 @@ const outputTargets = (b: RigBus): Target[] =>
     return [at("outputs")(o.group, OUTPUT_FROM_BUS, `XLR out ${n} ← ${b.name}`), at("outputs")(o.n, side, `XLR out ${n} from bus side ${side}`)];
   });
 
+// The speakers on the monitor path are silent unless the desk's Phones / Speaker / Both switch has their path on, so
+// Setup keeps it on Both (the phones stay on too), and the speakers' level where the file puts it.
+function speakerTargets(m: RigMonitor): Target[] {
+  const paths = at("outputs")(MONITOR_PATHS, BOTH_MONITOR_PATHS, "monitor switch on Both (on Phones the speakers are silent)");
+  if (m.levelDb === null) return [paths];
+  return [paths, { ...at("outputs")(SPEAKER_LEVEL, m.levelDb, `speaker level at ${formatDb(m.levelDb)}`), tolerance: LEVEL_TOLERANCE_DB, unit: "dB" }];
+}
+
 // The speakers or the phones on a pair of sockets, from the monitor path (so a soloed channel is heard there).
 function monitorTargets(m: RigMonitor): Target[] {
   const outs = ([0, 1] as const).flatMap((i) => {
@@ -122,8 +131,7 @@ function monitorTargets(m: RigMonitor): Target[] {
     const from = MONITOR_FIRST[m.kind] + i;
     return [at("outputs")(o.group, OUTPUT_FROM_MONITOR, `${m.label} ← the monitor ${m.kind}`), at("outputs")(o.n, from, `${m.label} from monitor side ${from}`)];
   });
-  if (m.kind !== "speakers" || m.levelDb === null) return outs;
-  return [...outs, { ...at("outputs")(SPEAKER_LEVEL, m.levelDb, `speaker level at ${formatDb(m.levelDb)}`), tolerance: LEVEL_TOLERANCE_DB, unit: "dB" }];
+  return m.kind === "speakers" ? [...outs, ...speakerTargets(m)] : outs;
 }
 
 // The main mix straight to XLR outs, left then right, at the level the main fader gives it.

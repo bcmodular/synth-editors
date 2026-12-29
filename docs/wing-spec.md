@@ -153,7 +153,7 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
 2. **Effect models in the rig file:** the file gives each slot's role and its X32 settings; once the Wing's models
    are chosen by ear, name them and their settings in the file and have setup load them.
 3. *(Done: setup puts the speakers and phones on the monitor path, the "MON" group, phones 1-2 and speakers 3-4,
-   and sets the speakers' level, `/cfg/mon/2/lvl`.)*
+   sets the speakers' level, `/cfg/mon/2/lvl`, and keeps both paths switched on, `/cfg/solo/mon`.)*
 4. **Snapshots:** a backup before setup and recall by name, if a way to save one over either protocol turns up.
 
 ## Found on the desk
@@ -169,9 +169,11 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
 - A channel shows its source's name, colour and icon, not its own, while `/ch/N/clink` is 1 (the default), and a
   socket's are blank. Setup sets it to 0 on each named channel; `$name` and `$col` then read back as written.
 - The speaker monitor (`MON` 3-4 on XLR out 1-2, `/cfg/mon/2/lvl` at 0 dB) gave no sound: `/cfg/mon/2/$lvlact`
-  read fully down whatever `lvl` was set to, with no solo, mute or dim on. Why isn't known. The phones monitor
-  (`MON` 1-2) works on the same outputs, at the level of the front PHONES knob. The rig file now puts the main mix
-  straight on XLR out 1-2, so a solo is heard on the headphones only.
+  read fully down whatever `lvl` was set to, with no solo, mute or dim on. The cause, found 2026-12-29: the
+  Phones / Speaker / Both switch (`/cfg/solo/mon`: "PH", "SPK", "PH+SPK") switches each monitor path on, not only
+  where a solo is heard. On "PH" the speakers' `$lvlact` is fully down, on "SPK" the phones' is, and on "PH+SPK"
+  the speakers sit at `lvl` and the phones follow the front PHONES knob. The switch had been on "PH". The rig file
+  has the speakers on the monitor path again, and Setup keeps the switch on "PH+SPK".
 
 Not tried yet: OSC, the app beside Mixing Station, effects, inserts, tempo, playback switching, and anything by ear.
 

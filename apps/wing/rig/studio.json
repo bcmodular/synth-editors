@@ -322,8 +322,9 @@
   "outputs": [
     {
       "output": "XLR out 1-2",
-      "source": "main",
-      "notes": "To the speakers by way of the Mackie Big Knob Passive, which sets the listening level and has mono, mute and dim. The main mix directly, at a fixed level: the desk's speaker monitor gave no sound on these outputs (its level read fully down whatever it was set to), and the phones monitor follows the front PHONES knob. So a soloed channel is heard on the headphones only."
+      "source": "monitor speakers",
+      "level": "0 dB",
+      "notes": "To the speakers by way of the Mackie Big Knob Passive, which sets the listening level and has mono, mute and dim. The speaker monitor path at a fixed 0 dB, so a soloed channel is heard on the speakers as well as the headphones; its level is its own, not the front PHONES knob's. The desk's Phones / Speaker / Both switch has to be on Both: on Phones this path is switched off and the speakers are silent. Setup keeps it there."
     },
     {
       "output": "XLR out 5-6",

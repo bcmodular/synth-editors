@@ -71,17 +71,24 @@ describe("desiredTargets", () => {
     expect([valueAt("/io/out/LCL/7/grp"), valueAt("/io/out/LCL/7/in"), valueAt("/io/out/LCL/8/in")]).toEqual(["BUS", 11, 12]);
   });
 
-  it("puts the main mix on the speakers' XLR outs and the phones on the monitor path", () => {
-    expect([valueAt("/io/out/LCL/1/grp"), valueAt("/io/out/LCL/1/in"), valueAt("/io/out/LCL/2/in")]).toEqual(["MAIN", 1, 2]);
+  it("puts the speakers and the phones on the monitor path, with both paths switched on", () => {
+    expect([valueAt("/io/out/LCL/1/grp"), valueAt("/io/out/LCL/1/in"), valueAt("/io/out/LCL/2/in")]).toEqual(["MON", 3, 4]);
     expect([valueAt("/io/out/AUX/7/grp"), valueAt("/io/out/AUX/7/in"), valueAt("/io/out/AUX/8/in")]).toEqual(["MON", 1, 2]);
-    expect(valueAt("/cfg/mon/2/lvl")).toBeUndefined(); // only with speakers on the monitor path
+    expect([valueAt("/cfg/mon/2/lvl"), valueAt("/cfg/solo/mon")]).toEqual([0, "PH+SPK"]);
   });
 
-  it("puts speakers on the monitor path when the file asks, with their level", () => {
-    const buses = studioFile.buses.filter((b) => b.bus !== 6); // the tablet's bus has these XLR outs in the studio's file
-    const file = { ...studioFile, buses, outputs: [{ output: "XLR out 7-8", source: "monitor speakers", level: "0 dB" }] };
+  it("puts the main mix straight on XLR outs when the file asks, and leaves the monitor switch alone", () => {
+    const file = { ...studioFile, outputs: studioFile.outputs.map((o) => (o.output === "XLR out 1-2" ? { output: o.output, source: "main" } : o)) };
     const at = (address: string) => desiredTargets(parseRigFile(file), studio().get).find((t) => t.param.address === address)?.value;
-    expect([at("/io/out/LCL/7/grp"), at("/io/out/LCL/7/in"), at("/io/out/LCL/8/in"), at("/cfg/mon/2/lvl")]).toEqual(["MON", 3, 4, 0]);
+    expect([at("/io/out/LCL/1/grp"), at("/io/out/LCL/1/in"), at("/io/out/LCL/2/in")]).toEqual(["MAIN", 1, 2]);
+    expect([at("/cfg/mon/2/lvl"), at("/cfg/solo/mon")]).toEqual([undefined, undefined]);
+  });
+
+  it("puts the speakers on other sockets, at another level, as the file has them", () => {
+    const buses = studioFile.buses.filter((b) => b.bus !== 6); // the tablet's bus has these XLR outs in the studio's file
+    const file = { ...studioFile, buses, outputs: [{ output: "XLR out 7-8", source: "monitor speakers", level: "-6 dB" }] };
+    const at = (address: string) => desiredTargets(parseRigFile(file), studio().get).find((t) => t.param.address === address)?.value;
+    expect([at("/io/out/LCL/7/grp"), at("/io/out/LCL/7/in"), at("/io/out/LCL/8/in"), at("/cfg/mon/2/lvl")]).toEqual(["MON", 3, 4, -6]);
   });
 
   it("records each source dry from its socket, and brings the track back as the channel's alternate input", () => {

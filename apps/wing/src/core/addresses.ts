@@ -127,6 +127,11 @@ export const inputSocket = (socket: { group: string; n: number }) => ({
 // The speakers' level on the monitor path, in dB. (The phones' is the knob on the Rack: `/cfg/mon/1/$lvl`, read-only.)
 export const SPEAKER_LEVEL = p("/cfg/mon/2/lvl", "f");
 
+// The desk's Phones / Speaker / Both switch: "PH", "SPK" or "PH+SPK". It switches each monitor path on, not only where
+// a solo is heard: on "PH" the speakers' path is fully down whatever its level, and on "SPK" the phones' is.
+export const MONITOR_PATHS = p("/cfg/solo/mon", "s");
+export const BOTH_MONITOR_PATHS = "PH+SPK";
+
 // Physical outputs: a group of sockets ("LCL", "AUX", "USB"; enums.ts) and a number in it. Each takes a source
 // group ("BUS", "MAIN", "OFF") and a number in that.
 export const output = (group: string, n: number) => ({

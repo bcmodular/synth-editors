@@ -11,11 +11,14 @@ import os
 import sys
 import tempfile
 import time
+from collections import Counter
 
 import numpy as np
 
 import app
+import browser
 import config
+import device
 import dsp
 import look
 import preview
@@ -230,10 +233,10 @@ for rel in ['Kicks/k1.wav', 'Kicks/k2.wav', 'Hats/Closed/ch1.wav', 'Hats/Open/oh
         app.sf.write(os.path.join(pack, rel), rng.uniform(-0.1, 0.1, (4410, 1)), 44100)
     else:
         open(os.path.join(pack, rel), 'w').close()
-app.Browser.WAIT = True  # read the library folders before going on
+browser.Browser.WAIT = True  # read the library folders before going on
 ui.browser.roots = [pack]
 ui.browser.rescan()
-types = app.Counter(it.type for it in ui.browser.items)
+types = Counter(it.type for it in ui.browser.items)
 assert len(ui.browser.items) == 5 and types == {'Kick': 2, 'Closed hat': 1, 'Open hat': 1, 'Stab': 1}, types
 ui.browser.pick('Kick')
 assert len([i for i in ui.browser.tree.get_children(f'd:{pack}|Kicks')]) == 2
@@ -248,7 +251,7 @@ assert e1 == dict(name='k1', type='Kick', bytes=131072)
 assert app.lib.cost(1) == app.lib.cost(131072) == 131072 and app.lib.cost(131073) == 262144
 assert e1['bytes'] == 131072  # a 0.1 s mono sample still takes a whole block
 snap = app.lib.Snapshot(os.path.join(tmp, 'snap.json'))
-assert snap.usage() == (0, 0, app.Counter(), 0) and snap.state is None
+assert snap.usage() == (0, 0, Counter(), 0) and snap.state is None
 real = live(429.5, 82, 4)  # numbers read from the real TR-8S: 82 samples, 4 kits on them
 real['storage']['free_bytes'] = 37879808
 snap.update(real)
@@ -372,11 +375,11 @@ class FakeDevice:
     get_data = lambda self, kind, k: bytes([k]) * t8k.KIT_SIZE
 
 
-real_device, real_pick = usb.TR8S, app.pick_kit
-usb.TR8S, app.pick_kit = FakeDevice, lambda *a, **k: 56
+real_device, real_pick = usb.TR8S, device.pick_kit
+usb.TR8S, device.pick_kit = FakeDevice, lambda *a, **k: 56
 ui.base_from_device()
 assert ui.kit_params() == bytes([56]) * t8k.KIT_SIZE
-usb.TR8S, app.pick_kit = real_device, real_pick
+usb.TR8S, device.pick_kit = real_device, real_pick
 ui.mem.state = None
 if own_kit:
     ui.meta['kit'] = own_kit
@@ -434,11 +437,11 @@ for folder in (f'd:{pack}|', f'd:{pack}|Kicks'):  # rows are made when a folder 
     ui.browser.expand(folder)
 assert ui.browser.tree.set(kick, 'dev').startswith('US 27 · ') and ui.browser.tree.set(k2, 'dev') == ''
 ui.browser.chips_fill()
-ui.browser.pick(app.ON_TR8S)
+ui.browser.pick(browser.ON_TR8S)
 assert ui.browser.tree.exists(kick) and not ui.browser.tree.exists(os.path.join(pack, 'Kicks', 'k2.wav'))
 ui.browser.pick(None)
 # library: the TR-8S folder lists every sample on it; a pad can use one as it is (USB only, no new memory)
-t27 = f'{app.Browser.TR8S}{ui.mem.state["tones"][0]["id"]}'
+t27 = f'{browser.Browser.TR8S}{ui.mem.state["tones"][0]["id"]}'
 assert ui.browser.tree.exists('d:tr8s') and ui.browser.tree.exists(t27)
 ui.assign([t27], 9)
 assert ui.slots[9].rom == ui.mem.state['tones'][0]['id'] and ui.slots[9].audio is None and 'USB' in ui.pads[9]['texts'][1]
@@ -462,7 +465,7 @@ for f in ('Both.t8k', 'Pc only.tr8proj'):
 ui.mem.state = live(500, 1, 2)  # kits K0 and K1 use a user sample; K2.. are factory (built-in sounds only)
 ui.mem.state['kits'][5]['name'] = 'BOTH'  # a factory-sounds kit with the name of a kit file: yours too
 ui.browser.rescan()
-ui.browser.pick(app.KITS)
+ui.browser.pick(browser.KITS)
 rows = {ui.browser.tree.item(i, 'text'): ui.browser.tree.set(i, 'dev') for i in ui.browser.tree.get_children('')}
 assert rows == {'BOTH': 'Computer · TR-8S 6', 'PC ONLY': 'Computer', 'K0': 'TR-8S 1', 'K1': 'TR-8S 2'}, rows
 ui.browser.pick(None)
@@ -523,7 +526,7 @@ for s in ui.slots:
 ui.name.set('NEW KIT')
 ui.slots[2].set('mine', np.full((4410, 1), 0.1, 'float32'))
 ui.history.clear()
-b.pick(app.KIT_FOLDERS)
+b.pick(browser.KIT_FOLDERS)
 iid = b.KIT_FOLDER + os.path.dirname(one_kit[0])
 b.tree.selection_set(iid)
 end = time.time() + 5
@@ -652,7 +655,7 @@ again.update([drums])
 assert len(again.library([drums]).items) == n
 app.lib._probe = probe
 # in the background: the window keeps working, and the newest scan wins
-app.Browser.WAIT = False
+browser.Browser.WAIT = False
 b.roots = [pack]
 b.rescan()
 b.roots = [drums]
@@ -662,7 +665,7 @@ while (b.reading.cget('text') or not b.items) and time.time() < end:
     root.update()
     time.sleep(0.01)
 assert {it.root for it in b.items} == {drums} and not b.reading.cget('text')
-app.Browser.WAIT = True
+browser.Browser.WAIT = True
 b.roots = [pack]
 b.rescan()
 for s in ui.slots:

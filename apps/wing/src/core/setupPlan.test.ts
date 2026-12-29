@@ -30,16 +30,16 @@ describe("desiredTargets", () => {
     expect(valueAt("/ch/9/col")).toBe(9);
     expect(valueAt("/ch/9/clink")).toBe(0); // or the desk shows the socket's blank name
     expect(valueAt("/ch/6/name")).toBe(""); // spare
-    expect(valueAt("/bus/15/name")).toBe("To SP-404");
+    expect(valueAt("/bus/5/name")).toBe("To SP-404");
     expect(valueAt("/bus/7/name")).toBe("");
   });
 
   it("sets each bus's tap on every input, its master, and whether it goes to the main mix", () => {
-    expect(valueAt("/ch/1/send/15/mode")).toBe("PRE");
+    expect(valueAt("/ch/1/send/5/mode")).toBe("PRE");
     expect(valueAt("/aux/8/send/1/mode")).toBe("POST");
     expect(valueAt("/bus/1/fdr")).toBe(0);
     expect(valueAt("/bus/1/main/1/on")).toBe(1);
-    expect(valueAt("/bus/15/main/1/on")).toBe(0);
+    expect(valueAt("/bus/5/main/1/on")).toBe(0);
   });
 
   it("puts the pedal in an FX slot: the External effect, sent from its XLR out and returned on its socket", () => {
@@ -57,8 +57,8 @@ describe("desiredTargets", () => {
   });
 
   it("feeds the samplers' XLR outs from both sides of their bus", () => {
-    expect([valueAt("/io/out/LCL/5/in"), valueAt("/io/out/LCL/6/in")]).toEqual([29, 30]);
-    expect([valueAt("/io/out/LCL/7/grp"), valueAt("/io/out/LCL/7/in"), valueAt("/io/out/LCL/8/in")]).toEqual(["BUS", 31, 32]);
+    expect([valueAt("/io/out/LCL/5/in"), valueAt("/io/out/LCL/6/in")]).toEqual([9, 10]);
+    expect([valueAt("/io/out/LCL/7/grp"), valueAt("/io/out/LCL/7/in"), valueAt("/io/out/LCL/8/in")]).toEqual(["BUS", 11, 12]);
   });
 
   it("puts the main mix on the speakers' XLR outs and the phones on the monitor path", () => {
@@ -68,7 +68,7 @@ describe("desiredTargets", () => {
   });
 
   it("puts speakers on the monitor path when the file asks, with their level", () => {
-    const buses = studioFile.buses.filter((b) => b.bus !== 16); // the tablet's bus has these XLR outs in the studio's file
+    const buses = studioFile.buses.filter((b) => b.bus !== 6); // the tablet's bus has these XLR outs in the studio's file
     const file = { ...studioFile, buses, outputs: [{ output: "XLR out 7-8", source: "monitor speakers", level: "0 dB" }] };
     const at = (address: string) => desiredTargets(parseRigFile(file), studio().get).find((t) => t.param.address === address)?.value;
     expect([at("/io/out/LCL/7/grp"), at("/io/out/LCL/7/in"), at("/io/out/LCL/8/in"), at("/cfg/mon/2/lvl")]).toEqual(["MON", 3, 4, 0]);

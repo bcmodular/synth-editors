@@ -218,7 +218,7 @@
       "ch 33-40"
     ],
     "buses": [
-      "bus 5-14"
+      "bus 7-16"
     ],
     "outputs": [
       "XLR out 3"
@@ -259,7 +259,7 @@
       "main": true
     },
     {
-      "bus": 15,
+      "bus": 5,
       "name": "To SP-404",
       "colour": "turquoise",
       "tap": "pre",
@@ -268,7 +268,7 @@
       "notes": "Feeds the SP-404's line inputs. Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB. Turn input monitoring off on the SP-404, and keep its own channel's send to this bus off."
     },
     {
-      "bus": 16,
+      "bus": 6,
       "name": "To tablet",
       "colour": "turquoise",
       "tap": "pre",
@@ -314,7 +314,7 @@
       "name": "King Rat",
       "send": "XLR out 4",
       "return": "LCL 23",
-      "notes": "The King Rat pedal as an insert: FX slot 16 (the last one, so that FX slots 1-14 pair with buses 1-14 for the send effects) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23. Insert FX16 on whichever channel or bus should go through the pedal, one at a time. The pedal is mono. An XLR out is hotter than the pedal expects: bring the slot's trim down if it overdrives harder than its knobs suggest. An FX slot has no name on the desk, so Setup gives the return socket the insert's name."
+      "notes": "The King Rat pedal as an insert: FX slot 16 (the last one, out of the way of the send effects, which take the same slot number as their bus) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23. Insert FX16 on whichever channel or bus should go through the pedal, one at a time. The pedal is mono. An XLR out is hotter than the pedal expects: bring the slot's trim down if it overdrives harder than its knobs suggest. An FX slot has no name on the desk, so Setup gives the return socket the insert's name."
     }
   ],
   "outputs": [
@@ -325,11 +325,11 @@
     },
     {
       "output": "XLR out 5-6",
-      "source": "bus 15"
+      "source": "bus 5"
     },
     {
       "output": "XLR out 7-8",
-      "source": "bus 16"
+      "source": "bus 6"
     },
     {
       "output": "front phones",

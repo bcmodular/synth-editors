@@ -27,7 +27,7 @@ TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket.
 
 ## Channels
 
-The King Rat has no channel: it is an insert. FX slot 16 (the last one: FX slots 1-14 pair with buses 1-14 for the send effects, and the sampler sends are buses 15 and 16) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23; insert FX16 on whichever channel or bus should go through the pedal, one at a time.
+The King Rat has no channel: it is an insert. FX slot 16 (the last one, out of the way of the send effects, which take the same slot number as their bus; the sampler sends are buses 5 and 6) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23; insert FX16 on whichever channel or bus should go through the pedal, one at a time.
 
 The desk shows channels in pages of eight. A channel takes its input from any socket, so this order is independent of where things plug in.
 
@@ -66,8 +66,8 @@ Channels 33-40 are spare.
 | :---- | :---- |
 | XLR out 1-2 | Mackie Big Knob Passive, then the speakers (the main mix, at a fixed level) |
 | XLR out 4 | King Rat input (mono), from FX slot 16's send |
-| XLR out 5-6 | SP-404 line inputs (bus 15, "To SP-404") |
-| XLR out 7-8 | The tablet's audio interface inputs (bus 16, "To tablet") |
+| XLR out 5-6 | SP-404 line inputs (bus 5, "To SP-404") |
+| XLR out 7-8 | The tablet's audio interface inputs (bus 6, "To tablet") |
 | Front headphone jack | Headphones |
 | USB | The Mac |
 

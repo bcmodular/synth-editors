@@ -32,7 +32,7 @@ for (const protocol of ["native", "osc"] as const) {
     expect(r.fake!.get("/ch/9/clink")).toBe(0);
     expect(r.fake!.get("/io/in/LCL/1/mode")).toBe("ST");
     expect(r.fake!.get("/ch/7/in/conn/in")).toBe(7);
-    expect(r.fake!.get("/ch/1/send/15/mode")).toBe("PRE");
+    expect(r.fake!.get("/ch/1/send/5/mode")).toBe("PRE");
     expect([r.fake!.get("/io/out/LCL/4/grp"), r.fake!.get("/io/out/LCL/4/in")]).toEqual(["SEND", 31]); // the pedal, from FX 16's send
     expect([r.fake!.get("/fx/16/mdl"), r.fake!.get("/fx/16/egrp"), r.fake!.get("/fx/16/ein"), r.fake!.get("/fx/16/emode")]).toEqual(["EXT", "LCL", 23, "M"]);
     expect(r.fake!.get("/io/in/LCL/23/name")).toBe("King Rat");

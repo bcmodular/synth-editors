@@ -52,21 +52,41 @@ def _chunk(tag, count, item, body, body_crc=True):
 
 def read(path):
     """Returns (kit name, slots, meta). A slot is (name, int16 array (n, ch), rate) or (name, rom tone id, None)."""
-    d = open(path, 'rb').read()
+    with open(path, 'rb') as f:
+        d = f.read()
     if d[:4] != b'T8K ' or zlib.crc32(d[:0x3c]) != struct.unpack_from('<I', d, 0x3c)[0]:
         raise ValueError('Not a valid TR-8S kit file (.t8k)')
+    chunks = _read_chunks(d)
+    kit = chunks[b'KIT '][1]
+    pcmt = chunks[b'PCMT'][1]
+    samples = _read_samples(*chunks[b'TONE'], pcmt, chunks[b'WAVE'][1])
+    rom = _rom_names(path)
+    slots = []
+    for i, s in enumerate(SLOTS):
+        t = struct.unpack_from('<H', kit, INST_OFS + i * INST_STRIDE)[0]
+        k = t - USER_TONE
+        slots.append(samples[k] if 0 <= k < len(samples) else (rom.get(s, f'ROM TONE {t}').rstrip(), t, None))
+    meta = dict(kit=kit, devid=d[0x20:0x2c], base=struct.unpack_from('<I', pcmt, 0)[0] if samples else BASE,
+                colors=[min(c, 11) for c in kit[COLOR_OFS:COLOR_OFS + 11]])
+    return chunks[b'NAME'][1].decode('ascii', 'replace').rstrip(), slots, meta
+
+
+def _read_chunks(d):
+    """{tag: (item count, body)}, each checked against its checksums."""
     chunks, p = {}, 0x40
     for _ in range(struct.unpack_from('<I', d, 8)[0]):
         size, _, count, _, crc, hcrc = struct.unpack_from('<6I', d, p + 8)
         body = d[p + 32:p + 32 + size]
-        if hcrc != zlib.crc32(d[p:p + 28]) or len(body) != size or (crc and crc != zlib.crc32(body)):
+        whole = hcrc == zlib.crc32(d[p:p + 28]) and len(body) == size
+        if not whole or crc not in (0, zlib.crc32(body)):  # 0: the chunk has no checksum of its body
             raise ValueError(f'Corrupt chunk {d[p:p + 4]!r} in kit file')
         chunks[d[p:p + 4]] = (count, body)
         p += 32 + size
+    return chunks
 
-    kit = chunks[b'KIT '][1]
-    ntone, tone = chunks[b'TONE']
-    pcmt, wave = chunks[b'PCMT'][1], chunks[b'WAVE'][1]
+
+def _read_samples(ntone, tone, pcmt, wave):
+    """The file's samples: [(name, int16 array (n, ch), rate), ...]."""
     samples, q = [], 0
     for i in range(ntone):
         name = tone[i * 36:i * 36 + 16].decode('ascii', 'replace').rstrip()
@@ -75,19 +95,16 @@ def read(path):
         a = np.frombuffer(wave, '<i2', ch * n, q + 16).reshape(ch, n).T.copy()
         samples.append((name, a, rate))
         q += 16 + struct.unpack_from('<I', wave, q + 4)[0]
+    return samples
 
-    rom = {}  # ROM slot names only live in the companion .txt export
+
+def _rom_names(path):
+    """{pad: name} of the built-in sounds: those names are only in the .txt next to a kit file."""
     txt = os.path.splitext(path)[0] + '.txt'
-    if os.path.exists(txt):
-        rom = dict(re.findall(r'^; (\w\w) "(.*?)"', open(txt, encoding='ascii', errors='replace').read(), re.M))
-    slots = []
-    for i, s in enumerate(SLOTS):
-        t = struct.unpack_from('<H', kit, INST_OFS + i * INST_STRIDE)[0]
-        k = t - USER_TONE
-        slots.append(samples[k] if 0 <= k < ntone else (rom.get(s, f'ROM TONE {t}').rstrip(), t, None))
-    meta = dict(kit=kit, devid=d[0x20:0x2c], base=struct.unpack_from('<I', pcmt, 0)[0] if ntone else BASE,
-                colors=[min(c, 11) for c in kit[COLOR_OFS:COLOR_OFS + 11]])
-    return chunks[b'NAME'][1].decode('ascii', 'replace').rstrip(), slots, meta
+    if not os.path.exists(txt):
+        return {}
+    with open(txt, encoding='ascii', errors='replace') as f:
+        return dict(re.findall(r'^; (\w\w) "(.*?)"', f.read(), re.M))
 
 
 def kit_body(name, tones, colors=DEFAULT_COLORS, kit=None):
@@ -102,7 +119,8 @@ def kit_body(name, tones, colors=DEFAULT_COLORS, kit=None):
         o = INST_OFS + i * INST_STRIDE
         # byte 4 is 00 on every working sample pad and ff on built-in ones: a sample on a pad without it is silent
         # (hardware test); this also repairs pads sent that way before
-        if t >= USER_TONE and (struct.unpack_from('<H', kit, o)[0] < USER_TONE or kit[o + 4] != 0):
+        had_sample = struct.unpack_from('<H', kit, o)[0] >= USER_TONE and kit[o + 4] == 0
+        if t >= USER_TONE and not had_sample:
             kit[o + 2:o + INST_STRIDE] = SAMPLE_PAD
         struct.pack_into('<H', kit, o, t)
     return bytes(kit)
@@ -151,10 +169,15 @@ def write(path, name, slots, kit=None, devid=DEVID, base=BASE, colors=DEFAULT_CO
         for h, b in parts:
             f.write(h + b)
 
+    with open(os.path.splitext(path)[0] + '.txt', 'w', encoding='ascii', errors='replace', newline='\r\n') as f:
+        f.write(_kit_list(name, slots, users))
+
+
+def _kit_list(name, slots, users):
+    """The text of the .txt next to a kit file. users: the pads that have a sample."""
     nm = lambda s: _name(s).decode()
     lines = ['; Kit List  Version 1.00', '', '[KIT]', f'1 = "{nm(name)}"']
     for i, (sname, x, _) in enumerate(slots):
         lines.append(f'; {SLOTS[i]} "{nm(sname)}"' + (f'\t(US {users.index(i) + 1})' if i in users else ''))
     lines += [';', '', '[USER SAMPLE TONE]'] + [f'{k + 1} = "{nm(slots[i][0])}" ;\tIMPORT' for k, i in enumerate(users)]
-    with open(os.path.splitext(path)[0] + '.txt', 'w', encoding='ascii', errors='replace', newline='\r\n') as f:
-        f.write('\n'.join(lines) + '\n')
+    return '\n'.join(lines) + '\n'

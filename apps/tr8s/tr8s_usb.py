@@ -44,6 +44,8 @@ def unpack7(data):
         head = data[i]
         out += bytes(b | (head >> j & 1) << 7 for j, b in enumerate(data[i + 1:i + 8]))
     return bytes(out)
+
+
 MIN_TONE, MAX_TONE = 624, 1023  # user samples US 1..400
 BLOCK = [0x01, 0x00, 0x00]      # one kit / tone per 7-bit address block
 # (base address, bytes) of per-kit and per-tone parameters in the temporary area
@@ -80,19 +82,35 @@ def checksum(body):
     return (128 - sum(body) % 128) % 128
 
 
+def chunks(data):
+    """The pieces a transfer is sent in: 1024 bytes each, then ever smaller powers of two."""
+    pos, size = 0, 1024
+    while pos < len(data):
+        while pos + size > len(data):
+            size >>= 1
+        yield data[pos:pos + size]
+        pos += size
+
+
+def text(data):
+    """A name as the TR-8S stores it: up to the first zero byte."""
+    return bytes(data).split(b'\0')[0].decode('ascii', 'replace').strip()
+
+
 class TR8SError(Exception):
     pass
 
 
 class TR8S:
+    _partial = ()  # the pieces so far of a message that is still arriving
+
     def __init__(self, device_id=DEFAULT_DEVICE_ID, timeout=2.0):
         self.dev, self.timeout = device_id, timeout
         self.inp, self.out = rtmidi.MidiIn(), rtmidi.MidiOut()
         self.inp.ignore_types(sysex=False, timing=True, active_sense=True)
-        last = None
+        problem = 'no TR-8S MIDI ports'
         for hint in ('TR-8S CTRL', 'TR-8S'):  # Roland's app talked to the CTRL port; fall back to the main one
-            i = next((k for k, n in enumerate(self.inp.get_ports()) if hint in n and ('CTRL' in n) == ('CTRL' in hint)), None)
-            o = next((k for k, n in enumerate(self.out.get_ports()) if hint in n and ('CTRL' in n) == ('CTRL' in hint)), None)
+            i, o = self._port(self.inp, hint), self._port(self.out, hint)
             if i is None or o is None:
                 continue
             self.inp.open_port(i)
@@ -102,13 +120,17 @@ class TR8S:
                 self.port = hint
                 return
             except TR8SError as ex:
-                last = ex
-                self.inp.close_port()
-                self.out.close_port()
+                problem = ex
+                self.close()
         self.close()
-        raise TR8SError(f'No answer from a TR-8S over USB ({last or "no TR-8S MIDI ports"}). Check the cable, that '
+        raise TR8SError(f'No answer from a TR-8S over USB ({problem}). Check the cable, that '
                         'the TR-8S is not in Storage mode, that UTILITY > MIDI > Device ID is 17 (the factory setting) and '
                         'that no other program uses it.')
+
+    @staticmethod
+    def _port(midi, hint):
+        """Number of the port with this name, or None. The CTRL port only counts when it is asked for."""
+        return next((k for k, n in enumerate(midi.get_ports()) if hint in n and ('CTRL' in n) == ('CTRL' in hint)), None)
 
     def close(self):
         self.inp.close_port()
@@ -121,45 +143,52 @@ class TR8S:
     def _flush(self):
         while self.inp.get_message():  # drop anything stale
             pass
-        self._partial = []
+        self._partial = ()
 
     def _receive(self):
         """Next complete message, or None. Windows delivers SysEx in pieces of at most 1024 bytes: join them."""
         msg = self.inp.get_message()
         if not msg:
             return None
-        m = msg[0]
-        if getattr(self, '_partial', None) or (m and m[0] == 0xF0 and m[-1] != 0xF7):
-            self._partial = (getattr(self, '_partial', None) or []) + m
-            if self._partial[-1] != 0xF7:
-                return None
-            m, self._partial = self._partial, []
+        m = [*self._partial, *msg[0]]
+        if m[:1] == [0xF0] and m[-1] != 0xF7:
+            self._partial = m
+            return None
+        self._partial = ()
         return m
+
+    def _messages(self, wanted, timeout, nap=0.001):
+        """Yield the messages for which wanted(message), until `timeout` s pass without one."""
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            m = self._receive()
+            if not m:
+                time.sleep(nap)
+            elif wanted(m):
+                yield m
+                end = time.monotonic() + timeout
+
+    def _from(self, address=()):
+        """Is a message data from the TR-8S (for this address)?"""
+        head = [0xF0, 0x41, self.dev, *MODEL, DT1, *address]
+        return lambda m: m[:len(head)] == head
+
+    @staticmethod
+    def _checked(m):
+        """(address, data) of a DT1 message."""
+        if checksum(m[8:-2]) != m[-2]:  # address + data, after F0 41 dev model(4) command
+            raise TR8SError('Corrupt reply from the TR-8S (checksum)')
+        return m[8:12], m[12:-2]
 
     def _ask(self, command, address, data):
         """Send one message and return the data of the DT1 reply for the same address."""
         self._flush()
         self.out.send_message(self._sysex(command, address, data))
-        head = [0xF0, 0x41, self.dev, *MODEL, DT1, *address]
-        end = time.monotonic() + self.timeout
-        while time.monotonic() < end:
-            m = self._receive()
-            if not m:
-                time.sleep(0.001)
-                continue
-            if m[:len(head)] == head and m[-1] == 0xF7:
-                if checksum(m[8:-2]) != m[-2]:  # address + data, after F0 41 dev model(4) command
-                    raise TR8SError('Corrupt reply from the TR-8S (checksum)')
-                return m[len(head):-2]
+        for m in self._messages(self._from(address), self.timeout):
+            return self._checked(m)[1]
         raise TR8SError(f'Timeout waiting for the TR-8S (address {bytes(address).hex()})')
 
-    def _command(self, name, data=(0,), timeout=None):
-        if timeout:
-            old, self.timeout = self.timeout, timeout
-            try:
-                return self._ask(DT1, offset(UTILITY, [COMMAND[name]]), data)
-            finally:
-                self.timeout = old
+    def _command(self, name, data=(0,)):
         return self._ask(DT1, offset(UTILITY, [COMMAND[name]]), data)
 
     def _send(self, address, data):
@@ -187,15 +216,15 @@ class TR8S:
 
     def read_kit(self, k):
         """Kit slot k (0-127): name and the 11 pad tone ids (624+ = user sample US 1+)."""
-        name = bytes(self._param(KIT_NAME, k)).split(b'\0')[0].decode('ascii', 'replace').strip()
-        return dict(id=k, name=name, tones=[nibbles(self._param(KIT_TONE, k, i)[:4]) for i in range(11)])
+        return dict(id=k, name=text(self._param(KIT_NAME, k)),
+                    tones=[nibbles(self._param(KIT_TONE, k, i)[:4]) for i in range(11)])
 
     def read_tone(self, t):
         """User sample slot t (624-1023); 'loaded' False for an empty slot."""
         loaded = self._param(TONE_TYPE, t)[0] != 0
         out = dict(id=t, us=t - MIN_TONE + 1, loaded=loaded)
         if loaded:
-            out.update(name=bytes(self._param(TONE_NAME, t)).split(b'\0')[0].decode('ascii', 'replace').strip(),
+            out.update(name=text(self._param(TONE_NAME, t)),
                        category=self._param(TONE_CATEGORY, t)[0],
                        address=nibbles(self._param(TONE_ADDRESS, t)), size=nibbles(self._param(TONE_SIZE, t)),
                        channels=self._param(TONE_CHANNEL, t)[0])
@@ -221,9 +250,7 @@ class TR8S:
         """Delete user sample slot t (624-1023). Refuses samples any kit still uses (kits = read_kit results)."""
         if not MIN_TONE <= t <= MAX_TONE:
             raise TR8SError(f'{t} is not a user sample slot')
-        users = [k['name'] for k in kits if t in k['tones']]
-        if users:
-            raise TR8SError(f'US {t - MIN_TONE + 1} is used by: {", ".join(users)}')
+        self._refuse_used(t, kits)
         self._send(offset(offset(TONE_CATEGORY[0], BLOCK, t), [0]), [1])  # Roland sets the category first
         if self._command('deleteTone', enc7(t, 2))[0] != 0:
             raise TR8SError(f'The TR-8S could not delete US {t - MIN_TONE + 1}')
@@ -231,46 +258,49 @@ class TR8S:
         if self.read_tone(t)['loaded']:
             raise TR8SError(f'US {t - MIN_TONE + 1} is still there after deleting')
 
-    def delete_samples(self, ids, status=None):
+    @staticmethod
+    def _refuse_used(t, kits):
+        users = [k['name'] for k in kits if t in k['tones']]  # a list: a kit's name can be blank
+        if users:
+            raise TR8SError(f'US {t - MIN_TONE + 1} is used by: {", ".join(users)}')
+
+    def delete_samples(self, ids, status=lambda text: None):
         """Delete these user samples, also ones kits use: those pads first switch to the factory 909 sound for that
         pad, so no kit points at a deleted sample. Run inside locked(). Returns {kit slot: [pad index, ...]}."""
         ids, changed = set(ids), {}
         for k in range(128):
             pads = [i for i, t in enumerate(self.read_kit(k)['tones']) if t in ids]
             if pads:
-                status and status(f'Kit slot {k + 1}: switching {len(pads)} pad(s) to built-in sounds…')
-                body = bytearray(self.get_data('kit', k))
-                for i in pads:
-                    struct.pack_into('<H', body, t8k.INST_OFS + i * t8k.INST_STRIDE, t8k.DEFAULT_ROM[i][0])
-                self.write_kit(k, bytes(body))
+                status(f'Kit slot {k + 1}: switching {len(pads)} pad(s) to built-in sounds…')
+                self._use_built_in(k, pads)
                 changed[k] = pads
         kits = [self.read_kit(k) for k in range(128)]
         for n, t in enumerate(sorted(ids), 1):
-            status and status(f'Deleting {n} / {len(ids)}: US {t - MIN_TONE + 1}…')
+            status(f'Deleting {n} / {len(ids)}: US {t - MIN_TONE + 1}…')
             self.delete_tone(t, kits)  # still refuses anything a kit uses
         return changed
 
-    def optimize(self, progress=None):
+    def _use_built_in(self, k, pads):
+        """Switch these pads of kit slot k to the factory 909 sounds."""
+        body = bytearray(self.get_data('kit', k))
+        for i in pads:
+            struct.pack_into('<H', body, t8k.INST_OFS + i * t8k.INST_STRIDE, t8k.DEFAULT_ROM[i][0])
+        self.write_kit(k, bytes(body))
+
+    def optimize(self, progress=lambda percent: None):
         """Defragment the sample memory (can take minutes); progress(percent). Saves all tone slots afterwards."""
         address = offset(UTILITY, [COMMAND['optimize']])
-        head = [0xF0, 0x41, self.dev, *MODEL, DT1, *address]
         self._flush()
         self.out.send_message(self._sysex(DT1, address, [0]))
         try:
-            end, pct = time.monotonic() + 30, -1
-            while pct < 100:
-                if time.monotonic() > end:
-                    raise TR8SError('The TR-8S stopped reporting Optimize progress')
-                m = self._receive()
-                if not m:
-                    time.sleep(0.01)
-                    continue
-                if m[:len(head)] == head:
-                    pct = m[len(head)]
-                    if pct > 100:
-                        raise TR8SError('The TR-8S reported an Optimize error')
-                    progress and progress(pct)
-                    end = time.monotonic() + 30  # Roland allows 30 s between progress messages
+            for m in self._messages(self._from(address), 30, nap=0.01):  # Roland allows 30 s between progress messages
+                pct = m[12]
+                if pct > 100:
+                    raise TR8SError('The TR-8S reported an Optimize error')
+                progress(pct)
+                if pct == 100:
+                    return
+            raise TR8SError('The TR-8S stopped reporting Optimize progress')
         finally:
             self._write('tone', 16383)  # all
 
@@ -278,18 +308,9 @@ class TR8S:
 
     def _replies(self, timeout):
         """Yield (address, data) of DT1 messages from the TR-8S until `timeout` s pass without one."""
-        head = [0xF0, 0x41, self.dev, *MODEL, DT1]
-        end = time.monotonic() + timeout
-        while time.monotonic() < end:
-            m = self._receive()
-            if not m:
-                time.sleep(0.001)
-                continue
-            if m[:len(head)] == head and m[-1] == 0xF7 and len(m) >= len(head) + 6:
-                if checksum(m[8:-2]) != m[-2]:
-                    raise TR8SError('Corrupt reply from the TR-8S (checksum)')
-                yield m[8:12], m[12:-2]
-                end = time.monotonic() + timeout
+        data = self._from()
+        for m in self._messages(lambda m: data(m) and len(m) >= 14, timeout):
+            yield self._checked(m)
         raise TR8SError('The TR-8S stopped answering during a transfer')
 
     def send_data(self, kind, params, data, progress=None):
@@ -298,42 +319,49 @@ class TR8S:
         prog = offset(UTILITY, PROGRESS)
         self._flush()
         self.out.send_message(self._sysex(DT1, start, [b for p in params for b in enc7(p, 4)]))
-        pos = 0
+        left = chunks(data)
         for address, reply in self._replies(10):
-            if address == prog:
-                if reply[0] > 100:
-                    raise TR8SError(f'The TR-8S rejected the {kind} transfer')
-                progress and progress(reply[0])
-                if reply[0] == 100:
-                    return
-            elif address == start and reply[0] != 0:
-                raise TR8SError(f'The TR-8S refused the {kind} transfer')
-            if pos < len(data):  # any answer means: send the next chunk
-                size = 1024
-                while pos + size > len(data):
-                    size >>= 1
-                time.sleep(CHUNK_GAP)
-                self.out.send_message(self._sysex(DT1, offset(UTILITY, [0x01, size.bit_length() - 1]),
-                                                  pack7(data[pos:pos + size])))
-                pos += size
+            if address == start:
+                self._accepted(reply, f'The TR-8S refused the {kind} transfer')
+            if address == prog and self._all_there(kind, reply[0], progress):
+                return
+            self._send_chunk(next(left, None))  # any answer means: send the next chunk
+
+    @staticmethod
+    def _accepted(reply, problem):
+        if reply[0] != 0:
+            raise TR8SError(problem)
+
+    @staticmethod
+    def _all_there(kind, percent, progress):
+        """Pass on the progress the TR-8S reports. Returns whether the transfer is done."""
+        if percent > 100:
+            raise TR8SError(f'The TR-8S rejected the {kind} transfer')
+        if progress:
+            progress(percent)
+        return percent == 100
+
+    def _send_chunk(self, chunk):
+        if chunk:
+            time.sleep(CHUNK_GAP)
+            self.out.send_message(self._sysex(DT1, offset(UTILITY, [0x01, len(chunk).bit_length() - 1]), pack7(chunk)))
 
     def get_data(self, kind, index, size=None):
         """Read raw bytes from the TR-8S: a kit (0-127) or tone / pcmTone (624-1023); for kind 'sample', index is
         a memory address and size the number of bytes."""
         size = size or SIZE[kind]
         start = offset(UTILITY, [GET[kind]])
-        chunks = {dec7(offset(UTILITY, [0x01, k])) for k in range(11)}
+        chunk_addresses = [offset(UTILITY, [0x01, k]) for k in range(11)]
         self._flush()
         self.out.send_message(self._sysex(DT1, start, enc7(index, 4) + enc7(size if kind == 'sample' else 1, 4)))
         out = bytearray()
         for address, reply in self._replies(10):
             if address == start:
-                if reply[0] != 0:
-                    raise TR8SError(f'The TR-8S refused to send {kind} {index}')
-            elif dec7(address) in chunks:
+                self._accepted(reply, f'The TR-8S refused to send {kind} {index}')
+            if address in chunk_addresses:
                 out += unpack7(reply)
-                if len(out) >= size:
-                    return bytes(out[:size])
+            if len(out) >= size:
+                return bytes(out[:size])
 
     def _write(self, kind, index):
         self._send(offset(UTILITY, [WRITE[kind]]), enc7(index, 2))
@@ -350,13 +378,19 @@ class TR8S:
         if any(g != b for k, (g, b) in enumerate(zip(got, body)) if k not in derived):
             raise TR8SError(f'Kit slot {slot + 1} does not match what was sent')
 
+    def _free_address(self, size):
+        """Where a sample of `size` bytes goes: the first address after the last sample."""
+        st = self.read_storage()
+        addr = st['top_free_address']
+        room = min(st['longest_free'], MAX_ADDRESS + 1 - addr)
+        if st['free_tones'] < 1 or size > room:
+            raise TR8SError('Not enough free sample memory or slots on the TR-8S (Optimize may help)')
+        return addr
+
     def upload_sample(self, tone, pcmt, data, progress=None):
         """Put one sample (t8k.sample_record) into free memory and a free sample slot; returns its tone id.
         Roland's order: audio to the first free address, ask for a free slot, then its TONE and PCMT entries."""
-        st = self.read_storage()
-        addr = st['top_free_address']
-        if st['free_tones'] < 1 or len(data) > st['longest_free'] or addr + len(data) - 1 > MAX_ADDRESS:
-            raise TR8SError('Not enough free sample memory or slots on the TR-8S (Optimize may help)')
+        addr = self._free_address(len(data))
         self.send_data('sample', [addr, len(data)], data, progress)
         t = dec7(self._command('freeTone')[:2])
         if not MIN_TONE <= t <= MAX_TONE:
@@ -375,12 +409,14 @@ class TR8S:
         Only candidates with the same length and channels are compared, by reading their audio back."""
         n, ch = x.shape
         want = x.T.astype('<i2').tobytes()
-        for t in tones:
-            if t['size'] == n * 2 and t['channels'] == ch \
-                    and int.from_bytes(self.get_data('pcmTone', t['id'])[24:28], 'little') == rate \
-                    and self.get_data('sample', t['address'], len(want)) == want:
-                return t['id']
-        return None
+        alike = (t for t in tones if (t['size'], t['channels']) == (n * 2, ch))
+        return next((t['id'] for t in alike if self._rate(t) == rate and self._audio(t, len(want)) == want), None)
+
+    def _rate(self, tone):
+        return int.from_bytes(self.get_data('pcmTone', tone['id'])[24:28], 'little')
+
+    def _audio(self, tone, size):
+        return self.get_data('sample', tone['address'], size)
 
     def read_all(self, progress=None):
         """Whole machine: version, free memory, 128 kits, every loaded user sample."""

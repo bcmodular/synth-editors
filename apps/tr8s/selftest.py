@@ -84,6 +84,12 @@ msg = usb.TR8S.__new__(usb.TR8S)
 msg.dev = 0x10
 assert msg._sysex(usb.DT1, [0x50, 0, 0, 0x13], [0]) == [0xF0, 0x41, 0x10, 0, 0, 0, 0x45, 0x12, 0x50, 0, 0, 0x13, 0,
                                                         usb.checksum([0x50, 0, 0, 0x13, 0]), 0xF7]
+for name in ('Techno', ''):  # a sample a kit uses is never deleted, also when that kit has no name
+    try:
+        msg.delete_tone(624, [dict(id=0, name=name, tones=[624] + [27] * 10)])  # msg has no port: sending would fail
+        raise AssertionError('deleted a sample a kit uses')
+    except usb.TR8SError as ex:
+        assert 'US 1 is used by' in str(ex)
 
 tmp = tempfile.mkdtemp()
 if len(sys.argv) > 1:

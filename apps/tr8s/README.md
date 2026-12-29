@@ -12,7 +12,8 @@ separate from his: please don't report its problems to him. It adds:
 - looping patterns to hear a kit in context, through a sound output of your choice;
 - kit folders, Shuffle and Back, for trying kits quickly;
 - sorting samples by what their names say, and a saved index for large libraries;
-- a base kit for new kit files.
+- a base kit for new kit files;
+- Keep, which saves a kit you like under its genre, with a code in its sample names.
 
 > **Not yet tested with a TR-8S.** The code that talks to the TR-8S and writes kit files comes from the original, which
 > was tested on one, but this version has only been run without the hardware. Make a backup on the TR-8S
@@ -63,7 +64,7 @@ memory you are using, so kits never fail to load because the memory is full.
   - a Normalize toggle;
   - Trim silence.
 - **Memory savers on every pad:**
-  - **Mono** halves the size of a stereo sample;
+  - **Mono** halves the size of a stereo sample (stereo files start with it on);
   - **22.05 kHz** halves it again;
   - **Fit** shortens a sample to one memory block with a smooth fade.
 - **Click-free.** Every cut ends with a short fade, so there are no clicks when a sound stops.
@@ -191,6 +192,28 @@ Start a pattern, then:
   `sp1200` there to shuffle only those. Either way it never offers a sample that is already on a pad.
 - **← Back** undoes the last kit folder, Shuffle, sample load or ✕, up to 100 steps. Changes made with Edit, Mono, 22.05 kHz
   or Fit since that step go too.
+
+### Keeping a kit
+
+**Keep this kit…** saves the kit on the pads for later. Nothing is sent to the TR-8S. Choose a genre, check the code and
+the name, and press Return. It saves three things in `Documents/TR-8S Kit Loader/<genre>/`:
+
+- a **project**, to go on editing here;
+- in `For SD card`, a **kit file** with the sounds on the pads;
+- in `For SD card`, a second kit file, **SPARES**, with the kit folder's sounds that are on no pad (two if there are
+  many). The TR-8S imports only samples that a pad uses, so spares need pads of their own.
+
+To put them on the TR-8S, copy the files from `For SD card` to `ROLAND/TR-8S/EXPORT/KIT` on its SD card and import them
+there. Import the spares only if you want them: they use a kit slot and memory like any kit. Once imported, the spares'
+kit can be overwritten; its samples stay, and any kit can use them.
+
+**The code** tells you on the TR-8S which kit a sample belongs to, as the TR-8S doesn't record that itself. It is short,
+made from the pack and the kit, and starts every name: `808C1 BD DECAY C` is on a pad of the kit `808C1 CLEAN KIT`, and
+`808C1+ COWBELL A` is one of its spares. You can change it in the window, which warns when another kept kit has it.
+
+Next to the button you see where the kit is kept, and whether it has changed since. Keep it again to update its files.
+With another genre, name or code you get new files, and the old ones stay. In the library, **Kits** lists them all; a
+kept kit opens as its project, with its spares still there for Shuffle.
 
 ### Memory bar
 
@@ -331,10 +354,11 @@ during an upload, delete or optimize.
 
 | File | What it is |
 |---|---|
-| `*.tr8proj` | A project: kit name, colors, every pad's sample path and settings. It links to your samples and does not copy them. |
+| `*.tr8proj` | A project: kit name, colors, every pad's settings and a copy of its untouched sample, so it opens without the original files. |
 | `*.t8k` | A TR-8S kit file, the same format the TR-8S exports. |
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, SD folder, library folders), the last TR-8S read, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
 | `Documents\TR-8S Kit Loader\` | Default folder for projects and kits. |
+| `Documents\TR-8S Kit Loader\<genre>\` | Kits saved with **Keep this kit…**: projects, and kit files in `For SD card`. |
 | `Documents\TR-8S Kit Loader\Kit samples\` | The samples of kits you opened, as WAV files, so the library can use them. |
 
 Nothing is sent anywhere except to your TR-8S over USB. The app never connects to the internet.
@@ -437,6 +461,7 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 | `app.py` | The window. Its `App` class is made of the five parts below |
 | `pads.py`, `patterns.py`, `trying.py`, `files.py`, `sending.py` | The pads on screen; playing patterns; loading samples, kit folders and Shuffle; opening and saving; kit files, USB and SD card |
 | `browser.py`, `editor.py`, `memory.py`, `rules.py` | The library, the sample editor, the TR-8S memory window and the rules window |
+| `keep.py`, `keep_window.py` | Keeping a kit: codes, names and files; its window and saving |
 | `device.py` | Reading a connected TR-8S and picking one of its kits |
 | `slot.py`, `dsp.py`, `preview.py` | One pad and its settings; the audio processing; playing one sample |
 | `look.py`, `widgets.py`, `waves.py` | Colors and fonts; shared controls; drawing waveforms |

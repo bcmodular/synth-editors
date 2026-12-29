@@ -10,6 +10,7 @@ import numpy as np
 import soundfile as sf
 
 import config
+import keep
 import t8k
 from config import APP, PROJ_EXT
 from dsp import RATE, resample, safe
@@ -31,7 +32,7 @@ class Files:
             s.clear()
         self.meta = {'colors': list(t8k.DEFAULT_COLORS)}
         self.history.clear()
-        self.kit = None
+        self.kit = self.kept = None
         self.name.set('NEW KIT')
         self.refresh()
         self.dirty = False
@@ -46,16 +47,16 @@ class Files:
         try:
             self.open_project(p) if p.lower().endswith(PROJ_EXT) else self.open_kit(p)
             self.history.clear()
-            self.kit = None
             self.to_library(os.path.splitext(os.path.basename(p))[0])
         except Exception as ex:
             messagebox.showerror(APP, f'Could not open {os.path.basename(p)}:\n{ex}')
         self.refresh()
         self.dirty = False
+        self.show_kept()
 
     def open_kit(self, p):
         name, slots, meta = t8k.read(p)
-        self.meta = meta
+        self.meta, self.kit, self.kept = meta, None, None
         self.name.set(name)
         for s, (sname, x, rate) in zip(self.slots, slots):
             if rate is None:
@@ -90,25 +91,30 @@ class Files:
                                          initialfile=f'{safe(self.name.get())}{PROJ_EXT}')
         if not p:
             return False
-        b64 = lambda b: base64.b64encode(b).decode() if b else None
-        doc = dict(version=2, name=self.name.get(), colors=self.meta['colors'],
-                   kit=b64(self.meta.get('kit')), devid=b64(self.meta.get('devid')), base=self.meta.get('base'),
-                   slots=[{k: getattr(s, k) for k in SLOT_KEYS} for s in self.slots])
-        tmp = p + '.tmp'  # write aside, then swap, so a failed save never destroys the previous project
         try:
-            with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
-                z.writestr('project.json', json.dumps(doc))
-                for i, s in enumerate(self.slots):
-                    if s.audio is not None:
-                        buf = io.BytesIO()
-                        np.save(buf, s.audio)
-                        z.writestr(f'pad{i}.npy', buf.getvalue())
-            os.replace(tmp, p)
+            self.write_project(p)
         except OSError as ex:
             messagebox.showerror(APP, f'Could not save project:\n{ex}')
             return False
         self.dirty = False
+        self.show_kept()
         return True
+
+    def write_project(self, p):
+        b64 = lambda b: base64.b64encode(b).decode() if b else None
+        doc = dict(version=2, name=self.name.get(), colors=self.meta['colors'],
+                   kit=b64(self.meta.get('kit')), devid=b64(self.meta.get('devid')), base=self.meta.get('base'),
+                   kept=self.kept, kit_files=self.kit,  # the kit folder it came from: for Shuffle and the spares
+                   slots=[{k: getattr(s, k) for k in SLOT_KEYS} for s in self.slots])
+        tmp = p + '.tmp'  # write aside, then swap, so a failed save never destroys the previous project
+        with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('project.json', json.dumps(doc))
+            for i, s in enumerate(self.slots):
+                if s.audio is not None:
+                    buf = io.BytesIO()
+                    np.save(buf, s.audio)
+                    z.writestr(f'pad{i}.npy', buf.getvalue())
+        os.replace(tmp, p)
 
     def open_project(self, p):
         with zipfile.ZipFile(p) as z:
@@ -119,6 +125,9 @@ class Files:
         self.meta = {k: v for k, v in dict(colors=doc['colors'], kit=unb64(doc.get('kit')),
                                           devid=unb64(doc.get('devid')), base=doc.get('base')).items() if v is not None}
         self.name.set(doc['name'])
+        self.kit, self.kept = doc.get('kit_files'), keep.Kept(*doc['kept']) if doc.get('kept') else None
+        if self.kept:
+            self.kit_name = self.kept.title  # not typed: the next kit folder brings its own name
         for i, (s, d) in enumerate(zip(self.slots, doc['slots'])):
             s.clear()
             s.audio = audio.get(i)

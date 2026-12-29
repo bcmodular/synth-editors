@@ -34,6 +34,8 @@ bytes.
 | `PCMT` | 64 | one per user sample: address, size, channels, source id |
 | `WAVE` | — | the sample audio (`SMPL` records) |
 
+- A file can hold more samples than its pads use, but the TR-8S imports only those a pad uses (tested on hardware with 16
+  samples: the 11 on pads arrived, the other 5 did not).
 - Audio is 16-bit, stored **planar** (all left samples, then all right), and padded to whole 128 KB blocks.
 - Tone ids 0–521 are the built-in ROM tones. User samples are 624–1023 (the TR-8S shows them as US 1–400).
 - In factory kits, a byte of 0xFF in a pad means "default". Byte 4 of each pad struct is derived by the TR-8S itself
@@ -135,6 +137,7 @@ recognized on the TR-8S.
 - memory accounting and limits;
 - that SD export leaves the source files untouched;
 - project save/load;
+- Keep: codes, names, the kit and spares files, and keeping a kit again;
 - upload tracking and the "already on the TR-8S" warnings;
 - the keyboard shortcuts;
 - that empty pads fall back to ROM tones;

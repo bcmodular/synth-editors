@@ -16,6 +16,7 @@ from tkinterdnd2 import DND_FILES, TkinterDnD
 
 import config
 import groove
+import keep
 import library as lib
 import output
 import preview
@@ -25,6 +26,7 @@ from config import APP, ASSETS, MAC, VERSION, take_over_settings
 from device import read_device
 from files import Files
 from look import ACCENT, BG, DIM, F, FIELD, LINE, PANEL, TEXT, TOOLBAR, WARN, ZOOMS, px, theme
+from keep_window import keep_kit
 from memory import details
 from pads import KEYS, Pads
 from patterns import Patterns
@@ -51,6 +53,7 @@ class App(Pads, Patterns, Trying, Files, Sending):
         preview.out.name, preview.out.missing = cfg.get('output'), False
         self.history, self.kit_name = [], None  # pads before each kit folder, Shuffle…; the name a kit folder gave
         self.kit, self.keep_to_kit = None, cfg.get('keep_to_kit', True)  # the files of the kit folder on the pads
+        self.kept, self.genre = None, cfg.get('genre', keep.GENRES[0])  # where this kit is kept (keep.Kept); the last genre
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
         self.cols, self.pads, self.sel = 0, [], 0
@@ -181,6 +184,8 @@ class App(Pads, Patterns, Trying, Files, Sending):
         pat.add('Shuffle all', lambda: self.shuffle(range(len(t8k.SLOTS))), gap=px(12))
         pat.add('Keep to kit', self.toggle_keep, key='keep')
         pat.add('← Back', self.back)
+        pat.add('Keep this kit…', lambda: keep_kit(self), gap=px(12))
+        pat.add('', key='kept', fg=DIM)
         pat.lit = {'keep'} if self.keep_to_kit else set()
         if MAC:
             pat.add(self.output_text(), self.output_menu, key='output', gap=px(12))
@@ -265,7 +270,7 @@ class App(Pads, Patterns, Trying, Files, Sending):
             with open(config.SETTINGS, 'w', encoding='utf-8') as f:
                 json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), sd_dir=self.sd_dir.get(),
                                save_wavs=self.save_wavs, output=preview.out.name, keep_to_kit=self.keep_to_kit,
-                               roots=self.browser.roots), f)
+                               genre=self.genre, roots=self.browser.roots), f)
         except OSError:
             pass  # settings are a convenience; never block closing
         preview.stop()
@@ -281,6 +286,7 @@ class App(Pads, Patterns, Trying, Files, Sending):
         self.select(self.sel)
         self.show_memory()
         self.dirty = True
+        self.show_kept()
 
     def show_total(self):
         sizes = [s.nbytes() for s in self.slots if s.audio is not None]

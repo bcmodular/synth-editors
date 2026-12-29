@@ -53,6 +53,14 @@ class Patterns:
         self.pat_bar.drawn = None
         self.pat_bar.lay()
 
+    def show_kept(self):
+        """Next to Keep: the genre this kit is kept in, and whether it has changed since."""
+        item = next(it for it in self.pat_bar.items if it['key'] == 'kept')
+        text = f'Kept in {self.kept.genre}' + (', changed since' if self.dirty else '') if self.kept else ''
+        if item['text'] != text:
+            item['text'] = text
+            self.light_pattern()
+
     @staticmethod
     def output_text():
         return f"Output: {preview.out.name or 'Mac'}{' (not connected)' if preview.out.missing else ''} ▾"

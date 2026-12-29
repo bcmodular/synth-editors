@@ -163,6 +163,10 @@ class Browser(tk.Frame):
             self.chips_fill()
             self.fill()
 
+    def add_kit_files(self, paths):
+        """List kits that were just saved, without a scan."""
+        self.show(self.lib, [*self.kit_files.values(), *paths])
+
     def search(self):
         """Search a moment after the last key, not on each one."""
         if self.typing:
@@ -228,7 +232,7 @@ class Browser(tk.Frame):
         samples, or with the name of a kit file, count as yours (factory kits use built-in sounds only)."""
         # shortcut: a kit file's name is its file name (the name inside is not read, to keep the list fast)
         out = {}
-        for path in self.kit_files.values():
+        for path in sorted(self.kit_files.values(), key=lambda p: not p.endswith(PROJ_EXT)):  # opens the project first
             out.setdefault(os.path.splitext(os.path.basename(path))[0].upper()[:16].strip(), ([], []))[0].append(path)
         for k in (self.app.mem.state or {}).get('kits', []):
             name = k['name'].upper().strip()

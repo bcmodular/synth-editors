@@ -27,14 +27,11 @@ class Trying:
                 self.slots[i].clear()
                 self.slots[i].name, self.slots[i].rom = t['name'], t['id']
                 continue
-            try:
-                self.slots[i].set(os.path.splitext(os.path.basename(p))[0], load_audio(p), src=os.path.abspath(p))
-                self.use_device_settings(self.slots[i])  # already on the TR-8S: same settings, so it is re-used
-                versions = self.device_status(self.slots[i])[0]
-                if versions:
-                    known.append(f'  {t8k.SLOTS[i]}: {os.path.basename(p)} (US {versions[-1]["id"] - t8k.USER_TONE + 1})')
-            except Exception as ex:
-                errors.append(f'{os.path.basename(p)}: {ex}')
+            error = self.put(self.slots[i], p)
+            if error:
+                errors.append(error)
+            else:
+                known += self.known(i, p)
         self.refresh()
         if errors:
             messagebox.showwarning(APP, '\n'.join(errors))
@@ -44,6 +41,11 @@ class Trying:
                                      'Changing anything on them (start / end marker, fades, filters, Volume, '
                                      'Normalize, Mono, 22.05 kHz, Fit) makes a different sample: the TR-8S would store it '
                                      'again as a near-duplicate and use more memory. Pads show ⚠ when that happens.')
+
+    def known(self, i, path):
+        """A line for a pad whose sample is already on the TR-8S, in a list; else none."""
+        versions = self.device_status(self.slots[i])[0]
+        return [f'  {t8k.SLOTS[i]}: {os.path.basename(path)} (US {v["id"] - t8k.USER_TONE + 1})' for v in versions[-1:]]
 
     def drop(self, e, i):
         paths = []
@@ -61,29 +63,35 @@ class Trying:
                 return messagebox.showinfo(APP, 'No WAV, AIFF or FLAC files found.' if free else 'No free pads.')
             self.remember()
             if len(free) == len(self.slots):
-                self.kit = folder_hits(d)
+                self.kit, self.kept = folder_hits(d), None
             errors = [e for i, p in sorted(pads.items()) if (e := self.put(self.slots[i], p))]
             self.refresh()
             if errors:
                 messagebox.showwarning(APP, '\n'.join(errors))
 
     def put(self, slot, path):
-        """Load a sample into a slot. Returns what went wrong, or None (then the slot is as it was)."""
+        """Load a sample into a slot, as mono: drum sounds rarely need more, and stereo takes twice the memory. Returns
+        what went wrong (then the slot is as it was), or None."""
         try:
             audio = load_audio(path)
         except Exception as ex:  # any damaged or missing file
             return f'{os.path.basename(path)}: {ex}'
         slot.set(os.path.splitext(os.path.basename(path))[0], audio, src=os.path.abspath(path))
+        slot.mono = audio.shape[1] > 1
         self.use_device_settings(slot)  # already on the TR-8S: same settings, so it is re-used
+
+    def state(self):
+        """What Back returns to."""
+        return [dict(s.__dict__) for s in self.slots], self.name.get(), self.kit_name, self.kit, self.kept
 
     def remember(self, was=None):
         """Keep the pads as they are now (or were), for Back. Pad audio is never modified, so copies share it."""
-        self.history.append(was or ([dict(s.__dict__) for s in self.slots], self.name.get(), self.kit_name, self.kit))
+        self.history.append(was or self.state())
         del self.history[:-100]
 
     def back(self):
         if self.history:
-            pads, name, self.kit_name, self.kit = self.history.pop()
+            pads, name, self.kit_name, self.kit, self.kept = self.history.pop()
             for s, was in zip(self.slots, pads):
                 s.__dict__.update(was)
             self.name.set(name)
@@ -100,7 +108,7 @@ class Trying:
         if [(s.src, s.rom, s.params()) for s in new] == [(s.src, s.rom, s.params()) for s in self.slots]:
             return  # a double-click: its first click loaded it
         self.remember()
-        self.kit = kit.files
+        self.kit, self.kept = kit.files, None
         for s, n in zip(self.slots, new):
             s.__dict__.update(n.__dict__)
         if self.name.get() in ('NEW KIT', self.kit_name):  # never over a name the user typed
@@ -115,7 +123,7 @@ class Trying:
         what Search shows in the library. An empty pad gets its own type; with several pads, ones that play a sound of
         the TR-8S are left alone. Several pads change at random; one pad steps through what there is."""
         pads, none = list(pads), []
-        was = [dict(s.__dict__) for s in self.slots], self.name.get(), self.kit_name, self.kit
+        was = self.state()
         changed = False
         for i in pads:
             if len(pads) > 1 and self.slots[i].rom is not None:
@@ -147,7 +155,8 @@ class Trying:
         messagebox.showinfo(APP, text)
 
     def another(self, i, step):
-        """(a slot with another sample for pad i, or None; its type). Keeps the pad's Mono, 22.05 kHz and Fit."""
+        """(a slot with another sample for pad i, or None; its type). Keeps the pad's 22.05 kHz, Fit and,
+        if its own sample is in stereo, its choice of Mono."""
         s, pad = self.slots[i], t8k.SLOTS[i]
         kind = s.type if s.audio is not None else sounds.PAD_TYPES[pad]
         near = self.near(i)
@@ -163,10 +172,16 @@ class Trying:
         for p in near[:5]:  # a file may be gone or damaged
             new = Slot()
             if not self.put(new, p):
-                if not self.device_status(new)[0]:
-                    new.mono, new.lo, new.fit = s.mono, s.lo, s.fit
+                self.same_switches(new, s)
                 return new, kind
         return None, kind
+
+    def same_switches(self, new, s):
+        """Give a sample the switches of the pad it goes to. Off for Mono only counts if that pad's sample is stereo."""
+        if self.device_status(new)[0]:
+            return  # it has the settings of its copy on the TR-8S
+        stereo = s.audio is not None and s.audio.shape[1] > 1
+        new.mono, new.lo, new.fit = s.mono if stereo else s.mono or new.mono, s.lo, s.fit
 
     def has_spare(self, i):
         """Can Shuffle offer this pad anything? Only a kit folder runs out."""

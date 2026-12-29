@@ -17,9 +17,11 @@ import numpy as np
 import app
 import config
 import dsp
+import look
 import preview
 import slot
 import t8k
+import waves
 
 with open(os.path.join(os.path.dirname(os.path.abspath(app.__file__)), 'package.json'), encoding='utf-8') as f:
     assert json.load(f)['version'] == config.VERSION  # the packaged app shows the first, the window the second
@@ -153,10 +155,10 @@ s.audio = sine * 0.25
 assert abs(int(np.abs(s.render()[0]).max()) - 32767) <= 1
 s.gain = 6.0  # +6 dB on a normalized sample clips, never wraps
 assert np.abs(s.render()[0]).max() == 32767
-assert abs(app.pos_to_db(app.db_to_pos(0.0))) < 1e-9 and app.pos_to_db(0) == -math.inf and app.pos_to_db(1) == 6.0
+assert abs(waves.pos_to_db(waves.db_to_pos(0.0))) < 1e-9 and waves.pos_to_db(0) == -math.inf and waves.pos_to_db(1) == 6.0
 assert dsp.loud_range(np.pad(ones, ((100, 100), (0, 0)))) == (100, 44200)
 assert len(dsp.resample(np.zeros((48000, 1), 'float32'), 48000)) == 44100
-assert app.fmt_time(0) == 'Off' and app.fmt_time(1500) == '1.50 s' and app.fmt_hz(20000, slot.LPF_OFF) == 'Off'
+assert waves.fmt_time(0) == 'Off' and waves.fmt_time(1500) == '1.50 s' and waves.fmt_hz(20000, slot.LPF_OFF) == 'Off'
 
 # fit-to-RAM: Cut only touches pads that have it on; then only the largest pads get downsampled (user says yes)
 app.messagebox.askyesno = lambda *a, **k: True
@@ -418,14 +420,14 @@ ui.uploads.add(kick, pad.params(), dict(id=650, name='K1', size=6000, channels=1
 ui.mem.state['tones'] = [dict(id=650, name='K1', size=6000, channels=1)]
 assert ui.device_text(pad)[0].startswith('✓ On the TR-8S as US 27')
 pad.end = 2500  # a shorter end marker: a different sample for the TR-8S
-assert ui.device_text(pad)[1] == app.WARN and 'near-duplicate' in ui.device_text(pad)[0]
+assert ui.device_text(pad)[1] == look.WARN and 'near-duplicate' in ui.device_text(pad)[0]
 assert '2nd copy' in ui.device_text(pad, short=True)[0]
 popups = []
 app.messagebox.showinfo = lambda *a, **k: popups.append(a[1])
 ui.assign([kick], 1)  # loading the file again takes the settings it has on the TR-8S
 assert popups and 'Already on the TR-8S' in popups[-1] and 'US 27' in popups[-1] and 'near-duplicate' in popups[-1]
 app.messagebox.showinfo = lambda *a, **k: None
-assert ui.slots[1].end == 3000 and ui.slots[1].fade_out == 20.0 and ui.device_text(ui.slots[1])[1] == app.ACCENT
+assert ui.slots[1].end == 3000 and ui.slots[1].fade_out == 20.0 and ui.device_text(ui.slots[1])[1] == look.ACCENT
 ui.browser.fill()
 k2 = os.path.join(pack, 'Kicks', 'k2.wav')
 for folder in (f'd:{pack}|', f'd:{pack}|Kicks'):  # rows are made when a folder is opened
@@ -690,7 +692,7 @@ click(ui.pads[0]['cv'], 'b:fit')
 assert ui.slots[0].fit
 click(ui.pads[0]['cv'], 'b:clear')
 assert ui.slots[0].audio is None
-ui.size_menu.invoke(app.ZOOMS.index(1.2))  # the Size dropdown
+ui.size_menu.invoke(look.ZOOMS.index(1.2))  # the Size dropdown
 assert ui.zoom == 1.2 and any(it['text'] == 'Size 120% ▾' for it in ui.bar.items)
 ui.set_zoom(1.0)
 root.withdraw()

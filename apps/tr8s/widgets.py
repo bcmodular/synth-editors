@@ -1,0 +1,251 @@
+"""The controls the windows share: buttons, button bars, wrapping text and the knob."""
+import math
+import re
+import tkinter as tk
+
+from config import MAC
+from look import ACCENT, BG, DIM, F, HOVER, PANEL, RAISED, SS, TEXT, UNUSED, USED, px
+from waves import smooth
+
+
+class LabelButton(tk.Label):
+    """A tk.Button look-alike for macOS, where native buttons ignore their colors."""
+
+    def __init__(self, parent, command=None, activebackground=HOVER, activeforeground=TEXT, **kw):
+        super().__init__(parent, **kw)
+        self.command, self.over = command, False
+        # a Label shows its active colors by itself while its state is 'active'
+        super().config(activebackground=activebackground, activeforeground=activeforeground, disabledforeground=DIM)
+        self.bind('<Enter>', lambda e: self.hover(True))
+        self.bind('<Leave>', lambda e: self.hover(False))
+        self.bind('<ButtonRelease-1>', self.release)
+
+    def configure(self, cnf=None, **kw):
+        if 'command' in kw:
+            self.command = kw.pop('command')
+            if not kw and cnf is None:
+                return None
+        return super().configure(cnf, **kw)
+
+    config = configure
+
+    def hover(self, on):
+        self.over = on
+        if str(self['state']) != 'disabled':
+            self.config(state='active' if on else 'normal')
+
+    def release(self, e):
+        """Like a button: runs only if the pointer is still on it when the mouse button is let go."""
+        if 0 <= e.x < self.winfo_width() and 0 <= e.y < self.winfo_height():
+            self.invoke()
+
+    def invoke(self):
+        if self.command and str(self['state']) != 'disabled':
+            return self.command()
+
+
+def button(parent, text, cmd, **kw):
+    return (LabelButton if MAC else tk.Button)(parent, text=text, command=cmd, **{**dict(relief='flat', bd=0, bg=RAISED, fg=TEXT, font=F['base'],
+                     activebackground=HOVER, activeforeground=TEXT, padx=7, pady=2, cursor='hand2'), **kw})
+
+
+class ButtonBar(tk.Canvas):
+    """Buttons, texts, images and widgets in a row that wraps when narrow, drawn on one canvas. Windows repaints
+    every real widget on each resize step (~1.5 ms each), so groups of buttons are drawn instead of being widgets."""
+
+    def __init__(self, parent, bg, gap=4, font='base'):
+        super().__init__(parent, bg=bg, highlightthickness=0, height=1)
+        self.bg, self.gap, self.font, self.items, self.lit, self.drawn = bg, gap, font, [], set(), None
+        self.bind('<Configure>', lambda e: self.lay())
+        self.bind('<Button-1>', self.click)
+        self.tag_bind('btn', '<Enter>', lambda e: self.hover(True))
+        self.tag_bind('btn', '<Leave>', lambda e: self.hover(False))
+
+    def add(self, text='', cmd=None, key=None, image=None, widget=None, fg=TEXT, font=None, gap=None):
+        """A button when cmd is given, else a text (or image / embedded widget). gap: space before it."""
+        self.items.append(dict(text=text, cmd=cmd, key=key or text, image=image, widget=widget, fg=fg,
+                               font=font, gap=self.gap if gap is None else gap))
+        self.drawn = None
+
+    def clear(self):
+        self.items, self.drawn = [], None
+
+    def light(self, key, on):
+        (self.lit.add if on else self.lit.discard)(key)
+        self.drawn = None
+        self.lay()
+
+    def lay(self):
+        w = self.winfo_width()
+        state = (w, tuple(sorted(map(str, self.lit))), F['base'].actual('size'), len(self.items))
+        if w < 2 or state == self.drawn:
+            return
+        self.drawn = state
+        self.delete('all')
+        bh = F['base'].metrics('linespace') + px(6)
+        pos, x, y, row = [], 0, 0, 0
+        for it in self.items:
+            font = F[it['font'] or self.font]
+            iw, ih = ((it['image'].width(), it['image'].height()) if it['image'] else
+                      (it['widget'].winfo_reqwidth(), it['widget'].winfo_reqheight()) if it['widget'] else
+                      (font.measure(it['text']) + (px(14) if it['cmd'] else 0), bh if it['cmd'] else font.metrics('linespace')))
+            if x and x + it['gap'] + iw > w:
+                x, y, row = 0, y + row + self.gap, 0
+            x += it['gap'] if x else 0
+            pos.append((it, x, y, iw, ih, font))
+            x, row = x + iw, max(row, ih)
+        rows = {}
+        for it, x, y, iw, ih, font in pos:  # vertical centre of each wrapped line
+            rows[y] = max(rows.get(y, 0), ih)
+        for it, x, y, iw, ih, font in pos:
+            cy = y + rows[y] / 2
+            if it['image']:
+                self.create_image(x, cy, image=it['image'], anchor='w')
+            elif it['widget']:
+                self.create_window(x, cy, window=it['widget'], anchor='w')
+            elif it['cmd']:
+                on = it['key'] in self.lit
+                tag = f'b:{self.items.index(it)}'
+                self.create_rectangle(x, cy - ih / 2, x + iw, cy + ih / 2, width=0, fill=ACCENT if on else RAISED,
+                                      tags=(tag, 'btn', 'face', 'lit' if on else 'off'))
+                self.create_text(x + iw / 2, cy, text=it['text'], fill='#111' if on else TEXT, font=font,
+                                 tags=(tag, 'btn'))
+            else:
+                self.create_text(x, cy, text=it['text'], fill=it['fg'], font=font, anchor='w')
+        h = max((y + ih for y, ih in rows.items()), default=0)
+        if int(self.cget('height')) != h:
+            self.config(height=h)
+
+    def tag(self):
+        return next((t for t in self.gettags('current') if t.startswith('b:')), None)
+
+    def click(self, e):
+        t = self.tag()
+        if t:
+            self.items[int(t[2:])]['cmd']()
+
+    def hover(self, on):
+        t = self.tag()
+        self.config(cursor='hand2' if on else '')
+        for item in self.find_withtag(t) if t else ():
+            if 'off' in self.gettags(item):
+                self.itemconfig(item, fill=HOVER if on else RAISED)
+
+
+def wrap(label):
+    """Let a label's text wrap to its current width instead of being cut off."""
+    def fit(e):
+        w = max(100, e.width - 20)
+        if str(label.cget('wraplength')) != str(w):  # ttk labels report '' until set
+            label.config(wraplength=w)
+    label.bind('<Configure>', fit)
+    return label
+
+
+def put(w, **kw):
+    """configure() only what changed: Tk redraws a widget on every configure, even to the same value."""
+    kw = {k: v for k, v in kw.items() if str(w.cget(k)) != str(v)}
+    if kw:
+        w.config(**kw)
+
+
+class Legend(tk.Text):
+    """Wrapping text whose color words show their color: {green}, {yellow} and {orange-text} as text in that color,
+    {orange} like a lit (orange) button. Read-only; as many lines tall as the text needs at the current width."""
+
+    def __init__(self, parent, bg, fg=DIM, font='base', text=''):
+        super().__init__(parent, bg=bg, fg=fg, font=F[font], wrap='word', relief='flat', bd=0, highlightthickness=0,
+                         height=1, cursor='arrow', takefocus=0, padx=0, pady=0)
+        self.tag_configure('green', foreground=USED)
+        self.tag_configure('yellow', foreground=UNUSED)
+        self.tag_configure('orange', background=ACCENT, foreground='#111')
+        self.tag_configure('orange-text', foreground=ACCENT)
+        self.bind('<Configure>', lambda e: self.fit())
+        self.show(text)
+
+    def show(self, text, fg=None):
+        self.config(state='normal', **({'fg': fg} if fg else {}))
+        self.delete('1.0', 'end')
+        for k, part in enumerate(re.split(r'\{(green|yellow|orange|orange-text)\}', text)):
+            word = part.split('-')[0]
+            self.insert('end', part if k % 2 == 0 else f' {word} ' if part == 'orange' else word,  # plain spaces: Tk 9 breaks the line at others
+                        () if k % 2 == 0 else (part,))
+        self.config(state='disabled')
+        self.fit()
+
+    def fit(self):
+        lines = self.count('1.0', 'end', 'displaylines') or (1,)
+        if int(self.cget('height')) != max(1, lines[0]):
+            self.config(height=max(1, lines[0]))
+
+
+def light(b, on):
+    """Orange box while a feature is on."""
+    put(b, bg=ACCENT if on else RAISED, fg='#111' if on else TEXT, activebackground=ACCENT if on else HOVER)
+
+
+def touchpad_dy(delta):
+    """Vertical pixels of a <TouchpadScroll> event: the low 16 bits of its delta, signed (the high ones are dx)."""
+    dy = delta & 0xffff
+    return dy - 0x10000 if dy & 0x8000 else dy
+
+
+def bind_touchpad(bind, act):
+    """Tk 9 sends trackpad scrolling as its own event, not as <MouseWheel>; Tk 8.6 does not know the event."""
+    try:
+        bind('<TouchpadScroll>', lambda e: act(e, touchpad_dy(e.delta)), add='+')
+    except tk.TclError:
+        pass
+
+
+class Knob(tk.Canvas):
+    """Drag up/down, mouse wheel or arrow keys to turn; double-click resets."""
+    S, H = px(62), px(90)  # dial size, whole height with the texts
+
+    def __init__(self, parent, label, to_val, to_pos, fmt, get, put, default, color, on_change):
+        super().__init__(parent, width=self.S, height=self.H, bg=BG, highlightthickness=0, takefocus=1,
+                         cursor='sb_v_double_arrow')
+        self.bind('<FocusIn>', lambda e: self.draw())  # the focused knob's name turns orange (keys turn it)
+        self.bind('<FocusOut>', lambda e: self.draw())
+        self.label, self.to_val, self.to_pos, self.fmt = label, to_val, to_pos, fmt
+        self.get, self.put, self.default, self.color, self.on_change = get, put, default, color, on_change
+        self.bind('<Button-1>', self.press)
+        self.bind('<B1-Motion>', lambda e: self.turn(self.p0 + (self.y0 - e.y) / 150))
+        self.bind('<Double-Button-1>', lambda e: self.value(self.default))
+        self.bind('<MouseWheel>', lambda e: self.turn(self.to_pos(self.get()) + (0.02 if e.delta > 0 else -0.02)))
+        bind_touchpad(self.bind, lambda e, dy: self.turn(self.to_pos(self.get()) + dy / 300))
+        for key, d in (('<Up>', .02), ('<Right>', .02), ('<Down>', -.02), ('<Left>', -.02)):
+            self.bind(key, lambda e, d=d: self.turn(self.to_pos(self.get()) + d))
+        self.draw()
+
+    def press(self, e):
+        self.focus_set()
+        self.y0, self.p0 = e.y, self.to_pos(self.get())
+
+    def turn(self, p):
+        self.value(self.to_val(max(0.0, min(1.0, p))))
+
+    def value(self, v):
+        self.put(v)
+        self.draw()
+        self.on_change()
+
+    def draw(self):
+        self.delete('all')
+        s, p = self.S, self.to_pos(self.get())
+        cx, cy, r = s / 2 * SS, (s / 2 + px(8)) * SS, (s / 2 - px(12)) * SS
+        box = (cx - r, cy - r, cx + r, cy + r)
+
+        def paint(d):
+            inner = r - px(7) * SS
+            d.ellipse((cx - inner, cy - inner, cx + inner, cy + inner), fill=PANEL)
+            d.arc(box, 135, 405, fill=RAISED, width=px(4) * SS)
+            if p > 0.005:
+                d.arc(box, 135, 135 + 270 * p, fill=self.color, width=px(4) * SS)
+            ang = math.radians(135 + 270 * p)
+            d.line((cx, cy, cx + (r - px(2) * SS) * math.cos(ang), cy + (r - px(2) * SS) * math.sin(ang)),
+                   fill=TEXT, width=px(2) * SS)
+        smooth(self, s, s + px(8), paint)
+        self.create_text(s / 2, px(8), text=self.label, fill=ACCENT if self.focus_get() is self else DIM,
+                         font=F['small_bold'])
+        self.create_text(s / 2, self.H - px(12), text=self.fmt(self.get()), fill=TEXT, font=F['base'])

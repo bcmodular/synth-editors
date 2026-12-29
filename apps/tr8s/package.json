@@ -1,0 +1,19 @@
+{
+  "name": "@synth-editors/tr8s",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Builds and tries out sample kits for the Roland TR-8S (a Python app; based on TR8orS Kit Loader by Luka Margiani)",
+  "author": "BC Modular",
+  "license": "MIT",
+  "scripts": {
+    "dev": ".venv/bin/python app.py",
+    "selftest": ".venv/bin/python selftest.py"
+  },
+  "build": {
+    "appId": "com.bcmodular.tr8skitloader",
+    "productName": "TR-8S Kit Loader",
+    "mac": {
+      "category": "public.app-category.music"
+    }
+  }
+}

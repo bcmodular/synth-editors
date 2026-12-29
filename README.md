@@ -47,6 +47,7 @@ npm run dev:h12      # H12 target switcher
 npm run dev:s1       # S-1 editor
 npm run dev:wing     # Wing chat control (finds the desk on the network)
 npm run dev:x32      # X32 chat control (frozen)
+npm run dev:tr8s     # TR-8S Kit Loader (Python: set it up first, apps/tr8s/README.md)
 npm test             # Vitest
 npm run typecheck
 ```
@@ -56,12 +57,12 @@ To install the TB-3 Editor without Node, or to package a release, see
 every feature. SP40MORE, the SP-404 MK2 editor, has its own [README](apps/sp404/README.md) (installing, releasing) and
 [user guide](apps/sp404/docs/user-guide.md).
 
-On a Mac, the four editors and the H12 Target Switcher can also be installed in `/Applications` as apps with their
+On a Mac, the four editors, the H12 Target Switcher and the TR-8S Kit Loader can also be installed in `/Applications` as apps with their
 own names and icons (a run from the checkout shows as "Electron"), and kept up to date on every push:
 
 ```bash
 git config core.hooksPath .githooks   # once: each push repackages the apps it changes, in the background
-npm run package:local                 # all five now (or: npm run package:local -- tb3 sp404)
+npm run package:local                 # all six now (or: npm run package:local -- tb3 sp404)
 ```
 
 A running app is never replaced: its new build waits and goes in once the app has quit, at the next push (or, for

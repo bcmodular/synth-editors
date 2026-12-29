@@ -49,16 +49,16 @@ npm run test:e2e:s1                               # Playwright against a fake S-
 TB3_PORT="H12MIDI-Pro Port 4" npm run test:tb3    # Playwright against the real TB-3 (restores its sound afterwards)
 npm run test:jv2080                               # the same against the real JV-2080 (JV_PORT, default H12 Port 5)
 npm run test:h12                                  # the read-only check on the real H12
-apps/tr8s/run-mac.command                         # TR-8S Kit Loader (Python: setup in apps/tr8s/README.md)
-(cd apps/tr8s && .venv/bin/python selftest.py)    # its self-test, without a TR-8S; npm test doesn't cover it
+npm run dev:tr8s                                  # TR-8S Kit Loader (Python: setup in apps/tr8s/README.md)
+npm run test:tr8s                                 # its self-test, without a TR-8S; npm test doesn't cover it
 npm run test:x32                                  # read-only checks on the real X32 (test:wing for the Wing)
 ```
 
-The four editors and the H12 app are also installed in `/Applications` as packaged apps (TB-3 Editor, JV-2080
-Editor, SP40MORE, S-1 Editor, H12 Target Switcher); the H12 deck's Launch App key opens the editors.
+The four editors, the H12 app and the TR-8S Kit Loader are also installed in `/Applications` as packaged apps (TB-3
+Editor, JV-2080 Editor, SP40MORE, S-1 Editor, H12 Target Switcher, TR-8S Kit Loader); the H12 deck's Launch App key opens the editors.
 `.githooks/pre-push` (`git config core.hooksPath .githooks`) repackages the apps a push changes, in the background
 (`scripts/package-local.mjs`, log in `~/Library/Logs/synth-editors-package.log`); `npm run package:local` does all
-five at once. A running app keeps its old build until it has quit.
+six at once. A running app keeps its old build until it has quit.
 
 The e2e tests run with the window hidden and out of the Dock; `E2E_SHOW=1` shows it, to watch a test.
 A change is done when the unit tests, the typecheck and the changed app's e2e suite pass (and its hardware suite, if
@@ -114,7 +114,9 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - Keep the credit and licence: `apps/tr8s/LICENSE` has Luka Margiani's MIT notice and covers only that folder. Never add
   the original's logo.
 - Not yet tested with a TR-8S. Don't send, delete or optimise on it until the user has made a backup.
-- It isn't an npm workspace, and `package:local` doesn't package it.
+- `package:local` packages it with its own script, `apps/tr8s/mac/package.py`: the Python and libraries of its `.venv`
+  go into the bundle, started by `mac/launcher.c`. A new Python file has to be added to `CODE` there. Its version is in
+  both `package.json` and `app.py`.
 
 ## Conventions
 

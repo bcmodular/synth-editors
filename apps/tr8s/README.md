@@ -88,7 +88,7 @@ memory you are using, so kits never fail to load because the memory is full.
 
 ## Install
 
-There is no ready-made app: run it from source, as in [Building from source](#building-from-source).
+There is no download: run it from source or make a Mac app of it, as in [Building from source](#building-from-source).
 
 ### For USB: install the Roland driver
 
@@ -402,6 +402,19 @@ Then double-click `run-mac.command`, or run `.venv/bin/python app.py`. Settings 
 **Base kit ▾** chooses the kit whose settings (outputs, effects, tune, decay…) new `.t8k` files start from. Sending a
 new kit over USB still keeps the settings of the slot it goes into.
 
+### As a Mac app
+
+From the root of the repo, once the steps above are done:
+
+```bash
+npm run package:local -- tr8s
+```
+
+This builds **TR-8S Kit Loader** with the Python and libraries in `.venv`, and installs it in `/Applications`. The app
+needs nothing else, and shares its settings with a run from source. If it is running, the new build goes in after it has
+quit, the next time apps are packaged. It is made for the Mac it is built on and isn't notarized, so it isn't meant for
+passing on. macOS may ask again after an update whether it can read your sample drive.
+
 ### Building on Windows
 
 To build the one-file `.exe` (written to `dist\`):
@@ -428,6 +441,7 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 | `output.py` | The sound output the app plays through |
 | `library.py` | The saved index of the sample library, kit folders and memory accounting |
 | `sounds.py` | What a sample is, from its name, and which pad it suits |
+| `mac/` | Building the Mac app: `package.py`, and the program that starts it (`launcher.c`) |
 | `selftest.py` | End-to-end tests without hardware |
 | `assets/` | The icon (`logo.png`, and `icon.ico` for Windows) |
 | `docs/TECHNICAL.md` | The file format, the USB protocol and the hardware findings |

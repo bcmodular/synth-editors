@@ -5,6 +5,7 @@ Without a file it uses a made-up kit: that checks the code, but not that real TR
 3. pad rendering (markers, fades, de-click, filters, mono, Fit, 22k) and the fit-to-RAM logic behave,
 4. SD export writes the kit and its samples to the two chosen folders."""
 import hashlib
+import json
 import math
 import os
 import sys
@@ -15,6 +16,9 @@ import numpy as np
 
 import app
 import t8k
+
+with open(os.path.join(os.path.dirname(os.path.abspath(app.__file__)), 'package.json'), encoding='utf-8') as f:
+    assert json.load(f)['version'] == app.VERSION  # the packaged app shows the first, the window the second
 
 # USB protocol encoding (Roland SysEx), checked against addresses from Roland's own TR-8S config
 import tr8s_usb as usb  # noqa: E402

@@ -1,4 +1,4 @@
-// Packages the editors and the H12 app as Mac apps for this computer and installs them in /Applications, so they run
+// Packages the editors, the H12 app and the TR-8S Kit Loader as Mac apps for this computer and installs them in /Applications, so they run
 // under their own names and icons (a run from the checkout shows as "Electron"). Each build records where this
 // checkout is (package.json › checkout), which the packaged H12 app needs to find the editors (electron/editors.cjs).
 //
@@ -79,17 +79,31 @@ function run(cmd, args, cwd) {
   if (r.status !== 0) throw new Error(`${cmd} ${args[0]} failed`);
 }
 
-// Builds one app's page and its bundle onto the stage, then installs it. Returns what happened, in words.
-function packageApp(id) {
+// The TR-8S Kit Loader is a Python app: its own script makes the bundle, from the Python set up in its folder.
+function buildPython(id) {
+  const cwd = local.appDir(id);
+  const python = path.join(cwd, ".venv", "bin", "python");
+  if (!fs.existsSync(python)) throw new Error(`its Python isn't set up: see apps/${id}/README.md`);
+  run(python, ["mac/package.py", local.stageDir(id)], cwd);
+}
+
+// An Electron app: its page, then the bundle.
+function buildElectron(id) {
   const cwd = local.appDir(id);
   const arch = process.arch === "arm64" ? "--arm64" : "--x64";
   const out = `-c.directories.output=${local.stageDir(id)}`;
   const checkout = `-c.extraMetadata.checkout=${ROOT}`;
   const builder = ["electron-builder", "--mac", "dir", arch, "--publish", "never", out, checkout];
+  run("npx", ["vite", "build"], cwd);
+  run("npx", builder, cwd);
+}
+
+// Builds one app onto the stage, then installs it. Returns what happened, in words.
+function packageApp(id) {
   try {
     fs.utimesSync(LOCK, new Date(), new Date()); // still alive
-    run("npx", ["vite", "build"], cwd);
-    run("npx", builder, cwd);
+    if (id === "tr8s") buildPython(id);
+    else buildElectron(id);
     return OUTCOME[local.installStaged(id)];
   } catch (e) {
     return `FAILED (${e.message})`;

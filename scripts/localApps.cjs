@@ -1,4 +1,4 @@
-// The editors and the H12 app as packaged Mac apps on this computer: where a build waits (the stage), where it is
+// The editors, the H12 app and the TR-8S Kit Loader as packaged Mac apps on this computer: where a build waits (the stage), where it is
 // installed, and the move from one to the other. scripts/package-local.mjs builds them (the pre-push hook runs it),
 // and the H12 app's Editor key opens the editors (apps/h12/electron/editors.cjs). A running app is never replaced:
 // its build waits on the stage until the app has quit, and goes in the next time either of those two runs.
@@ -12,7 +12,7 @@ const path = require("node:path");
 const ROOT = path.resolve(__dirname, "..");
 // apps/<id>: what the H12 app's Editor key opens. The one list of them, which that app and its deck.json go by too.
 const EDITORS = require("../packages/editor-window/editors.json");
-const APPS = [...EDITORS, "h12"]; // everything packaged
+const APPS = [...EDITORS, "h12", "tr8s"]; // everything packaged
 const APPS_DIR = process.env.SYNTH_EDITORS_APPS ?? "/Applications";
 // Outside Documents: signing fails in a folder that syncs with iCloud.
 const STAGE = process.env.SYNTH_EDITORS_STAGE ?? path.join(os.homedir(), "Library", "Caches", "synth-editors");
@@ -28,9 +28,12 @@ const stagedApp = (id) =>
 const installedApp = (id) => path.join(APPS_DIR, `${productName(id)}.app`);
 const binary = (id) => path.join(installedApp(id), "Contents", "MacOS", productName(id));
 
-// When a bundle was built: its code's date (kept by the copy into place), 0 if there's no such bundle.
+// When a bundle was built, 0 if there's no such bundle: the date (kept by the copy into place) of an Electron app's
+// code, or of the file apps/tr8s/mac/package.py leaves in the Python one.
+const DATED = ["app.asar", "built"];
 const builtAt = (app) =>
-  fs.statSync(path.join(app, "Contents", "Resources", "app.asar"), { throwIfNoEntry: false })?.mtimeMs ?? 0;
+  Math.max(...DATED.map((name) =>
+    fs.statSync(path.join(app, "Contents", "Resources", name), { throwIfNoEntry: false })?.mtimeMs ?? 0));
 
 // Whether the installed app is running (any process started from inside its bundle).
 function running(id) {

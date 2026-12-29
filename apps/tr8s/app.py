@@ -2811,7 +2811,25 @@ def take_over_settings():
         shutil.copytree(old, new)
 
 
+def check():
+    """For the packaged app's build (mac/package.py): fails if a part that is only loaded when needed is missing."""
+    import rtmidi
+    root = TkinterDnD.Tk()
+    root.withdraw()
+    Image.open(os.path.join(ASSETS, 'logo.png')).load()
+    rtmidi.get_compiled_api()
+    outputs = len(output.sound().query_devices())
+    missing = [m.__name__ for m in (np, sf, signal, rtmidi) if not m.__file__.startswith(sys.prefix)]
+    if missing:
+        raise SystemExit(f'Loaded from outside the app: {missing}')
+    print(f'{APP} {VERSION}: Python {sys.version.split()[0]}, Tk {root.tk.call("info", "patchlevel")}, '
+          f'{outputs} sound devices, all parts load')
+    root.destroy()
+
+
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--check']:
+        sys.exit(check())
     take_over_settings()
     root = TkinterDnD.Tk()
     App(root)

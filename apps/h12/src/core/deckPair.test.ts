@@ -32,7 +32,7 @@ describe("leftKeys", () => {
   it("lights the chosen device and marks the one the keys play", () => {
     const keys = leftKeys(SLOTS, { ...on("TB-3"), chosen: "JV-2080" });
     expect(lit(keys)).toEqual([at("JV-2080")]);
-    expect(keys[at("TB-3")]).toMatchObject({ sub: "keys", lit: false });
+    expect(keys[at("TB-3")]).toMatchObject({ dot: true, lit: false });
     expect(keys[at("JV-2080")]?.sub).toBeUndefined();
   });
 
@@ -55,13 +55,13 @@ describe("rightKeys", () => {
     expect(labels(keys)).toEqual(["▼", "ch 8", "▲", "Pedal", "Editor", "External", "Free", "", "", "", "", "", "", "",
       ""]);
     expect(keys[4]).toMatchObject({ kind: "editor", sub: "JV-2080", enabled: true });
-    expect(keys[1]).toMatchObject({ kind: "keys", sub: "keys", lit: true, name: "Keys play JV-2080, ch 8" });
+    expect(keys[1]).toMatchObject({ kind: "keys", dot: true, lit: true, name: "Keys play JV-2080, ch 8" });
   });
 
   it("shows the chosen device, with Keys → here unlit on the channel it was last on, between ▼ and ▲", () => {
     const keys = rightKeys(SLOTS, { ...on("TB-3"), chosen: "JV-2080", last: { "JV-2080": "ch 8" } });
     expect(labels(keys.slice(0, 3))).toEqual(["▼", "ch 8", "▲"]);
-    expect(keys[1]).toMatchObject({ kind: "keys", sub: "→ here", lit: false, name: "Keys to JV-2080, ch 8" });
+    expect(keys[1]).toMatchObject({ kind: "keys", sub: "→ here", dot: false, lit: false, name: "Keys to JV-2080, ch 8" });
   });
 
   it("puts Keys → here in the same place for a device without variants, between two blank keys", () => {
@@ -106,12 +106,12 @@ describe("DAW chosen", () => {
     expect(labels(rightKeys(SLOTS, state({ off: true }))).filter(Boolean)).toEqual(["Reaper"]); // nothing chosen yet
   });
 
-  it("lights DAW only while it's chosen, with \"keys\" under it while the keys go there", () => {
-    expect(leftKeys(SLOTS, daw)[14]).toMatchObject({ lit: true, sub: "keys" });
+  it("lights DAW only while it's chosen, with a dot while the keys go there", () => {
+    expect(leftKeys(SLOTS, daw)[14]).toMatchObject({ lit: true, dot: true });
     const elsewhere = leftKeys(SLOTS, { ...daw, chosen: "TB-3" });
-    expect(elsewhere[14]).toMatchObject({ lit: false, sub: "keys" });
+    expect(elsewhere[14]).toMatchObject({ lit: false, dot: true });
     expect(elsewhere.filter((k) => k.lit).map((k) => k.label)).toEqual(["TB-3"]);
-    expect(leftKeys(SLOTS, on("TB-3"))[14]).toMatchObject({ lit: false, sub: undefined });
+    expect(leftKeys(SLOTS, on("TB-3"))[14]).toMatchObject({ lit: false, dot: false });
   });
 
   it("stays on Reaper if the keys go to a synth from elsewhere, until one is chosen", () => {

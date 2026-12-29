@@ -71,7 +71,7 @@ test("a press on the deck chooses a synth, and only the changed keys are redrawn
   const chosen = await quiet(r.page);
   await keysTo(r.page, "TR-8S");
   await expect(deckResult(r.page)).toContainText("Switched to TR-8S");
-  // "keys" moves from under TB-3 to under TR-8S. On the strip, the channel (16) and the H12, writing then ready (18).
+  // The dot moves from TB-3 to TR-8S. On the strip, the channel (16) and the H12, writing then ready (18).
   await expect.poll(async () => redrawn(await imagesSince(r.page, chosen)))
     .toEqual(redrawn([idOf("TB-3"), idOf("TR-8S"), 16, 18]));
 });
@@ -81,7 +81,7 @@ test("a click in the app shows on the deck", async () => {
   const before = await onTb3(r.page);
   await keyOnScreen(r.page, /^DAW /).click();
   await expect(keyOnScreen(r.page, /^DAW /)).toHaveAttribute("aria-pressed", "true");
-  // TB-3 (still chosen, no longer "keys") and DAW (id 3, bottom right; maybe pending first) change, and so does the
+  // TB-3 (still chosen, without its dot now) and DAW (id 3, bottom right; maybe pending first) change, and so does the
   // strip: DAW, no sync, writing then ready (16–18).
   await expect.poll(async () => redrawn(await imagesSince(r.page, before)))
     .toEqual(redrawn([idOf("TB-3"), 3, 16, 17, 18]));

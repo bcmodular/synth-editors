@@ -15,7 +15,7 @@ describe("brands", () => {
     expect(accentOf(key({ brand: "aira" }))).toBe(BRANDS.aira!.colour);
     expect(accentOf(key({ kind: "step", brand: "jv" }))).toBe(BRANDS.jv!.colour);
     expect(accentOf(key({ kind: "sync", brand: "jv" }))).toBe("#ffb347");
-    expect(accentOf(key({ kind: "off" }))).toBe("#d4d5da");
+    expect(accentOf(key({ kind: "off", brand: "reaper" }))).toBe("#d4d5da");
     expect(brandOf("nobody").maker).toBe("");
   });
 

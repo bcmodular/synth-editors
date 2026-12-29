@@ -44,7 +44,7 @@ row 2. **DAW** is in the left deck's bottom right. Beside the left deck's keys, 
 and the H12's state.
 **DAW** (off, in the code): the keys and the pedal reach no synth, for when the DAW or another app plays from the
 Launchkey's own USB port. Off writes only the two inputs' routing (to nothing) and leaves the mappers as they are, so
-the next target keeps the pedal CC. The key marked **keys** is the target the H12 is set to now, worked out by reading its
+the next target keeps the pedal CC. The key with a dot is the target the H12 is set to now, worked out by reading its
 settings back. Keys → here for another (clicked, or pressed on the deck):
 
 ![The Deck tab: the keys on the JV-2080's channel 8](docs/images/targets.png)

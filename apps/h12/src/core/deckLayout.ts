@@ -108,6 +108,7 @@ export interface KeyView {
   name: string; // the accessible name of the on-screen key
   brand?: string; // a device's key, and its ▼ ▲: its maker's look (deck/brands.ts)
   lit: boolean;
+  dot?: boolean; // a dot in the corner: the keys and the pedal play this one
   enabled: boolean;
   dead?: boolean; // can't be pressed whatever the H12 is doing (▼ on the first channel): greyed on the deck too
   pending?: boolean; // pressed, and its write is under way
@@ -182,7 +183,7 @@ export function topKey(d: DeckDevice, s: DeckState): KeyView {
 // No synth: the keys and the pedal reach nothing on the H12, for the DAW playing from the Launchkey's own USB port.
 export function offKey(s: DeckState): KeyView {
   const hint = "no synth: the keys go to the DAW over the Launchkey's USB";
-  return { kind: "off", label: "DAW", hint, name: `DAW (${hint})`, lit: s.off, enabled: s.ready && !s.busy };
+  return { kind: "off", label: "DAW", brand: "reaper", hint, name: `DAW (${hint})`, lit: s.off, enabled: s.ready && !s.busy };
 }
 
 export function pedalKey(s: DeckState): KeyView {

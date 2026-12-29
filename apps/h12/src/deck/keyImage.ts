@@ -23,10 +23,13 @@ interface Draw {
   px: number;
 }
 
-// A device key that isn't lit: a hairline outline in its maker's colour, faint, a hint of the frame it gets when lit.
+const OUTLINED: ReadonlySet<KeyView["kind"]> = new Set(["device", "off"]);
+
+// A device key, or DAW, that isn't lit: a hairline outline in its maker's colour, faint, a hint of the frame it gets
+// when lit.
 // One pixel on the deck (wider in the window's larger pictures, in proportion).
 function outline({ ctx, k, px }: Draw) {
-  if (k.kind !== "device" || !k.enabled) return;
+  if (!OUTLINED.has(k.kind) || !k.enabled) return;
   const w = Math.max(1, Math.round(px / 85));
   ctx.lineWidth = w;
   ctx.strokeStyle = accentOf(k);
@@ -163,7 +166,7 @@ function subRow({ k, px }: Draw): Row[] {
 
 // The name: the model's logo if there is one (smaller under a maker's), else its lettering.
 function nameRows(d: Draw, logos: KeyLogos, under: boolean): Row[] {
-  if (logos.own) return [logoRow(d, logos.own, d.px * (under ? 0.34 : 0.5))];
+  if (logos.own) return [logoRow(d, logos.own, d.px * (under ? 0.34 : 0.62))];
   return labelRows(d, under ? 0.2 : 0.22);
 }
 
@@ -198,6 +201,19 @@ function drawRows(d: Draw, logos: KeyLogos) {
   centred(d, rows, { from: d.px * NAME_AT, to: d.px * NAME_AT });
 }
 
+// A dot in the top right corner, inside a lit key's frame: the keys play this one.
+const DOT_IN = 0.14; // its middle, from the key's edges
+const DOT_RADIUS = 0.048;
+
+function dot({ ctx, k, px }: Draw) {
+  if (!k.dot) return;
+  const at = px * (0.5 - DOT_IN);
+  ctx.beginPath();
+  ctx.arc(at, -at, px * DOT_RADIUS, 0, 2 * Math.PI);
+  ctx.fillStyle = "#ffffff";
+  ctx.fill();
+}
+
 // The key on a canvas, `px` square, its picture turned by `turn` (the deck's screens need a quarter turn).
 export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROTATION): OffscreenCanvas {
   const canvas = new OffscreenCanvas(px, px);
@@ -208,6 +224,7 @@ export function drawKey(k: KeyView, px: number, logos: KeyLogos = {}, turn = ROT
   d.ctx.textAlign = "center";
   d.ctx.textBaseline = "middle";
   drawRows(d, logos);
+  dot(d);
   return canvas;
 }
 

@@ -23,9 +23,10 @@ pressed.
 
 - **Left: the synths.** Rows 1–2 have one key per device, the OXI among them, in the order of
   `apps/h12/src/deck.json`. The chosen one is lit, a frame and tint in its maker's colour (see **Brands and logos**),
-  and **keys** is under the one the keys and the pedal play (they can differ). Row 3 has four keys kept for Reaper's
+  and a dot in the corner marks the one the keys and the pedal play (they can differ). Row 3 has four keys kept for Reaper's
   instrument plugins, then **DAW** bottom right (no synth; called off in the code), which routes the keys to the DAW
-  straight away. It's lit in white when chosen, with **keys** under it while the keys go there. Choosing works whatever the H12 is doing.
+  straight away. It's lit in white when chosen, with the dot while the keys go there. Choosing works whatever the H12 is
+  doing.
 - **Right: the chosen synth.** With no synth chosen, it shows the one the keys play. The choice is kept across
   restarts (`src/deck/useChosen.ts`), so the right deck isn't blank at start-up with the keys on DAW.
   - **DAW** has one key there, **Reaper**, where Editor is: it opens Reaper, or brings it to the front on whichever
@@ -70,6 +71,7 @@ pressed.
   to theirs (wide capitals for the AIRA boxes, lower case for the Volcas). Its ▼ ▲ take the same colour; sync
   modes stay amber. No maker's logo is in this repo; to use them, put image files in `apps/h12/local/logos/`
   (gitignored) and restart `npm run dev:h12`:
+  - **Reaper's** (`reaper.png`, from its app's `main-mac.icns`) replaces the text of the DAW and Reaper keys.
   - **Makers' logos** (`roland-r.svg`, `korg.svg`, `behringer.svg`, `apple.svg`, as each brand's `logo` names them)
     replace the maker line, drawn in the key's colour at the brand's `logoSize` (Roland's R and Apple's larger):
     only the shape counts, so the black SVGs from Wikimedia Commons work as they are. `roland-r.svg` is the R alone,

@@ -1,9 +1,9 @@
 // The two decks side by side (docs/h12-deck.md › Layout): the left one chooses the synth, the right one has the keys
 // for the chosen synth. Pure, built from the keys in core/deckLayout.ts.
 //
-// Left: rows 1–2 the ten devices, in the order of src/deck.json, the chosen one lit and the one the keys play marked "keys"; row 3
-// four keys kept for Reaper's plugins, then DAW bottom right. Choosing a device writes nothing; its strip shows
-// what the keys play (channel, sync mode) and the H12.
+// Left: rows 1–2 the ten devices, in the order of src/deck.json, the chosen one lit and the one the keys play with a
+// dot; row 3 four keys kept for Reaper's plugins, then DAW bottom right. Choosing a device writes nothing; its strip
+// shows what the keys play (channel, sync mode) and the H12.
 // Right, for DAW: Reaper, on the Editor key. For the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
 // channel or mode it goes to on it, for a device with variants), Pedal, Editor (a device with an editor, ours or its maker's); row 2 its
 // sync modes, and its maker's app at the end for a device with both; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
@@ -43,19 +43,19 @@ const showsDaw = (s: DeckState): boolean => s.chosen === DAW || (s.off && !s.cho
 export const chosenDevice = (slots: readonly DeckDevice[], s: DeckState): DeckDevice | undefined =>
   (s.chosen === DAW ? undefined : slots.find((d) => d.label === s.chosen) ?? activeDevice(slots, s));
 
-// A device on the left: lit when chosen (choosing writes nothing, so it works whatever the H12 is doing), "keys"
-// under the one the keys play.
+// A device on the left: lit when chosen (choosing writes nothing, so it works whatever the H12 is doing), a dot
+// on the one the keys play.
 function deviceKey(d: DeckDevice, s: DeckState, chosen: DeckDevice | undefined): KeyView {
   const k = topKey(d, s);
   const plays = ownsActive(d, s.active);
-  return { ...k, lit: d === chosen, enabled: true, sub: plays ? "keys" : undefined,
+  return { ...k, lit: d === chosen, enabled: true, dot: plays,
     name: plays ? `${k.name}, the keys play it` : k.name };
 }
 
-// DAW, like a device: lit when the right deck is DAW's, "keys" under it while the keys go to the DAW.
+// DAW, like a device: lit when the right deck is DAW's, with a dot while the keys go to the DAW.
 function dawKey(s: DeckState): KeyView {
   const k = offKey(s);
-  return { ...k, lit: showsDaw(s), sub: s.off ? "keys" : undefined, name: s.off ? `${k.name}, the keys play it` : k.name };
+  return { ...k, lit: showsDaw(s), dot: s.off, name: s.off ? `${k.name}, the keys play it` : k.name };
 }
 
 export function leftKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
@@ -71,7 +71,7 @@ const editorKey = (d: DeckDevice): KeyView => ({ kind: "editor", label: "Editor"
   hint: `open the ${d.label} editor on the editor screen`, name: `Open the ${d.label} editor`, lit: false,
   enabled: true });
 
-const reaperKey: KeyView = { kind: "editor", label: "Reaper", hint: "open Reaper, or bring it to the front",
+const reaperKey: KeyView = { kind: "editor", label: "Reaper", brand: "reaper", hint: "open Reaper, or bring it to the front",
   name: "Open Reaper", lit: false, enabled: true };
 
 // The maker's app of a device whose Editor key opens ours.
@@ -91,7 +91,7 @@ function keysKey(d: DeckDevice, s: DeckState, variant?: string): KeyView {
   const plays = ownsActive(d, s.active);
   const what = variant ? `${d.label}, ${variant}` : d.label;
   const hint = plays ? "the keys play it" : `the Launchkey and the pedal to ${what}`;
-  return { kind: "keys", label: variant ?? "Keys", sub: plays && variant ? "keys" : "→ here", brand: d.brand, hint,
+  return { kind: "keys", label: variant ?? "Keys", sub: plays && variant ? undefined : "→ here", dot: plays, brand: d.brand, hint,
     name: `${plays ? "Keys play" : "Keys to"} ${what}`, lit: plays, enabled: s.ready && !s.busy };
 }
 

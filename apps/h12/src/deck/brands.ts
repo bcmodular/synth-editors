@@ -17,6 +17,8 @@ export interface Brand {
   case: "upper" | "lower" | "as-is";
 }
 
+const OFF = "#d4d5da"; // DAW
+
 const PLAIN: Brand = { maker: "", colour: "#39b5ff", weight: 650, stretch: "condensed", case: "as-is" };
 
 export const BRANDS: Readonly<Record<string, Brand>> = {
@@ -27,17 +29,16 @@ export const BRANDS: Readonly<Record<string, Brand>> = {
   sp: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#ff7a2f", weight: 750, stretch: "semi-expanded", case: "upper" },
   oxi: { maker: "", colour: "#e6e6e6", weight: 800, stretch: "expanded", case: "upper" },
   ipad: { maker: "", logo: "apple", logoSize: 0.3, colour: "#f5f5f7", weight: 500, stretch: "normal", case: "as-is" },
+  reaper: { ...PLAIN, colour: OFF }, // the DAW and Reaper keys: only the logo, if there is one (deck/logos.ts)
 };
 
 export const brandOf = (name: string | undefined): Brand => (name && BRANDS[name]) || PLAIN;
 
 const SYNC = "#ffb347";
-const OFF = "#d4d5da";
 
-// A key's accent: its brand's colour, amber for a sync mode, white for Off.
+// A key's accent: its brand's colour, amber for a sync mode, white for DAW.
 export function accentOf(k: KeyView): string {
   if (k.kind === "sync") return SYNC;
-  if (k.kind === "off") return OFF;
   return brandOf(k.brand).colour;
 }
 

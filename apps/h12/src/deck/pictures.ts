@@ -16,7 +16,7 @@ export const asShown = (keys: readonly KeyView[], ready: boolean): KeyView[] =>
 
 // What a picture shows, as a string: a picture is drawn again only when this changes.
 export const keyId = (k: KeyView): string => JSON.stringify([k.kind, k.label, k.brand, k.sub, k.lit, k.enabled, k.dead,
-  k.pending]);
+  k.pending, k.dot]);
 export const tileId = (t: StripTile): string => JSON.stringify(t);
 
 // The window's pictures are drawn at twice their size on screen, for sharp edges on a Retina display.

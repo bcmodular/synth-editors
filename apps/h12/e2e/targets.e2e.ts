@@ -62,6 +62,7 @@ test("turns the keys and the pedal off (DAW), and back on with the same pedal CC
   const before = (await settingWrites(r.page)).length;
   await daw(r.page).click();
   await expect(daw(r.page)).toHaveAttribute("aria-pressed", "true");
+  await expect(daw(r.page)).toHaveAccessibleName(/the keys play it/); // once it's written and read back
   expect((await settingWrites(r.page)).slice(before)).toEqual(["0:25", "0:26", "0:3"]);
   expect(await fakeSetting(r.page, "0:26")).toEqual([0]);
   await switchTo(r.page, "TB-3");

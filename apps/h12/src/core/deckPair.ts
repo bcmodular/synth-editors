@@ -52,11 +52,17 @@ function deviceKey(d: DeckDevice, s: DeckState, chosen: DeckDevice | undefined):
     name: plays ? `${k.name}, the keys play it` : k.name };
 }
 
+// DAW, like a device: lit when the right deck is DAW's, "keys" under it while the keys go to the DAW.
+function dawKey(s: DeckState): KeyView {
+  const k = offKey(s);
+  return { ...k, lit: showsDaw(s), sub: s.off ? "keys" : undefined, name: s.off ? `${k.name}, the keys play it` : k.name };
+}
+
 export function leftKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
   const keys = blanks();
   const chosen = chosenDevice(slots, s);
   slots.forEach((d, i) => (keys[i] = deviceKey(d, s, chosen)));
-  keys[DAW_KEY] = offKey(s);
+  keys[DAW_KEY] = dawKey(s);
   return keys;
 }
 

@@ -24,8 +24,8 @@ pressed.
 - **Left: the synths.** Rows 1–2 have one key per device, the OXI among them, in the order of
   `apps/h12/src/deck.json`. The chosen one is lit, a frame and tint in its maker's colour (see **Brands and logos**),
   and **keys** is under the one the keys and the pedal play (they can differ). Row 3 has four keys kept for Reaper's
-  instrument plugins, then **DAW** bottom right (no synth, lit in white; called off in the code), which routes the
-  keys to the DAW straight away. Choosing works whatever the H12 is doing.
+  instrument plugins, then **DAW** bottom right (no synth; called off in the code), which routes the keys to the DAW
+  straight away. It's lit in white when chosen, with **keys** under it while the keys go there. Choosing works whatever the H12 is doing.
 - **Right: the chosen synth.** With no synth chosen, it shows the one the keys play. The choice is kept across
   restarts (`src/deck/useChosen.ts`), so the right deck isn't blank at start-up with the keys on DAW.
   - **DAW** has one key there, **Reaper**, where Editor is: it opens Reaper, or brings it to the front on whichever

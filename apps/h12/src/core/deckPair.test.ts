@@ -106,6 +106,14 @@ describe("DAW chosen", () => {
     expect(labels(rightKeys(SLOTS, state({ off: true }))).filter(Boolean)).toEqual(["Reaper"]); // nothing chosen yet
   });
 
+  it("lights DAW only while it's chosen, with \"keys\" under it while the keys go there", () => {
+    expect(leftKeys(SLOTS, daw)[14]).toMatchObject({ lit: true, sub: "keys" });
+    const elsewhere = leftKeys(SLOTS, { ...daw, chosen: "TB-3" });
+    expect(elsewhere[14]).toMatchObject({ lit: false, sub: "keys" });
+    expect(elsewhere.filter((k) => k.lit).map((k) => k.label)).toEqual(["TB-3"]);
+    expect(leftKeys(SLOTS, on("TB-3"))[14]).toMatchObject({ lit: false, sub: undefined });
+  });
+
   it("stays on Reaper if the keys go to a synth from elsewhere, until one is chosen", () => {
     expect(chosenDevice(SLOTS, { ...on("TB-3"), chosen: DAW })).toBeUndefined();
     expect(pressRight(SLOTS, { ...daw, chosen: "TB-3" }, 4)).toEqual({ kind: "editor", editor: "tb3" });

@@ -52,16 +52,16 @@ describe("chosenDevice", () => {
 describe("rightKeys", () => {
   it("shows the JV-2080's ▼, Keys → here on its channel, ▲, Pedal and Launch App in row 1, its sync modes in row 2", () => {
     const keys = rightKeys(SLOTS, on("JV-2080", 8));
-    expect(labels(keys)).toEqual(["▼", "ch 8", "▲", "Pedal", "Launch App", "External", "Free", "", "", "", "", "", "", "",
+    expect(labels(keys)).toEqual(["▼", "Keys", "▲", "Pedal", "Launch App", "External", "Free", "", "", "", "", "", "", "",
       ""]);
     expect(keys[4]).toMatchObject({ kind: "editor", sub: undefined, name: "Open the JV-2080 editor", enabled: true });
-    expect(keys[1]).toMatchObject({ kind: "keys", dot: true, lit: true, name: "Keys play JV-2080, ch 8" });
+    expect(keys[1]).toMatchObject({ kind: "keys", sub: "ch 8", dot: true, lit: true, name: "Keys play JV-2080, ch 8" });
   });
 
   it("shows the chosen device, with Keys → here unlit on the channel it was last on, between ▼ and ▲", () => {
     const keys = rightKeys(SLOTS, { ...on("TB-3"), chosen: "JV-2080", last: { "JV-2080": "ch 8" } });
-    expect(labels(keys.slice(0, 3))).toEqual(["▼", "ch 8", "▲"]);
-    expect(keys[1]).toMatchObject({ kind: "keys", sub: "→ here", dot: false, lit: false, name: "Keys to JV-2080, ch 8" });
+    expect(labels(keys.slice(0, 3))).toEqual(["▼", "Keys", "▲"]);
+    expect(keys[1]).toMatchObject({ kind: "keys", sub: "ch 8", dot: false, lit: false, name: "Keys to JV-2080, ch 8" });
   });
 
   it("puts Keys → here in the same place for a device without variants, between two blank keys", () => {
@@ -84,7 +84,7 @@ describe("rightKeys", () => {
   });
 
   it("steps through the SP-404's modes", () => {
-    expect(rightKeys(SLOTS, on("SP-404 pads ch 1")).slice(0, 3).map((k, i) => (i === 1 ? k.label : k.sub)))
+    expect(rightKeys(SLOTS, on("SP-404 pads ch 1")).slice(0, 3).map((k) => k.sub))
       .toEqual(["Chromatic", "Pads 1", "Pads 2"]);
   });
 
@@ -108,7 +108,7 @@ describe("DAW chosen", () => {
 
   it("moves the keys only from Keys → here, unless they're there already or the H12 is busy", () => {
     const fromTb3 = { ...on("TB-3"), chosen: DAW };
-    expect(rightKeys(SLOTS, fromTb3)[1]).toMatchObject({ label: "Keys", sub: "→ here", dot: false, lit: false, name: "Keys to DAW" });
+    expect(rightKeys(SLOTS, fromTb3)[1]).toMatchObject({ label: "Keys", sub: undefined, dot: false, lit: false, name: "Keys to DAW" });
     expect(pressRight(SLOTS, fromTb3, 1)).toEqual({ kind: "off" });
     expect(pressRight(SLOTS, { ...fromTb3, busy: true }, 1)).toEqual({ kind: "none" });
     expect(rightKeys(SLOTS, daw)[1]).toMatchObject({ dot: true, lit: true, name: "Keys play DAW" });

@@ -90,9 +90,11 @@ const labelColour = (k: KeyView) => {
   return k.enabled ? TEXT : DIM;
 };
 
-// The label's lines: the Pedal key's CC is a second line in the same type ("Pedal", "CC 74").
+// The keys whose second line is in the same type as the label ("Pedal", "CC 74"; "Keys", "ch 6").
+const SAME_TYPE: ReadonlySet<KeyView["kind"]> = new Set(["pedal", "keys"]);
+
 const labelLines = (d: Draw, text: string): string[] =>
-  (d.k.kind === "pedal" && d.k.sub ? [text, d.k.sub] : split(d, text));
+  (SAME_TYPE.has(d.k.kind) && d.k.sub ? [text, d.k.sub] : split(d, text));
 
 // Splits a label onto two lines at its last space if it's too wide for the key ("Volca Bass").
 function split(d: Draw, label: string): string[] {
@@ -152,16 +154,17 @@ function makerRow(d: Draw, logo?: Logo): Row | undefined {
   return textRow({ text: maker, font, size, colour: makerColour(k) });
 }
 
-// The second line: small, but large and in the key's colour under ▼ and ▲ (where they go is the point of them).
-// Whether a key has a second line of its own (the Pedal key's CC is part of its label).
-const hasSub = (k: KeyView) => [k.sub, !k.dead, k.kind !== "pedal"].every(Boolean);
+// The second line: a little smaller than the name (any less can't be read on the deck), and larger and in the key's
+// colour under ▼ and ▲ (where they go is the point of them).
+// Whether a key has a second line of its own (the Pedal and Keys keys' is part of their label).
+const hasSub = (k: KeyView) => [k.sub, !k.dead, !SAME_TYPE.has(k.kind)].every(Boolean);
 
 function subRow({ k, px }: Draw): Row[] {
   if (!hasSub(k)) return [];
   const step = k.kind === "step";
-  const size = Math.round(px * (step ? 0.2 : 0.14));
-  const font = `${step ? 650 : 500} condensed ${size}px ${FAMILY}`;
-  return [textRow({ text: k.sub!, font, size, colour: k.lit || step ? accentOf(k) : DIM })];
+  const size = Math.round(px * (step ? 0.2 : 0.18));
+  const font = `${step ? 650 : 600} condensed ${size}px ${FAMILY}`;
+  return [textRow({ text: k.sub!, font, size, colour: k.lit || step ? accentOf(k) : labelColour(k) })];
 }
 
 // The name: the model's logo if there is one (smaller under a maker's), else its lettering.

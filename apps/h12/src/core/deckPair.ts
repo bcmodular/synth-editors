@@ -91,7 +91,8 @@ function appOn(d: DeckDevice | undefined, s: DeckState, index: number): string |
   return showsDaw(s) ? DAW_APP : d?.editor;
 }
 
-// Where Keys → here goes, and how it looks: a device, on the channel or mode (`variant`) shown between ▼ and ▲, or DAW.
+// Where Keys → here goes, and how it looks: a device, on the channel or mode (`variant`, under
+// "Keys") between ▼ and ▲, or DAW.
 interface KeysTo {
   what: string;
   variant?: string;
@@ -102,7 +103,7 @@ interface KeysTo {
 // Keys → here: lit while the keys play it; else a press routes the Launchkey and the pedal to it.
 function keysKey({ what, variant, brand, plays }: KeysTo, s: DeckState): KeyView {
   const hint = plays ? "the keys play it" : `the Launchkey and the pedal to ${what}`;
-  return { kind: "keys", label: variant ?? "Keys", sub: plays && variant ? undefined : "→ here", dot: plays, brand, hint,
+  return { kind: "keys", label: "Keys", sub: variant, dot: plays, brand, hint,
     name: `${plays ? "Keys play" : "Keys to"} ${what}`, lit: plays, enabled: s.ready && !s.busy };
 }
 

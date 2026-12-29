@@ -34,7 +34,7 @@ pressed.
     Launchkey reaches the Mac over its own USB, not through the H12.
   - **Keys → here**, always second from the left at the top, moves the Launchkey and the pedal to it (lit while they
     play it). A device with variants (the JV-2080's channels, the SP-404's modes) has **▼** and **▲** either side of
-    it, each with where it goes below it, and the channel or mode it goes to on it. No wrapping: ▼ is greyed out on
+    it, each with where it goes below it, and the channel or mode it goes to under **Keys** on it. No wrapping: ▼ is greyed out on
     the first, ▲ on the last. On the synth the keys play, ▼ ▲ switch its channel at once; on another, they only pick
     where Keys → here goes. That's kept in local storage; at first it's the first (JV-2080 ch 6, SP-404 chromatic).
   - **Pedal** shows the CC the pedal sends and opens a number pad for it on this deck (`src/core/deckPad.ts`): rows

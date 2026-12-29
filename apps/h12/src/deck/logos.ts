@@ -24,7 +24,7 @@ const URLS = new Map(Object.entries(FILES).map(([path, url]) => [baseName(path),
 
 // A key's own logo, drawn instead of its name, if there's a file for it: a device's, and Reaper's for DAW.
 export function logoUrl(k: KeyView): string | undefined {
-  if (k.brand === "reaper") return URLS.get("reaper");
+  if (k.kind === "off") return URLS.get("reaper");
   return k.kind === "device" ? URLS.get(logoName(k.label)) : undefined;
 }
 

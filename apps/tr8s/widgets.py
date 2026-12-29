@@ -45,8 +45,9 @@ class LabelButton(tk.Label):
 
 
 def button(parent, text, cmd, **kw):
-    return (LabelButton if MAC else tk.Button)(parent, text=text, command=cmd, **{**dict(relief='flat', bd=0, bg=RAISED, fg=TEXT, font=F['base'],
-                     activebackground=HOVER, activeforeground=TEXT, padx=7, pady=2, cursor='hand2'), **kw})
+    look = dict(relief='flat', bd=0, bg=RAISED, fg=TEXT, font=F['base'], activebackground=HOVER, activeforeground=TEXT,
+                padx=7, pady=2, cursor='hand2')
+    return (LabelButton if MAC else tk.Button)(parent, text=text, command=cmd, **{**look, **kw})
 
 
 class ButtonBar(tk.Canvas):
@@ -82,39 +83,57 @@ class ButtonBar(tk.Canvas):
             return
         self.drawn = state
         self.delete('all')
-        bh = F['base'].metrics('linespace') + px(6)
-        pos, x, y, row = [], 0, 0, 0
-        for it in self.items:
-            font = F[it['font'] or self.font]
-            iw, ih = ((it['image'].width(), it['image'].height()) if it['image'] else
-                      (it['widget'].winfo_reqwidth(), it['widget'].winfo_reqheight()) if it['widget'] else
-                      (font.measure(it['text']) + (px(14) if it['cmd'] else 0), bh if it['cmd'] else font.metrics('linespace')))
-            if x and x + it['gap'] + iw > w:
-                x, y, row = 0, y + row + self.gap, 0
-            x += it['gap'] if x else 0
-            pos.append((it, x, y, iw, ih, font))
-            x, row = x + iw, max(row, ih)
-        rows = {}
-        for it, x, y, iw, ih, font in pos:  # vertical centre of each wrapped line
+        placed, rows = self.flow(w), {}
+        for _, (_, y, _, ih) in placed:
             rows[y] = max(rows.get(y, 0), ih)
-        for it, x, y, iw, ih, font in pos:
-            cy = y + rows[y] / 2
-            if it['image']:
-                self.create_image(x, cy, image=it['image'], anchor='w')
-            elif it['widget']:
-                self.create_window(x, cy, window=it['widget'], anchor='w')
-            elif it['cmd']:
-                on = it['key'] in self.lit
-                tag = f'b:{self.items.index(it)}'
-                self.create_rectangle(x, cy - ih / 2, x + iw, cy + ih / 2, width=0, fill=ACCENT if on else RAISED,
-                                      tags=(tag, 'btn', 'face', 'lit' if on else 'off'))
-                self.create_text(x + iw / 2, cy, text=it['text'], fill='#111' if on else TEXT, font=font,
-                                 tags=(tag, 'btn'))
-            else:
-                self.create_text(x, cy, text=it['text'], fill=it['fg'], font=font, anchor='w')
+        for it, (x, y, iw, ih) in placed:
+            self.paint(it, (x, y + rows[y] / 2, iw, ih))  # the vertical centre of its line
         h = max((y + ih for y, ih in rows.items()), default=0)
         if int(self.cget('height')) != h:
             self.config(height=h)
+
+    def font_of(self, it):
+        return F[it['font'] or self.font]
+
+    def size(self, it):
+        """(width, height) of an item."""
+        if it['image']:
+            return it['image'].width(), it['image'].height()
+        if it['widget']:
+            return it['widget'].winfo_reqwidth(), it['widget'].winfo_reqheight()
+        font = self.font_of(it)
+        if it['cmd']:
+            return font.measure(it['text']) + px(14), F['base'].metrics('linespace') + px(6)
+        return font.measure(it['text']), font.metrics('linespace')
+
+    def flow(self, w):
+        """[(item, (x, y, width, height)), ...] in lines of at most w pixels."""
+        placed, x, y, row = [], 0, 0, 0
+        for it in self.items:
+            iw, ih = self.size(it)
+            if x and x + it['gap'] + iw > w:
+                x, y, row = 0, y + row + self.gap, 0
+            x += it['gap'] if x else 0
+            placed.append((it, (x, y, iw, ih)))
+            x, row = x + iw, max(row, ih)
+        return placed
+
+    def paint(self, it, box):
+        """Draw an item; box: (left, vertical centre, width, height)."""
+        x, cy, iw, ih = box
+        if it['image']:
+            self.create_image(x, cy, image=it['image'], anchor='w')
+        elif it['widget']:
+            self.create_window(x, cy, window=it['widget'], anchor='w')
+        elif it['cmd']:
+            on = it['key'] in self.lit
+            tag = f'b:{self.items.index(it)}'
+            self.create_rectangle(x, cy - ih / 2, x + iw, cy + ih / 2, width=0, fill=ACCENT if on else RAISED,
+                                  tags=(tag, 'btn', 'face', 'lit' if on else 'off'))
+            self.create_text(x + iw / 2, cy, text=it['text'], fill='#111' if on else TEXT, font=self.font_of(it),
+                             tags=(tag, 'btn'))
+        else:
+            self.create_text(x, cy, text=it['text'], fill=it['fg'], font=self.font_of(it), anchor='w')
 
     def tag(self):
         return next((t for t in self.gettags('current') if t.startswith('b:')), None)
@@ -167,9 +186,10 @@ class Legend(tk.Text):
         self.config(state='normal', **({'fg': fg} if fg else {}))
         self.delete('1.0', 'end')
         for k, part in enumerate(re.split(r'\{(green|yellow|orange|orange-text)\}', text)):
-            word = part.split('-')[0]
-            self.insert('end', part if k % 2 == 0 else f' {word} ' if part == 'orange' else word,  # plain spaces: Tk 9 breaks the line at others
-                        () if k % 2 == 0 else (part,))
+            if k % 2 == 0:
+                self.insert('end', part)
+            else:  # plain spaces around the lit word: Tk 9 breaks the line at others
+                self.insert('end', ' orange ' if part == 'orange' else part.split('-')[0], (part,))
         self.config(state='disabled')
         self.fit()
 

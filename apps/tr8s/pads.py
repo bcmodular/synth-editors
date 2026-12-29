@@ -58,7 +58,8 @@ class Pads:
             p['cv'].itemconfig('sel', outline=ACCENT if k == i else LINE, width=px(2) if k == i else 1)
 
     SHORT = {'22.05 kHz': '22k', 'Shuffle': '↻'}  # for narrow pads
-    PAD_BUTTONS = [[('play', '▶'), ('shuffle', 'Shuffle'), ('edit', 'Edit')], [('mono', 'Mono'), ('lo', '22.05 kHz'), ('fit', 'Fit')]]
+    PAD_BUTTONS = [[('play', '▶'), ('shuffle', 'Shuffle'), ('edit', 'Edit')],
+                   [('mono', 'Mono'), ('lo', '22.05 kHz'), ('fit', 'Fit')]]
 
     def pad_texts(self, i):
         """What pad i says: (name, info, the info's color, what the TR-8S has of it, that text's color)."""

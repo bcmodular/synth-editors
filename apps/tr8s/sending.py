@@ -116,13 +116,18 @@ class Sending:
         used = [s for s in self.slots if s.audio is not None]
         down = [s for s in used if not s.lo and s.nbytes() > SLOT_MAX]
         sizes = lambda: [s.nbytes(lo=True if s in down else None) for s in used]
-        # a pad with Fit on is one block already: downsampling it only makes it longer, not smaller
-        more = [s for s in used if not (s.lo or s.fit or s in down)]
-        for s in sorted(more, key=lambda s: s.nbytes(), reverse=True):
+        for s in self.could_shrink(used, down):
             if self.fits(sizes(), free):
                 break
             down.append(s)
         return down if self.fits(sizes(), free) and max(sizes(), default=0) <= SLOT_MAX else None
+
+    @staticmethod
+    def could_shrink(used, down):
+        """The other pads that 22.05 kHz would make smaller, largest first."""
+        # a pad with Fit on is one block already: downsampling it only makes it longer, not smaller
+        more = [s for s in used if not (s.lo or s.fit or s in down)]
+        return sorted(more, key=lambda s: s.nbytes(), reverse=True)
 
     @staticmethod
     def fits(sizes, free):

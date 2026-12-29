@@ -22,8 +22,8 @@ DRUMS = {
     'Tom': 'tom toms tm tms lt mt ht floortom lwtom mdtom midtom hitom hghtom',
     'Ride': 'ride rides rc rd',
     'Cymbal': 'crash crashes cymbal cymbals cym cyms cc crsh splash china',
-    'Perc': 'perc percs percussion shaker shakers shake shkr shkrs djembe conga congas cng cngs cgns bongo bongos cowbell cowbells '
-            'cb clave claves clv clvs tamb tambo tambourine tambourines tamborine cabasa guiro timbal timbale timbales '
+    'Perc': 'perc percs percussion shaker shakers shake shkr shkrs djembe conga congas cng cngs cgns bongo bongos '
+            'cowbell cowbells cb clave claves clv clvs tamb tambo tambourine tambourines tamborine cabasa guiro timbal timbale timbales '
             'agogo ma maraca maracas whistle triangle triangles cuica quijada vibraslap woodblock tabla hnd',
 }
 # words that name a drum only when nothing clearer does: 'OH Eighties Stab' is a hat, 'CH Snap' too
@@ -66,9 +66,27 @@ def words(part):
     return [re.sub(r'(?<=...)adr$', '', w) for w in re.findall(r'[a-z]+', s)]
 
 
+def _ending(word):
+    """Type of a run-together abbreviation, or None."""
+    return next((t for e, t in ENDINGS if e.match(word)), None)
+
+
+def _coded(name):
+    """Type in a machine-coded name, or None."""
+    code = CODE.match(name)
+    return CODES.get(code[1]) if code else None
+
+
+def _open_or_closed(ws):
+    """The type of a hat with these words around it, or None if they do not say."""
+    if ws & OPEN:
+        return 'Open hat'
+    return 'Closed hat' if ws & CLOSED else None
+
+
 def _sound(ws):
     """Type named by these words, or None: a drum word first, then an abbreviation, then the vaguer words."""
-    for look in (STRONG.get, lambda w: next((t for e, t in ENDINGS if e.match(w)), None), WEAK.get):
+    for look in (STRONG.get, _ending, WEAK.get):
         found = next(filter(None, map(look, ws)), None)
         if found:
             return found
@@ -78,9 +96,9 @@ def _sound(ws):
 def categorize(path):
     """Sample type (one of TYPE_NAMES) from the file name, then up to four folders, closest first."""
     parts = os.path.normpath(os.path.splitext(path)[0]).split(os.sep)
-    code = CODE.match(parts[-1])
-    if code and code[1] in CODES:
-        return CODES[code[1]]
+    coded = _coded(parts[-1])
+    if coded:
+        return coded
     seen, hat = set(), False
     for part in reversed(parts[-5:]):
         ws = words(part)
@@ -89,8 +107,8 @@ def categorize(path):
         if found and found != HAT:
             return found
         hat = hat or found == HAT
-        if hat and seen & (OPEN | CLOSED):
-            return 'Open hat' if seen & OPEN else 'Closed hat'
+        if hat and _open_or_closed(seen):
+            return _open_or_closed(seen)
     return 'Closed hat' if hat else 'Other'
 
 
@@ -127,27 +145,30 @@ def height(path):
     return None
 
 
+def _wishes(all_of_them):
+    """(pad, does this (path, type) suit it?) in the order the pads are filled."""
+    for pad in HEIGHTS:
+        yield pad, lambda x, pad=pad: x[1] == 'Tom' and height(x[0]) == pad
+    for pad, kind in PAD_TYPES.items():
+        yield pad, lambda x, kind=kind: x[1] == kind
+    for pad, kinds in STAND_INS.items():
+        for kind in kinds:
+            yield pad, lambda x, kind=kind: x[1] == kind
+    for pad in t8k.SLOTS:
+        yield pad, lambda x: all_of_them or x[1] in ANYWHERE
+
+
 def place(paths, free=None, all_of_them=False):
     """Spread samples over the pads by type: {pad index: path}. Each pad first gets its own type, then a stand-in,
     then whatever is left that can go anywhere. A kit with more sounds than pads leaves some out. free: only these
     pads; all_of_them: spare kicks and hats fill the last pads too."""
     left, pads = [(p, categorize(p)) for p in paths], {}
-    free = [t8k.SLOTS[i] for i in (range(len(t8k.SLOTS)) if free is None else free)]
-
-    def give(pad, fits):
-        if pad in free and pad not in pads:
-            hit = next((x for x in left if fits(x)), None)
-            if hit:
-                left.remove(hit)
-                pads[pad] = hit[0]
-
-    for pad in HEIGHTS:
-        give(pad, lambda x: x[1] == 'Tom' and height(x[0]) == pad)
-    for pad, kind in PAD_TYPES.items():
-        give(pad, lambda x: x[1] == kind)
-    for pad, kinds in STAND_INS.items():
-        for kind in kinds:
-            give(pad, lambda x: x[1] == kind)
-    for pad in t8k.SLOTS:
-        give(pad, lambda x: all_of_them or x[1] in ANYWHERE)
-    return {t8k.SLOTS.index(pad): p for pad, p in pads.items()}
+    to_fill = set(range(len(t8k.SLOTS)) if free is None else free)
+    for pad, suits in _wishes(all_of_them):
+        i = t8k.SLOTS.index(pad)
+        hit = next((x for x in left if suits(x)), None) if i in to_fill else None
+        if hit:
+            left.remove(hit)
+            to_fill.remove(i)
+            pads[i] = hit[0]
+    return pads

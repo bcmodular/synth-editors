@@ -311,7 +311,8 @@ class Browser(tk.Frame):
     def closed(self, parent, root, rel):
         """A folder row, with a placeholder inside until it is opened."""
         iid = f'd:{root}|{rel}'
-        away = '  (not connected)' if not rel and root in (self.away or ()) else ''
+        gone = not rel and root in (self.away or ())
+        away = '  (not connected)' if gone else ''
         self.tree.insert(parent, 'end', iid=iid, text=os.path.basename(rel or root) + away)
         self.tree.insert(iid, 'end', iid=f'd:…{iid}', text='…')
 

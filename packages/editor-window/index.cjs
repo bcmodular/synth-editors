@@ -13,14 +13,25 @@ const screenAsked = (argv) => argv.find((a) => a.startsWith(FLAG))?.slice(FLAG.l
 const displayNamed = (name) =>
   screen.getAllDisplays().find((d) => (d.label ?? "").toLowerCase().includes(name.toLowerCase()));
 
+const AFTER_FULL_SCREEN_MS = 700; // macOS puts the window back in its old place for a moment after full screen
+
+function fill(win, display) {
+  if (win.isDestroyed()) return;
+  win.unmaximize();
+  win.setBounds(display.workArea);
+}
+
+// A window in full screen can't be moved: it leaves full screen first (an animation), then goes.
+function fillFromFullScreen(win, display) {
+  win.once("leave-full-screen", () => setTimeout(fill, AFTER_FULL_SCREEN_MS, win, display));
+  win.setFullScreen(false);
+}
+
 // Fills the named screen's work area (when it's connected) with the window, and brings it to the front.
 function showOn(win, name) {
   if (!win || win.isDestroyed()) return;
   const display = name ? displayNamed(name) : undefined;
-  if (display && !win.isFullScreen()) {
-    win.unmaximize();
-    win.setBounds(display.workArea);
-  }
+  if (display) (win.isFullScreen() ? fillFromFullScreen : fill)(win, display);
   if (win.isMinimized()) win.restore();
   win.show();
   app.focus({ steal: true });

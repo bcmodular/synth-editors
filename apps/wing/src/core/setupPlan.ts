@@ -34,7 +34,7 @@ export interface SetupPlan {
 }
 
 // Everything setup may write, and nothing else: an input socket's width, where a channel takes its input, names and
-// colours, a send's tap point, a bus's master, main assignment and insert, what an XLR, phones or USB out carries, the
+// colours, a send's tap point and switch (never its level), a bus's master, main assignment and insert, what an XLR, phones or USB out carries, the
 // level the desk sends the speakers at, and a
 // channel's alternate input (never the switch to it: that is for whoever is listening), and the External effect in a
 // slot with the socket it returns from, which takes the gear's name. Never a channel's icon: those are chosen on the desk.
@@ -43,7 +43,7 @@ export const SETUP_ALLOWED: RegExp[] = [
   /^\/(ch|aux)\/\d+\/in\/conn\/(grp|in|altgrp|altin)$/,
   /^\/(ch|aux|bus)\/\d+\/(name|col)$/,
   /^\/(ch|aux)\/\d+\/clink$/,
-  /^\/(ch|aux)\/\d+\/send\/\d+\/mode$/,
+  /^\/(ch|aux)\/\d+\/send\/\d+\/(mode|on)$/,
   /^\/bus\/\d+\/fdr$/,
   /^\/bus\/\d+\/main\/1\/on$/,
   /^\/bus\/\d+\/(pre|post)ins\/(on|ins)$/,
@@ -88,13 +88,23 @@ function tapTargets(b: RigBus): Target[] {
   return everyInput().map((from) => at("buses")(send(from, b.bus).mode, TAP_MODE[b.tap!], `${stripLabel(from)} → ${b.name} taken ${b.tap}-fader`));
 }
 
+// Every input's send to the bus is switched on, so that its level alone brings it in (a custom encoder sets a send's
+// level, and no custom button switches one). Off from the inputs the file names: the device the bus feeds.
+function switchTargets(b: RigBus): Target[] {
+  const kept = new Set(b.notFrom.map(stripLabel));
+  return everyInput().map((from) => {
+    const off = kept.has(stripLabel(from));
+    return at("buses")(send(from, b.bus).on, off ? 0 : 1, `${stripLabel(from)} → ${b.name} send switched ${off ? "off (it would loop)" : "on"}`);
+  });
+}
+
 function busTargets(b: RigBus): Target[] {
   const s = strip("bus", b.bus);
   const master: Target[] = b.levelDb === null ? [] : [{
     ...at("buses")(fader(s), b.levelDb, `${b.name} master at ${formatDb(b.levelDb)}`), tolerance: LEVEL_TOLERANCE_DB, unit: "dB",
   }];
   const main = at("buses")(mainSend(s).on, b.main ? 1 : 0, b.main ? `${b.name} to the main mix` : `${b.name} kept out of the main mix`);
-  return [...tapTargets(b), ...master, main, ...looks("buses", s, b)];
+  return [...tapTargets(b), ...switchTargets(b), ...master, main, ...looks("buses", s, b)];
 }
 
 // One XLR out takes the bus's left side; a pair takes both.

@@ -22,6 +22,7 @@ describe("parseRigFile", () => {
       [5, "To SP-404", false, [5, 6]], [6, "To tablet", false, [7, 8]],
     ]);
     expect(rig.buses[4]).toMatchObject({ tap: "pre", levelDb: 0 });
+    expect(rig.buses.map((b) => b.notFrom)).toEqual([[], [], [], [], [{ kind: "ch", n: 14 }], [{ kind: "ch", n: 15 }]]); // each sampler's own channel
     expect(rig.fx).toEqual([{ slot: 1, bus: 1 }, { slot: 2, bus: 2 }, { slot: 3, bus: 3 }, { slot: 4, bus: 4 }]);
     expect(rig.spareChannels.map((s) => s.n)).toEqual([6, 16, 33, 34, 35, 36, 37, 38, 39, 40]);
     expect(rig.externals).toEqual([{ slot: 16, name: "King Rat", send: [4], back: { group: "LCL", n: 23, stereo: false } }]);

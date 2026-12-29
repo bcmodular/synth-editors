@@ -36,6 +36,7 @@ export interface RigBus {
   levelDb: number | null;
   main: boolean; // goes to the main mix (the effect buses); a feed to a device doesn't
   outputs: number[]; // XLR outs: one (the bus's left side) or a pair
+  notFrom: Strip[]; // inputs whose send to this bus stays off: the device the bus feeds, which would loop
 }
 
 // A pair of sockets on the monitor path: the speakers (with the level the desk sends them at, if given) or the phones.
@@ -170,12 +171,15 @@ const within = (n: unknown, max: number): n is number => typeof n === "number" &
 
 const busNumber = (n: unknown): number => (within(n, STRIP_COUNT.bus) ? n : fail(`bus ${String(n)} isn't a bus the Wing has`));
 
+// "notFrom": "ch 14", or a list of them.
+const notFrom = (b: Json): Strip[] => (Array.isArray(b.notFrom) ? b.notFrom : b.notFrom === undefined ? [] : [b.notFrom]).flatMap((s) => strips(text(s)));
+
 function bus(b: Json): RigBus {
   const name = text(b.name);
   const n = busNumber(b.bus);
   if (!name) return fail(`bus ${n} has no name`);
   const entry = { name, raw: b };
-  return { bus: n, name, colour: colour(entry), tap: tap(entry), levelDb: level(entry), main: b.main === true, outputs: xlrOuts(entry) };
+  return { bus: n, name, colour: colour(entry), tap: tap(entry), levelDb: level(entry), main: b.main === true, outputs: xlrOuts(entry), notFrom: notFrom(b) };
 }
 
 function effect(f: Json): RigFx {

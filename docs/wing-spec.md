@@ -110,7 +110,8 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   Edit (a channel's input moved to a bus, an output fed from the wrong place) is easy to make and hard to find, and
   the desk has no lock for it. So while connected the app watches the routing the rig file asks for, the same
   targets as Setup's without names, colours and levels: input sockets' widths, each channel's input and alternate
-  input, send tap points, a bus's main assignment and insert, what the XLR, phones and USB outs carry, and the
+  input, send tap points and switches, a bus's main assignment and insert, what the XLR, phones and USB outs carry,
+  and the
   External effect's slot. It reads them once the desk is read, looks again whenever the desk announces a change, and
   reads them again every minute. What has moved shows above the tabs with what the desk has now and what the file
   asks for; "Put it back" writes those through the applier (Setup's allowed list, every value read back), "Ignore"
@@ -119,7 +120,9 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
 - **Set up from the rig file** (`core/rigFile.ts`, `core/setupPlan.ts`, the Setup panel): reads
   `apps/wing/rig/studio.json`, checks the desk against it (reads only) and applies the ticked areas: each input
   socket's width (mono or a stereo pair) and the channel that takes it, names and colours (spare strips unnamed),
-  each bus's tap point on every input, its master and whether it goes to the main mix, the XLR outs fed by a bus,
+  each bus's tap point and send switch on every input (on, so that the level alone brings a send in; off from the
+  device the bus feeds, the bus's `notFrom`; never a send's level), its master and whether it goes to the main mix,
+  the XLR outs fed by a bus,
   the main mix or the monitor path (speakers with their level, or phones) on a pair of outputs,
   recording, and each effect slot inserted on its bus. Recording: a source's `track` in the file is recorded dry,
   its socket straight to those USB outputs, and the same USB inputs become its channel's alternate input, so the

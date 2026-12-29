@@ -265,7 +265,8 @@
       "tap": "pre",
       "level": "0 dB",
       "output": "XLR out 5-6",
-      "notes": "Feeds the SP-404's line inputs. Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB. Turn input monitoring off on the SP-404, and keep its own channel's send to this bus off."
+      "notFrom": "ch 14",
+      "notes": "Feeds the SP-404's line inputs. Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB. Turn input monitoring off on the SP-404, and its own channel's send to this bus stays off (notFrom)."
     },
     {
       "bus": 6,
@@ -274,7 +275,8 @@
       "tap": "pre",
       "level": "0 dB",
       "output": "XLR out 7-8",
-      "notes": "Feeds the audio interface of whichever tablet is sampling (Koala or another app). Its own bus, so its level is set apart from the SP-404's. From the XLR outs, not the rear headphone jack: on test the jack was far quieter, too quiet to sample from without noise. Pre-fader. Turn input monitoring off in the app, and keep the tablet's own channel's send to this bus off."
+      "notFrom": "ch 15",
+      "notes": "Feeds the audio interface of whichever tablet is sampling (Koala or another app). Its own bus, so its level is set apart from the SP-404's. From the XLR outs, not the rear headphone jack: on test the jack was far quieter, too quiet to sample from without noise. Pre-fader. Turn input monitoring off in the app, and the tablet's own channel's send to this bus stays off (notFrom)."
     }
   ],
   "fx": [

@@ -42,6 +42,16 @@ describe("desiredTargets", () => {
     expect(valueAt("/bus/5/main/1/on")).toBe(0);
   });
 
+  it("switches every input's send to a named bus on, so its level alone brings it in, but never sets the level", () => {
+    expect([valueAt("/ch/1/send/1/on"), valueAt("/aux/8/send/4/on"), valueAt("/ch/8/send/5/on"), valueAt("/ch/14/send/6/on")]).toEqual([1, 1, 1, 1]);
+    expect(valueAt("/ch/1/send/7/on")).toBeUndefined(); // a spare bus
+    expect(targets.filter((t) => /\/send\/\d+\/lvl$/.test(t.param.address))).toEqual([]);
+  });
+
+  it("keeps a sampler's own channel out of the bus that feeds it: that would loop", () => {
+    expect([valueAt("/ch/14/send/5/on"), valueAt("/ch/15/send/6/on")]).toEqual([0, 0]);
+  });
+
   it("puts the pedal in an FX slot: the External effect, sent from its XLR out and returned on its socket", () => {
     expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["SEND", 31]); // FX 16's send, left side
     expect([valueAt("/fx/16/mdl"), valueAt("/fx/16/egrp"), valueAt("/fx/16/ein"), valueAt("/fx/16/emode")]).toEqual(["EXT", "LCL", 23, "M"]);

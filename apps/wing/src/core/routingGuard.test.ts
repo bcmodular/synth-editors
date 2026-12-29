@@ -20,7 +20,7 @@ describe("routingTargets", () => {
 
   it("watches where signal comes from and goes to", () => {
     for (const a of ["/ch/8/in/conn/grp", "/ch/8/in/conn/in", "/io/in/LCL/9/mode", "/io/out/LCL/7/grp", "/io/out/LCL/8/in",
-      "/ch/8/send/6/mode", "/bus/6/main/1/on", "/io/out/USB/41/grp", "/ch/8/in/conn/altin", "/bus/1/preins/ins", "/fx/16/mdl"]) {
+      "/ch/8/send/6/mode", "/ch/8/send/6/on", "/ch/14/send/5/on", "/bus/6/main/1/on", "/io/out/USB/41/grp", "/ch/8/in/conn/altin", "/bus/1/preins/ins", "/fx/16/mdl"]) {
       expect(addresses).toContain(a);
     }
   });

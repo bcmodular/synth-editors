@@ -1,0 +1,206 @@
+"""Putting samples and kit folders on the pads, Shuffle and Back."""
+import os
+import random
+from tkinter import filedialog, messagebox
+
+import library as lib
+import sounds
+import t8k
+from browser import Browser
+from config import APP
+from dsp import folder_hits, is_audio, load_audio, safe
+from slot import Slot
+
+
+class Trying:
+    def assign(self, paths, start=None):
+        if not paths:
+            return messagebox.showinfo(APP, 'No WAV, AIFF or FLAC files found.')
+        free = range(start, 11) if start is not None else \
+            [i for i, s in enumerate(self.slots) if s.audio is None and s.rom is None]
+        errors = [f'{len(paths) - len(free)} file(s) skipped: no free pads'] if len(paths) > len(free) else []
+        known = []
+        self.remember()
+        for i, p in zip(free, paths):
+            if p.startswith(Browser.TR8S):  # a sample on the TR-8S: the pad plays it as it is (USB only)
+                t = next(t for t in self.mem.state['tones'] if t['id'] == int(p[len(Browser.TR8S):]))
+                self.slots[i].clear()
+                self.slots[i].name, self.slots[i].rom = t['name'], t['id']
+                continue
+            try:
+                self.slots[i].set(os.path.splitext(os.path.basename(p))[0], load_audio(p), src=os.path.abspath(p))
+                self.use_device_settings(self.slots[i])  # already on the TR-8S: same settings, so it is re-used
+                versions = self.device_status(self.slots[i])[0]
+                if versions:
+                    known.append(f'  {t8k.SLOTS[i]}: {os.path.basename(p)} (US {versions[-1]["id"] - t8k.USER_TONE + 1})')
+            except Exception as ex:
+                errors.append(f'{os.path.basename(p)}: {ex}')
+        self.refresh()
+        if errors:
+            messagebox.showwarning(APP, '\n'.join(errors))
+        if known:
+            messagebox.showinfo(APP, 'Already on the TR-8S:\n' + '\n'.join(known) + '\n\nThese pads got the same '
+                                     'settings as their TR-8S copy, so sending re-uses them and costs no memory.\n\n'
+                                     'Changing anything on them (start / end marker, fades, filters, Volume, '
+                                     'Normalize, Mono, 22.05 kHz, Fit) makes a different sample: the TR-8S would store it '
+                                     'again as a near-duplicate and use more memory. Pads show ⚠ when that happens.')
+
+    def drop(self, e, i):
+        paths = []
+        for p in self.root.tk.splitlist(e.data):
+            paths += sorted(os.path.join(p, f) for f in os.listdir(p)) if os.path.isdir(p) else [p]
+        self.assign([p for p in paths if is_audio(p)], i)
+        return e.action
+
+    def load_folder(self):
+        d = filedialog.askdirectory(title='Load samples from folder')
+        if d:
+            free = [i for i, s in enumerate(self.slots) if s.audio is None and s.rom is None]
+            pads = sounds.place([os.path.join(d, f) for f in sorted(os.listdir(d)) if is_audio(f)], free, True)
+            if not pads:
+                return messagebox.showinfo(APP, 'No WAV, AIFF or FLAC files found.' if free else 'No free pads.')
+            self.remember()
+            if len(free) == len(self.slots):
+                self.kit = folder_hits(d)
+            errors = [e for i, p in sorted(pads.items()) if (e := self.put(self.slots[i], p))]
+            self.refresh()
+            if errors:
+                messagebox.showwarning(APP, '\n'.join(errors))
+
+    def put(self, slot, path):
+        """Load a sample into a slot. Returns what went wrong, or None (then the slot is as it was)."""
+        try:
+            audio = load_audio(path)
+        except Exception as ex:  # any damaged or missing file
+            return f'{os.path.basename(path)}: {ex}'
+        slot.set(os.path.splitext(os.path.basename(path))[0], audio, src=os.path.abspath(path))
+        self.use_device_settings(slot)  # already on the TR-8S: same settings, so it is re-used
+
+    def remember(self, was=None):
+        """Keep the pads as they are now (or were), for Back. Pad audio is never modified, so copies share it."""
+        self.history.append(was or ([dict(s.__dict__) for s in self.slots], self.name.get(), self.kit_name, self.kit))
+        del self.history[:-100]
+
+    def back(self):
+        if self.history:
+            pads, name, self.kit_name, self.kit = self.history.pop()
+            for s, was in zip(self.slots, pads):
+                s.__dict__.update(was)
+            self.name.set(name)
+            self.refresh()
+
+    def load_kit(self, kit):
+        """Put a kit folder's sounds on the pads that suit them, in place of what is there. Back returns to that."""
+        new, errors = [Slot() for _ in t8k.SLOTS], []
+        for i, p in sounds.place(kit.files).items():
+            errors += filter(None, [self.put(new[i], p)])
+        if all(s.audio is None for s in new):
+            return messagebox.showerror(APP, f'Could not load the kit "{kit.name}". Is its drive connected?\n\n' +
+                                        '\n'.join(errors[:3]))
+        if [(s.src, s.rom, s.params()) for s in new] == [(s.src, s.rom, s.params()) for s in self.slots]:
+            return  # a double-click: its first click loaded it
+        self.remember()
+        self.kit = kit.files
+        for s, n in zip(self.slots, new):
+            s.__dict__.update(n.__dict__)
+        if self.name.get() in ('NEW KIT', self.kit_name):  # never over a name the user typed
+            self.kit_name = safe(kit.name).upper()[:16].strip()
+            self.name.set(self.kit_name)
+        self.refresh()
+        if errors:
+            messagebox.showwarning(APP, '\n'.join(errors))
+
+    def shuffle(self, pads):
+        """Give these pads another sample of the same type: from the kit they came from, or with Keep to kit off, from
+        what Search shows in the library. An empty pad gets its own type; with several pads, ones that play a sound of
+        the TR-8S are left alone. Several pads change at random; one pad steps through what there is."""
+        pads, none = list(pads), []
+        was = [dict(s.__dict__) for s in self.slots], self.name.get(), self.kit_name, self.kit
+        changed = False
+        for i in pads:
+            if len(pads) > 1 and self.slots[i].rom is not None:
+                continue
+            new, kind = self.another(i, step=len(pads) == 1)
+            if new:
+                changed = True
+                self.slots[i].__dict__.update(new.__dict__)  # at once: the next pad must not take the same sample
+            else:
+                none.append(kind)
+        if changed:
+            self.remember(was)
+            self.refresh()
+            if len(pads) == 1:
+                self.select(pads[0])
+                if not self.groove.playing:
+                    self.play(pads[0])
+        elif none:
+            self.none_left(', '.join(dict.fromkeys(none)).lower())
+
+    def none_left(self, kinds):
+        q = self.browser.q.get().strip()
+        if self.keep_to_kit and self.kit:
+            text = f'This kit has no other {kinds} to swap in.\n\nTurn off "Keep to kit" to shuffle from the library.'
+        elif not self.browser.lib.items:
+            text = 'Shuffle needs a kit folder or a library: add a sample folder first (+ Folder).'
+        else:
+            text = f'No other {kinds} sample could be loaded from the library' + (f' with "{q}" in Search.' if q else '.')
+        messagebox.showinfo(APP, text)
+
+    def another(self, i, step):
+        """(a slot with another sample for pad i, or None; its type). Keeps the pad's Mono, 22.05 kHz and Fit."""
+        s, pad = self.slots[i], t8k.SLOTS[i]
+        kind = s.type if s.audio is not None else sounds.PAD_TYPES[pad]
+        near = self.near(i)
+        if near is None:
+            kind = kind if kind != 'Other' else sounds.PAD_TYPES[pad]
+            pool = self.browser.pool().get(kind, [])
+            near = self.same_height(i, [p for p in random.sample(pool, min(60, len(pool)))
+                                        if os.path.abspath(p) not in {x.src for x in self.slots}])
+        elif step:  # on from the one it has, so that every one comes by
+            near.sort(key=lambda p: (p <= (s.src or ''), p))
+        else:
+            random.shuffle(near)
+        for p in near[:5]:  # a file may be gone or damaged
+            new = Slot()
+            if not self.put(new, p):
+                if not self.device_status(new)[0]:
+                    new.mono, new.lo, new.fit = s.mono, s.lo, s.fit
+                return new, kind
+        return None, kind
+
+    def has_spare(self, i):
+        """Can Shuffle offer this pad anything? Only a kit folder runs out."""
+        return not (self.keep_to_kit and self.kit) or bool(self.near(i))
+
+    def near(self, i):
+        """The kit's samples of this type that are not on a pad yet, or if there are none, of a similar type. Without a
+        kit: those next to the pad's own sample. None: take them from the library."""
+        if not self.keep_to_kit:
+            return None
+        files, src = self.kit, self.slots[i].src
+        if not files and src and os.path.isdir(os.path.dirname(src)):
+            files = folder_hits(os.path.dirname(src))
+        used = {s.src for s in self.slots}
+        spare = {}
+        for p in files or []:
+            if os.path.abspath(p) not in used:
+                spare.setdefault(lib.categorize(p), []).append(p)
+        s, pad = self.slots[i], t8k.SLOTS[i]
+        kind = s.type if s.audio is not None else sounds.PAD_TYPES[pad]
+        near = [p for k in dict.fromkeys((kind, sounds.PAD_TYPES[pad])) for p in self.same_height(i, spare.get(k, []))]
+        near = near or [p for k in sounds.SIMILAR.get(pad, ()) for p in spare.get(k, [])]
+        return near if near or self.kit else None
+
+    def same_height(self, i, paths):
+        """Low toms stay low: those named as this pad's height, or else those whose name does not say."""
+        s, pad = self.slots[i], t8k.SLOTS[i]
+        want = s.src and sounds.height(s.src) or pad
+        height = {p: sounds.height(p) if lib.categorize(p) == 'Tom' else want for p in paths}
+        return [p for p in paths if height[p] == want] or [p for p in paths if height[p] is None]
+
+    def toggle_keep(self):
+        self.keep_to_kit = not self.keep_to_kit
+        for i, p in enumerate(self.pads):
+            p['spare'] = self.has_spare(i)
+            self.draw_pad(i)
+        self.light_pattern()

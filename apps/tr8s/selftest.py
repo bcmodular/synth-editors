@@ -11,18 +11,22 @@ import os
 import sys
 import tempfile
 import time
+from tkinter import filedialog, messagebox, ttk
 from collections import Counter
 
 import numpy as np
+import soundfile as sf
 
 import app
 import browser
 import config
 import device
 import dsp
+import library as lib
 import look
 import preview
 import slot
+import sounds
 import t8k
 import waves
 
@@ -131,7 +135,7 @@ s.fit = True
 for mono, lo, seconds in ((False, False, 0.743), (True, False, 1.486), (True, True, 2.972)):
     s.mono, s.lo = mono, lo
     x, rate = s.render()
-    assert app.lib.cost(x.size * 2) == 131072 and x.size * 2 == s.nbytes(), (mono, lo, x.shape, s.nbytes())
+    assert lib.cost(x.size * 2) == 131072 and x.size * 2 == s.nbytes(), (mono, lo, x.shape, s.nbytes())
     assert abs(s.length() / 44100 - seconds) < 0.001 and np.all(x[-1] == 0) and abs(int(x[-200, 0])) > 0
 s.fit = s.mono = s.lo = False
 assert s.nbytes() == 44100 * 5 * 4  # Fit off: the whole sound
@@ -164,8 +168,8 @@ assert len(dsp.resample(np.zeros((48000, 1), 'float32'), 48000)) == 44100
 assert waves.fmt_time(0) == 'Off' and waves.fmt_time(1500) == '1.50 s' and waves.fmt_hz(20000, slot.LPF_OFF) == 'Off'
 
 # fit-to-RAM: Cut only touches pads that have it on; then only the largest pads get downsampled (user says yes)
-app.messagebox.askyesno = lambda *a, **k: True
-app.messagebox.showinfo = lambda *a, **k: None
+messagebox.askyesno = lambda *a, **k: True
+messagebox.showinfo = lambda *a, **k: None
 config.SETTINGS, config.MEMORY = os.path.join(tmp, 'settings.json'), os.path.join(tmp, 'live.json')  # never the user's
 config.UPLOADS = os.path.join(tmp, 'uploads.json')
 config.LIBRARY = os.path.join(tmp, 'library_index.jsonl')
@@ -223,14 +227,14 @@ for path, want in [('Pack/Kicks/Big 01.wav', 'Kick'), ('x/BD_909.wav', 'Kick'), 
                    ('Racks/EFM-KCs01.wav', 'Kick'), ('Racks/EP12-XTl09.wav', 'Tom'), ('SBSnrs/lowrider/lridnr29.wav', 'Snare'),
                    ('x/dmd2_mdstysnr11.wav', 'Snare'), ('Hats/Open/01.wav', 'Open hat'), ('One Hits/zz 1.wav', 'Other'),
                    ('Synths/custom bottom.wav', 'Synth')]:
-    assert app.sounds.categorize(path) == want, (path, app.lib.categorize(path))
+    assert sounds.categorize(path) == want, (path, lib.categorize(path))
 
 # library: scan a pack with sub-folders, type chips counted, double-click loads into the selected pad and advances
 pack = os.path.join(tmp, 'My Pack')
 for rel in ['Kicks/k1.wav', 'Kicks/k2.wav', 'Hats/Closed/ch1.wav', 'Hats/Open/oh1.wav', 'Stabs/stab1.wav', 'notes.txt']:
     os.makedirs(os.path.dirname(os.path.join(pack, rel)), exist_ok=True)
     if rel.endswith('.wav'):
-        app.sf.write(os.path.join(pack, rel), rng.uniform(-0.1, 0.1, (4410, 1)), 44100)
+        sf.write(os.path.join(pack, rel), rng.uniform(-0.1, 0.1, (4410, 1)), 44100)
     else:
         open(os.path.join(pack, rel), 'w').close()
 browser.Browser.WAIT = True  # read the library folders before going on
@@ -248,19 +252,19 @@ assert ui.slots[3].name == 'k1' and ui.slots[4].name == 'k2' and ui.slots[3].typ
 # memory snapshot: live numbers read over USB, kept between sessions; whole 128 KB blocks; limits block export
 e1 = ui.slots[3].entry()
 assert e1 == dict(name='k1', type='Kick', bytes=131072)
-assert app.lib.cost(1) == app.lib.cost(131072) == 131072 and app.lib.cost(131073) == 262144
+assert lib.cost(1) == lib.cost(131072) == 131072 and lib.cost(131073) == 262144
 assert e1['bytes'] == 131072  # a 0.1 s mono sample still takes a whole block
-snap = app.lib.Snapshot(os.path.join(tmp, 'snap.json'))
+snap = lib.Snapshot(os.path.join(tmp, 'snap.json'))
 assert snap.usage() == (0, 0, Counter(), 0) and snap.state is None
 real = live(429.5, 82, 4)  # numbers read from the real TR-8S: 82 samples, 4 kits on them
 real['storage']['free_bytes'] = 37879808
 snap.update(real)
-used, n, _, k = app.lib.Snapshot(snap.path).usage()  # survives a restart
+used, n, _, k = lib.Snapshot(snap.path).usage()  # survives a restart
 assert used == 15597568 and n == 82 and k == 4
 used, n, types, k = snap.usage([e1, e1])  # every import stores its samples again
 assert used == 15597568 + 2 * 131072 and n == 84 and k == 5 and types['Kick'] == 2
 errors = []
-app.messagebox.showerror = lambda *a, **k: errors.append(a)
+messagebox.showerror = lambda *a, **k: errors.append(a)
 ui.mem.state = live(500, 395)  # 395 + 11 pads > 400 samples
 assert ui.build() is None and '400 samples' in errors[-1][1]
 ui.mem.state = live(500, 0, 128)  # all 128 kits already hold user samples
@@ -270,14 +274,14 @@ ui.mem.state = None
 # SD export from real source files living in the SAMPLE folder itself (worst case):
 # originals untouched, kit audio == exported WAVs, files flat in EXPORT\KIT and SAMPLE
 errors = []
-app.messagebox.showerror = lambda *a, **k: errors.append(a)
+messagebox.showerror = lambda *a, **k: errors.append(a)
 tr = os.path.join(tmp, 'card', 'ROLAND', 'TR-8S')  # real card layout
 kd, sd = os.path.join(tr, 'EXPORT', 'KIT'), os.path.join(tr, 'SAMPLE')
 os.makedirs(sd)  # EXPORT\KIT is created by the export
 srcs = []
 for i in range(11):
     p = os.path.join(sd, f'src{i}.wav')
-    app.sf.write(p, rng.uniform(-0.5, 0.5, (4410 * (i + 1), 2)), 48000, subtype='PCM_24')
+    sf.write(p, rng.uniform(-0.5, 0.5, (4410 * (i + 1), 2)), 48000, subtype='PCM_24')
     srcs.append(p)
 digest = lambda: [hashlib.sha256(open(p, 'rb').read()).hexdigest() for p in srcs]
 before = digest()
@@ -287,7 +291,7 @@ ui.assign(srcs)
 for s in ui.slots:  # heavy processing on every pad
     s.mono, s.fit, s.norm, s.gain, s.fade_in, s.fade_out, s.hpf, s.start = True, True, True, -3.0, 5, 50, 100.0, 50
 ui.slots[3].lo = True
-assert app.lib.sd_root(os.path.join(tmp, 'card')) == tr and app.lib.sd_root(tmp) is None
+assert lib.sd_root(os.path.join(tmp, 'card')) == tr and lib.sd_root(tmp) is None
 ui.sd_dir.set(os.path.join(tmp, 'card'))  # picking the card itself is enough
 ui.name.set('sd test')
 assert not ui.save_wavs  # default: only the kit (it carries its own audio)
@@ -301,7 +305,7 @@ outs = sorted(f for f in os.listdir(sd) if f.startswith('sd test_'))
 assert len(outs) == 11 and not any(os.path.isdir(os.path.join(sd, f)) for f in os.listdir(sd))
 _, kslots, _ = t8k.read(os.path.join(kd, 'sd test.t8k'))
 for i, (sname, x, rate) in enumerate(kslots):
-    w, wr = app.sf.read(os.path.join(sd, f'sd test_{t8k.SLOTS[i]}_{sname.lower()}.wav'), dtype='int16', always_2d=True)
+    w, wr = sf.read(os.path.join(sd, f'sd test_{t8k.SLOTS[i]}_{sname.lower()}.wav'), dtype='int16', always_2d=True)
     assert wr == rate and np.array_equal(w, x), f'pad {i}: kit and WAV differ'
 assert kslots[3][2] == 22050
 assert digest() == before, 'original samples were modified'
@@ -356,7 +360,7 @@ based[:16] = b'OUTPUTS'.ljust(16)
 own_kit = ui.meta.pop('kit', None)
 ui.set_base(bytes(based))
 assert ui.kit_params() == bytes(based)
-app.filedialog.askopenfilename = lambda **k: src
+filedialog.askopenfilename = lambda **k: src
 ui.base_from_file()
 assert ui.kit_params() == meta['kit']
 ui.set_base(bytes(based))
@@ -387,7 +391,7 @@ open(config.KIT_PARAMS, 'wb').write(meta['kit'])
 
 # project round-trip: every parameter and the source audio come back exactly
 proj = os.path.join(tmp, 'p.tr8proj')
-app.filedialog.asksaveasfilename = lambda **k: proj
+filedialog.asksaveasfilename = lambda **k: proj
 ui.slots[5].gain, ui.meta['colors'][5] = -math.inf, 9
 ui.name.set('proj kit')
 assert ui.save_project() and not ui.dirty
@@ -403,16 +407,16 @@ assert ui.name.get() == 'proj kit' and ui.meta['colors'][5] == 9
 # library files on the TR-8S: remembered per settings, checked against the live state; loading one again
 # applies its TR-8S settings (so it is re-used); changing a setting warns that a 2nd copy would be stored
 kick = os.path.join(pack, 'Kicks', 'k1.wav')
-up = app.lib.Uploads(os.path.join(tmp, 'up2.json'))
+up = lib.Uploads(os.path.join(tmp, 'up2.json'))
 tone = dict(id=640, name='K1', size=4410 * 2, channels=1)
 up.add(kick, dict(start=10, fit=True), tone)
 state = live(500, 0)
 state['tones'] = [dict(tone)]
 assert up.on_device(kick, state)[0]['id'] == 640 and up.on_device(kick, None)  # never read: trust what was sent
-assert app.lib.Uploads(up.path).on_device(kick, state)  # survives a restart
+assert lib.Uploads(up.path).on_device(kick, state)  # survives a restart
 state['tones'][0]['size'] = 99  # US 17 now holds something else (deleted + re-used slot)
 assert not up.on_device(kick, state) and not up.on_device(os.path.join(pack, 'Kicks', 'k2.wav'), state)
-ui.uploads = app.lib.Uploads(os.path.join(tmp, 'up3.json'))
+ui.uploads = lib.Uploads(os.path.join(tmp, 'up3.json'))
 ui.mem.state = live(500, 0)
 for s_ in ui.slots:
     s_.clear()
@@ -426,10 +430,10 @@ pad.end = 2500  # a shorter end marker: a different sample for the TR-8S
 assert ui.device_text(pad)[1] == look.WARN and 'near-duplicate' in ui.device_text(pad)[0]
 assert '2nd copy' in ui.device_text(pad, short=True)[0]
 popups = []
-app.messagebox.showinfo = lambda *a, **k: popups.append(a[1])
+messagebox.showinfo = lambda *a, **k: popups.append(a[1])
 ui.assign([kick], 1)  # loading the file again takes the settings it has on the TR-8S
 assert popups and 'Already on the TR-8S' in popups[-1] and 'US 27' in popups[-1] and 'near-duplicate' in popups[-1]
-app.messagebox.showinfo = lambda *a, **k: None
+messagebox.showinfo = lambda *a, **k: None
 assert ui.slots[1].end == 3000 and ui.slots[1].fade_out == 20.0 and ui.device_text(ui.slots[1])[1] == look.ACCENT
 ui.browser.fill()
 k2 = os.path.join(pack, 'Kicks', 'k2.wav')
@@ -446,15 +450,15 @@ assert ui.browser.tree.exists('d:tr8s') and ui.browser.tree.exists(t27)
 ui.assign([t27], 9)
 assert ui.slots[9].rom == ui.mem.state['tones'][0]['id'] and ui.slots[9].audio is None and 'USB' in ui.pads[9]['texts'][1]
 errors = []
-app.messagebox.showerror = lambda *a, **k: errors.append(a[1])
+messagebox.showerror = lambda *a, **k: errors.append(a[1])
 assert ui.build() is None and 'Send to TR-8S (USB)' in errors[-1]  # a kit file cannot point at TR-8S samples
-app.messagebox.showerror = lambda *a, **k: None
+messagebox.showerror = lambda *a, **k: None
 ui.slots[9].clear()
 # library: single files can be added (e.g. dropped), and are listed at the top level
 ui.browser.add_roots([k2])  # already in a pack: still listed once, in its pack
 assert len([it for it in ui.browser.items if it.path == k2]) == 1
 loose = os.path.join(tmp, 'loose.wav')
-app.sf.write(loose, np.full((441, 1), 0.1, 'float32'), 44100)
+sf.write(loose, np.full((441, 1), 0.1, 'float32'), 44100)
 ui.browser.add_roots([loose, loose])
 assert ui.browser.roots.count(loose) == 1 and loose in ui.browser.tree.get_children('')
 ui.browser.roots.remove(os.path.normpath(k2))
@@ -482,7 +486,7 @@ ui.mem.state = None
 def wav(*path, seconds=0.05, level=0.1):
     p = os.path.join(tmp, *path)
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    app.sf.write(p, rng.uniform(-level, level, (int(44100 * seconds), 1)), 44100)
+    sf.write(p, rng.uniform(-level, level, (int(44100 * seconds), 1)), 44100)
     return p
 
 
@@ -491,10 +495,10 @@ KIT = ['BD A', 'BD B', 'SD A', 'Clap A', 'Rim A', 'CH A', 'OH A', 'Tom Hi A', 'T
 drums = os.path.join(tmp, 'Drums')
 one_kit = [wav('Drums', 'Box From Mars', 'WAV', 'Kits', '01. Dirt Kit', f'{n}.wav') for n in KIT]
 for n in KIT:  # the same kit again for a sampler, as another file format
-    a, rate = app.sf.read(os.path.join(os.path.dirname(one_kit[0]), f'{n}.wav'))
+    a, rate = sf.read(os.path.join(os.path.dirname(one_kit[0]), f'{n}.wav'))
     p = os.path.join(drums, 'Box From Mars', 'Maschine', 'Dirt Kit Samples', f'{n}.wav')
     os.makedirs(os.path.dirname(p), exist_ok=True)
-    app.sf.write(p, a, rate, subtype='PCM_24')
+    sf.write(p, a, rate, subtype='PCM_24')
 for n in range(6):
     wav('Drums', 'Box From Mars', 'WAV', 'Hits', f'BD Hard {n}.wav')
 wav('Drums', 'Box From Mars', 'WAV', 'Loops', 'BD Loop.wav')
@@ -551,9 +555,9 @@ assert ui.slots[2].name == 'mine'
 # Shuffle keeps to the kit: the kit's own spare sounds of the same type, never one that is on another pad
 assert ui.keep_to_kit and 'keep' in ui.pat_bar.lit
 said = []
-app.messagebox.showinfo = lambda *a, **k: said.append(a[1])
+messagebox.showinfo = lambda *a, **k: said.append(a[1])
 three = [wav('Trio', f'{n}.wav') for n in ('BD 1', 'BD 2', 'BD 3', 'SD 1', 'SD 2', 'CH 1', 'Tom Lo 1', 'Tom Lo 2', 'Tom Hi 1')]
-ui.load_kit(app.lib.KitFolder(os.path.dirname(three[0]), tmp, 'Trio', 'Trio', three))
+ui.load_kit(lib.KitFolder(os.path.dirname(three[0]), tmp, 'Trio', 'Trio', three))
 names = lambda: {t8k.SLOTS[i]: s.name for i, s in enumerate(ui.slots) if s.audio is not None}
 assert names() == dict(BD='BD 1', SD='SD 1', HC='SD 2', CH='CH 1', LT='Tom Lo 1', HT='Tom Hi 1', MT='Tom Lo 2'), names()
 ui.slots[0].mono = True
@@ -624,9 +628,9 @@ assert ui.slots[0].src == before and 'nothing like this' in said[-1]
 b.q.set('')
 
 # the index: unchanged files are not opened again, changes are seen, a missing drive keeps its list and its folder
-probed, probe = [], app.lib._probe
-app.lib._probe = lambda p, size: probed.append(p) or probe(p, size)
-again = app.lib.Index(config.LIBRARY)
+probed, probe = [], lib._probe
+lib._probe = lambda p, size: probed.append(p) or probe(p, size)
+again = lib.Index(config.LIBRARY)
 again.load()
 again.update([drums])
 assert not probed and len(again.library([drums]).items) == len(b.items)
@@ -642,18 +646,18 @@ b.rescan()
 assert len(b.items) == n and b.roots == [drums]
 assert '(not connected)' in b.tree.item(top, 'text')
 errors.clear()
-app.messagebox.showerror = lambda *a, **k: errors.append(a[1])
+messagebox.showerror = lambda *a, **k: errors.append(a[1])
 names = [s.name for s in ui.slots]
 ui.load_kit(b.lib.kits[0])
 assert 'drive' in errors[-1] and [s.name for s in ui.slots] == names  # nothing lost
 os.rename(drums + ' away', drums)
 with open(config.LIBRARY, 'w') as f:
     f.write('{"version": 1, "rules": 1}\n[broken')
-again = app.lib.Index(config.LIBRARY)
+again = lib.Index(config.LIBRARY)
 again.load()  # a damaged index is read again from the folders
 again.update([drums])
 assert len(again.library([drums]).items) == n
-app.lib._probe = probe
+lib._probe = probe
 # in the background: the window keeps working, and the newest scan wins
 browser.Browser.WAIT = False
 b.roots = [pack]
@@ -740,10 +744,10 @@ ui.groove.stop = lambda: setattr(ui.groove, 'stream', None)
 for s_ in ui.slots:
     s_.clear()
 popups = []
-app.messagebox.showinfo = lambda *a, **k: popups.append(a[1])
+messagebox.showinfo = lambda *a, **k: popups.append(a[1])
 ui.play_pattern(1)
 assert popups and not ui.groove.playing  # nothing to play yet
-app.messagebox.showinfo = lambda *a, **k: None
+messagebox.showinfo = lambda *a, **k: None
 ui.slots[0].set('bd', np.full((4410, 1), 0.5, 'float32'))
 ui.slots[1].set('sd', np.full((4410, 2), 0.5, 'float32'))
 ui.play_pattern(1)
@@ -812,7 +816,7 @@ ui.play = played.append
 ev = lambda c, w: type('E', (), dict(char=c, widget=w))
 ui.key(ev('1', root))
 ui.key(ev('-', root))
-ui.key(ev('2', app.ttk.Entry(root)))
+ui.key(ev('2', ttk.Entry(root)))
 assert played == [0, 10]
 root.destroy()
 print('OK')

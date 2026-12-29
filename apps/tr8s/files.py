@@ -1,0 +1,128 @@
+"""Opening and saving: kit files and projects."""
+import base64
+import io
+import json
+import os
+import zipfile
+from tkinter import filedialog, messagebox
+
+import numpy as np
+import soundfile as sf
+
+import config
+import t8k
+from config import APP, PROJ_EXT
+from dsp import RATE, resample, safe
+from slot import SLOT_KEYS
+
+
+class Files:
+    def confirm_discard(self):
+        """True when it is fine to replace the current kit (offers to save the project first)."""
+        if not self.dirty or not any(s.audio is not None or s.rom is not None for s in self.slots):
+            return True
+        answer = messagebox.askyesnocancel(APP, 'Save the current kit as a project first?')
+        return answer is False or (answer is True and self.save_project())
+
+    def new(self):
+        if not self.confirm_discard():
+            return
+        for s in self.slots:
+            s.clear()
+        self.meta = {'colors': list(t8k.DEFAULT_COLORS)}
+        self.history.clear()
+        self.kit = None
+        self.name.set('NEW KIT')
+        self.refresh()
+        self.dirty = False
+
+    def open(self, p=None):
+        if not self.confirm_discard():
+            return
+        p = p or filedialog.askopenfilename(initialdir=config.KITS_DIR, filetypes=[
+            ('Projects and kits', f'*{PROJ_EXT} *.t8k'), ('Kit Loader project', f'*{PROJ_EXT}'), ('TR-8S kit', '*.t8k')])
+        if not p:
+            return
+        try:
+            self.open_project(p) if p.lower().endswith(PROJ_EXT) else self.open_kit(p)
+            self.history.clear()
+            self.kit = None
+            self.to_library(os.path.splitext(os.path.basename(p))[0])
+        except Exception as ex:
+            messagebox.showerror(APP, f'Could not open {os.path.basename(p)}:\n{ex}')
+        self.refresh()
+        self.dirty = False
+
+    def open_kit(self, p):
+        name, slots, meta = t8k.read(p)
+        self.meta = meta
+        self.name.set(name)
+        for s, (sname, x, rate) in zip(self.slots, slots):
+            if rate is None:
+                s.clear()
+                s.name, s.rom = sname, x
+            else:
+                s.set(sname, resample(x.astype('float32') / 32768, rate), lo=rate < RATE)
+
+    def to_library(self, kit):
+        """Save the opened kit's samples that have no file of their own as WAVs in Kit samples\\<kit>, and add that
+        folder to the library, so they can be used in other kits. Pads then point at those files."""
+        pads = [(i, s) for i, s in enumerate(self.slots) if s.audio is not None and not (s.src and os.path.exists(s.src))]
+        if not pads:
+            return
+        d = os.path.join(config.KIT_SAMPLES, safe(kit))
+        os.makedirs(d, exist_ok=True)
+        for i, s in pads:
+            s.src = os.path.join(d, f'{i + 1:02d} {t8k.SLOTS[i]} {safe(s.name)}.wav')
+            sf.write(s.src, s.audio, RATE, subtype='FLOAT')  # float: exactly the pad's audio, nothing lost
+        if os.path.normpath(d) in self.browser.roots:
+            self.browser.rescan()
+        else:
+            self.browser.add_roots([d])
+
+    # A project is a zip: project.json (settings, every pad parameter) + the untouched source audio as .npy,
+    # so it reopens exactly as left even if the original sample files move or were never files (opened kits).
+
+    def save_project(self):
+        os.makedirs(config.KITS_DIR, exist_ok=True)
+        p = filedialog.asksaveasfilename(title='Save project', defaultextension=PROJ_EXT, initialdir=config.KITS_DIR,
+                                         filetypes=[('Kit Loader project', f'*{PROJ_EXT}')],
+                                         initialfile=f'{safe(self.name.get())}{PROJ_EXT}')
+        if not p:
+            return False
+        b64 = lambda b: base64.b64encode(b).decode() if b else None
+        doc = dict(version=2, name=self.name.get(), colors=self.meta['colors'],
+                   kit=b64(self.meta.get('kit')), devid=b64(self.meta.get('devid')), base=self.meta.get('base'),
+                   slots=[{k: getattr(s, k) for k in SLOT_KEYS} for s in self.slots])
+        tmp = p + '.tmp'  # write aside, then swap, so a failed save never destroys the previous project
+        try:
+            with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
+                z.writestr('project.json', json.dumps(doc))
+                for i, s in enumerate(self.slots):
+                    if s.audio is not None:
+                        buf = io.BytesIO()
+                        np.save(buf, s.audio)
+                        z.writestr(f'pad{i}.npy', buf.getvalue())
+            os.replace(tmp, p)
+        except OSError as ex:
+            messagebox.showerror(APP, f'Could not save project:\n{ex}')
+            return False
+        self.dirty = False
+        return True
+
+    def open_project(self, p):
+        with zipfile.ZipFile(p) as z:
+            doc = json.loads(z.read('project.json'))
+            audio = {i: np.load(io.BytesIO(z.read(f'pad{i}.npy')), allow_pickle=False)
+                     for i in range(11) if f'pad{i}.npy' in z.namelist()}
+        unb64 = lambda s: base64.b64decode(s) if s else None
+        self.meta = {k: v for k, v in dict(colors=doc['colors'], kit=unb64(doc.get('kit')),
+                                          devid=unb64(doc.get('devid')), base=doc.get('base')).items() if v is not None}
+        self.name.set(doc['name'])
+        for i, (s, d) in enumerate(zip(self.slots, doc['slots'])):
+            s.clear()
+            s.audio = audio.get(i)
+            for k in SLOT_KEYS:
+                if k in d:
+                    setattr(s, k, d[k])
+            s.fit = s.fit or d.get('cut', False)  # projects from before Fit had a tail Cut toggle

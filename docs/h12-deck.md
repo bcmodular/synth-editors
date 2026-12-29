@@ -158,6 +158,9 @@ the editor opens where it last was and the pointer stays put.
   already running (`npm run dev:tb3` included), the launch hands its arguments to the running one and quits, within
   a fraction of a second. A window in full screen leaves it first. Tests and debug instances run with their own
   profiles, so they don't clash.
+- **An editor that won't leave another screen** may be pinned to a desktop there: macOS then draws it on that desktop
+  whatever position it's given (the window itself reports the new one). Right-click its Dock icon › Options ›
+  Assign To › None. The JV-2080 editor was pinned to the MacBook's first desktop (29 Dec).
 - With the editor not running, the app runs its build (`dist/`), building it first (`npm start`, a few seconds) if
   its sources are newer.
 - The pointer is moved with CoreGraphics through JavaScript for Automation (`osascript -l JavaScript`), which needs

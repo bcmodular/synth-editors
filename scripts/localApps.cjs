@@ -3,7 +3,9 @@
 // and the H12 app's Editor key opens the editors (apps/h12/electron/editors.cjs). A running app is never replaced:
 // its build waits on the stage until the app has quit, and goes in the next time either of those two runs.
 const { execFileSync } = require("node:child_process");
-const fs = require("node:fs");
+// In the H12 app, Electron's own fs treats an app.asar as a folder and makes up its date, so no build ever looked
+// newer than the one installed. Its original-fs sees the real files.
+const fs = require(process.versions.electron ? "original-fs" : "node:fs");
 const os = require("node:os");
 const path = require("node:path");
 

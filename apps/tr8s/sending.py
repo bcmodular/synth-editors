@@ -156,24 +156,29 @@ class Sending:
         rom, name = t8k.DEFAULT_ROM[i]  # the TR-8S has no silent tone; an empty pad plays the factory built-in sound
         return name, rom, None
 
+    @staticmethod
+    def refuse(why):
+        """Say why there is no kit. Returns None: the dialog's own answer, 'ok', would pass for a kit."""
+        messagebox.showerror(APP, why)
+
     def build(self, usb=False):
         """Checks TR-8S limits, offers 22.05 kHz only for pads that must shrink. Returns (kit name, t8k slots) or None.
         usb: the kit goes over USB, not as a file."""
         why = None if usb else self.cannot_be_file()
         if why:
-            return messagebox.showerror(APP, why)
+            return self.refuse(why)
         others, n_others, _, k_others = self.mem.usage()
         if n_others + len(self.entries()) > lib.DEVICE_SAMPLES or k_others + 1 > lib.DEVICE_KITS:
-            return messagebox.showerror(APP, f'The TR-8S would go over {lib.DEVICE_SAMPLES} samples or '
-                                             f'{lib.DEVICE_KITS} kits. Free some in TR-8S memory → Details (read it '
-                                             'over USB first), or use fewer separate samples.')
+            return self.refuse(f'The TR-8S would go over {lib.DEVICE_SAMPLES} samples or '
+                               f'{lib.DEVICE_KITS} kits. Free some in TR-8S memory → Details (read it '
+                               'over USB first), or use fewer separate samples.')
         free = lib.DEVICE_SECONDS * lib.BYTES_PER_SECOND - others
         down = self.to_shrink(free)
         if down is None:
-            return messagebox.showerror(APP, f'The kit does not fit (4 MB per pad, 12 MB per kit file, '
-                                             f'{free / lib.BYTES_PER_SECOND:.1f} s free on the TR-8S) even at 22.05 kHz.\n'
-                                             'Turn on Fit or Mono for long pads, move the end marker, or free memory '
-                                             'in TR-8S memory → Details.')
+            return self.refuse(f'The kit does not fit (4 MB per pad, 12 MB per kit file, '
+                               f'{free / lib.BYTES_PER_SECOND:.1f} s free on the TR-8S) even at 22.05 kHz.\n'
+                               'Turn on Fit or Mono for long pads, move the end marker, or free memory '
+                               'in TR-8S memory → Details.')
         if down and not self.shrink(down):
             return None
         return self.tr8s_name(), [self.t8k_slot(i, s) for i, s in enumerate(self.slots)]

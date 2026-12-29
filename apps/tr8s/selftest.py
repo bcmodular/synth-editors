@@ -272,7 +272,7 @@ assert used == 15597568 and n == 82 and k == 4
 used, n, types, k = snap.usage([e1, e1])  # every import stores its samples again
 assert used == 15597568 + 2 * 131072 and n == 84 and k == 5 and types['Kick'] == 2
 errors = []
-messagebox.showerror = lambda *a, **k: errors.append(a)
+messagebox.showerror = lambda *a, **k: errors.append(a) or 'ok'
 ui.mem.state = live(500, 395)  # 395 + 11 pads > 400 samples
 assert ui.build() is None and '400 samples' in errors[-1][1]
 ui.mem.state = live(500, 0, 128)  # all 128 kits already hold user samples
@@ -282,7 +282,7 @@ ui.mem.state = None
 # SD export from real source files living in the SAMPLE folder itself (worst case):
 # originals untouched, kit audio == exported WAVs, files flat in EXPORT\KIT and SAMPLE
 errors = []
-messagebox.showerror = lambda *a, **k: errors.append(a)
+messagebox.showerror = lambda *a, **k: errors.append(a) or 'ok'
 tr = os.path.join(tmp, 'card', 'ROLAND', 'TR-8S')  # real card layout
 kd, sd = os.path.join(tr, 'EXPORT', 'KIT'), os.path.join(tr, 'SAMPLE')
 os.makedirs(sd)  # EXPORT\KIT is created by the export
@@ -438,7 +438,7 @@ pad.end = 2500  # a shorter end marker: a different sample for the TR-8S
 assert ui.device_text(pad)[1] == look.WARN and 'near-duplicate' in ui.device_text(pad)[0]
 assert '2nd copy' in ui.device_text(pad, short=True)[0]
 popups = []
-messagebox.showinfo = lambda *a, **k: popups.append(a[1])
+messagebox.showinfo = lambda *a, **k: popups.append(a[1]) or 'ok'
 ui.assign([kick], 1)  # loading the file again takes the settings it has on the TR-8S
 assert popups and 'Already on the TR-8S' in popups[-1] and 'US 27' in popups[-1] and 'near-duplicate' in popups[-1]
 messagebox.showinfo = lambda *a, **k: None
@@ -458,7 +458,7 @@ assert ui.browser.tree.exists('d:tr8s') and ui.browser.tree.exists(t27)
 ui.assign([t27], 9)
 assert ui.slots[9].rom == ui.mem.state['tones'][0]['id'] and ui.slots[9].audio is None and 'USB' in ui.pads[9]['texts'][1]
 errors = []
-messagebox.showerror = lambda *a, **k: errors.append(a[1])
+messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
 assert ui.build() is None and 'Send to TR-8S (USB)' in errors[-1]  # a kit file cannot point at TR-8S samples
 messagebox.showerror = lambda *a, **k: None
 ui.slots[9].clear()
@@ -654,7 +654,7 @@ b.rescan()
 assert len(b.items) == n and b.roots == [drums]
 assert '(not connected)' in b.tree.item(top, 'text')
 errors.clear()
-messagebox.showerror = lambda *a, **k: errors.append(a[1])
+messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
 names = [s.name for s in ui.slots]
 ui.load_kit(b.lib.kits[0])
 assert 'drive' in errors[-1] and [s.name for s in ui.slots] == names  # nothing lost
@@ -752,7 +752,7 @@ ui.groove.stop = lambda: setattr(ui.groove, 'stream', None)
 for s_ in ui.slots:
     s_.clear()
 popups = []
-messagebox.showinfo = lambda *a, **k: popups.append(a[1])
+messagebox.showinfo = lambda *a, **k: popups.append(a[1]) or 'ok'
 ui.play_pattern(1)
 assert popups and not ui.groove.playing  # nothing to play yet
 messagebox.showinfo = lambda *a, **k: None
@@ -915,7 +915,7 @@ def check_failures(kept):
     assert keep_window.keep_kit(ui) and len(os.listdir(sd_dir)) == 2
     write, keep.t8k.write = t8k.write, lambda *a, **k: open(os.path.join(tmp, 'no', 'folder'))
     errors, was = [], [s.name for s in ui.slots]
-    messagebox.showerror = lambda *a, **k: errors.append(a[1])
+    messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
     fields.update(code='M2')
     assert not keep_window.keep_kit(ui) and errors and ui.kept == kept and [s.name for s in ui.slots] == was
     keep.t8k.write = write

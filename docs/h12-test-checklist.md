@@ -72,7 +72,7 @@ Writes the output message filters, only their sync bits. The **Sync** panel read
 | Target | Ch | Check |
 |---|---|---|
 | Volca Kick | 9 | |
-| iPad | 1 | ✓ 2026-12-03, on MIDI Out 2 (TRS type B) into the Scarlett 6i6's MIDI In; Koala gets notes and clock. Background iPad apps can take the MIDI: quit them |
+| iPad | 4 | On channel 4 since 2026-12-29 (AUM receives only that, so it ignores the rest of the OXI's port A): the OXI plays it, the keys not yet tried there. ✓ 2026-12-03 on channel 1, on MIDI Out 2 (TRS type B) into the Scarlett 6i6's MIDI In; Koala gets notes and clock. Background iPad apps can take the MIDI: quit them |
 | SP-404 chromatic | 16 | |
 | SP-404 pads ch 1 / ch 2 | 1 / 2 | SP-404 in MIDI mode B; the H12 is on ch 1 now, not yet listened to |
 | SP-404 vocoder | 11 | not working last time: check the SP-404's vocoder setup and receive channel |

@@ -115,8 +115,10 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   the original's logo.
 - Not yet tested with a TR-8S. Don't send, delete or optimise on it until the user has made a backup.
 - `package:local` packages it with its own script, `apps/tr8s/mac/package.py`: the Python and libraries of its `.venv`
-  go into the bundle, started by `mac/launcher.c`. A new Python file has to be added to `CODE` there. Its version is in
-  both `package.json` and `app.py`.
+  go into the bundle, started by `mac/launcher.c`. It takes the Python files git knows. The version is in both
+  `package.json` and `config.py`.
+- `app.py` is the window; its `App` class is made of the parts in `pads.py`, `patterns.py`, `trying.py`, `files.py` and
+  `sending.py`. Read paths as `config.NAME`, never `from config import NAME`: the self-test points them elsewhere.
 
 ## Conventions
 

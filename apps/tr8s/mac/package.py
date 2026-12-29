@@ -11,8 +11,9 @@ import sys
 import sysconfig
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CODE = [f for f in sorted(os.listdir(HERE)) if f.endswith('.py') and f != 'selftest.py'] + [
-    'assets', 'LICENSE', 'THIRD_PARTY_NOTICES.md']
+# the Python files git knows, so that one still being written stays out
+TRACKED = subprocess.run(['git', 'ls-files', '*.py'], cwd=HERE, capture_output=True, text=True, check=True).stdout.split()
+CODE = [f for f in TRACKED if '/' not in f and f != 'selftest.py'] + ['assets', 'LICENSE', 'THIRD_PARTY_NOTICES.md']
 LIB = f'python{sys.version_info.major}.{sys.version_info.minor}'
 # not needed to run the app
 SKIP_STDLIB = {'site-packages', 'test', 'idlelib', 'ensurepip', 'lib2to3', 'turtledemo', '__pycache__'}

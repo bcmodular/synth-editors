@@ -434,7 +434,13 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 
 | File | What it holds |
 |---|---|
-| `app.py` | The window, pads, sample editor, library browser and TR-8S memory window |
+| `app.py` | The window. Its `App` class is made of the five parts below |
+| `pads.py`, `patterns.py`, `trying.py`, `files.py`, `sending.py` | The pads on screen; playing patterns; loading samples, kit folders and Shuffle; opening and saving; kit files, USB and SD card |
+| `browser.py`, `editor.py`, `memory.py`, `rules.py` | The library, the sample editor, the TR-8S memory window and the rules window |
+| `device.py` | Reading a connected TR-8S and picking one of its kits |
+| `slot.py`, `dsp.py`, `preview.py` | One pad and its settings; the audio processing; playing one sample |
+| `look.py`, `widgets.py`, `waves.py` | Colors and fonts; shared controls; drawing waveforms |
+| `config.py` | Name, version and where the app keeps its files |
 | `t8k.py` | Reading and writing the `.t8k` kit format |
 | `tr8s_usb.py` | Talking to the TR-8S over USB MIDI (SysEx) |
 | `groove.py` | The audition patterns: rendering and playing the loop |

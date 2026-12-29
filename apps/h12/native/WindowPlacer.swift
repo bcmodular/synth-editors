@@ -13,6 +13,7 @@ let tick = 0.25
 let permissionWait = 120.0
 let windowWait = 30.0 // for the app to start and show a window
 let settle = 4.0 // how long the windows must stay put: an app may show a splash first, or move its own window
+let passes = 2 // every window twice: just after changing screens, macOS can still cut its size to the old one
 let triesPerWindow = 5
 let smallest = CGFloat(300) // anything smaller is a tool window or a message
 
@@ -104,7 +105,8 @@ func placeAll(of bundle: String, in area: CGRect) -> Bool {
     for window in windows(of: bundle) where isPlaceable(window) {
       let i = placed.firstIndex { CFEqual($0.window, window) }
       let tries = i.map { placed[$0].tries } ?? 0
-      if let i, placed[i].at == frame(of: window) || tries >= triesPerWindow { continue }
+      let done = tries >= passes && i.map { placed[$0].at } == frame(of: window)
+      if done || tries >= triesPerWindow { continue }
       place(window, in: area)
       let now = (window: window, at: frame(of: window), tries: tries + 1)
       if let i { placed[i] = now } else { placed.append(now) }

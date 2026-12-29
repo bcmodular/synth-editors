@@ -34,6 +34,9 @@ class Slot:
         self.type = lib.categorize(src or name)
         self.reset()
 
+    def empty(self):
+        return self.audio is None and self.rom is None
+
     def on_tr8s(self):
         """Does the pad play a user sample that is on the TR-8S already?"""
         return self.audio is None and self.rom is not None and self.rom >= t8k.USER_TONE

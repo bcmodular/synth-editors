@@ -20,7 +20,7 @@ from slot import SLOT_KEYS
 class Files:
     def confirm_discard(self):
         """True when it is fine to replace the current kit (offers to save the project first)."""
-        if not self.dirty or not any(s.audio is not None or s.rom is not None for s in self.slots):
+        if not self.dirty or all(s.empty() for s in self.slots):
             return True
         answer = messagebox.askyesnocancel(APP, 'Save the current kit as a project first?')
         return answer is False or (answer is True and self.save_project())

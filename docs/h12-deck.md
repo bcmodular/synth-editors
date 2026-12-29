@@ -28,6 +28,8 @@ pressed.
   keys to the DAW straight away. Choosing works whatever the H12 is doing.
 - **Right: the chosen synth.** With no synth chosen, it shows the one the keys play. The choice is kept across
   restarts (`src/deck/useChosen.ts`), so the right deck isn't blank at start-up with the keys on DAW.
+  - **DAW** has one key there, **Reaper**, where Editor is: it opens Reaper, or brings it to the front on whichever
+    screen it's on.
   - **Keys → here**, always second from the left at the top, moves the Launchkey and the pedal to it (lit while they
     play it). A device with variants (the JV-2080's channels, the SP-404's modes) has **▼** and **▲** either side of
     it, each with where it goes below it, and the channel or mode it goes to on it. No wrapping: ▼ is greyed out on
@@ -154,7 +156,8 @@ the editor opens where it last was and the pointer stays put.
 - The editor goes there itself: it's launched with `--show-on=<screen name>` (`packages/editor-window`), fills that
   screen's work area and comes to the front. Each editor holds a single-instance lock on its profile, so if it's
   already running (`npm run dev:tb3` included), the launch hands its arguments to the running one and quits, within
-  a fraction of a second. Tests and debug instances run with their own profiles, so they don't clash.
+  a fraction of a second. A window in full screen leaves it first. Tests and debug instances run with their own
+  profiles, so they don't clash.
 - With the editor not running, the app runs its build (`dist/`), building it first (`npm start`, a few seconds) if
   its sources are newer.
 - The pointer is moved with CoreGraphics through JavaScript for Automation (`osascript -l JavaScript`), which needs

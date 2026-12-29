@@ -4,7 +4,7 @@
 // Left: rows 1–2 the ten devices, in the order of src/deck.json, the chosen one lit and the one the keys play marked "keys"; row 3
 // four keys kept for Reaper's plugins, then DAW bottom right. Choosing a device writes nothing; its strip shows
 // what the keys play (channel, sync mode) and the H12.
-// Right, for the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
+// Right, for DAW: Reaper, on the Editor key. For the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
 // channel or mode it goes to on it, for a device with variants), Pedal, Editor (a device with an editor, ours or its maker's); row 2 its
 // sync modes, and its maker's app at the end for a device with both; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
 // the synth and its track from the DAW, All bottom right does every recorded channel. Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
@@ -32,9 +32,16 @@ const KEYS_HERE = 1; // second from the left at the top, for every device (betwe
 
 const blanks = (): KeyView[] => Array.from({ length: KEYS }, () => BLANK);
 
-// The device the right deck shows: the one chosen, else the one the keys play.
+// What `chosen` is once DAW has been pressed: no device, and the right deck has Reaper's key.
+export const DAW = "DAW";
+const DAW_APP = "reaper"; // in electron/makersApps.json
+
+// Whether the right deck is DAW's: chosen, or the keys are on it and nothing has been chosen yet.
+const showsDaw = (s: DeckState): boolean => s.chosen === DAW || (s.off && !s.chosen);
+
+// The device the right deck shows: the one chosen, else the one the keys play. None for DAW.
 export const chosenDevice = (slots: readonly DeckDevice[], s: DeckState): DeckDevice | undefined =>
-  slots.find((d) => d.label === s.chosen) ?? activeDevice(slots, s);
+  (s.chosen === DAW ? undefined : slots.find((d) => d.label === s.chosen) ?? activeDevice(slots, s));
 
 // A device on the left: lit when chosen (choosing writes nothing, so it works whatever the H12 is doing), "keys"
 // under the one the keys play.
@@ -58,13 +65,19 @@ const editorKey = (d: DeckDevice): KeyView => ({ kind: "editor", label: "Editor"
   hint: `open the ${d.label} editor on the editor screen`, name: `Open the ${d.label} editor`, lit: false,
   enabled: true });
 
+const reaperKey: KeyView = { kind: "editor", label: "Reaper", hint: "open Reaper, or bring it to the front",
+  name: "Open Reaper", lit: false, enabled: true };
+
 // The maker's app of a device whose Editor key opens ours.
 const makersAppKey = (d: DeckDevice): KeyView => ({ ...editorKey(d), label: "Maker's app",
   hint: `open the maker's ${d.label} app on the editor screen`, name: `Open the maker's ${d.label} app` });
 
-// What each key that opens an app opens, for a device.
-const appOn = (d: DeckDevice | undefined, index: number): string | undefined =>
-  (index === EDITOR ? d?.editor : index === MAKERS_APP ? d?.makersApp : undefined);
+// What each key that opens an app opens, for a device or DAW.
+function appOn(d: DeckDevice | undefined, s: DeckState, index: number): string | undefined {
+  if (index === MAKERS_APP) return d?.makersApp;
+  if (index !== EDITOR) return undefined;
+  return showsDaw(s) ? DAW_APP : d?.editor;
+}
 
 // Keys → here: lit while the keys play the device; else a press routes the Launchkey and the pedal to it. Between
 // ▼ and ▲ it shows the channel or mode (`variant`) it goes to, or plays.
@@ -103,11 +116,8 @@ function allKey(s: DeckState): KeyView {
     name: any ? "All channels back to live" : "All recordings play", lit: any, enabled: true };
 }
 
-export function rightKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
-  const keys = blanks();
-  const d = chosenDevice(slots, s);
-  if (s.playback?.length) keys[ALL] = allKey(s); // there with no synth chosen too
-  if (!d) return keys;
+// The keys for the chosen device, put on `keys`.
+function putDeviceKeys(keys: KeyView[], d: DeckDevice, s: DeckState): void {
   if (d.variants.length > 1) variantKeys(d, s).forEach((k, i) => (keys[i] = k));
   else keys[KEYS_HERE] = keysKey(d, s);
   keys[PEDAL] = pedalKey(s);
@@ -116,6 +126,14 @@ export function rightKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[]
   syncKeys(d, s).forEach((k, i) => (keys[SYNC_FROM + i] = k));
   const r = recordingOf(d, s);
   if (r) keys[PLAYBACK] = playbackKey(d, r);
+}
+
+export function rightKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
+  const keys = blanks();
+  const d = chosenDevice(slots, s);
+  if (s.playback?.length) keys[ALL] = allKey(s); // there with no synth chosen too
+  if (showsDaw(s)) keys[EDITOR] = reaperKey;
+  if (d) putDeviceKeys(keys, d, s);
   return keys;
 }
 
@@ -157,7 +175,7 @@ export function pressRight(slots: readonly DeckDevice[], s: DeckState, index: nu
   const d = chosenDevice(slots, s);
   const playback = pressPlayback(d, s, index);
   if (playback) return playback;
-  const opens = appOn(d, index);
+  const opens = appOn(d, s, index);
   if (opens) return { kind: "editor", editor: opens };
   return d && pressable(s, index) ? pressFor(d, s, index) : NONE;
 }

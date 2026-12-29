@@ -1,4 +1,4 @@
-// The synth chosen on the left deck (the right deck shows its keys), kept in local storage so it outlasts a restart:
+// The synth chosen on the left deck, or DAW (the right deck shows its keys), kept in local storage so it outlasts a restart:
 // otherwise, with the keys on DAW, the right deck starts blank until a synth is chosen again.
 
 import { useCallback, useState } from "react";

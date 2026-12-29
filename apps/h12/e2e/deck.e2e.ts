@@ -194,6 +194,19 @@ test("the synth chosen on the left is kept: after a restart the right deck still
   await expect(deckOnScreen(r.page, "Right deck").getByRole("button", { name: /Open the JV-2080 editor/ })).toBeVisible();
 });
 
+test("DAW puts Reaper on the right deck, in place of the last synth's editor", async () => {
+  const r = (running = await start({}, { count: 2 }));
+  await h12Ready(r.page);
+  await pressDeckN(r.page, { deck: 0, key: at("JV-2080") });
+  const right = deckOnScreen(r.page, "Right deck");
+  await expect(right.getByRole("button", { name: /Open the JV-2080 editor/ })).toBeVisible();
+  await pressDeckN(r.page, { deck: 0, key: 14 }); // DAW
+  await expect(right.getByRole("button", { name: /Open Reaper/ })).toBeVisible();
+  await expect(right.getByRole("button", { name: /editor/ })).toHaveCount(0);
+  await pressDeckN(r.page, { deck: 1, key: 4 });
+  await expect.poll(() => editorsOpened(r.page)).toEqual(["reaper"]);
+});
+
 test("choosing a synth with an editor doesn't open it", async () => {
   const r = (running = await start({}, {}));
   await onTb3(r.page);

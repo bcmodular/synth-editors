@@ -8,7 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { offDeck, parseDeck, type DeckAction, type DeckDevice, type DeckState, type KeyView } from "../core/deckLayout";
-import { pairKeys, pairTiles, pressPair } from "../core/deckPair";
+import { DAW, pairKeys, pairTiles, pressPair } from "../core/deckPair";
 import { padKeys, padTiles, pressPad, type PadAction, type PadState } from "../core/deckPad";
 import { h12Tile, type StripTile } from "../core/deckStrip";
 import deckJson from "../deck.json";
@@ -141,6 +141,7 @@ export function useDeckModel(t: Targets, s: Sync, wing: Playback = NO_WING) {
     pad.setDraft(undefined);
     const a = pressPair(role, slots, state, index);
     if (WRITES.has(a.kind)) setPending(`${role}:${index}`);
+    if (a.kind === "off") choose(DAW); // the right deck then has Reaper's key
     run(a, t, s, { setDraft: pad.setDraft, choose, pick, playback: wing.set });
   }, [slots, state, t, s, setPending, pad, pick, wing]);
 

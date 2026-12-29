@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import deckJson from "../deck.json";
 import list from "../targets.json";
 import { parseDeck, type DeckDevice, type DeckState } from "./deckLayout";
-import { chosenDevice, leftKeys, pairTiles, pressLeft, pressRight, rightKeys } from "./deckPair";
+import { chosenDevice, DAW, leftKeys, pairTiles, pressLeft, pressRight, rightKeys } from "./deckPair";
 import { h12Tile } from "./deckStrip";
 import { SYNC_DEVICES, type SyncState } from "./sync";
 import { parseTargets, type Target } from "./targets";
@@ -87,13 +87,28 @@ describe("rightKeys", () => {
       .toEqual(["Chromatic", "Pads 1", "Pads 2"]);
   });
 
-  it("is blank with no synth chosen or played (DAW), or before the H12 is read", () => {
-    expect(rightKeys(SLOTS, state({ off: true })).every((k) => k.kind === "blank")).toBe(true);
+  it("is blank before the H12 is read, with nothing chosen", () => {
     expect(rightKeys(SLOTS, state({ ready: false })).every((k) => k.kind === "blank")).toBe(true);
   });
 
   it("keeps Editor pressable while the H12 writes", () => {
     expect(rightKeys(SLOTS, { ...on("TB-3"), busy: true })[4]).toMatchObject({ kind: "editor", enabled: true });
+  });
+});
+
+describe("DAW chosen", () => {
+  const daw = { ...state({ off: true }), chosen: DAW };
+
+  it("has only Reaper on the right, where Editor is, and opens it", () => {
+    expect(labels(rightKeys(SLOTS, daw)).filter(Boolean)).toEqual(["Reaper"]);
+    expect(pressRight(SLOTS, daw, 4)).toEqual({ kind: "editor", editor: "reaper" });
+    expect(pressRight(SLOTS, daw, 1)).toEqual({ kind: "none" });
+    expect(labels(rightKeys(SLOTS, state({ off: true }))).filter(Boolean)).toEqual(["Reaper"]); // nothing chosen yet
+  });
+
+  it("stays on Reaper if the keys go to a synth from elsewhere, until one is chosen", () => {
+    expect(chosenDevice(SLOTS, { ...on("TB-3"), chosen: DAW })).toBeUndefined();
+    expect(pressRight(SLOTS, { ...daw, chosen: "TB-3" }, 4)).toEqual({ kind: "editor", editor: "tb3" });
   });
 });
 
@@ -171,7 +186,7 @@ describe("playback on the Wing", () => {
 
   it("keeps All with no synth chosen", () => {
     const s = state({ off: true, playback: [TB3] });
-    expect(labels(rightKeys(SLOTS, s))).toEqual([...Array(14).fill(""), "All"]);
+    expect(labels(rightKeys(SLOTS, s)).filter(Boolean)).toEqual(["Reaper", "All"]);
     expect(pressRight(SLOTS, s, 14)).toEqual({ kind: "playback", channel: null, on: true });
   });
 

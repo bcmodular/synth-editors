@@ -10,7 +10,7 @@ const { execFile, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { app, screen } = require("electron");
-const { isMakersApp, openMakersApp } = require("./makersApps.cjs");
+const { isMakersApp, openMakersApp, staysPut } = require("./makersApps.cjs");
 
 // The checkout the editors are built from. A packaged H12 app has it from its build (scripts/package-local.mjs
 // records it in package.json); one built any other way has none, and can't open editors.
@@ -110,9 +110,9 @@ function openOurs(id, display) {
 }
 
 // Opens editor or maker's app `id` on the editor screen (or where it last was, with that screen off), and moves the
-// pointer there. A message if it can't.
+// pointer there; Reaper only comes to the front, wherever it is. A message if it can't.
 async function openEditor(id) {
-  const display = editorScreen();
+  const display = staysPut(id) ? undefined : editorScreen();
   const problem = isMakersApp(id) ? await openMakersApp(id, { root: ROOT, screenName: display?.label })
     : openOurs(id, display);
   if (display && !problem) pointerTo(display);

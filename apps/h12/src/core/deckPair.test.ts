@@ -71,8 +71,15 @@ describe("rightKeys", () => {
   });
 
   it("leaves ▼ ▲ and Editor out for a device with neither, and shows all three sync modes", () => {
-    expect(labels(rightKeys(SLOTS, on("TR-8S")).slice(0, 8))).toEqual(["", "Keys", "", "Pedal", "", "Own seq",
+    expect(labels(rightKeys(SLOTS, on("Volca Bass")).slice(0, 8))).toEqual(["", "Keys", "", "Pedal", "", "Own seq",
       "External", "Free"]);
+  });
+
+  it("has Editor for a device with only its maker's app, and a key for that app beside our editor", () => {
+    expect(rightKeys(SLOTS, on("TR-8S"))[4]).toMatchObject({ kind: "editor", label: "Editor", enabled: true });
+    expect(rightKeys(SLOTS, on("TR-8S"))[9]).toMatchObject({ kind: "blank" });
+    expect(labels(rightKeys(SLOTS, on("SP-404 chromatic")).slice(4, 10))).toEqual(["Editor", "Own seq", "External",
+      "Free", "", "Maker's app"]);
   });
 
   it("steps through the SP-404's modes", () => {
@@ -115,6 +122,14 @@ describe("pressRight", () => {
     expect(pressRight(SLOTS, on("S-1"), 4)).toEqual({ kind: "editor", editor: "s1" });
   });
 
+  it("opens the makers' apps", () => {
+    for (const [name, editor] of [["TD-3-MO", "synthtribe"], ["TR-8S", "tr-editor"], ["OXI", "oxi"], ["SP-404 chromatic", "sp404"]]) {
+      expect(pressRight(SLOTS, on(name!), 4)).toEqual({ kind: "editor", editor });
+    }
+    expect(pressRight(SLOTS, on("SP-404 chromatic"), 9)).toEqual({ kind: "editor", editor: "sp404-roland" });
+    expect(pressRight(SLOTS, on("TR-8S"), 9)).toEqual({ kind: "none" });
+  });
+
   it("on a chosen device the keys don't play: ▼ ▲ pick the channel, and Keys → here switches to it", () => {
     const s = { ...on("TB-3"), chosen: "JV-2080", last: { "JV-2080": "ch 8" } };
     expect(pressRight(SLOTS, s, 2)).toEqual({ kind: "pick", device: "JV-2080", variant: "ch 9" });
@@ -132,7 +147,7 @@ describe("pressRight", () => {
   it("does nothing with no synth, on ▼ ▲ of a device without variants, or on Editor without an editor", () => {
     expect(pressRight(SLOTS, state({ off: true }), 5)).toEqual({ kind: "none" });
     expect(pressRight(SLOTS, on("TR-8S"), 0)).toEqual({ kind: "none" });
-    expect(pressRight(SLOTS, on("TR-8S"), 4)).toEqual({ kind: "none" });
+    expect(pressRight(SLOTS, on("Volca Bass"), 4)).toEqual({ kind: "none" });
   });
 });
 

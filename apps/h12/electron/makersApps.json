@@ -1,0 +1,6 @@
+{
+  "synthtribe": { "name": "SynthTribe", "bundle": "com.behringer.synthtool" },
+  "tr-editor": { "name": "TR Editor", "bundle": "jp.co.roland.TR-Editor" },
+  "sp404-roland": { "name": "SP-404MKII", "bundle": "com.roland.SP404MKII" },
+  "oxi": { "name": "OXI App", "bundle": "com.oxiinstruments.oxiapp" }
+}

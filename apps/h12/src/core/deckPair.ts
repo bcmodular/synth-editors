@@ -5,8 +5,8 @@
 // four keys kept for Reaper's plugins, then DAW bottom right. Choosing a device writes nothing; its strip shows
 // what the keys play (channel, sync mode) and the H12.
 // Right, for the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
-// channel or mode it goes to on it, for a device with variants), Pedal, Editor (a device with an editor); row 2 its
-// sync modes; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
+// channel or mode it goes to on it, for a device with variants), Pedal, Editor (a device with an editor, ours or its maker's); row 2 its
+// sync modes, and its maker's app at the end for a device with both; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
 // the synth and its track from the DAW, All bottom right does every recorded channel. Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
 // device the keys don't play pick where Keys → here goes, and write nothing.
 
@@ -25,6 +25,7 @@ const STEPS = 3; // ▼, now, ▲: keys 0–2 on the right
 const PEDAL = 3;
 const EDITOR = 4;
 const SYNC_FROM = 5; // row 2 on the right
+const MAKERS_APP = 9; // the end of row 2, past the sync modes: under Editor
 const PLAYBACK = 10; // row 3 on the right
 const ALL = KEYS - 1;
 const KEYS_HERE = 1; // second from the left at the top, for every device (between ▼ and ▲ when it has them)
@@ -56,6 +57,14 @@ export function leftKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] 
 const editorKey = (d: DeckDevice): KeyView => ({ kind: "editor", label: "Editor", sub: d.label, brand: d.brand,
   hint: `open the ${d.label} editor on the editor screen`, name: `Open the ${d.label} editor`, lit: false,
   enabled: true });
+
+// The maker's app of a device whose Editor key opens ours.
+const makersAppKey = (d: DeckDevice): KeyView => ({ ...editorKey(d), label: "Maker's app",
+  hint: `open the maker's ${d.label} app on the editor screen`, name: `Open the maker's ${d.label} app` });
+
+// What each key that opens an app opens, for a device.
+const appOn = (d: DeckDevice | undefined, index: number): string | undefined =>
+  (index === EDITOR ? d?.editor : index === MAKERS_APP ? d?.makersApp : undefined);
 
 // Keys → here: lit while the keys play the device; else a press routes the Launchkey and the pedal to it. Between
 // ▼ and ▲ it shows the channel or mode (`variant`) it goes to, or plays.
@@ -103,6 +112,7 @@ export function rightKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[]
   else keys[KEYS_HERE] = keysKey(d, s);
   keys[PEDAL] = pedalKey(s);
   if (d.editor) keys[EDITOR] = editorKey(d);
+  if (d.makersApp) keys[MAKERS_APP] = makersAppKey(d);
   syncKeys(d, s).forEach((k, i) => (keys[SYNC_FROM + i] = k));
   const r = recordingOf(d, s);
   if (r) keys[PLAYBACK] = playbackKey(d, r);
@@ -147,7 +157,8 @@ export function pressRight(slots: readonly DeckDevice[], s: DeckState, index: nu
   const d = chosenDevice(slots, s);
   const playback = pressPlayback(d, s, index);
   if (playback) return playback;
-  if (index === EDITOR && d?.editor) return { kind: "editor", editor: d.editor };
+  const opens = appOn(d, index);
+  if (opens) return { kind: "editor", editor: opens };
   return d && pressable(s, index) ? pressFor(d, s, index) : NONE;
 }
 

@@ -80,7 +80,8 @@ connected, and sets their brightness.
 
 The left one chooses the synth (and its strip shows what the keys play) and the right one has the
 chosen synth's keys: channel, pedal, sync, **Keys → here** (the Launchkey and pedal move only then) and **Editor**,
-which opens the TB-3, JV-2080, SP-404 or S-1 editor on the Iiyama screen and moves the pointer there. Its bottom row
+which opens the TB-3, JV-2080, SP-404 or S-1 editor, or the maker's app for the TD-3-MO, TR-8S and OXI, on the
+Iiyama screen and moves the pointer there (the SP-404 has Roland's app on a second key, **Maker's app**). Its bottom row
 has **Playback**, which switches the synth's channel on the Wing Rack between the synth and its recording from the
 DAW, and **All**, for every recorded channel (not yet tried on the Wing). The same press switches the synth's tracks
 in Reaper between their MIDI lane and their Audio lane, over Reaper's web remote. **Swap decks** on the

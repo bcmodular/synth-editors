@@ -4,6 +4,7 @@
 // the keys are in core/deckStrip.ts.
 
 import EDITORS from "@synth-editors/editor-window/editors.json";
+import MAKERS_APPS from "../../electron/makersApps.json";
 import { portName } from "./ports";
 import { MODES, SYNC_DEVICES, type SyncDevice, type SyncMode, type SyncState } from "./sync";
 import type { Target } from "./targets";
@@ -25,7 +26,10 @@ export interface DeckDevice {
   brand?: string; // its maker's look on the keys (deck/brands.ts)
   variants: Variant[]; // one for a plain device; the first is what its key picks
   sync?: SyncDevice; // the sync row for its output (shared by the synths behind the Thru5)
-  editor?: string; // its editor app in this repo (apps/<editor>, one of editors.json), opened on the editor screen when it's chosen
+  // What its Editor key opens on the editor screen: its editor in this repo (apps/<editor>, one of editors.json) or its
+  // maker's app (one of electron/makersApps.json).
+  editor?: string;
+  makersApp?: string; // its maker's app, on a key of its own, for a synth that has an editor here too
 }
 
 // One entry of src/deck.json.
@@ -34,6 +38,7 @@ export interface DeckEntry {
   brand?: string;
   target?: string;
   editor?: string;
+  makersApp?: string;
   variants?: { label: string; target: string }[];
 }
 
@@ -50,13 +55,23 @@ function variantsOf(e: DeckEntry, byName: Map<string, Target>): Variant[] | stri
   return pairs.map((p) => ({ label: p.label, target: byName.get(p.target)!, channel: byName.get(p.target)!.channel }));
 }
 
+const isMakersApp = (id: string): boolean => Object.hasOwn(MAKERS_APPS, id);
+const isEditor = (id: string): boolean => EDITORS.includes(id) || isMakersApp(id);
+
+// What's wrong with the apps an entry opens, if anything.
+function appProblem(e: DeckEntry): string | undefined {
+  if (e.editor && !isEditor(e.editor)) return `no editor called ${e.editor}`;
+  return e.makersApp && !isMakersApp(e.makersApp) ? `no maker's app called ${e.makersApp}` : undefined;
+}
+
 function deviceOf(e: DeckEntry, byName: Map<string, Target>): DeckDevice | string {
   const label = e.label ?? "A key";
   const variants = variantsOf(e, byName);
   if (typeof variants === "string") return `${label}: ${variants}`;
-  if (e.editor && !EDITORS.includes(e.editor)) return `${label}: no editor called ${e.editor}`;
+  const problem = appProblem(e);
+  if (problem) return `${label}: ${problem}`;
   const sync = SYNC_DEVICES.find((d) => d.output === variants[0]!.target.output);
-  return { label, brand: e.brand, variants, sync, ...(e.editor ? { editor: e.editor } : {}) };
+  return { label, brand: e.brand, variants, sync, editor: e.editor, makersApp: e.makersApp };
 }
 
 // The layout from src/deck.json, against the target list and the list of editors: the ten devices of rows 1–2, or what's wrong with it.
@@ -181,7 +196,7 @@ export type DeckAction =
   | { kind: "off" }
   | { kind: "sync"; device: SyncDevice; mode: SyncMode }
   | { kind: "pad" } // open the number pad for the pedal's CC
-  | { kind: "editor"; editor: string } // open a device's editor on the editor screen
+  | { kind: "editor"; editor: string } // open a device's editor, or its maker's app, on the editor screen
   | { kind: "choose"; device: string } // the device the right deck shows (writes nothing)
   | { kind: "pick"; device: string; variant: string } // the variant Keys → here goes to (writes nothing)
   | { kind: "playback"; channel: number | null; on: boolean } // a Wing channel (null: all) to its recording

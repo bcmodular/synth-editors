@@ -91,7 +91,8 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   The same press switches the synth's tracks in Reaper between their MIDI and Audio lanes, over its web remote
   (`electron/reaper.cjs`, `src/core/reaperLanes.ts`, `reaper/synth-lanes.lua`; address and action ID in `src/reaper.json`).
 - The right deck's Editor key opens the synth's editor on the Iiyama (`electron/editors.cjs`): the editors take a single-instance
-  lock and `--show-on=<screen>` through `packages/editor-window`.
+  lock and `--show-on=<screen>` through `packages/editor-window`. For the makers' own apps (`electron/makersApps.json`) a
+  helper with the Accessibility permission moves the window (`native/WindowPlacer.swift`; any change to it loses the permission).
 - Only `src/core/switcher.ts` writes to the H12, and it refuses any setting outside its allowed list:
   `SWITCH_SETTINGS` (`core/targets.ts`) for targets, `SYNC_SETTINGS` (`core/sync.ts`) for sync modes and
   `CLOCK_GUARD_SETTINGS` (`core/clockGuard.ts`) for blocking clock on inputs other than the Nome II's; the last two's

@@ -1,4 +1,5 @@
 // Opens a synth's editor (TB-3, JV-2080, SP-404, S-1) on the editor screen, the Iiyama, and moves the pointer there.
+// A synth maker's own app opens there too, another way (makersApps.cjs); the rest of this is about our editors.
 // The editor goes there itself: it's launched with --show-on=<the screen's name> (packages/editor-window), and if
 // it's already running, that launch hands the argument to the running one and quits. The editor is the packaged app
 // in /Applications when there is one (scripts/package-local.mjs builds them on each push; a build that was waiting
@@ -9,6 +10,7 @@ const { execFile, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { app, screen } = require("electron");
+const { isMakersApp, openMakersApp } = require("./makersApps.cjs");
 
 // The checkout the editors are built from. A packaged H12 app has it from its build (scripts/package-local.mjs
 // records it in package.json); one built any other way has none, and can't open editors.
@@ -100,14 +102,21 @@ function pointerTo({ bounds: b }) {
   execFile("osascript", ["-l", "JavaScript", "-e", js], (e) => e && console.warn("Couldn't move the pointer:", e.message));
 }
 
-// Opens editor `id` on the editor screen (or where it last was, with that screen off). A message if it can't.
-function openEditor(id) {
+function openOurs(id, display) {
   if (!EDITORS.has(id)) return `No editor called ${id}`;
   if (!ROOT) return "This build of the app doesn't know where the editors are";
-  const display = editorScreen();
   launch(id, display ? [`--show-on=${display.label}`] : []);
-  if (display) pointerTo(display);
   return undefined;
+}
+
+// Opens editor or maker's app `id` on the editor screen (or where it last was, with that screen off), and moves the
+// pointer there. A message if it can't.
+async function openEditor(id) {
+  const display = editorScreen();
+  const problem = isMakersApp(id) ? await openMakersApp(id, { root: ROOT, screenName: display?.label })
+    : openOurs(id, display);
+  if (display && !problem) pointerTo(display);
+  return problem;
 }
 
 module.exports = { openEditor };

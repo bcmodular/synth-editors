@@ -36,7 +36,8 @@ pressed.
   - **Pedal** shows the CC the pedal sends and opens a number pad for it on this deck (`src/core/deckPad.ts`): rows
     1–2 become the digits 1–9 and 0, row 3 ⌫, **Cancel** and **Set**. Digits that would pass 127 are greyed. The
     strip shows the number so far and the CC now. A press on the left deck closes the pad and goes ahead.
-  - **Editor**, for a device with an editor (see **Editors**).
+  - **Editor**, for a device with an editor here or an app by its maker (see **Editors**). The SP-404 has both, so
+    Roland's is on **Maker's app**, at the end of row 2.
   - **Row 2:** its sync modes, **Own seq**, **External**, **Free** (the JV-2080 has no Own seq, the OXI no sync row).
     The lit one is amber. The Thru5 synths share one sync setting (MIDI Out 1), so changing it from the TD-3-MO
     changes it for the Volcas too. The iPad has its own (MIDI Out 2). Custom sync bits (set in HxMIDI Tools) light
@@ -158,6 +159,27 @@ the editor opens where it last was and the pointer stays put.
   its sources are newer.
 - The pointer is moved with CoreGraphics through JavaScript for Automation (`osascript -l JavaScript`), which needs
   no Accessibility permission.
+
+### The makers' apps
+
+| Synth | App | On the Iiyama |
+|---|---|---|
+| TD-3-MO | SynthTribe | centred: its window has a fixed size |
+| TR-8S | TR Editor | centred: fixed size |
+| SP-404 | Roland's SP-404MKII, on **Maker's app** (Editor opens SP40MORE) | centred: fixed size |
+| OXI | OXI App | fills the work area |
+
+The Volcas and the iPad have no app on the Mac. The apps are listed in `apps/h12/electron/makersApps.json` by bundle
+ID, which `editor` and `makersApp` in deck.json name. `electron/makersApps.cjs` opens one with `open -b` (a running one
+comes to the front). These apps can't be told where to open, so a helper, **Synth Window Placer**
+(`apps/h12/native/WindowPlacer.swift`), then moves the window, and again if the app moves it itself while starting.
+
+- **It needs the Accessibility permission**, once: macOS asks the first time (System Settings › Privacy & Security ›
+  Accessibility). Without it the apps still open, wherever they last were.
+- macOS ties that permission to the exact build of an app with no signing certificate, so the H12 app would lose it
+  at every rebuild. The helper is an app of its own, in `~/Library/Application Support/synth-editors`, built by
+  `scripts/windowPlacer.cjs` (Xcode's `swiftc`) when it's first needed and again only when its source changes. After
+  such a change, remove it from the Accessibility list and allow it again.
 
 Not on the deck, on purpose: the copy to the Mac, letting Start/Stop through the Nome II's input, the
 backups, and All External. They're rare and some can start every sequencer at once, so they stay in the window.

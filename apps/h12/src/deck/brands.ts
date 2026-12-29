@@ -29,7 +29,7 @@ export const BRANDS: Readonly<Record<string, Brand>> = {
   sp: { maker: "Roland", logo: "roland-r", logoSize: 0.3, colour: "#ff7a2f", weight: 750, stretch: "semi-expanded", case: "upper" },
   oxi: { maker: "", colour: "#e6e6e6", weight: 800, stretch: "expanded", case: "upper" },
   ipad: { maker: "", logo: "apple", logoSize: 0.3, colour: "#f5f5f7", weight: 500, stretch: "normal", case: "as-is" },
-  reaper: { ...PLAIN, colour: OFF }, // the DAW and Reaper keys: only the logo, if there is one (deck/logos.ts)
+  reaper: { ...PLAIN, colour: OFF }, // the DAW key: only the logo, if there is one (deck/logos.ts)
 };
 
 export const brandOf = (name: string | undefined): Brand => (name && BRANDS[name]) || PLAIN;

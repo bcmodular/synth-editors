@@ -52,7 +52,7 @@ npm run test:x32                                  # read-only checks on the real
 ```
 
 The four editors and the H12 app are also installed in `/Applications` as packaged apps (TB-3 Editor, JV-2080
-Editor, SP40MORE, S-1 Editor, H12 Target Switcher); the H12 deck's Editor key opens the editors.
+Editor, SP40MORE, S-1 Editor, H12 Target Switcher); the H12 deck's Launch App key opens the editors.
 `.githooks/pre-push` (`git config core.hooksPath .githooks`) repackages the apps a push changes, in the background
 (`scripts/package-local.mjs`, log in `~/Library/Logs/synth-editors-package.log`); `npm run package:local` does all
 five at once. A running app keeps its old build until it has quit.
@@ -83,14 +83,14 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   written on the hardware, the other modes not yet tried) and a read-only dump with a rule check (read on the hardware; the clock guard ran on it 2026-12-03, all rules pass).
 - Two AJAZZ AKP153E decks (`docs/h12-deck.md`) are the hardware switch, over WebHID in the renderer (`src/deck/`):
   the same keys as the window's Deck tab, from `src/core/deckPair.ts` (the keys themselves are in `core/deckLayout.ts`).
-  The left chooses the synth and the right has its keys, Keys → here and Editor; a press goes through the same calls
+  The left chooses the synth and the right has its keys, Keys → here and Launch App; a press goes through the same calls
   as a click. The main process tells them apart by serial (`electron/deckRoles.cjs`); one alone keeps its side.
   `e2e/fakeDeck.ts` stands in for them (one deck is the left).
 - The right deck's Playback and All keys switch channels on the Wing Rack to their recordings and back, over OSC
   (`electron/wing.cjs`, `src/core/wingPlayback.ts`; docs/h12-deck.md › Playback). Nothing else is written to the Wing.
   The same press switches the synth's tracks in Reaper between their MIDI and Audio lanes, over its web remote
   (`electron/reaper.cjs`, `src/core/reaperLanes.ts`, `reaper/synth-lanes.lua`; address and action ID in `src/reaper.json`).
-- The right deck's Editor key opens the synth's editor on the Iiyama (`electron/editors.cjs`): the editors take a single-instance
+- The right deck's Launch App key opens the synth's editor on the Iiyama (`electron/editors.cjs`): the editors take a single-instance
   lock and `--show-on=<screen>` through `packages/editor-window`. For the makers' own apps (`electron/makersApps.json`) a
   helper with the Accessibility permission moves the window (`native/WindowPlacer.swift`; any change to it loses the permission).
 - Only `src/core/switcher.ts` writes to the H12, and it refuses any setting outside its allowed list:

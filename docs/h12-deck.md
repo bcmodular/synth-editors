@@ -29,7 +29,7 @@ pressed.
   doing.
 - **Right: the chosen synth.** With no synth chosen, it shows the one the keys play. The choice is kept across
   restarts (`src/deck/useChosen.ts`), so the right deck isn't blank at start-up with the keys on DAW.
-  - **DAW** has one key there, **Reaper**, where Editor is: it opens Reaper, or brings it to the front on whichever
+  - **DAW** has one key there, **Launch App**: it opens Reaper, or brings it to the front on whichever
     screen it's on.
   - **Keys → here**, always second from the left at the top, moves the Launchkey and the pedal to it (lit while they
     play it). A device with variants (the JV-2080's channels, the SP-404's modes) has **▼** and **▲** either side of
@@ -39,8 +39,8 @@ pressed.
   - **Pedal** shows the CC the pedal sends and opens a number pad for it on this deck (`src/core/deckPad.ts`): rows
     1–2 become the digits 1–9 and 0, row 3 ⌫, **Cancel** and **Set**. Digits that would pass 127 are greyed. The
     strip shows the number so far and the CC now. A press on the left deck closes the pad and goes ahead.
-  - **Editor**, for a device with an editor here or an app by its maker (see **Editors**). The SP-404 has both, so
-    Roland's is on **Maker's app**, at the end of row 2.
+  - **Launch App**, for a device with an editor here or an app by its maker (see **Editors**). The SP-404 has both, so
+    it has two: **ours** in row 1 and the **maker's** at the end of row 2.
   - **Row 2:** its sync modes, **Own seq**, **External**, **Free** (the JV-2080 has no Own seq, the OXI no sync row).
     The lit one is amber. The Thru5 synths share one sync setting (MIDI Out 1), so changing it from the TD-3-MO
     changes it for the Volcas too. The iPad has its own (MIDI Out 2). Custom sync bits (set in HxMIDI Tools) light
@@ -71,7 +71,7 @@ pressed.
   to theirs (wide capitals for the AIRA boxes, lower case for the Volcas). Its ▼ ▲ take the same colour; sync
   modes stay amber. No maker's logo is in this repo; to use them, put image files in `apps/h12/local/logos/`
   (gitignored) and restart `npm run dev:h12`:
-  - **Reaper's** (`reaper.png`, from its app's `main-mac.icns`) replaces the text of the DAW and Reaper keys.
+  - **Reaper's** (`reaper.png`, from its app's `main-mac.icns`) replaces the text of the DAW key.
   - **Makers' logos** (`roland-r.svg`, `korg.svg`, `behringer.svg`, `apple.svg`, as each brand's `logo` names them)
     replace the maker line, drawn in the key's colour at the brand's `logoSize` (Roland's R and Apple's larger):
     only the shape counts, so the black SVGs from Wikimedia Commons work as they are. `roland-r.svg` is the R alone,
@@ -150,8 +150,8 @@ web remote).
 ## Editors
 
 The TB-3, JV-2080, SP-404 and S-1 have editors in this repo (`editor` in deck.json, each one of `packages/editor-window/editors.json`, the one
-list of editors: the packaging scripts and the Editor key go by it too). The right deck's
-**Editor** key opens the chosen synth's editor on the editor screen, the Iiyama (PLE2208HDS, matched by name), and
+list of editors: the packaging scripts and the Launch App key go by it too). The right deck's
+**Launch App** key opens the chosen synth's editor on the editor screen, the Iiyama (PLE2208HDS, matched by name), and
 moves the pointer to the middle of that screen (`electron/editors.cjs`); nothing else opens it. With the Iiyama off,
 the editor opens where it last was and the pointer stays put.
 
@@ -174,7 +174,7 @@ the editor opens where it last was and the pointer stays put.
 |---|---|---|
 | TD-3-MO | SynthTribe | centred: its window has a fixed size |
 | TR-8S | TR Editor | centred: fixed size |
-| SP-404 | Roland's SP-404MKII, on **Maker's app** (Editor opens SP40MORE) | centred: fixed size |
+| SP-404 | Roland's SP-404MKII, on the **maker's** Launch App (**ours** opens SP40MORE) | centred: fixed size |
 | OXI | OXI App | fills the work area |
 
 The Volcas and the iPad have no app on the Mac. The apps are listed in `apps/h12/electron/makersApps.json` by bundle

@@ -26,7 +26,7 @@ export interface DeckDevice {
   brand?: string; // its maker's look on the keys (deck/brands.ts)
   variants: Variant[]; // one for a plain device; the first is what its key picks
   sync?: SyncDevice; // the sync row for its output (shared by the synths behind the Thru5)
-  // What its Editor key opens on the editor screen: its editor in this repo (apps/<editor>, one of editors.json) or its
+  // What its Launch App key opens on the editor screen: its editor in this repo (apps/<editor>, one of editors.json) or its
   // maker's app (one of electron/makersApps.json).
   editor?: string;
   makersApp?: string; // its maker's app, on a key of its own, for a synth that has an editor here too

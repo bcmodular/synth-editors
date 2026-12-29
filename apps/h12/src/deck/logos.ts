@@ -6,7 +6,7 @@
 // - A model's logo, named after the key's label (tb-3.png, volca-bass.svg), replaces the name, under the maker's,
 //   in its own colours. A plain background is taken away (cutOut.ts), and a dark logo turns white, so a screenshot
 //   of a wordmark works.
-// - Reaper's (reaper.png) replaces the text of the DAW and Reaper keys.
+// - Reaper's (reaper.png) replaces the text of the DAW key.
 // A key without either keeps its brand's lettering (deck/brands.ts).
 
 import type { KeyView } from "../core/deckLayout";
@@ -22,7 +22,7 @@ export const logoName = (label: string): string => label.toLowerCase().replace(/
 const baseName = (path: string) => path.slice(path.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "");
 const URLS = new Map(Object.entries(FILES).map(([path, url]) => [baseName(path), url]));
 
-// A key's own logo, drawn instead of its name, if there's a file for it: a device's, and Reaper's for DAW and Reaper.
+// A key's own logo, drawn instead of its name, if there's a file for it: a device's, and Reaper's for DAW.
 export function logoUrl(k: KeyView): string | undefined {
   if (k.brand === "reaper") return URLS.get("reaper");
   return k.kind === "device" ? URLS.get(logoName(k.label)) : undefined;

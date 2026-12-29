@@ -4,8 +4,8 @@
 // Left: rows 1–2 the ten devices, in the order of src/deck.json, the chosen one lit and the one the keys play with a
 // dot; row 3 four keys kept for Reaper's plugins, then DAW bottom right. Choosing a device writes nothing; its strip
 // shows what the keys play (channel, sync mode) and the H12.
-// Right, for DAW: Reaper, on the Editor key. For the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
-// channel or mode it goes to on it, for a device with variants), Pedal, Editor (a device with an editor, ours or its maker's); row 2 its
+// Right, for DAW: Launch App, for Reaper. For the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
+// channel or mode it goes to on it, for a device with variants), Pedal, Launch App (a device with an editor, ours or its maker's); row 2 its
 // sync modes, and its maker's app at the end for a device with both; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
 // the synth and its track from the DAW, All bottom right does every recorded channel. Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
 // device the keys don't play pick where Keys → here goes, and write nothing.
@@ -66,16 +66,19 @@ export function leftKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] 
   return keys;
 }
 
-// The editor doesn't touch the H12, so it can be opened whatever the H12 is doing.
-const editorKey = (d: DeckDevice): KeyView => ({ kind: "editor", label: "Editor", sub: d.label, brand: d.brand,
+// Every key that opens an app says the same. It doesn't touch the H12, so it works whatever the H12 is doing.
+const LAUNCH = "Launch App";
+
+// The device's editor, or its maker's app. Which one is under it only where the device has a key for each.
+const editorKey = (d: DeckDevice): KeyView => ({ kind: "editor", label: LAUNCH, sub: d.makersApp && "ours", brand: d.brand,
   hint: `open the ${d.label} editor on the editor screen`, name: `Open the ${d.label} editor`, lit: false,
   enabled: true });
 
-const reaperKey: KeyView = { kind: "editor", label: "Reaper", brand: "reaper", hint: "open Reaper, or bring it to the front",
+const reaperKey: KeyView = { kind: "editor", label: LAUNCH, hint: "open Reaper, or bring it to the front",
   name: "Open Reaper", lit: false, enabled: true };
 
-// The maker's app of a device whose Editor key opens ours.
-const makersAppKey = (d: DeckDevice): KeyView => ({ ...editorKey(d), label: "Maker's app",
+// The maker's app of a device whose first Launch App key opens ours.
+const makersAppKey = (d: DeckDevice): KeyView => ({ ...editorKey(d), sub: "maker's",
   hint: `open the maker's ${d.label} app on the editor screen`, name: `Open the maker's ${d.label} app` });
 
 // What each key that opens an app opens, for a device or DAW.

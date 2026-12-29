@@ -1,7 +1,7 @@
 // The two decks' keys (core/deckPair.ts) and the strips beside them (core/deckStrip.ts) over the app's target
 // switching, sync modes and pedal CC: what each deck shows now, and a press that does what the key says. Choosing a
 // synth on the left only changes what the right one shows; the right one's Keys → here routes the keys, its Pedal key
-// turns it into a number pad for the CC (core/deckPad.ts) until Set or Cancel, its Editor key opens the synth's editor
+// turns it into a number pad for the CC (core/deckPad.ts) until Set or Cancel, its Launch App key opens the synth's editor
 // on the editor screen (mainProcess.ts), and its Playback keys switch channels on the Wing to their recordings
 // (playback/usePlayback.ts). The window's Deck tab and the AJAZZ decks (deck/useDeck.ts) both use this, so a press on
 // either does the same thing and both show the H12 as read back.

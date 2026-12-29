@@ -50,11 +50,11 @@ describe("chosenDevice", () => {
 });
 
 describe("rightKeys", () => {
-  it("shows the JV-2080's ▼, Keys → here on its channel, ▲, Pedal and Editor in row 1, its sync modes in row 2", () => {
+  it("shows the JV-2080's ▼, Keys → here on its channel, ▲, Pedal and Launch App in row 1, its sync modes in row 2", () => {
     const keys = rightKeys(SLOTS, on("JV-2080", 8));
-    expect(labels(keys)).toEqual(["▼", "ch 8", "▲", "Pedal", "Editor", "External", "Free", "", "", "", "", "", "", "",
+    expect(labels(keys)).toEqual(["▼", "ch 8", "▲", "Pedal", "Launch App", "External", "Free", "", "", "", "", "", "", "",
       ""]);
-    expect(keys[4]).toMatchObject({ kind: "editor", sub: "JV-2080", enabled: true });
+    expect(keys[4]).toMatchObject({ kind: "editor", sub: undefined, name: "Open the JV-2080 editor", enabled: true });
     expect(keys[1]).toMatchObject({ kind: "keys", dot: true, lit: true, name: "Keys play JV-2080, ch 8" });
   });
 
@@ -70,16 +70,17 @@ describe("rightKeys", () => {
     expect(rightKeys(SLOTS, on("TR-8S"))[KEYS_HERE]).toMatchObject({ lit: true, name: "Keys play TR-8S" });
   });
 
-  it("leaves ▼ ▲ and Editor out for a device with neither, and shows all three sync modes", () => {
+  it("leaves ▼ ▲ and Launch App out for a device with neither, and shows all three sync modes", () => {
     expect(labels(rightKeys(SLOTS, on("Volca Bass")).slice(0, 8))).toEqual(["", "Keys", "", "Pedal", "", "Own seq",
       "External", "Free"]);
   });
 
-  it("has Editor for a device with only its maker's app, and a key for that app beside our editor", () => {
-    expect(rightKeys(SLOTS, on("TR-8S"))[4]).toMatchObject({ kind: "editor", label: "Editor", enabled: true });
+  it("has Launch App for a device with only its maker's app, and a key for that app beside our editor", () => {
+    expect(rightKeys(SLOTS, on("TR-8S"))[4]).toMatchObject({ kind: "editor", label: "Launch App", enabled: true });
     expect(rightKeys(SLOTS, on("TR-8S"))[9]).toMatchObject({ kind: "blank" });
-    expect(labels(rightKeys(SLOTS, on("SP-404 chromatic")).slice(4, 10))).toEqual(["Editor", "Own seq", "External",
-      "Free", "", "Maker's app"]);
+    const both = rightKeys(SLOTS, on("SP-404 chromatic")).slice(4, 10);
+    expect(labels(both)).toEqual(["Launch App", "Own seq", "External", "Free", "", "Launch App"]);
+    expect([both[0]!.sub, both[5]!.sub]).toEqual(["ours", "maker's"]);
   });
 
   it("steps through the SP-404's modes", () => {
@@ -91,7 +92,7 @@ describe("rightKeys", () => {
     expect(rightKeys(SLOTS, state({ ready: false })).every((k) => k.kind === "blank")).toBe(true);
   });
 
-  it("keeps Editor pressable while the H12 writes", () => {
+  it("keeps Launch App pressable while the H12 writes", () => {
     expect(rightKeys(SLOTS, { ...on("TB-3"), busy: true })[4]).toMatchObject({ kind: "editor", enabled: true });
   });
 });
@@ -99,11 +100,11 @@ describe("rightKeys", () => {
 describe("DAW chosen", () => {
   const daw = { ...state({ off: true }), chosen: DAW };
 
-  it("has only Reaper on the right, where Editor is, and opens it", () => {
-    expect(labels(rightKeys(SLOTS, daw)).filter(Boolean)).toEqual(["Reaper"]);
+  it("has only Launch App on the right, which opens Reaper", () => {
+    expect(labels(rightKeys(SLOTS, daw)).filter(Boolean)).toEqual(["Launch App"]);
     expect(pressRight(SLOTS, daw, 4)).toEqual({ kind: "editor", editor: "reaper" });
     expect(pressRight(SLOTS, daw, 1)).toEqual({ kind: "none" });
-    expect(labels(rightKeys(SLOTS, state({ off: true }))).filter(Boolean)).toEqual(["Reaper"]); // nothing chosen yet
+    expect(labels(rightKeys(SLOTS, state({ off: true }))).filter(Boolean)).toEqual(["Launch App"]); // nothing chosen yet
   });
 
   it("lights DAW only while it's chosen, with a dot while the keys go there", () => {
@@ -136,7 +137,7 @@ describe("pressLeft", () => {
 });
 
 describe("pressRight", () => {
-  it("steps channels with ▼ ▲, opens the pad from Pedal and the editor from Editor", () => {
+  it("steps channels with ▼ ▲, opens the pad from Pedal and the editor from Launch App", () => {
     expect(pressRight(SLOTS, on("JV-2080", 8), 0)).toEqual({ kind: "switch", target: named("JV-2080"), channel: 7 });
     expect(pressRight(SLOTS, on("JV-2080", 8), 2)).toEqual({ kind: "switch", target: named("JV-2080"), channel: 9 });
     expect(pressRight(SLOTS, on("JV-2080", 8), 1)).toEqual({ kind: "none" }); // Keys → here: already there
@@ -167,7 +168,7 @@ describe("pressRight", () => {
     expect(pressRight(SLOTS, on("JV-2080"), 7)).toEqual({ kind: "none" }); // the JV-2080 has no Own seq
   });
 
-  it("does nothing with no synth, on ▼ ▲ of a device without variants, or on Editor without an editor", () => {
+  it("does nothing with no synth, on ▼ ▲ of a device without variants, or on Launch App without an editor", () => {
     expect(pressRight(SLOTS, state({ off: true }), 5)).toEqual({ kind: "none" });
     expect(pressRight(SLOTS, on("TR-8S"), 0)).toEqual({ kind: "none" });
     expect(pressRight(SLOTS, on("Volca Bass"), 4)).toEqual({ kind: "none" });
@@ -194,7 +195,7 @@ describe("playback on the Wing", () => {
 
   it("keeps All with no synth chosen", () => {
     const s = state({ off: true, playback: [TB3] });
-    expect(labels(rightKeys(SLOTS, s)).filter(Boolean)).toEqual(["Reaper", "All"]);
+    expect(labels(rightKeys(SLOTS, s)).filter(Boolean)).toEqual(["Launch App", "All"]);
     expect(pressRight(SLOTS, s, 14)).toEqual({ kind: "playback", channel: null, on: true });
   });
 

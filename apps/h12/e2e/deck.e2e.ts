@@ -215,7 +215,7 @@ test("choosing a synth with an editor doesn't open it", async () => {
   expect(await editorsOpened(r.page)).toEqual([]);
 });
 
-test("two decks: choose on the left, Keys → here and Editor on the right, the strip on the left, Swap decks", async () => {
+test("two decks: choose on the left, Keys → here and Launch App on the right, the strip on the left, Swap decks", async () => {
   const r = (running = await start({}, { count: 2 }));
   await expect(status(r.page)).toContainText("Decks: two");
   await expect(deckOnScreen(r.page, "Left deck")).toBeVisible();
@@ -246,7 +246,7 @@ test("two decks: choose on the left, Keys → here and Editor on the right, the 
   await expect(right.getByRole("button", { name: "Keys play JV-2080, ch 7" })).toHaveAttribute("aria-pressed", "true");
   await expect(left.getByRole("img").first()).toHaveAttribute("aria-label", /ch 7/);
   expect(await editorsOpened(r.page)).toEqual([]);
-  await pressDeckN(r.page, { deck: 1, key: 4 }); // Editor
+  await pressDeckN(r.page, { deck: 1, key: 4 }); // Launch App
   await expect.poll(() => editorsOpened(r.page)).toEqual(["jv2080"]);
   await expect(right.getByRole("button", { name: /^External sync for JV-2080/ })).toBeVisible(); // row 2
 

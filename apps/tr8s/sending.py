@@ -115,16 +115,19 @@ class Sending:
         enough."""
         used = [s for s in self.slots if s.audio is not None]
         down = [s for s in used if not s.lo and s.nbytes() > SLOT_MAX]
-        size = lambda s: s.nbytes(lo=True if s in down else None)
-        # the kit file is limited by raw size; the TR-8S memory by whole 128 KB blocks per sample
-        fits = lambda: sum(map(size, used)) <= KIT_MAX and sum(lib.cost(size(s)) for s in used) <= free
+        sizes = lambda: [s.nbytes(lo=True if s in down else None) for s in used]
         # a pad with Fit on is one block already: downsampling it only makes it longer, not smaller
-        for s in sorted((s for s in used if not s.lo and not s.fit), key=size, reverse=True):
-            if fits():
+        more = [s for s in used if not (s.lo or s.fit or s in down)]
+        for s in sorted(more, key=lambda s: s.nbytes(), reverse=True):
+            if self.fits(sizes(), free):
                 break
-            if s not in down:
-                down.append(s)
-        return down if fits() and all(size(s) <= SLOT_MAX for s in used) else None
+            down.append(s)
+        return down if self.fits(sizes(), free) and max(sizes(), default=0) <= SLOT_MAX else None
+
+    @staticmethod
+    def fits(sizes, free):
+        """The kit file is limited by raw size; the TR-8S memory by whole 128 KB blocks per sample."""
+        return sum(sizes) <= KIT_MAX and sum(map(lib.cost, sizes)) <= free
 
     def shrink(self, down):
         """Ask before these pads go to 22.05 kHz. False: the user would rather not."""
@@ -197,8 +200,7 @@ class Sending:
         state = read_device(self, self.root)
         if not state:
             return
-        have = {t['id'] for t in state['tones']}
-        gone = [t8k.SLOTS[i] for i, s in enumerate(self.slots) if s.on_tr8s() and s.rom not in have]
+        gone = self.gone(state)
         if gone:
             return messagebox.showerror(APP, f'These pads use a sample that is no longer on the TR-8S: '
                                              f'{", ".join(gone)}. Load another sample into them.')
@@ -209,22 +211,29 @@ class Sending:
         if not kit:
             return
         name, pads = kit
-        done = dict(new=0, reused=0)
+        sent = dict(tones=list(state['tones']), new=0, reused=0)
 
         def work(dev):
-            tones = list(state['tones'])
             with dev.locked(f'Kit Loader: sending {name}'):
-                ids = [self.send_pad(dev, i, pad, tones, done) for i, pad in enumerate(pads)]
+                ids = [self.send_pad(dev, i, pad, sent) for i, pad in enumerate(pads)]
                 self.status(f'Writing {name} into kit slot {slot + 1}…')
                 params = self.meta.get('kit') or dev.get_data('kit', slot)  # new kit: keep that slot's settings
                 dev.write_kit(slot, t8k.kit_body(name, ids, self.meta['colors'], params))
         if on_device(self, self.root, work, 'Sending the kit') is None:
             read_device(self, self.root)  # show what did reach the TR-8S
             return
+        self.is_sent(name, slot, sent, sum(1 for p in pads if p[2] is None))
+
+    def gone(self, state):
+        """The pads that use a sample that is no longer on the TR-8S."""
+        have = {t['id'] for t in state['tones']}
+        return [t8k.SLOTS[i] for i, s in enumerate(self.slots) if s.on_tr8s() and s.rom not in have]
+
+    def is_sent(self, name, slot, sent, built_in):
         unused = unused_tones(self.mem.state)
         messagebox.showinfo(APP, f'{name} is in kit slot {slot + 1} and saved on the TR-8S.\n\n'
-                                 f'{done["new"]} samples uploaded, {done["reused"]} already on the TR-8S and re-used, '
-                                 f'{sum(1 for p in pads if p[2] is None)} built-in sounds.' +
+                                 f'{sent["new"]} samples uploaded, {sent["reused"]} already on the TR-8S and re-used, '
+                                 f'{built_in} built-in sounds.' +
                                  (f'\n\n{len(unused)} samples on the TR-8S are no longer used by any kit '
                                   '(TR-8S memory → Details → Delete unused samples).' if unused else ''))
 
@@ -232,14 +241,15 @@ class Sending:
         self.mem_text.show(text, fg=ACCENT)
         self.root.update()
 
-    def send_pad(self, dev, i, pad, tones, done):
-        """Make sure pad i's sample is on the TR-8S. Returns its number there; counts in `done` what it took."""
-        (name, x, rate), s = pad, self.slots[i]
+    def send_pad(self, dev, i, pad, sent):
+        """Make sure pad i's sample is on the TR-8S. Returns its number there; keeps in `sent` what that took, and the
+        samples there are now."""
+        (name, x, rate), s, tones = pad, self.slots[i], sent['tones']
         if rate is None:  # a sound that is on the TR-8S
             return x
         self.status(f'{t8k.SLOTS[i]}: is {name} already on the TR-8S?')
         t = dev.find_sample(x, rate, tones)
-        done['new' if t is None else 'reused'] += 1
+        sent['new' if t is None else 'reused'] += 1
         if t is None:
             record = t8k.sample_record(name, x, rate, 0, category=TR8S_CATEGORY.get(s.type, 0))
             t = dev.upload_sample(*record, lambda pct: self.status(f'{t8k.SLOTS[i]}: uploading {name}… {pct}%'))
@@ -266,26 +276,28 @@ class Sending:
         fname = safe(kit[0])
         kit_path = os.path.join(kit_dir, f'{fname}.t8k')
         wavs = [(os.path.join(smp_dir, f'{fname}_{t8k.SLOTS[i]}_{safe(sname)}.wav'), x, rate)
-                for i, (sname, x, rate) in enumerate(kit[1]) if self.slots[i].audio is not None and self.save_wavs]
+                for i, (sname, x, rate) in enumerate(kit[1]) if rate is not None] if self.save_wavs else []
         if not self.may_write(kit_path, [w for w, _, _ in wavs]):
             return
         try:
             os.makedirs(kit_dir, exist_ok=True)
             t8k.write(kit_path, *kit, **{**self.meta, 'kit': params})
-            if wavs:
-                os.makedirs(smp_dir, exist_ok=True)
-            for w, x, rate in wavs:
-                sf.write(w, x, rate, subtype='PCM_16')
+            self.write_wavs(smp_dir, wavs)
         except OSError as ex:
             return messagebox.showerror(APP, f'Could not export:\n{ex}')
         self.refresh()
         self.exported(kit_path, smp_dir, len(wavs))
 
+    @staticmethod
+    def write_wavs(folder, wavs):
+        if wavs:
+            os.makedirs(folder, exist_ok=True)
+        for path, x, rate in wavs:
+            sf.write(path, x, rate, subtype='PCM_16')
+
     def may_write(self, kit_path, wavs):
         """Never over the user's own samples; over an earlier export only when they say so."""
-        # samefile, not a comparison of names: Mac and Windows disks usually treat KICK.wav and kick.wav as one file
-        srcs = [s.src for s in self.slots if s.src and os.path.exists(s.src)]
-        clash = [w for w in wavs if os.path.exists(w) and any(os.path.samefile(w, p) for p in srcs)]
+        clash = [w for w in wavs if os.path.exists(w) and self.is_source(w)]
         if clash:
             messagebox.showerror(APP, 'Export would overwrite your original sample(s):\n' + '\n'.join(clash) +
                                  '\n\nRename the kit or pick another sample folder.')
@@ -293,6 +305,11 @@ class Sending:
         existing = [p for p in [kit_path, *wavs] if os.path.exists(p)]
         return not existing or messagebox.askyesno(APP, 'Overwrite these files from an earlier export?\n' +
                                                    '\n'.join(os.path.basename(p) for p in existing))
+
+    def is_source(self, path):
+        """Is this file the sample of one of the pads?"""
+        # samefile, not a comparison of names: Mac and Windows disks usually treat KICK.wav and kick.wav as one file
+        return any(os.path.samefile(path, s.src) for s in self.slots if s.src and os.path.exists(s.src))
 
     @staticmethod
     def exported(kit_path, smp_dir, wavs):

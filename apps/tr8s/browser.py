@@ -157,7 +157,7 @@ class Browser(tk.Frame):
     def show(self, library, kit_files):
         files = {os.path.normcase(p): p for p in reversed(library.kit_files + kit_files)}
         away = [r for r in self.roots if not os.path.exists(r)]
-        if library != self.lib or files != self.kit_files or away != self.away:  # else leave the list, with its open folders, alone
+        if (library, files, away) != (self.lib, self.kit_files, self.away):  # else leave the list, with its open folders, alone
             self.lib, self.kit_files, self.away, self.matches = library, files, away, None
             self.counts = Counter(it.type for it in library.items if not it.copy)
             self.chips_fill()
@@ -188,9 +188,13 @@ class Browser(tk.Frame):
         hits, pool = self.found(), self.matches[2]
         if not pool:
             for it in hits:
-                if it.type in sounds.TYPE_NAMES and it.secs <= 4 and not sounds.is_loop(it.rel):
+                if self.is_hit(it):
                     pool.setdefault(it.type, []).append(it.path)
         return pool
+
+    @staticmethod
+    def is_hit(it):
+        return it.type in sounds.TYPE_NAMES and it.secs <= 4 and not sounds.is_loop(it.rel)
 
     def device(self):
         """(TR-8S samples by tone id, Counter of how many kits use each) from the last read; empty if never read."""
@@ -312,36 +316,55 @@ class Browser(tk.Frame):
         self.tree.insert(iid, 'end', iid=f'd:…{iid}', text='…')
 
     def fill_samples(self, q):
-        tones, kits = self.device()
         if q or self.type:
-            hits = self.found()
-            if self.type == ON_TR8S:
-                state = dict(tones=list(tones.values())) if self.app.mem.state else None
-                sent = {p for p in self.app.uploads.files if self.app.uploads.on_device(p, state)}
-                hits = [it for it in self.items if sent and self.app.uploads.key(it.path) in sent and
-                        all(w in it.rel.lower() for w in q.split())]
-            elif self.type:
-                hits = [it for it in hits if it.type == self.type]
-            for it in hits[:MOST_ROWS]:
-                self.row('' if it.path == it.root else self.folder(it.root, os.path.dirname(it.rel), True), it)
-            if len(hits) > MOST_ROWS:
-                self.tree.insert('', 'end', iid='d:more', text=f'{len(hits) - MOST_ROWS:,} more: use Search')
+            self.fill_hits(self.sent(q) if self.type == ON_TR8S else self.of_type())
         else:
-            for root in self.roots:
-                folder = self.lib.folders.get((root, ''))
-                if root.lower().endswith(EXTS):
-                    for it in self.items[folder[1]:folder[2]] if folder else ():
-                        self.row('', it)
-                else:
-                    self.closed('', root, '')
-        if self.type in (None, ON_TR8S) and tones:  # every sample on the TR-8S, also ones not in the library
-            folder = self.tree.insert('', 0, iid='d:tr8s', open=self.type == ON_TR8S or bool(q),
-                                      text=f'TR-8S samples (read {time.strftime("%d %b %H:%M", time.localtime(self.app.mem.read_at))})')
-            for t in tones.values():
-                if not q or q in t['name'].lower():
-                    text, tag = self.status([t], kits)
-                    self.tree.insert(folder, 'end', iid=f'{self.TR8S}{t["id"]}', text=t['name'], tags=tag,
-                                     values=(lib.categorize(t['name']), f'{t["size"] / 2 / RATE:.2f}s', text))
+            self.fill_folders()
+        if self.type in (None, ON_TR8S):
+            self.fill_tr8s(q)
+
+    def sent(self, q):
+        """The library's samples that are on the TR-8S."""
+        uploads, state = self.app.uploads, self.app.mem.state
+        sent = {p for p in uploads.files if uploads.on_device(p, state)}
+        if not sent:
+            return []
+        words = q.split()
+        return [it for it in self.items if uploads.key(it.path) in sent and all(w in it.rel.lower() for w in words)]
+
+    def of_type(self):
+        """What Search finds, of the picked type."""
+        return [it for it in self.found() if self.type in (None, it.type)]
+
+    def fill_hits(self, hits):
+        for it in hits[:MOST_ROWS]:
+            self.row('' if it.path == it.root else self.folder(it.root, os.path.dirname(it.rel), True), it)
+        if len(hits) > MOST_ROWS:
+            self.tree.insert('', 'end', iid='d:more', text=f'{len(hits) - MOST_ROWS:,} more: use Search')
+
+    def fill_folders(self):
+        """The library's folders, closed, and its single sample files."""
+        for root in self.roots:
+            if root.lower().endswith(EXTS):
+                _, first, end = self.lib.folders.get((root, ''), ([], 0, 0))
+                for it in self.items[first:end]:
+                    self.row('', it)
+            else:
+                self.closed('', root, '')
+
+    def fill_tr8s(self, q):
+        """Every sample on the TR-8S, also ones that are not in the library, in a folder at the top."""
+        tones, kits = self.device()
+        if not tones:
+            return
+        read = time.strftime('%d %b %H:%M', time.localtime(self.app.mem.read_at))
+        folder = self.tree.insert('', 0, iid='d:tr8s', open=self.type == ON_TR8S or bool(q),
+                                  text=f'TR-8S samples (read {read})')
+        for t in tones.values():
+            if q in t['name'].lower():
+                text, tag = self.status([t], kits)
+                self.tree.insert(folder, 'end', iid=f'{self.TR8S}{t["id"]}', text=t['name'], tags=tag,
+                                 values=(lib.categorize(t['name']), f'{t["size"] / 2 / RATE:.2f}s', text))
 
     def folder(self, root, rel, open_all):
         iid = f'd:{root}|{rel}'

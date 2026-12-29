@@ -96,21 +96,23 @@ class Patterns:
             self.start_groove()
         self.light_pattern()
 
+    @staticmethod
+    def sound(s, made):
+        """A pad's sound for the patterns: (its sample, its settings, stereo audio made from them). `made`: the one it had
+        before, or None; that one is kept if nothing changed."""
+        if made and made[0] is s.audio and made[1] == s.params():
+            return made
+        x, rate = s.render()
+        a = resample(x.astype('float32') / 32768, rate)
+        return s.audio, s.params(), a if a.shape[1] == 2 else a.repeat(2, axis=1)
+
     def update_groove(self, starting=False):
         """Bring the playing loop up to date with the pads, the pattern and the tempo. Pads are processed again only
         when their audio settings changed."""
         if not self.groove.playing and not starting:
             return
-        old, self.sounds = self.sounds, {}
-        for pad, s in zip(t8k.SLOTS, self.slots):
-            if s.audio is None:
-                continue
-            made = old.get(pad)
-            if not made or made[0] is not s.audio or made[1] != s.params():
-                x, rate = s.render()
-                a = resample(x.astype('float32') / 32768, rate)
-                made = s.audio, s.params(), a if a.shape[1] == 2 else a.repeat(2, axis=1)
-            self.sounds[pad] = made
+        old = self.sounds
+        self.sounds = {pad: self.sound(s, old.get(pad)) for pad, s in zip(t8k.SLOTS, self.slots) if s.audio is not None}
         key = self.pattern, self.bpm, [id(made[2]) for made in self.sounds.values()], list(self.sounds)
         if key != self.rendered:
             self.rendered = key

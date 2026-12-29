@@ -2,6 +2,7 @@
 import numpy as np
 
 import library as lib
+import t8k
 from dsp import DECLICK_MS, FIT_FADE_MS, LO_RATE, RATE, fade, filt, guard, resample
 
 SLOT_MAX, KIT_MAX = 4 << 20, 12 << 20
@@ -32,6 +33,10 @@ class Slot:
         self.name, self.audio, self.lo, self.src = name[:16], audio, lo, src
         self.type = lib.categorize(src or name)
         self.reset()
+
+    def on_tr8s(self):
+        """Does the pad play a user sample that is on the TR-8S already?"""
+        return self.audio is None and self.rom is not None and self.rom >= t8k.USER_TONE
 
     def entry(self):
         """What sending this pad adds to the TR-8S (if it is not there yet)."""

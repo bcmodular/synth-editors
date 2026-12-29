@@ -23,7 +23,6 @@ import t8k
 from browser import Browser
 from config import APP, ASSETS, MAC, VERSION, take_over_settings
 from device import read_device
-from dsp import RATE
 from files import Files
 from look import ACCENT, BG, DIM, F, FIELD, LINE, PANEL, TEXT, TOOLBAR, WARN, ZOOMS, px, theme
 from memory import details
@@ -31,7 +30,7 @@ from pads import KEYS, Pads
 from patterns import Patterns
 from rules import RULE_OF_THUMB, rules
 from sending import Sending
-from slot import KIT_MAX, SLOT_MAX, Slot
+from slot import KIT_MAX, Slot
 from trying import Trying
 from widgets import bind_touchpad, button, ButtonBar, Legend, wrap
 
@@ -54,6 +53,20 @@ class App(Pads, Patterns, Trying, Files, Sending):
         self.kit, self.keep_to_kit = None, cfg.get('keep_to_kit', True)  # the files of the kit folder on the pads
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
+        self.cols, self.pads, self.sel = 0, [], 0
+        self.touch = 0  # trackpad pixels not yet scrolled
+        self.set_up_window(cfg.get('geometry', '1560x900'))
+        self.add_toolbar()
+        self.add_memory_bar()
+        self.add_kit(self.add_panes(cfg.get('roots', [])))
+        self.light_size()
+        self.refresh()
+        self.dirty = False
+
+    # ---- the window ----
+
+    def set_up_window(self, geometry):
+        root = self.root
         root.title(f'{APP} {VERSION}')
         try:  # own taskbar entry with our icon (not Python's) when run as a script
             ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP)
@@ -65,14 +78,21 @@ class App(Pads, Patterns, Trying, Files, Sending):
             root.iconphoto(True, self.icon)
         else:
             root.iconbitmap(default=os.path.join(ASSETS, 'icon.ico'))  # every window of the app
-        root.geometry(cfg.get('geometry', '1560x900'))
+        root.geometry(geometry)
         root.minsize(640, 480)
         root.protocol('WM_DELETE_WINDOW', self.quit)
         if MAC:  # Cmd-Q and the menu's Quit: by default Tk exits at once, without asking or saving the settings
             root.createcommand('::tk::mac::Quit', self.quit)
         theme(root, self.zoom)
+        root.bind_all('<MouseWheel>', self.wheel, add='+')
+        bind_touchpad(root.bind_all, self.touchpad)
+        root.drop_target_register(DND_FILES)
+        root.dnd_bind('<<Drop>>', lambda e: self.drop(e, None))
+        root.bind_all('<Key>', self.key)
 
-        # main actions in their own darker box, apart from the library's buttons; wraps when narrow
+    def add_toolbar(self):
+        """The main actions in their own darker box, apart from the library's buttons; wraps when narrow."""
+        root = self.root
         box = tk.Frame(root, bg=TOOLBAR, highlightthickness=1, highlightbackground=LINE)
         box.pack(fill='x', padx=10, pady=(10, 6))
         bar = self.bar = ButtonBar(box, TOOLBAR)
@@ -97,6 +117,8 @@ class App(Pads, Patterns, Trying, Files, Sending):
         bar.add('Size', lambda: self.size_menu.tk_popup(root.winfo_pointerx(), root.winfo_pointery()), key='size',
                 gap=px(14))
 
+    def add_memory_bar(self):
+        root = self.root
         wrap(tk.Label(root, bg=BG, fg=DIM, font=F['base'], anchor='w', justify='left', text=RULE_OF_THUMB)).pack(
             side='bottom', fill='x', padx=12, pady=(0, 8))
         mem = tk.Frame(root, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
@@ -110,18 +132,34 @@ class App(Pads, Patterns, Trying, Files, Sending):
         self.mem_text = Legend(mem, PANEL, TEXT)  # packed after the buttons: it wraps instead of pushing them out
         self.mem_text.pack(side='left', padx=8, fill='x', expand=True)
 
-        panes = tk.PanedWindow(root, orient='horizontal', bg=LINE, sashwidth=5, bd=0)
+    def add_panes(self, roots):
+        """The library and the kit side by side. Returns the kit's side."""
+        panes = tk.PanedWindow(self.root, orient='horizontal', bg=LINE, sashwidth=5, bd=0)
         panes.pack(fill='both', expand=True, padx=(10, 0))
-        self.browser = Browser(panes, self, cfg.get('roots', []))
+        self.browser = Browser(panes, self, roots)
         kit = ttk.Frame(panes)
         panes.add(self.browser, minsize=240, width=320)
         panes.add(kit, minsize=360)
+        return kit
 
+    def add_kit(self, kit):
         ram = ttk.Frame(kit, padding=(8, 0, 10, 0))
         ram.pack(fill='x')
         self.total = ttk.Label(ram)
         self.total.pack(side='right')
+        self.add_sd_bar(kit)
+        self.add_pattern_bar(kit)
+        scroller = self.add_pads(kit)
+        Legend(kit, BG, text='Click a pad to select + preview (keys 1–0, -) · double-click / drag a library sample '
+                             'to load it into the selected pad · Space = play / stop the pattern, which follows '
+                             'your changes · Shuffle = another sample of the same type from the kit, or with Keep to '
+                             'kit off, from what Search shows · '
+                             'click the colored header for the TR-8S color · '
+                             '{orange} = on: Mono, 22.05 kHz (half the memory), Fit (shorten to fit 1 memory block, '
+                             'with a smooth fade)'
+               ).pack(side='bottom', fill='x', padx=8, pady=(0, 6), before=scroller)  # packed first: never squeezed out
 
+    def add_sd_bar(self, kit):
         sd = self.sd_bar = ButtonBar(kit, BG)
         sd.pack(fill='x', padx=(8, 10), pady=(4, 0))
         sd.add('TR-8S SD card')
@@ -131,6 +169,7 @@ class App(Pads, Patterns, Trying, Files, Sending):
         sd.add('Base kit ▾', self.base_menu, gap=px(12))
         sd.light('wavs', self.save_wavs)
 
+    def add_pattern_bar(self, kit):
         pat = self.pat_bar = ButtonBar(kit, BG)
         pat.pack(fill='x', padx=(8, 10), pady=(6, 0))
         pat.add('Play pattern')
@@ -146,7 +185,8 @@ class App(Pads, Patterns, Trying, Files, Sending):
         if MAC:
             pat.add(self.output_text(), self.output_menu, key='output', gap=px(12))
 
-        # pads live in a scrolling area: as many columns as fit, more rows when narrow, never squeezed
+    def add_pads(self, kit):
+        """The pads in a scrolling area: as many columns as fit, more rows when narrow, never squeezed."""
         scroller = tk.Frame(kit, bg=BG)
         scroller.pack(fill='both', expand=True, padx=(5, 0), pady=(8, 4))
         self.pad_canvas = tk.Canvas(scroller, bg=BG, highlightthickness=0)
@@ -158,11 +198,6 @@ class App(Pads, Patterns, Trying, Files, Sending):
         win = self.pad_canvas.create_window(0, 0, window=grid, anchor='nw')
         self.pad_canvas.bind('<Configure>', lambda e: (self.pad_canvas.itemconfig(win, width=e.width), self.reflow()))
         grid.bind('<Configure>', lambda e: self.pad_canvas.config(scrollregion=self.pad_canvas.bbox('all')))
-        root.bind_all('<MouseWheel>', self.wheel, add='+')
-        self.touch = 0  # trackpad pixels not yet scrolled
-        bind_touchpad(root.bind_all, self.touchpad)
-        self.cols = 0
-        self.pads = []
         # each pad is drawn on one canvas: Windows moves and repaints every widget on each resize step, and ten
         # widgets per pad made resizing take ~0.4 s per step (one canvas: ~0.05 s)
         for i in range(len(t8k.SLOTS)):
@@ -174,21 +209,7 @@ class App(Pads, Patterns, Trying, Files, Sending):
             cv.drop_target_register(DND_FILES)
             cv.dnd_bind('<<Drop>>', lambda e, i=i: self.drop(e, i))
             self.pads.append(dict(frame=cv, cv=cv, texts=None, spare=True, drawn=None))
-        root.drop_target_register(DND_FILES)
-        root.dnd_bind('<<Drop>>', lambda e: self.drop(e, None))
-        root.bind_all('<Key>', self.key)
-        Legend(kit, BG, text='Click a pad to select + preview (keys 1–0, -) · double-click / drag a library sample '
-                             'to load it into the selected pad · Space = play / stop the pattern, which follows '
-                             'your changes · Shuffle = another sample of the same type from the kit, or with Keep to '
-                             'kit off, from what Search shows · '
-                             'click the colored header for the TR-8S color · '
-                             '{orange} = on: Mono, 22.05 kHz (half the memory), Fit (shorten to fit 1 memory block, '
-                             'with a smooth fade)'
-               ).pack(side='bottom', fill='x', padx=8, pady=(0, 6), before=scroller)  # packed first: never squeezed out
-        self.sel = 0
-        self.light_size()
-        self.refresh()
-        self.dirty = False
+        return scroller
 
     def set_zoom(self, z):
         """View size 80-120 %: all text, list rows, pad width and waveform height follow at once."""
@@ -252,31 +273,24 @@ class App(Pads, Patterns, Trying, Files, Sending):
         self.root.destroy()
 
     def refresh(self):
-        total = ram = 0
-        for i, (s, p) in enumerate(zip(self.slots, self.pads)):
-            if s.audio is not None:
-                b = s.nbytes()
-                total += b
-                ram += lib.cost(b)
-                ch = 'M' if s.mono or s.audio.shape[1] == 1 else 'ST'
-                blocks = lib.cost(b) // lib.BLOCK_BYTES
-                p['texts'] = (s.name.upper(), f'{s.type} · {s.length() / RATE:.2f}s · {ch}\n{b // 1024} KB · {blocks} '
-                              f'block{"s" if blocks > 1 else ""} ({lib.cost(b) / lib.BYTES_PER_SECOND:.1f} s)',
-                              WARN if b > SLOT_MAX else DIM, *self.device_text(s, short=True))
-            else:
-                p['texts'] = (s.name or '— empty —',
-                              f'On the TR-8S (US {s.rom - t8k.USER_TONE + 1}): no new memory\nNo preview · send by USB'
-                              if s.rom is not None and s.rom >= t8k.USER_TONE else
-                              'Built-in sound · no memory\n' if s.rom is not None else
-                              f'Plays built-in {t8k.DEFAULT_ROM[i][1]}\nDrop a sample to replace', DIM, '', DIM)
-            p['spare'] = self.has_spare(i)
+        for i, p in enumerate(self.pads):
+            p['texts'], p['spare'] = self.pad_texts(i), self.has_spare(i)
             self.draw_pad(i)
+        self.show_total()
+        self.update_groove()
+        self.select(self.sel)
+        self.show_memory()
+        self.dirty = True
+
+    def show_total(self):
+        sizes = [s.nbytes() for s in self.slots if s.audio is not None]
+        total, ram = sum(sizes), sum(map(lib.cost, sizes))
         self.total['text'] = (f'This kit {total / 2 ** 20:.2f} / 12 MB   ·   '
                               f'RAM {ram / lib.BYTES_PER_SECOND:.1f} s (whole 1.49 s blocks)')
         self.total['foreground'] = WARN if total > KIT_MAX else TEXT
-        self.update_groove()
-        self.select(self.sel)
 
+    def show_memory(self):
+        """The bar under the pads: what the TR-8S holds, and what this kit adds."""
         used, count, _, kits, add = self.memory()
         cap = lib.DEVICE_SECONDS * lib.BYTES_PER_SECOND
         over = used > cap or count > lib.DEVICE_SAMPLES or kits > lib.DEVICE_KITS
@@ -291,7 +305,6 @@ class App(Pads, Patterns, Trying, Files, Sending):
                            text=f'{used / lib.BYTES_PER_SECOND:.1f} / {lib.DEVICE_SECONDS:.0f} s   ·   {count} / '
                                   f'{lib.DEVICE_SAMPLES} samples   ·   {kits} / {lib.DEVICE_KITS} kits   ·   '
                                   f'this kit adds {add / lib.BYTES_PER_SECOND:.1f} s ({{orange-text}})   ·   {read}')
-        self.dirty = True
 
     def memory(self, extra=None):
         """TR-8S totals if this kit were exported now: (bytes, samples, type Counter, kits, bytes this kit adds)."""

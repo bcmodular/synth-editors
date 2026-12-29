@@ -2,11 +2,13 @@
 import tkinter as tk
 from tkinter import ttk
 
+import library as lib
 import preview
 import t8k
+from dsp import RATE
 from editor import Editor
 from look import ACCENT, DIM, F, HEX, HOVER, LINE, RAISED, TEXT, WARN, WAVE_BG, px
-from slot import PARAM_DEFAULTS
+from slot import PARAM_DEFAULTS, SLOT_MAX
 from waves import paint_waves, smooth
 from widgets import Knob
 
@@ -58,6 +60,24 @@ class Pads:
     SHORT = {'22.05 kHz': '22k', 'Shuffle': '↻'}  # for narrow pads
     PAD_BUTTONS = [[('play', '▶'), ('shuffle', 'Shuffle'), ('edit', 'Edit')], [('mono', 'Mono'), ('lo', '22.05 kHz'), ('fit', 'Fit')]]
 
+    def pad_texts(self, i):
+        """What pad i says: (name, info, the info's color, what the TR-8S has of it, that text's color)."""
+        s = self.slots[i]
+        if s.audio is not None:
+            b = s.nbytes()
+            ch = 'M' if s.mono or s.audio.shape[1] == 1 else 'ST'
+            blocks = lib.cost(b) // lib.BLOCK_BYTES
+            return (s.name.upper(), f'{s.type} · {s.length() / RATE:.2f}s · {ch}\n{b // 1024} KB · {blocks} '
+                    f'block{"s" if blocks > 1 else ""} ({lib.cost(b) / lib.BYTES_PER_SECOND:.1f} s)',
+                    WARN if b > SLOT_MAX else DIM, *self.device_text(s, short=True))
+        if s.rom is None:
+            info = f'Plays built-in {t8k.DEFAULT_ROM[i][1]}\nDrop a sample to replace'
+        elif s.on_tr8s():
+            info = f'On the TR-8S (US {s.rom - t8k.USER_TONE + 1}): no new memory\nNo preview · send by USB'
+        else:
+            info = 'Built-in sound · no memory\n'
+        return s.name or '— empty —', info, DIM, '', DIM
+
     def draw_pad(self, i):
         """Draw pad i on its canvas: header, waveform, texts, buttons. Only when something it shows changed."""
         s, p = self.slots[i], self.pads[i]
@@ -91,23 +111,29 @@ class Pads:
         y += g
         bh = line + px(6)
         for row in self.PAD_BUTTONS:
-            bw = (w - 2 * g - px(2) * (len(row) - 1)) / len(row)
-            for k, (b, text) in enumerate(row):
-                x0 = g + k * (bw + px(2))
-                lit = b in ('mono', 'lo', 'fit') and getattr(s, b)
-                dead = b == 'shuffle' and not p['spare']  # nothing left in the kit: grey, a click is one on the pad
-                cv.create_rectangle(x0, y, x0 + bw, y + bh, width=0, fill=ACCENT if lit else RAISED,
-                                    tags=() if dead else (f'b:{b}', 'btn', 'face', 'lit' if lit else 'off'))
-                if F['base'].measure(text) > bw - px(6):
-                    text = self.SHORT.get(text, text)
-                cv.create_text(x0 + bw / 2, y + bh / 2, text=text, font=F['base'],
-                               fill='#111' if lit else '#747474' if dead else TEXT, tags=() if dead else (f'b:{b}', 'btn'))
+            self.draw_buttons(i, row, y, bh)
             y += bh + px(2)
         h = round(y + g)
         sel = i == self.sel
         cv.create_rectangle(0, 0, w - 1, h - 1, outline=ACCENT if sel else LINE, width=px(2) if sel else 1, tags='sel')
         if int(cv.cget('height')) != h:
             cv.config(height=h)
+
+    def draw_buttons(self, i, row, y, bh):
+        """One row of pad i's buttons, `bh` high."""
+        s, p, g = self.slots[i], self.pads[i], px(6)
+        cv, w = p['cv'], p['cv'].winfo_width()
+        bw = (w - 2 * g - px(2) * (len(row) - 1)) / len(row)
+        for k, (b, text) in enumerate(row):
+            x0 = g + k * (bw + px(2))
+            lit = b in ('mono', 'lo', 'fit') and getattr(s, b)
+            dead = b == 'shuffle' and not p['spare']  # nothing left in the kit: grey, a click is one on the pad
+            cv.create_rectangle(x0, y, x0 + bw, y + bh, width=0, fill=ACCENT if lit else RAISED,
+                                tags=() if dead else (f'b:{b}', 'btn', 'face', 'lit' if lit else 'off'))
+            if F['base'].measure(text) > bw - px(6):
+                text = self.SHORT.get(text, text)
+            cv.create_text(x0 + bw / 2, y + bh / 2, text=text, font=F['base'],
+                           fill='#111' if lit else '#747474' if dead else TEXT, tags=() if dead else (f'b:{b}', 'btn'))
 
     def pad_click(self, i, e):
         """A click on pad i: its buttons, the header (TR-8S color), the ✕, or anywhere else = select and play."""

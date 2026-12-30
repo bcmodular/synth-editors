@@ -35,7 +35,7 @@ int main(int argc, char **argv) {
   contents(here);
   join(home, here, "Resources/python");
   join(lib, home, "lib/libpython3.12.dylib");
-  join(script, here, "Resources/app/app.py");
+  join(script, here, "Resources/app/src/app.py");
   setenv("PYTHONHOME", home, 1);
   unsetenv("PYTHONPATH"); // only what is in the bundle
   setenv("PYTHONNOUSERSITE", "1", 1);

@@ -6,8 +6,8 @@
   "author": "BC Modular",
   "license": "MIT",
   "scripts": {
-    "dev": ".venv/bin/python app.py",
-    "selftest": ".venv/bin/python selftest.py"
+    "dev": ".venv/bin/python src/app.py",
+    "selftest": ".venv/bin/python tests/selftest.py"
   },
   "build": {
     "appId": "com.bcmodular.tr8skitloader",

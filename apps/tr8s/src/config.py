@@ -27,8 +27,9 @@ NEED_KIT_PARAMS = ('A kit file needs a starting kit (effects, tune, decay…). C
 PROJ_EXT = '.tr8proj'
 SONGS_DIR = os.path.join(KITS_DIR, 'Songs')  # copies of the song kits on the TR-8S
 KIT_SAMPLES = os.path.join(KITS_DIR, 'Kit samples')  # samples of opened kits, as library files
-# logo and icon: next to app.py, or unpacked by PyInstaller into sys._MEIPASS for the .exe
-ASSETS = os.path.join(getattr(sys, '_MEIPASS', os.path.dirname(os.path.abspath(__file__))), 'assets')
+# logo and icon: beside src, or unpacked by PyInstaller into sys._MEIPASS for the .exe
+HOME = getattr(sys, '_MEIPASS', os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+ASSETS = os.path.join(HOME, 'assets')
 
 
 def take_over_settings():

@@ -22,6 +22,9 @@ from collections import Counter
 import numpy as np
 import soundfile as sf
 
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(HERE, 'src'))
+
 import add_window
 import app
 import audition
@@ -48,7 +51,7 @@ import t8k
 import waves
 import widgets
 
-with open(os.path.join(os.path.dirname(os.path.abspath(app.__file__)), 'package.json'), encoding='utf-8') as f:
+with open(os.path.join(HERE, 'package.json'), encoding='utf-8') as f:
     assert json.load(f)['version'] == config.VERSION  # the packaged app shows the first, the window the second
 
 # USB protocol encoding (Roland SysEx), checked against addresses from Roland's own TR-8S config

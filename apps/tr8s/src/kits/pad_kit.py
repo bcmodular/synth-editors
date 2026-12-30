@@ -1,5 +1,5 @@
 """A kit as this app works on it: a Slot for each pad, its settings, and where it is from. It can be read from a project,
-a kit file, a backup, the factory set or a copied song, and written as a project. No window code."""
+a kit file, a backup, a pack, the factory set or a copied song, and written as a project. No window code."""
 import base64
 import io
 import json
@@ -14,7 +14,7 @@ from config import PROJ_EXT
 from kits import keep
 from kits.slot import SLOT_KEYS, Slot
 from sound.dsp import RATE, resample
-from tr8s import backup, songs, t8k
+from tr8s import backup, pack, songs, t8k
 
 # where each instrument goes with "Default assignments" (places in t8k.OUTPUTS), in the order of t8k.SLOTS
 DEFAULT_OUTPUTS = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 0]
@@ -22,7 +22,8 @@ DEFAULT_OUTPUTS = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 0]
 
 @dataclass(eq=False)
 class PadKit:
-    """meta: colors, and what the kit brought along: kit (its data on the TR-8S), devid, base, outputs (when set here), tags (of its kit folder).
+    """meta: colors, and what the kit brought along: kit (its data on the TR-8S), devid, base, outputs (when set here), tags (of its kit folder),
+    packed (library.KitFolder.path, for a kit of a pack) and before (the meta that a kit folder goes on with then).
     files: the kit folder it was made from. kept: where it is in the library (keep.Kept). source: what it was read from."""
     name: str
     slots: list
@@ -99,10 +100,14 @@ def rendered(i, s):
 
 
 def load(source):
-    """The kit in a project or kit file (a path), or one of a backup, the factory set or the songs (backup.Kit)."""
+    """The kit in a project or kit file (a path), or one of a backup, a pack, the factory set or the songs (backup.Kit)."""
     if isinstance(source, backup.Kit):
-        return of_sounds(source, *(songs.load if source.path.endswith(songs.EXT) else backup.load)(source))
+        return of_sounds(source, *_reader(source.path).load(source))
     return read_project(source) if source.lower().endswith(PROJ_EXT) else of_sounds(source, *t8k.read(source))
+
+
+def _reader(path):
+    return songs if path.endswith(songs.EXT) else pack if pack.is_pack(path) else backup
 
 
 def of_sounds(source, name, sounds, meta):

@@ -1,8 +1,12 @@
-"""The tags of a kit folder, and whether it is a favourite or hidden: in a small file inside the folder, so they go where it goes."""
+"""The tags of a kit folder, and whether it is a favourite or hidden: in a small file inside the folder, so they go where it goes.
+Those of the kits in a pack (.t8p) are in such a file beside the pack."""
 import json
 import os
 from typing import NamedTuple
 
+from tr8s import pack
+
+PACKED = 'packs'  # in the file: {pack: {kit: its marks}}
 FILE = 'tr8s-kit.json'  # not a hidden file: those are easily lost in copying and cleaning up
 
 
@@ -30,25 +34,64 @@ def _content(folder):
     return content
 
 
-def read(folder):
-    """The Marks of a kit folder; none if its file cannot be read."""
+def _in_pack(path):
+    """(folder, pack, kit) for a kit in a pack (library.KitFolder.path); None for a kit folder."""
+    file, kit = os.path.split(path)
+    return (*os.path.split(file), kit) if pack.is_pack(file) else None
+
+
+def _inner(content, key):
+    """The dict under this key; an empty one if there is none."""
+    found = content.get(key)
+    return found if isinstance(found, dict) else {}
+
+
+def read(path):
+    """The Marks of a kit folder, or of a kit in a pack; none if its file cannot be read."""
+    packed = _in_pack(path)
     try:
-        content = _content(folder)
+        if packed:
+            folder, file, kit = packed
+            return _marks(_inner(_inner(_inner(_content(folder), PACKED), file), kit))
+        return _marks(_content(path))
     except (OSError, ValueError):
         return Marks()
+
+
+def _marks(content):
     tags = content.get('tags')
     tags = [t for t in tags if isinstance(t, str) and t.strip()] if isinstance(tags, list) else []
     marks = Marks(tuple(dict.fromkeys(tags)), hidden=content.get('hidden') is True)
     return marks.starred(True) if content.get('favourite') is True else marks
 
 
-def write(folder, marks):
-    """Save the Marks of a kit folder. Anything else in its file stays; a file with nothing left in it is removed."""
-    path = os.path.join(folder, FILE)
-    content = {k: v for k, v in _content(folder).items() if k not in Marks._fields}
+def write(path, marks):
+    """Save the Marks of a kit folder, or of a kit in a pack. Anything else in the file stays."""
+    packed = _in_pack(path)
+    if not packed:
+        return _save(path, _marked(_content(path), marks))
+    folder, file, kit = packed
+    content = _content(folder)
+    packs = _inner(content, PACKED)
+    kits = _inner(packs, file)
+    _save(folder, _with(content, PACKED, _with(packs, file, _with(kits, kit, _marked(_inner(kits, kit), marks)))))
+
+
+def _with(content, key, inner):
+    """content with this under the key, or without the key if there is nothing in it."""
+    return {**{k: v for k, v in content.items() if k != key}, **({key: inner} if inner else {})}
+
+
+def _marked(content, marks):
+    content = {k: v for k, v in content.items() if k not in Marks._fields}
     if marks.tags:
         content['tags'] = list(marks.tags)
-    content.update({k: True for k in ('favourite', 'hidden') if getattr(marks, k)})
+    return {**content, **{k: True for k in ('favourite', 'hidden') if getattr(marks, k)}}
+
+
+def _save(folder, content):
+    """Write a folder's file; one with nothing left in it is removed."""
+    path = os.path.join(folder, FILE)
     if content:
         with open(path + '.tmp', 'w', encoding='utf-8') as f:
             json.dump(content, f, ensure_ascii=False, indent=2)

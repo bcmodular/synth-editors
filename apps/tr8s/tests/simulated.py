@@ -97,7 +97,7 @@ class SimulatedTr8s:
         """Take the kits and samples of a backup."""
         with open(path, 'rb') as f:
             chunks = backup._chunks(f)
-            kits, tone, pcm = (backup._body(f, chunks[tag]) for tag in (b'KIT ', b'TONE', b'PCMT'))
+            kits, tone, pcm = (backup.read_body(f, chunks[tag]) for tag in (b'KIT ', b'TONE', b'PCMT'))
             f.seek(chunks[b'SMPL'][0])
             memory = f.read(chunks[b'SMPL'][1])
         self.kits = [kits[k * t8k.KIT_SIZE:][:t8k.KIT_SIZE] for k in range(128)]

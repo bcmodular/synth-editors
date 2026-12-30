@@ -28,10 +28,10 @@ class Flashing:
 
     def row_heard(self):
         """What shows the kit that is heard, in this view: the pads, the row of the picked kit, or None."""
+        heard = self.sounding_now()
         if self.view == BUILD:
-            return self if self.heard is None and not self.on_tr8s() else None
-        shown = self.picked and (self.on_tr8s() or self.heard is self.picked.slots)
-        return self.strip if shown else None
+            return self if heard is self.slots else None
+        return self.strip if self.picked and heard is self.picked.slots else None
 
     def watch_pads(self):
         if self.looking is None:

@@ -117,7 +117,8 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   the original's logo.
 - On the TR-8S, reading, auditioning, and sending a kit (new or changed, with its outputs) work (2026-12-30); deleting
   and optimising are not yet tried there. Don't send, delete or optimise on it until the user has made a backup.
-- `tr8s/backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one. Auditioning
+- `tr8s/backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one, nor
+  a `.t8p` pack (`tr8s/pack.py`, read only) or anything from one. Auditioning
   (`actions/audition.py`) must never save on the TR-8S, and must give slot 128, which it always uses, its own kit back.
 - `tr8s/songs.py` copies changed song kits from the TR-8S at the start (works, 2026-12-30). It must only read, and never
   delete or replace a copy. Never commit the factory set or a copy (`.tr8song`).
@@ -130,7 +131,7 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - The window has two views: Build (`window/build_view.py`: kit folders, the kit's samples, pads) and Library (`window/library_view.py`:
   finished kits, outputs, the map of kit slots, sending). They pass a kit as a `PadKit` (`kits/pad_kit.py`). `app.py` has the
   `App` class, made of mixins (README › Code layout): give a method a name no other part has.
-- Tags, favourites and hidden kits are in `tr8s-kit.json` in the user's kit folders (`kits/kit_marks.py`): the only file the app writes there.
+- Tags, favourites and hidden kits are in `tr8s-kit.json` in the user's kit folders, or beside their packs (`kits/kit_marks.py`): the only file the app writes there.
 - Help goes beside the pointer or under a **?** (`window/tips.py`), never permanently in a window; what is happening now stays visible.
 - A sound stream's callback never ends its stream (`CallbackStop`): that froze the app on 2026-12-30 (`sound/output.py`).
 - Read paths as `config.NAME`, never `from config import NAME`: the tests point them elsewhere.

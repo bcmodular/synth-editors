@@ -54,10 +54,6 @@ class Files:
         except Exception as ex:  # any damaged file
             messagebox.showerror(APP, f'Could not open {title}:\n{ex}')
             return False
-        if kit.built_in_only():
-            messagebox.showinfo(APP, f'{title} has built-in sounds only: those are on the TR-8S, and are changed there. The '
-                                     'Build view is for kits of samples.')
-            return False
         if not self.confirm_discard():
             return False
         self.put_on_pads(kit)

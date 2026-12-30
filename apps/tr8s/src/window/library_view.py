@@ -68,8 +68,11 @@ class LibraryView:
         self.said.pack(fill='x', pady=(px(4), 0))
 
     def say(self, text):
-        """What is happening with the picked kit, under its buttons."""
-        self.said.config(text=text or ' ')
+        """What is happening with the kit of the view that is shown: under its buttons, or above the pads."""
+        if self.view == BUILD or not text:
+            self.build_said.config(text=text)
+        if self.view != BUILD or not text:
+            self.said.config(text=text or ' ')
 
     def tr8s_changed(self):
         """Something else is on the TR-8S, or known about it."""
@@ -120,7 +123,7 @@ class LibraryView:
     def show_picked(self):
         kit, slot = self.picked, self.slot_map.selected
         self.kit_bar.say('name', kit.name if kit else 'No kit picked')
-        for key, on in dict(edit=kit and kit.sampled(), add=kit and not self.is_mine(kit), outputs=kit, send=kit).items():
+        for key, on in dict(edit=kit, add=kit and not self.is_mine(kit), outputs=kit, send=kit).items():
             self.kit_bar.enable(key, bool(on))
         self.kit_bar.say('send', 'Send to TR-8S' if slot is None else f'Send to {self.slot_map.text(slot).split()[0]}')
         self.map_bar.say('slot', '' if slot is None else self.slot_map.text(slot))
@@ -170,8 +173,6 @@ class LibraryView:
         kit = self.picked_now()
         if not kit:
             return
-        if not kit.sampled():
-            return self.say(f'{kit.name} has built-in sounds only: change it on the TR-8S.')
         if self.edit_kit(kit.source):
             if kit.meta.get('outputs'):
                 self.meta['outputs'] = kit.meta['outputs']

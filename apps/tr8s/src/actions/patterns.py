@@ -32,7 +32,8 @@ class Patterns:
             return True
         if not any(s.audio is not None for s in self.sounding()):
             messagebox.showinfo(APP, 'There are no samples to play. Patterns play the samples of the kit; pads with a '
-                                     'built-in sound are silent, because that sound is only on the TR-8S.')
+                                     'built-in sound are silent, because that sound is only on the TR-8S: '
+                                     'press Audition on TR-8S to hear those.')
             return False
         try:
             self.rendered = None

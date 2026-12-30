@@ -1,13 +1,13 @@
-"""Putting samples and kit folders on the pads, Shuffle and Back."""
+"""Putting samples, kit folders and kits of packs on the pads, Shuffle and Back."""
 import os
 from tkinter import filedialog, messagebox
 
 from config import APP
 from kits import library as lib
-from kits import sounds
+from kits import pad_kit, sounds
 from kits.slot import Slot
 from sound.dsp import folder_hits, is_audio, load_audio, safe
-from tr8s import t8k
+from tr8s import pack, t8k
 
 
 class Trying:
@@ -85,7 +85,7 @@ class Trying:
 
     def state(self):
         """What Back returns to."""
-        return [dict(s.__dict__) for s in self.slots], self.name.get(), self.kit_name, self.kit, self.kept
+        return [dict(s.__dict__) for s in self.slots], self.name.get(), self.kit_name, self.kit, self.kept, self.meta
 
     def remember(self, was=None):
         """Keep the pads as they are now (or were), for Back. Pad audio is never modified, so copies share it."""
@@ -94,30 +94,48 @@ class Trying:
 
     def back(self):
         if self.history:
-            pads, name, self.kit_name, self.kit, self.kept = self.history.pop()
+            pads, name, self.kit_name, self.kit, self.kept, self.meta = self.history.pop()
             for s, was in zip(self.slots, pads):
                 s.__dict__.update(was)
             self.name.set(name)
             self.refresh()
 
     def load_kit(self, kit):
-        """Put a kit folder's sounds on the pads that suit them, in place of what is there. Back returns to that."""
-        new = [Slot() for _ in t8k.SLOTS]
-        errors = self.put_all(new, sounds.place(kit.files))
-        if all(s.audio is None for s in new):
+        """Put a kit folder, or a kit of a pack, on the pads in place of what is there. Back returns to that."""
+        new, meta, errors = self.of_pack(kit) if kit.packed else self.of_folder(kit)
+        if all(s.empty() for s in new):
             return messagebox.showerror(APP, f'Could not load the kit "{kit.name}". Is its drive connected?\n\n' +
                                         '\n'.join(errors[:3]))
-        if self.contents(new) == self.contents(self.slots):
+        if (self.contents(new), meta.get('kit')) == (self.contents(self.slots), self.meta.get('kit')):
             return  # a double-click: its first click loaded it
         self.remember()
-        self.kit, self.kept = kit.files, None
+        self.kit, self.kept, self.meta = kit.files, None, meta
         for s, n in zip(self.slots, new):
             s.__dict__.update(n.__dict__)
         if self.name.get() in ('NEW KIT', self.kit_name):  # never over a name the user typed
-            self.kit_name = safe(kit.name).upper()[:16].strip()
+            self.kit_name = kit.name if kit.packed else safe(kit.name).upper()[:16].strip()
             self.name.set(self.kit_name)
         self.refresh()
         self.warn(errors)
+
+    def of_folder(self, kit):
+        """(pads, meta, errors) for a kit folder: its sounds on the pads that suit them, with the settings there are."""
+        new = [Slot() for _ in t8k.SLOTS]
+        errors = self.put_all(new, sounds.place(kit.files))
+        return new, self.own_meta(), errors
+
+    def of_pack(self, kit):
+        """(pads, meta, errors) for a kit of a pack: as it is there, with its own colors and settings."""
+        file, place, _ = kit.packed
+        try:
+            packed = pad_kit.load(pack.kit(file, place))
+        except (OSError, ValueError) as ex:
+            return [Slot() for _ in t8k.SLOTS], self.meta, [str(ex)]
+        return packed.slots, {**packed.meta, 'packed': kit.path, 'before': self.own_meta()}, []
+
+    def own_meta(self):
+        """The settings that a kit folder gets: never those of a pack's kit that was clicked before it."""
+        return self.meta.get('before', self.meta)
 
     @staticmethod
     def contents(slots):

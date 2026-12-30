@@ -65,7 +65,7 @@ def read(path):
     chunks = _read_chunks(d)
     kit = chunks[b'KIT '][1]
     pcmt = chunks[b'PCMT'][1]
-    samples = _read_samples(*chunks[b'TONE'], pcmt, chunks[b'WAVE'][1])
+    samples = read_samples(*chunks[b'TONE'], pcmt, chunks[b'WAVE'][1])
     rom = _rom_names(path)
     slots = []
     for s, t in zip(SLOTS, kit_tones(kit)):
@@ -108,7 +108,7 @@ def _read_chunks(d):
     return chunks
 
 
-def _read_samples(ntone, tone, pcmt, wave):
+def read_samples(ntone, tone, pcmt, wave):
     """The file's samples: [(name, int16 array (n, ch), rate), ...]."""
     samples, q = [], 0
     for i in range(ntone):

@@ -6,6 +6,7 @@ from collections import deque
 from tkinter import messagebox
 
 from config import APP
+from actions.listening import BUILD
 from actions.sending import SCRATCH
 from sound import groove
 from tr8s import t8k
@@ -194,10 +195,11 @@ class Audition:
 class Auditioning:
     """The Audition button and what it does (part of App)."""
     audition = None  # while kits are auditioned on the TR-8S
+    there = None  # the pads (Slot) of the kit that was put on it last
 
     def press_audition(self):
-        """The button: hear the picked kit where it can be heard, or stop."""
-        kit = self.picked_now()
+        """The button: hear the kit of this view where it can be heard, or stop."""
+        kit = self.on_pads() if self.view == BUILD else self.picked_now()
         if self.audition:
             if self.here:
                 self.groove.stop()
@@ -219,7 +221,7 @@ class Auditioning:
             return
         self.stop_songs()
         try:
-            self.audition = self.open_audition()
+            self.audition, self.there = self.open_audition(), None
         except Exception as ex:
             messagebox.showerror(APP, f'Could not start auditioning:\n{ex}')
             return
@@ -229,7 +231,10 @@ class Auditioning:
         self.first = not self.live  # MIDI notes play it already: no pattern
         self.play_notes()
         self.say(f'Click a kit to hear it on the TR-8S, in kit slot {SCRATCH + 1}. Nothing is saved.')
-        self.library.hear_selected()
+        if self.view == BUILD:
+            self.follow_view()
+        else:
+            self.library.hear_selected()
 
     def kit_can_change(self):
         """The TR-8S has to follow program changes, or it keeps playing the kit it is on. If it does not, ask for that."""
@@ -260,7 +265,7 @@ class Auditioning:
 
     def hear_there(self, kit, slot, how, change):
         """change(start): put the TR-8S on the kit. how: what to say about the kit that is in the slot then."""
-        start = self.listen_there() or self.first
+        start, self.there = self.listen_there() or self.first, None
         try:
             change(start)
         except device.Playing as ex:
@@ -268,7 +273,7 @@ class Auditioning:
         except Exception as ex:
             messagebox.showerror(APP, f'Auditioning stopped:\n{ex}')
             return self.toggle_audition()
-        self.first = False
+        self.first, self.there = False, kit.slots
         self.say(f'{kit.name} is in kit slot {slot + 1}, {how}.' if not self.audition.stuck else
                  f'You are not hearing {kit.name}: the TR-8S did not change kits. Check UTILITY > MIDI > Rx Prog Chg (ON) '
                  f'and Kit Ch ({self.audition.midi["kit_channel"] + 1}) there, then click the kit again.')

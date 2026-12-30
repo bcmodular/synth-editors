@@ -79,6 +79,8 @@ is full.
   - writes the kit into the slot you drag it to, and keeps a copy of the kit that was there;
   - keeps the kit after a power cycle.
 - **Opens `.t8k` kit files**, such as kits exported from a TR-8S. It doesn't write them.
+- **Roland's packs (`.t8p`).** The kits in them are listed with your kit folders: hear them, swap in your own samples, and
+  add them to your library.
 - **Copies of your song kits.** At the start, kits in banks 2-8 that have changed are copied to the computer.
 - **Kits from your backups.** Add the backups your TR-8S made on its SD card, search their kits by name or sound, send one
   to a slot, or hear kits one after another on the TR-8S itself.
@@ -148,6 +150,7 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
 | **Save draft…** | Saves the kit to go on with later. The library doesn't list drafts. |
 | **Kit name** | Up to 16 characters, shown on the TR-8S display. |
 | **← Back** | See [Trying kits](#trying-kits-kit-folders-shuffle-back). |
+| **Audition on TR-8S** | For a kit of built-in sounds, such as most in a pack: see [Hearing kits on the TR-8S](#hearing-kits-on-the-tr-8s). For one with samples it is **Audition on Mac**, and plays a pattern with it on the computer. |
 | **Add to library…** | Puts a finished copy of the kit in the [library](#adding-a-kit-to-the-library). |
 
 ### Kit folders
@@ -175,6 +178,21 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   congas.
 - The folders are read in the background when the app starts, and the result is kept: the first read of a very large one
   takes a minute or two, later ones only look for changes. A folder on a drive that is not connected stays in the list.
+
+### Packs (`.t8p`)
+
+Packs from Roland, and patterns exported with **UTILITY → Export**, have kits in them. Put them in a folder and add that with
+**+ Folder**: each pack is in the list as a folder with its kits. Search, tags, favourites and Hide work on those too; they are
+saved in a `tr8s-kit.json` beside the packs.
+
+- **Click** a kit to put it on the pads as it is in the pack, with its colors, effects and outputs. A kit folder that you
+  click after it does not get those.
+- Most kits have built-in sounds only: press **Audition on TR-8S** to
+  [hear them there](#hearing-kits-on-the-tr-8s). A number after the name is how many samples the kit has. Those play on
+  the computer, without the pads that have a built-in sound, until you have added the kit to the library and sent it.
+- Drag samples of your own onto any pad, then press **Add to library…**.
+- Keep the `.txt` that came with a pack beside it: the names of the built-in sounds are only in there.
+- The patterns in a pack are not used, and the pack itself never changes. One that is damaged is not listed.
 
 ### Samples in this kit
 
@@ -220,7 +238,7 @@ click the lit pattern, or press **Space**, to stop.
 
 Start a pattern, then:
 
-- **Click a kit folder**, or move through them with the arrow keys.
+- **Click a kit folder**, or a kit of a pack, or move through them with the arrow keys.
 - **Shuffle** on a pad swaps its sample for another of the same type from the same kit folder, stepping through the ones
   not on a pad yet; low toms stay low where the names say so. On an empty pad
   it finds one for that instrument. Where the kit has no spare one of the
@@ -291,7 +309,7 @@ On the left the kits, on the right the one you picked and the TR-8S.
   kits of your TR-8S, see below. **Search** looks at names and tags, and in the last three also at the sounds.
 - **Click** a kit to hear it. Kits with samples play on the computer; the pads with a built-in sound are silent there. Kits
   of built-in sounds, and kits you have sent, play on the TR-8S while you [audition](#hearing-kits-on-the-tr-8s).
-  **Double-click** a kit with samples to edit it.
+  **Double-click** a kit to edit it.
 - **Delete…** in **My kits**, or the Delete key, moves the selected kits to the Trash. It asks
   first. Your samples stay, and so does what is on the TR-8S. (Without macOS 15 or later there is no Trash: it says so, and
   the files are deleted for good.)
@@ -311,7 +329,7 @@ with **Add to My kits…**.
 
 | Button | What it does |
 |---|---|
-| **Edit in Build** | Puts a kit with samples on the pads in Build. Kits of built-in sounds are changed on the TR-8S. |
+| **Edit in Build** | Puts the kit on the pads in Build. |
 | **Add to My kits…** | Keeps a kit of the songs, the factory set or a backup with your own. One of built-in sounds has no code. |
 | **Audition on TR-8S** | For kits of built-in sounds, and kits you have sent: see [Hearing kits on the TR-8S](#hearing-kits-on-the-tr-8s). |
 | **Audition on Mac** | The same button, for a kit with samples that are not on the TR-8S: plays a pattern with it on the computer. Press it again to stop. |
@@ -362,7 +380,8 @@ that are new or have changed, with their samples. **Check TR-8S now** does it ag
 
 ### Hearing kits on the TR-8S
 
-This is for kits of built-in sounds, in any list of the library, and for your own kits that you have sent.
+This is for kits of built-in sounds, in any list of the library or on the pads in Build, and for kits in the library that you have sent. It works the same in both
+views.
 
 1. On the TR-8S, set **UTILITY → MIDI → Rx Prog Chg** to **ON**. With it off, the TR-8S keeps playing the kit it is on;
    the app asks you to turn it on. The TR-8S forgets this when it is switched off, unless you write its system settings.
@@ -381,7 +400,7 @@ While you audition, the button is orange and says where you hear the kit: **Audi
 A kit with your own samples is heard on the TR-8S if you sent it there and have not changed it since: the TR-8S changes to
 the slot it is in. Change its outputs, for example, and you have to send it again to hear that.
 
-Other kits that use your own samples are heard on the computer. Click one in the same list, or go to Build, and a pattern that is
+Other kits that use your own samples are heard on the computer. Click one, or go to the view that has one, and a pattern that is
 playing goes on there; click a kit of built-in sounds and it goes on on the TR-8S.
 
 ## Getting kits onto the TR-8S
@@ -442,8 +461,9 @@ during an upload, delete or optimize.
 |---|---|
 | `*.tr8proj` | A kit in the library, or a draft: kit name, colors, every pad's settings and a copy of its untouched sample, so it opens without the original files. |
 | `*.t8k` | A TR-8S kit file, the same format the TR-8S exports. |
+| `*.t8p` | A pack of patterns and their kits, from Roland or exported from a TR-8S. |
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, kit folders), the last TR-8S read, which kits were sent to which slot, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
-| `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite or hidden. |
+| `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite or hidden. Beside packs: the same for the kits in them. |
 | `Documents\TR-8S Kit Loader\` | The kits in the library. **Library folder…** moves this folder and the ones below. Older versions also wrote kit files in `For SD card`, which the app doesn't use any more. Older versions sorted them into groups; the app moves those kits here when it starts. |
 | `Documents\TR-8S Kit Loader\Drafts\` | Drafts. |
 | `Documents\TR-8S Kit Loader\Songs\` | Copies of the song kits on the TR-8S (`.tr8song`): one file for each version of a kit, with its samples. |
@@ -582,7 +602,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 | `src/tr8s/` | The TR-8S and its files |
 |---|---|
 | `tr8s_usb.py`, `tr8s_notes.py` | Talking to it over USB MIDI (SysEx); its notes and channel |
-| `t8k.py`, `backup.py` | Reading `.t8k` kit files; reading backups, and the factory set |
+| `t8k.py`, `pack.py`, `backup.py` | Reading `.t8k` kit files; reading packs; reading backups, and the factory set |
 | `songs.py`, `song_check.py` | Copies of its song kits; looking for changed ones in the background |
 
 | Elsewhere | |

@@ -2,6 +2,7 @@
 import gc
 import os
 import queue
+import re
 import threading
 import tkinter as tk
 from collections import Counter
@@ -14,6 +15,7 @@ from config import APP, MAC
 from actions.shortcuts import plain
 from kits import kit_marks
 from kits import library as lib
+from tr8s import pack
 from window.look import BG, DIM, F, px
 from window.tree_list import TreeList
 from window.tips import Tip
@@ -31,8 +33,9 @@ class Browser(TreeList):
 {'⌘' if MAC else 'Ctrl'}-click or ⇧-click: select more than one
 F: favourite · H: hide
 Right-click: favourite, hide and tags
-Drop folders here to add them"""
-    KIT = 'kit:'  # tree id prefix of a kit: its folder
+Drop folders here to add them
+Packs from Roland (.t8p) in a folder show their kits"""
+    KIT = 'kit:'  # tree id prefix of a kit: its path
 
     def __init__(self, parent, app, roots, hide_hidden=True):
         super().__init__(parent, app)
@@ -220,13 +223,14 @@ Drop folders here to add them"""
         """The text of a kit's row, and its color."""
         tags = f'  ·  {", ".join(kit.marks.tags)}' if kit.marks.tags else ''
         star = f'{STAR} ' if kit.marks.favourite else ''
-        return dict(text=f'{star}{kit.name}  ({len(kit.files)}){tags}', tags=('hidden',) if kit.marks.hidden else ())
+        count = f'  ({kit.samples})' if kit.samples else ''  # a kit of a pack can have built-in sounds only
+        return dict(text=f'{star}{kit.name}{count}{tags}', tags=('hidden',) if kit.marks.hidden else ())
 
     def folder(self, root, rel, open_all):
         iid = f'd:{root}|{rel}'
         if not self.tree.exists(iid):
             parent = '' if not rel else self.folder(root, os.path.dirname(rel), open_all)
-            self.tree.insert(parent, 'end', iid=iid, text=os.path.basename(rel) or self.root_text(root),
+            self.tree.insert(parent, 'end', iid=iid, text=re.sub(rf'{pack.EXT}$', '', os.path.basename(rel), flags=re.I) or self.root_text(root),
                              open=open_all)
         return iid
 
@@ -385,7 +389,7 @@ Drop folders here to add them"""
         return e.action
 
     def add(self):
-        d = filedialog.askdirectory(title='Add a folder with drum kits: a folder for each kit')
+        d = filedialog.askdirectory(title='Add a folder with drum kits (a folder for each kit) or packs (.t8p)')
         if d:
             self.add_roots([d])
 

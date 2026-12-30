@@ -52,7 +52,7 @@ def _chunks(f):
     _need(zlib.crc32(head[:0x3c]) == struct.unpack_from('<I', head, 0x3c)[0], DAMAGED)
     out, end = {}, os.fstat(f.fileno()).st_size
     while f.tell() < end:
-        tag, chunk = _chunk(f)
+        tag, chunk = read_chunk(f)
         out[tag] = chunk
         _need(sum(chunk[:2]) <= end, DAMAGED)
         f.seek(sum(chunk[:2]))
@@ -60,7 +60,7 @@ def _chunks(f):
     return out
 
 
-def _chunk(f):
+def read_chunk(f):
     h = f.read(32).ljust(32, b'\0')
     size, memory, _, _, crc, own = struct.unpack_from('<6I', h, 8)
     _need(own == zlib.crc32(h[:28]), DAMAGED)
@@ -69,7 +69,7 @@ def _chunk(f):
     return h[:4], (f.tell(), size, crc)
 
 
-def _body(f, chunk):
+def read_body(f, chunk):
     start, size, crc = chunk
     f.seek(start)
     data = f.read(size)
@@ -77,7 +77,7 @@ def _body(f, chunk):
     return data
 
 
-def _listed(path):
+def listed_sounds(path):
     """{(kit slot, pad number): name of its sound} from the .txt the TR-8S writes next to a backup. A backup made with
     older firmware lacks the names of newer sounds in the file itself."""
     try:
@@ -86,7 +86,7 @@ def _listed(path):
     except OSError:
         return {}
     out = {}
-    for number, pads in re.findall(r'^(\d{3}) = .*\n((?:; \w\w ".*\n)+)', text, re.M):
+    for number, pads in re.findall(r'^ *(\d+) = .*\n((?:; \w\w ".*\n)+)', text, re.M):
         for pad, name in re.findall(r'^; (\w\w) "(.*?)"', pads, re.M):
             if pad in t8k.SLOTS:
                 out[int(number) - 1, t8k.SLOTS.index(pad)] = name.rstrip()
@@ -97,10 +97,10 @@ def kits(path):
     """The kits in a backup, without the empty ones the TR-8S names '----'."""
     with open(path, 'rb') as f:
         chunks = _chunks(f)
-        body, tone = _body(f, chunks[b'KIT ']), _body(f, chunks[b'TONE'])
+        body, tone = read_body(f, chunks[b'KIT ']), read_body(f, chunks[b'TONE'])
     _need((len(body), len(tone)) == (KITS * t8k.KIT_SIZE, TONES * TONE_SIZE), 'The backup has an unknown layout')
     names = {t: ascii_text(tone[t * TONE_SIZE:][:16]) for t in range(TONES)}
-    bodies, listed = [body[k * t8k.KIT_SIZE:][:t8k.KIT_SIZE] for k in range(KITS)], _listed(path)
+    bodies, listed = [body[k * t8k.KIT_SIZE:][:t8k.KIT_SIZE] for k in range(KITS)], listed_sounds(path)
 
     def sound(k, i, t):
         return names.get(t) or listed.get((k, i)) or f'ROM TONE {t}'
@@ -131,7 +131,7 @@ def load(kit):
         return kit.name, [(name, t, None) for t, name in zip(kit.tones, kit.sounds)], settings(kit)
     with open(kit.path, 'rb') as f:
         chunks = _chunks(f)
-        pcmt = _body(f, chunks[b'PCMT'])
+        pcmt = read_body(f, chunks[b'PCMT'])
         slots = [(name, *_sample(f, chunks[b'SMPL'], pcmt[t * PCMT_SIZE:])) if t >= t8k.USER_TONE else (name, t, None)
                  for t, name in zip(kit.tones, kit.sounds)]
     return kit.name, slots, settings(kit)

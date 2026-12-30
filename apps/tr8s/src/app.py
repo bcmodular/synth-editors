@@ -75,8 +75,8 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.set_up_window(cfg.get('geometry', '1560x900'))
         self.add_top()
         self.frames = {view: ttk.Frame(root) for view in VIEWS}
-        self.add_library(self.frames[LIBRARY], cfg.get('backups', []))
         self.add_build(self.frames[BUILD], cfg.get('roots', []), cfg.get('hide_hidden', True))
+        self.add_library(self.frames[LIBRARY], cfg.get('backups', []))
         self.light_size()
         self.show_view(LIBRARY if cfg.get('view') == LIBRARY else BUILD)
         self.refresh()

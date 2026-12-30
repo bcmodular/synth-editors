@@ -60,9 +60,10 @@ def show_backup(path, bad, stereo):
 def check_built_in(kits):
     # a kit of built-in sounds only: a project under its own name, no code, and sent as it was
     pick(kits[0])
-    assert 'press Audition' in ui.said.cget('text') and 'edit' in ui.kit_bar.dead and 'add' not in ui.kit_bar.dead
+    assert 'press Audition' in ui.said.cget('text') and 'edit' not in ui.kit_bar.dead and 'add' not in ui.kit_bar.dead
     ui.edit_picked()
-    assert 'built-in sounds only' in ui.said.cget('text') and ui.view == app.LIBRARY
+    assert ui.view == app.BUILD and [s.rom for s in ui.slots] == kits[0].tones and 'press Audition' in ui.build_said.cget('text')
+    pick(kits[0])
     before = set(all_files(config.KITS_DIR))
     fields.clear()
     messagebox.askyesno = lambda *a, **k: said.append(a[1]) or False
@@ -83,7 +84,7 @@ def check_built_in(kits):
     ui.forget_picked()
     ui.dirty = False
     ui.edit_kit(project)
-    assert 'Build view is for kits of samples' in said[-1]
+    assert ui.on_pads().body() == pad_kit.load(project).body()
     ui.new()
     check_grey()
 

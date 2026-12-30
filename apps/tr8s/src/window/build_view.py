@@ -10,9 +10,9 @@ from tr8s import t8k
 from window.add_window import add_kit
 from window.browser import Browser
 from window.kit_samples import KitSamples
-from window.look import BG, DIM, F, LINE, PANEL, TEXT, WARN, px
+from window.look import ACCENT, BG, DIM, F, LINE, PANEL, TEXT, WARN, px
 from window.tips import Tip, mark
-from window.widgets import ButtonBar
+from window.widgets import ButtonBar, wrap
 
 PADS_HELP = """Click a pad: select it and hear it
 1 to 0, and -: play the pads
@@ -25,6 +25,8 @@ BAR_TIPS = {
     'Load folder…': 'Put the samples of a folder on the pads, by type.',
     'Save draft…': 'Save the kit to go on with later. It is not in the library.',
     '← Back': 'Undo the last kit, Shuffle or load.',
+    'audition': 'Hear the kit with the pattern, without saving it. One of built-in sounds is heard on the TR-8S, in kit '
+                'slot 128.',
     'add': 'Put the finished kit in the Library view, from where it goes to the TR-8S.'}
 
 
@@ -46,6 +48,8 @@ class BuildView:
         self.total.pack(side='right')
         self.total.tip = Tip(self.total, 'What the kit takes in the memory of the TR-8S. Each sample takes whole blocks of '
                                          '1.49 s.')
+        self.build_said = wrap(tk.Label(head, bg=BG, fg=ACCENT, font=F['small'], anchor='w', justify='left'))
+        self.build_said.pack(side='left', fill='x', expand=True, padx=px(8))
         self.add_pads(kit)
 
     def add_build_bar(self, parent):
@@ -57,7 +61,8 @@ class BuildView:
         bar.add('Kit name', gap=px(14))
         bar.add(widget=ttk.Entry(bar, font=F['base'], textvariable=self.name, width=18))
         bar.add('← Back', self.back, gap=px(14))
-        bar.add('Add to library…', self.add_to_library, key='add', gap=px(14))
+        bar.add('Audition on TR-8S', self.press_audition, key='audition', gap=px(14))
+        bar.add('Add to library…', self.add_to_library, key='add')
         bar.add('', key='kept', fg=DIM)
         bar.explain(**BAR_TIPS)
 

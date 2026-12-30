@@ -12,9 +12,10 @@ import soundfile as sf
 from kits import sounds
 from kits.kit_marks import Marks, read as read_marks
 from kits.sounds import TYPE_NAMES, categorize  # noqa: F401  (used by the window)
-from tr8s import t8k
+from tr8s import pack, t8k
 
 EXTS = ('.wav', '.aif', '.aiff', '.flac')
+PACK = 'Pack'  # the type of a pack (.t8p) in the index; instead of its length it has [place, name, samples] of each kit
 BYTES_PER_SECOND = 44100 * 2
 # TR-8S user sample memory (Roland's own figures, confirmed live: free + used blocks = this): every sample takes
 # whole 128 KB blocks (1.49 s mono), so even a 0.1 s hat costs 1.49 s.
@@ -35,17 +36,23 @@ class Item(NamedTuple):
 
 
 class KitFolder(NamedTuple):
-    """A folder holding the sounds of one drum kit."""
+    """A folder holding the sounds of one drum kit, or a kit of a pack (.t8p): the pack counts as a folder with folders."""
     path: str
     root: str
     name: str
     pack: str
     files: list
     marks: Marks = Marks()
+    packed: tuple = None  # (the pack's file, the kit's place in it, how many samples it has)
 
     @property
     def root_name(self):
         return os.path.basename(self.root)
+
+    @property
+    def samples(self):
+        """How many it has."""
+        return self.packed[2] if self.packed else len(self.files)
 
     @property
     def inside(self):
@@ -72,11 +79,17 @@ class Cancelled(Exception):
 
 
 def _probe(path):
-    """The length of an audio file in seconds, or None if it cannot be read."""
+    """The length of an audio file in seconds, or the kits of a pack; None if it cannot be read."""
     try:
+        if pack.is_pack(path):
+            return [[kit.slot, kit.name, len(set(kit.tones[i] for i in kit.own()))] for kit in pack.kits(path)]
         return round(sf.info(path).duration, 4)
-    except (RuntimeError, OSError):
+    except (RuntimeError, OSError, ValueError):
         return None
+
+
+def _type(path):
+    return PACK if pack.is_pack(path) else sounds.categorize(path)
 
 
 class Index:
@@ -107,7 +120,7 @@ class Index:
                 if version == 1:
                     del e[4]
                 if old_types:
-                    e[4] = sounds.categorize(os.path.join(folder, e[0]))
+                    e[4] = _type(os.path.join(folder, e[0]))
             folders.setdefault(root, {})[folder] = files
         return folders
 
@@ -161,9 +174,9 @@ def _entries(folder, files, before, pool):
     """The index entries of a folder's files, [name, size, mtime] each. Only what is new or changed is opened."""
     known = {e[0]: e for e in before}
     same = {(e[0], *e[1:3]) for e in before}
-    fresh = [e for e in files if e[0].lower().endswith(EXTS) and tuple(e) not in same]
+    fresh = [e for e in files if tuple(e) not in same]
     probed = pool.map(lambda e: _probe(os.path.join(folder, e[0])), fresh)
-    found = {e[0]: [*e, p, sounds.categorize(os.path.join(folder, e[0]))] for e, p in zip(fresh, probed)}
+    found = {e[0]: [*e, p, _type(os.path.join(folder, e[0]))] for e, p in zip(fresh, probed)}
     return [found.get(e[0]) or known.get(e[0]) or e + [None, 'Other'] for e in files]
 
 
@@ -192,6 +205,19 @@ class _Folder:
         return hits.kit() if _whole(kinds) or _named(self.inside.strip(os.sep).split(os.sep), kinds) else None
 
 
+def _folders(root, new):
+    """The folders that have samples. new: {folder: (path, seconds, type) of its files}"""
+    samples = {path: [f for f in files if f[2] != PACK] for path, files in new.items()}
+    return [_Folder(path, root, files) for path, files in samples.items() if files]
+
+
+def _packed(root, files):
+    """The kits of the packs among a folder's files, (path, its kits, PACK) each, as KitFolders."""
+    return [KitFolder(os.path.join(file, f'{place + 1:03d} {name.replace(os.sep, "-")}'), root, name,
+                      os.path.splitext(os.path.basename(file))[0], [], packed=(file, place, samples))
+            for file, kits, kind in files if kind == PACK for place, name, samples in kits]
+
+
 class _Listing:
     """A Library in the making, root by root."""
 
@@ -199,7 +225,9 @@ class _Listing:
         self.items, self.kits, self.seen = [], [], set()
 
     def add_root(self, root, folders):
-        found = [_Folder(path, root, files) for path, entries in folders.items() if (files := self._unseen(path, entries))]
+        new = {path: self._unseen(path, entries) for path, entries in folders.items()}
+        self.kits += [kit for files in new.values() for kit in _packed(root, files)]
+        found = _folders(root, new)
         for folder in found:
             self.items += [Item(path, kind, secs) for path, secs, kind in folder.files]
         kits = self._kits(found)
@@ -231,7 +259,7 @@ class _Listing:
 
 
 def _walk(root):
-    """(folder, [[name, size, mtime], ...]) for every folder under root holding samples, in name order."""
+    """(folder, [[name, size, mtime], ...]) for every folder under root holding samples or packs, in name order."""
     todo = [root]
     while todo:
         folder = todo.pop()
@@ -245,7 +273,7 @@ def _walk(root):
 
 
 def _scan(folder):
-    """([name, size, mtime] of the samples, paths of the folders) directly in a folder."""
+    """([name, size, mtime] of the samples and packs, paths of the folders) directly in a folder."""
     files, inside = [], []
     with os.scandir(folder) as found:
         for e in found:
@@ -253,7 +281,7 @@ def _scan(folder):
                 continue
             if e.is_dir(follow_symlinks=False):
                 inside.append(e.path)
-            elif e.name.lower().endswith(EXTS):
+            elif e.name.lower().endswith((*EXTS, pack.EXT)):
                 st = e.stat()
                 files.append([e.name, st.st_size, st.st_mtime])
     return files, inside

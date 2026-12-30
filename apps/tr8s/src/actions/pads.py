@@ -236,15 +236,21 @@ class Pads:
         top.focus_force()
 
     def play(self, i):
-        """Play pad i of the kit that is heard now: on this computer or on the TR-8S."""
-        s = self.sounding()[i]
-        if self.on_tr8s():
-            self.press(i)
-            self.flash(i)
-        elif s.audio is not None:
-            preview.play(*s.render())
+        """Play pad i of the kit in this view, where its sound is."""
+        kit = self.kit_shown()
+        there = self.on_tr8s() and self.there is kit.slots
+        here = self.along or not there  # the samples
+        if here and kit.slots[i].audio is not None:
+            preview.play(*kit.slots[i].render())
             self.flash(i)
             self.show_output()
+        elif there or kit.slots[i].rom is not None:
+            self.play_there_once(kit, i)
+
+    def play_there_once(self, kit, i):
+        if self.put_there(kit):
+            self.press(i)
+            self.flash(i)
 
     def edit(self, i):
         if self.slots[i].audio is not None:

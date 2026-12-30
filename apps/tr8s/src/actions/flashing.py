@@ -28,7 +28,7 @@ class Flashing:
 
     def row_heard(self):
         """What shows the kit that is heard, in this view: the pads, the row of the picked kit, or None."""
-        heard = self.sounding_now()
+        heard = self.sounding()
         if self.view == BUILD:
             return self if heard is self.slots else None
         return self.strip if self.picked and heard is self.picked.slots else None
@@ -46,14 +46,15 @@ class Flashing:
             if end <= now:
                 row.light_led(i, False)
                 del self.flashes[row, i]
-        if any((self.flashes, self.live, self.player().playing)):
+        if any((self.flashes, self.live, self.pattern_on())):
             self.watch_pads()
 
     def new_hits(self):
         """The pads that sounded since the last look, from the pattern or from MIDI notes."""
-        hits = self.pattern_hits() + (taken(self.live.sampler.struck) if self.live else [])
+        here = [pad for pad in self.pattern_hits() if pad in self.sounds]
         there = taken(self.audition.notes.struck) if self.audition else []
-        return dict.fromkeys(there + hits if self.on_tr8s() else [pad for pad in hits if pad in self.sounds])
+        notes = taken(self.live.sampler.struck) if self.live else []
+        return dict.fromkeys(here + there + [pad for pad in notes if self.on_tr8s() or pad in self.sounds])
 
     def pattern_hits(self):
         """The hits of the pattern that plays on this computer."""

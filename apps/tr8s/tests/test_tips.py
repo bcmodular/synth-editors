@@ -65,7 +65,7 @@ def check_bars():
         got = {str(it['key']): shown(bar.tip, 40 * k + 5, 5) for k, it in enumerate(bar.items)}
         assert {k: t for k, t in got.items() if t} == {k: t for k, t in bar.tips.items() if k in got}
     known = {k for bar in bars for k in bar.tips}
-    assert {'add', 'edit', 'audition', 'send', 'read', 'base', 'hide', 'Open…'} <= known
+    assert {'add', 'edit', 'send', 'read', 'base', 'hide', 'Open…'} <= known
     for bar in (ui.build_bar, ui.kit_bar, ui.map_bar, ui.browser.bar):
         assert set(bar.tips) <= {str(it['key']) for it in bar.items}
     lists = ui.library.BUTTONS.values()

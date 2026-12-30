@@ -42,6 +42,10 @@ class PadKit:
     def built_in_only(self):
         return not any(s.audio is not None or s.on_tr8s() for s in self.slots)
 
+    def mixed(self):
+        """Has it both samples of the user's and sounds that are on the TR-8S?"""
+        return bool(self.sampled()) and any(s.audio is None and s.rom is not None for s in self.slots)
+
     def entries(self):
         """What importing this kit adds to the TR-8S: only pads with samples; built-in sounds use no memory."""
         return [s.entry() for s in self.sampled()]
@@ -62,10 +66,10 @@ class PadKit:
         """What goes to the TR-8S for each pad: (name, audio, rate), or (name, number, None) for a sound that is there."""
         return [rendered(i, s) for i, s in enumerate(self.slots)]
 
-    def body(self):
-        """The kit as the TR-8S holds it, for one of built-in sounds only."""
+    def body(self, base=None):
+        """The kit as the TR-8S holds it. Pads with a sample get the factory built-in sound: it is not sent."""
         tones = [rom[0] if s.rom is None else s.rom for s, rom in zip(self.slots, t8k.DEFAULT_ROM)]
-        return t8k.kit_body(self.name, tones, self.meta['colors'], self.settings())
+        return t8k.kit_body(self.name, tones, self.meta['colors'], self.settings(base))
 
     # A project is a zip: project.json (settings, every pad parameter) + the untouched source audio as .npy,
     # so it reopens exactly as left even if the original sample files move or were never files (opened kits).

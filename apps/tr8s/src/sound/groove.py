@@ -192,6 +192,7 @@ class Player:
         self.stream = self.next = None
         self.now, self.pos = None, 0
         self.stopping = self.ended = False  # asked to fade out; has done so
+        self.mark = None  # (a place, when it is heard, how long once round takes), for `when`
 
     @property
     def playing(self):
@@ -204,6 +205,21 @@ class Player:
             return None
         return (self.pos - getattr(self.stream, 'latency', 0) * RATE) / len(self.now[1])
 
+    def when(self, place):
+        """The time (time.monotonic) at which this place is heard. None while that is not known."""
+        mark = self.mark  # read once: the audio thread replaces it
+        if not self.playing or mark is None:
+            return None
+        at, heard, length = mark
+        return heard + (place - at) * length
+
+    def note_time(self, frames, when):
+        """Remember when the end of the block that was just made is heard. The output says when it plays the block; the
+        moment it asks for one is up to 8 ms off."""
+        size = len(self.now[1])
+        ahead = max(0, when.outputBufferDacTime - when.currentTime)
+        self.mark = self.pos / size, time.monotonic() + ahead + frames / RATE, size / RATE
+
     def set(self, first, loop):
         """Play this from now on, from the same place in the bar."""
         self.next = first, loop
@@ -211,13 +227,15 @@ class Player:
     def start(self):
         self.stop()
         device = self.output.device()
-        self.now, self.pos, self.stopping, self.ended = None, 0, False, False
+        self.now, self.pos, self.stopping, self.ended, self.mark = None, 0, False, False, None
 
         def callback(out, frames, when, status):
             if self.ended:
                 out[:] = 0  # never CallbackStop: see output.py
             else:
                 self.ended = not self.fill(out)
+                if self.now is not None:
+                    self.note_time(frames, when)
         self.stream = self.output.open(RATE, callback, device)
         self.output.users.add(self)
 

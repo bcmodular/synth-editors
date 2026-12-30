@@ -160,6 +160,11 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
   Rx Prog Chg off it takes the kit data but keeps playing the kit it was on. Tried on a
   TR-8S: a kit that was not written is heard, and stays in the slot when other kits are picked there. Not known yet:
   whether switching the TR-8S off and on brings back the slot's saved kit.
+  A kit with samples goes there with the factory built-in sound on those pads, and gets no notes for them: they play on
+  the computer. The notes follow the computer's sound (`Notes.in_time`): each step is due when that place in the loop is heard, from
+  the time the sound output gives for each block (`Player.note_time`). That time is steady to 0.04 ms, while the
+  moments the output asks for a block vary by 8 ms. What is left is a fixed difference, set by ear (`lag`).
+  Not yet tried on a TR-8S.
 - **Songs:** (`src/tr8s/songs.py`) gets the KIT data of slots 17–127, and the TONE and PCMT entries of the user samples in them. A
   kit is new when a hash of those differs from the newest copy's. Left out of the hash: byte 4 of each pad and the
   addresses of the samples, which the TR-8S changes by itself. Audio is read only for samples no earlier copy
@@ -197,6 +202,7 @@ They take about 15 seconds. On a Mac the windows stay hidden and never take the 
 - the kit folders and what counts as a kit, tags, favourites and hidden kits, and type detection;
 - packs: reading and refusing damaged ones, their kits in the list, on the pads and in the library, and auditioning them from
   Build;
+- hearing kits: each pad where its sound is, the TR-8S in time with the computer, borrowing the TR-8S and giving it back;
 - the samples list beside the pads: which pads they are on, loading and dragging;
 - memory accounting and limits;
 - that adding a kit leaves the source files untouched;

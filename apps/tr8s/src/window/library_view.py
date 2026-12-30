@@ -21,7 +21,6 @@ from window.widgets import ButtonBar, wrap
 
 KIT_TIPS = dict(edit='Put the kit on the pads in the Build view.', add='Put a copy of this kit with your own.',
                 outputs='Kick to output 1, snare to 2, clap to 3, hats to 4, and the rest to the mix.',
-                audition='Hear the kit with the pattern, without saving it. On the TR-8S it goes into kit slot 128.',
                 send='Save the kit in the selected kit slot of the TR-8S, over USB.')
 MAP_TIPS = dict(read='Read what is on the TR-8S. Connect it by USB, not in Storage mode. Nothing on it changes.',
                 base='The kit whose effects, tune and decay new kits start from.')
@@ -61,7 +60,6 @@ class LibraryView:
         bar.add('Edit in Build', self.edit_picked, key='edit', gap=px(14))
         bar.add('Add to My kits…', self.add_picked, key='add')
         bar.add('Default assignments', lambda: self.set_outputs(list(pad_kit.DEFAULT_OUTPUTS)), key='outputs')
-        bar.add('Audition on TR-8S', self.press_audition, key='audition')
         bar.add('Send to TR-8S', self.send_picked, key='send')
         bar.explain(**KIT_TIPS)
         self.said = wrap(tk.Label(parent, bg=BG, fg=ACCENT, font=F['small'], anchor='w', justify='left', text=' '))
@@ -127,7 +125,6 @@ class LibraryView:
             self.kit_bar.enable(key, bool(on))
         self.kit_bar.say('send', 'Send to TR-8S' if slot is None else f'Send to {self.slot_map.text(slot).split()[0]}')
         self.map_bar.say('slot', '' if slot is None else self.slot_map.text(slot))
-        self.show_where()
         self.show_strip()
         self.show_memory()
 
@@ -155,8 +152,8 @@ class LibraryView:
         else:
             self.changed[self.place_of(kit)] = outputs
         self.show_strip()
-        self.show_where()  # a kit that was sent is another version now
         if self.on_tr8s() and self.audition.kit == kit.name:
+            self.there = None  # it has the outputs of before
             self.hear_kit(kit)
 
     def save_outputs(self, kit):

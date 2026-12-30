@@ -90,11 +90,11 @@ def check_picked(project):
     ui.show_view(app.LIBRARY)
     ui.library.tree.selection_set(f'kit:{project}')
     ui.library.hear_selected()
-    assert ui.picked.source == project and ui.heard is ui.picked.slots and 'heard on this computer' in ui.said.cget('text')
+    assert ui.picked.source == project and ui.heard is ui.picked.slots and 'Press Space' in ui.said.cget('text')
     assert ui.strip.pads[0][1].cget('text') == 'M1 BD 1' and ui.strip.pads[2][1].cget('text') == '909 Low Tom'
     assert ui.kit_bar.dead == {'add'} and ui.slots[0].name == 'BD 1'  # the pads are left alone
     ui.edit_picked()
-    assert ui.view == app.BUILD and ui.heard is None and ui.slots[0].name == 'M1 BD 1'
+    assert ui.view == app.BUILD and ui.sounding() is ui.slots and ui.slots[0].name == 'M1 BD 1'
 
 
 def check_again(kept, project):

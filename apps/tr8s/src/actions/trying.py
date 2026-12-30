@@ -155,7 +155,7 @@ class Trying:
     def hear(self, i):
         """Select a pad that changed, and play it unless a pattern does."""
         self.select(i)
-        if not self.groove.playing:
+        if not self.pattern_on():
             self.play(i)
 
     def another(self, i):

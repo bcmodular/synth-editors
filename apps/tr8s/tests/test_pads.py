@@ -51,11 +51,8 @@ def check_playing():
     # in the window: starts, follows pad changes without processing the other pads again, stops
     for s_ in ui.slots:
         s_.clear()
-    popups = []
-    messagebox.showinfo = lambda *a, **k: popups.append(a[1]) or 'ok'
     ui.play_pattern(1)
-    assert popups and not ui.groove.playing  # nothing to play yet
-    messagebox.showinfo = lambda *a, **k: None
+    assert not ui.groove.playing and 'no kit to play' in ui.build_said.cget('text') and ui.pat_bar.lit == set()
     ui.slots[0].set('bd', np.full((4410, 1), 0.5, 'float32'))
     ui.slots[1].set('sd', np.full((4410, 2), 0.5, 'float32'))
     ui.play_pattern(1)

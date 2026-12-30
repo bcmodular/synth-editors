@@ -16,14 +16,14 @@ def check_auditioning(on, program, last, **how):
     ui.mem.state = usb.TR8S().read_all()
     before = dev.contents()
     pick(kits[0])
-    ui.toggle_audition()
+    ui.play_pattern(ui.pattern)
     assert ui.audition and dev.kits[127] == kits[0].body
     for kit in kits[1:]:
         pick(kit)
         assert dev.kits[127] == kit.body
         assert (f'{kit.name} is in kit slot 128' if dev.follows else f'You are not hearing {kit.name}') in ui.said.cget('text')
     time.sleep(0.2)
-    ui.toggle_audition()
+    ui.play_pattern(ui.pattern)
     assert dev.contents() == before and not dev.saved and dev.kit_now == last
     assert notes(dev.played, on) and sorted(notes(dev.played, on)) == sorted(notes(dev.played, on - 16))
     assert {m[0] for m in dev.played} == {on, on - 16, program}

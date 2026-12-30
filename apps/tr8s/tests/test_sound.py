@@ -1,5 +1,7 @@
 """What is heard: processing samples, the patterns, the sound output and notes that come in. No window."""
 import math
+import time
+import types
 
 import numpy as np
 
@@ -162,11 +164,13 @@ def check_player():
     connected['Mixer'] = 3
     pl.set(half, half)
     pl.start()
-    callback = opened.pop()[1]
-    callback(out, len(out), None, None)
+    callback, when = opened.pop()[1], types.SimpleNamespace(currentTime=5, outputBufferDacTime=5.25)
+    assert pl.when(0) is None
+    callback(out, len(out), when, None)
     assert (out == 7).all() and not pl.ended
+    assert abs(pl.when(0) - time.monotonic() - 0.25) < 0.05 and abs(pl.when(3) - pl.when(1) - 1000 / groove.RATE) < 1e-9
     pl.stopping = True
-    callback(out, len(out), None, None)
+    callback(out, len(out), when, None)
     assert pl.ended and out[0, 0] == 7
     callback(out, len(out), None, None)
     assert not out.any()

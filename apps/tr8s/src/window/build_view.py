@@ -25,8 +25,6 @@ BAR_TIPS = {
     'Load folder…': 'Put the samples of a folder on the pads, by type.',
     'Save draft…': 'Save the kit to go on with later. It is not in the library.',
     '← Back': 'Undo the last kit, Shuffle or load.',
-    'audition': 'Hear the kit with the pattern, without saving it. One of built-in sounds is heard on the TR-8S, in kit '
-                'slot 128.',
     'add': 'Put the finished kit in the Library view, from where it goes to the TR-8S.'}
 
 
@@ -61,8 +59,7 @@ class BuildView:
         bar.add('Kit name', gap=px(14))
         bar.add(widget=ttk.Entry(bar, font=F['base'], textvariable=self.name, width=18))
         bar.add('← Back', self.back, gap=px(14))
-        bar.add('Audition on TR-8S', self.press_audition, key='audition', gap=px(14))
-        bar.add('Add to library…', self.add_to_library, key='add')
+        bar.add('Add to library…', self.add_to_library, key='add', gap=px(14))
         bar.add('', key='kept', fg=DIM)
         bar.explain(**BAR_TIPS)
 

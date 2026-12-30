@@ -70,6 +70,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
         self.progress = None  # device.Progress, while something is done on the TR-8S
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
+        self.lag = cfg.get('lag', 0)  # ms that the TR-8S plays after this computer, when both do
         self.cols, self.pads, self.sel = 0, [], 0
         self.touch = 0  # trackpad pixels not yet scrolled
         self.set_up_window(cfg.get('geometry', '1560x900'))
@@ -152,6 +153,9 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         if MAC:
             pat.add(self.output_text(), self.output_menu, key='output', gap=px(12))
         pat.add(self.midi_text(), self.midi_menu, key='midi')
+        where = f'The TR-8S and this {"Mac" if MAC else "computer"} play this kit together. If you hear the TR-8S too '
+        pat.explain(sooner=where + 'late, press this.', later=where + 'early, press this.',
+                    lag='How much later than this computer the TR-8S gets its notes.')
 
     def show_view(self, view):
         self.view = view
@@ -231,7 +235,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         with open(config.SETTINGS + '.tmp', 'w', encoding='utf-8') as f:
             json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), output=preview.out.name,
                            roots=self.browser.roots, hide_hidden=self.browser.hide_hidden.get(),
-                           backups=self.library.backups, view=self.view, library=library), f)
+                           backups=self.library.backups, view=self.view, library=library, lag=self.lag), f)
         os.replace(config.SETTINGS + '.tmp', config.SETTINGS)
 
     def quit(self):

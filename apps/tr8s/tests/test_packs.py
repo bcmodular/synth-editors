@@ -37,7 +37,6 @@ kit_files.write_pack(path, bodies, [('Unused', beep, 44100), ('Beep\0', beep // 
 plain_kit = [wav('Packs', 'Plain Kit', f'{n}.wav') for n in ('BD 1', 'SD 1', 'CH 1', 'OH 1', 'Clap 1', 'Rim 1')]
 labels = lambda: [b.tree.item(i, 'text') for i in b.kit_rows()]
 text = lambda: ui.build_said.cget('text')
-button = lambda bar: next(it['text'] for it in bar.items if it['key'] == 'audition')
 roms = lambda: [s.rom for s in ui.slots]
 
 
@@ -125,7 +124,7 @@ def check_pads():
     mine = ui.meta
     click('First')
     assert roms() == list(range(20, 31)) and ui.name.get() == 'First' and ui.meta['colors'] == RED
-    assert ui.slots[4].name == 'Sound 0 4' and 'press Audition on TR-8S' in text()
+    assert ui.slots[4].name == 'Sound 0 4'
     assert ui.on_pads().body() == bodies[0]
     click('Second/2')
     ui.back()
@@ -133,7 +132,7 @@ def check_pads():
     ui.back()
     assert ui.meta is mine and all(s.empty() for s in ui.slots) and text() == ''
     click('Sampled')
-    assert '10 pads with a built-in sound' in text() and button(ui.build_bar) == 'Audition on Mac'
+    assert ui.audition is None and not ui.groove.playing  # nothing plays: a click only puts it on the pads
     click('Plain Kit')  # a kit folder does not get the settings of the pack's kit before it
     assert ui.meta is mine and ui.name.get() == 'PLAIN KIT' and text() == ''
     os.rename(path, path + '.away')
@@ -169,9 +168,8 @@ def check_audition(dev):
     before = dev.contents()
     ui.new()
     click('First')
-    assert button(ui.build_bar) == 'Audition on TR-8S'
-    ui.press_audition()
-    assert dev.kits[127] == bodies[0] and ui.audition.notes.playing and button(ui.build_bar) == 'Auditioning on TR-8S'
+    ui.play_pattern(ui.pattern)
+    assert dev.kits[127] == bodies[0] and ui.audition.notes.playing
     assert 'First is in kit slot 128, not saved' in text() and ui.row_heard() is ui
     click('Second/2')
     assert dev.kits[127] == bodies[1]
@@ -187,16 +185,20 @@ def check_audition(dev):
 def check_switching(dev):
     # a kit with samples goes on here; back to a pack's kit, there
     click('Plain Kit')
-    assert ui.groove.playing and not ui.audition.notes.playing and 'heard on this computer' in text()
-    assert button(ui.build_bar) == 'Auditioning on Mac' and ui.row_heard() is ui
+    assert ui.groove.playing and not ui.audition.notes.playing and text() == ''
+    assert ui.row_heard() is ui
     click('First')
     assert ui.audition.notes.playing and not ui.groove.playing and dev.kits[127] == bodies[0]
+    click('Sampled')
+    assert ui.groove.playing and ui.audition.notes.playing and list(ui.sounds) == ['BD'] and ui.audition.notes.mute == ['BD']
+    assert t8k.kit_tones(dev.kits[127])[1:] == list(range(21, 31))
+    click('First')
     # each view has its own kit: the TR-8S follows the view
     ui.show_view(app.LIBRARY)
     ui.library.pick(kit_list.MY_KITS)
     ui.pick_kit(os.path.join(config.KITS_DIR, 'First.tr8proj'))
     assert ui.row_heard() is ui.strip and 'First' in ui.said.cget('text')
-    ui.picked.name = 'Other'
+    ui.picked.name, ui.there = 'Other', None
     ui.hear_kit(ui.picked)
     assert dev.kits[127][:5] == b'OTHER'
     ui.show_view(app.BUILD)
@@ -207,7 +209,7 @@ def check_switching(dev):
 
 
 def check_end(dev, before):
-    ui.press_audition()
+    ui.play_pattern(ui.pattern)
     assert dev.contents() == before and not dev.saved and text() == '' and not ui.audition
 
 

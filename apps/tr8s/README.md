@@ -150,7 +150,6 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
 | **Save draft…** | Saves the kit to go on with later. The library doesn't list drafts. |
 | **Kit name** | Up to 16 characters, shown on the TR-8S display. |
 | **← Back** | See [Trying kits](#trying-kits-kit-folders-shuffle-back). |
-| **Audition on TR-8S** | For a kit of built-in sounds, such as most in a pack: see [Hearing kits on the TR-8S](#hearing-kits-on-the-tr-8s). For one with samples it is **Audition on Mac**, and plays a pattern with it on the computer. |
 | **Add to library…** | Puts a finished copy of the kit in the [library](#adding-a-kit-to-the-library). |
 
 ### Kit folders
@@ -187,9 +186,9 @@ saved in a `tr8s-kit.json` beside the packs.
 
 - **Click** a kit to put it on the pads as it is in the pack, with its colors, effects and outputs. A kit folder that you
   click after it does not get those.
-- Most kits have built-in sounds only: press **Audition on TR-8S** to
-  [hear them there](#hearing-kits-on-the-tr-8s). A number after the name is how many samples the kit has. Those play on
-  the computer, without the pads that have a built-in sound, until you have added the kit to the library and sent it.
+- Start a [pattern](#patterns) to hear it. Most kits have built-in sounds only, which play
+  [on the TR-8S](#hearing-kits-on-the-tr-8s). A number after the name is how many samples the kit has: those play on the
+  computer, together with the TR-8S.
 - Drag samples of your own onto any pad, then press **Add to library…**.
 - Keep the `.txt` that came with a pack beside it: the names of the built-in sounds are only in there.
 - The patterns in a pack are not used, and the pack itself never changes. One that is damaged is not listed.
@@ -223,15 +222,17 @@ hear the whole kit each time round. It keeps playing while you load other sample
 header comes on when it sounds; in Library, the instruments in the row above the kit slots have one. **−** / **+** set the tempo;
 click the lit pattern, or press **Space**, to stop.
 
-- Pads with a built-in sound are silent: those sounds are only on the TR-8S.
+- Each pad plays where its sound is: samples on the computer, built-in sounds on the TR-8S, which has to be connected. See
+  [Hearing kits on the TR-8S](#hearing-kits-on-the-tr-8s).
 - You hear the samples as they are sent, without the TR-8S's own tune, decay, level and effects.
 - **Output ▾** (macOS) sends the app's sound, patterns and previews alike, to an audio interface or mixer of your
   choice; the Mac's own sound setting stays as it is. It uses the first two channels of that output. While the chosen
   output is not connected, sound goes to the Mac's own output and the button says so.
 - **MIDI in ▾** plays the kit from a sequencer or keyboard instead: pick the MIDI input it comes in on. The app listens
   for the TR-8S's own notes on channel 10, so a sequencer that plays the TR-8S needs no changes, only a copy of its MIDI
-  sent to the computer. The button is lit while notes come in. Turn the TR-8S down, or you hear both. The app is silent
-  while you audition a built-in kit, because the notes play that on the TR-8S.
+  sent to the computer. The button is lit while notes come in. Turn the TR-8S down for a kit of
+  samples, or you hear both. Built-in sounds play on the TR-8S, from the same notes. For a kit that has both, the TR-8S also
+  plays a sound of its own for the pads with a sample.
 - The patterns are plain text in `src/sound/groove.py`: add your own there. They are not sent to the TR-8S.
 
 ### Trying kits: kit folders, Shuffle, Back
@@ -307,9 +308,8 @@ On the left the kits, on the right the one you picked and the TR-8S.
 
 - **My kits** has the kits you added, with their tags. **Songs**, **Factory** and **Backups** have the
   kits of your TR-8S, see below. **Search** looks at names and tags, and in the last three also at the sounds.
-- **Click** a kit to hear it. Kits with samples play on the computer; the pads with a built-in sound are silent there. Kits
-  of built-in sounds, and kits you have sent, play on the TR-8S while you [audition](#hearing-kits-on-the-tr-8s).
-  **Double-click** a kit to edit it.
+- **Click** a kit to pick it. While a [pattern](#patterns) plays you hear it at once, on the computer or
+  [on the TR-8S](#hearing-kits-on-the-tr-8s). **Double-click** a kit to edit it.
 - **Delete…** in **My kits**, or the Delete key, moves the selected kits to the Trash. It asks
   first. Your samples stay, and so does what is on the TR-8S. (Without macOS 15 or later there is no Trash: it says so, and
   the files are deleted for good.)
@@ -331,8 +331,6 @@ with **Add to My kits…**.
 |---|---|
 | **Edit in Build** | Puts the kit on the pads in Build. |
 | **Add to My kits…** | Keeps a kit of the songs, the factory set or a backup with your own. One of built-in sounds has no code. |
-| **Audition on TR-8S** | For kits of built-in sounds, and kits you have sent: see [Hearing kits on the TR-8S](#hearing-kits-on-the-tr-8s). |
-| **Audition on Mac** | The same button, for a kit with samples that are not on the TR-8S: plays a pattern with it on the computer. Press it again to stop. |
 | **Send to …** | Sends the kit to the selected slot. |
 
 ### The kit slots
@@ -380,28 +378,30 @@ that are new or have changed, with their samples. **Check TR-8S now** does it ag
 
 ### Hearing kits on the TR-8S
 
-This is for kits of built-in sounds, in any list of the library or on the pads in Build, and for kits in the library that you have sent. It works the same in both
-views.
+Press a [pattern](#patterns), in Build or in Library, and click through the kits. There is nothing to switch on: the app plays each
+sound where it is.
+
+| Kit | Where you hear it |
+|---|---|
+| Built-in sounds only | On the TR-8S, in kit slot 128, the scratch slot. |
+| Your own samples only | On the computer. |
+| Both | Together: the built-in sounds on the TR-8S, the samples on the computer, in time with each other. |
+| One you have sent, and not changed since | On the TR-8S, all of it, in the slot it is in. |
 
 1. On the TR-8S, set **UTILITY → MIDI → Rx Prog Chg** to **ON**. With it off, the TR-8S keeps playing the kit it is on;
-   the app asks you to turn it on. The TR-8S forgets this when it is switched off, unless you write its system settings.
-2. Stop the TR-8S, and press **Audition on TR-8S**. It uses kit slot 128, the scratch slot.
-3. Click a kit, or go through the list with the arrow keys. Each one is put in slot 128, and the TR-8S changes to it and
-   plays the picked pattern. The pattern buttons, the tempo and the space bar now work on the TR-8S.
-4. Click an instrument in the row, or use the keys 1–0 and -, to play its sound on the TR-8S.
-5. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on. Until
-   then the slot keeps the last kit you heard, also when you pick other kits on the TR-8S.
+   the app says so. The TR-8S forgets this when it is switched off, unless you write its system settings.
+2. Stop the TR-8S, and press a pattern, or **Space**. The lit pattern shows that it plays.
+3. Click a kit, or go through the list with the arrow keys. The TR-8S needs about a second for each.
+4. Click an instrument, or use the keys 1–0 and -, to play one sound, also without a pattern.
+5. Press the lit pattern to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on. After single
+   sounds that happens when you have played none for 10 seconds, and with **MIDI in** on when you turn it off.
 
-Nothing is saved on the TR-8S.
+Nothing is saved on the TR-8S. Without a TR-8S you hear the samples only, and a line says why.
 
-While you audition, the button is orange and says where you hear the kit: **Auditioning on TR-8S** or **Auditioning on Mac**
-(on Windows, **computer**). Pressing it stops both.
-
-A kit with your own samples is heard on the TR-8S if you sent it there and have not changed it since: the TR-8S changes to
-the slot it is in. Change its outputs, for example, and you have to send it again to hear that.
-
-Other kits that use your own samples are heard on the computer. Click one, or go to the view that has one, and a pattern that is
-playing goes on there; click a kit of built-in sounds and it goes on on the TR-8S.
+**When both play,** you need to hear both: the computer's output and the TR-8S. If one is a little early, press **−** or **+** beside
+**TR-8S +0 ms**, which is next to the patterns then, until they sound together. The app remembers it. The samples sound as you will
+send them, but without the TR-8S's tune, decay, level and effects, and the balance between the two is up to your mixer.
+Add the kit to the library and send it to hear it exactly.
 
 ## Getting kits onto the TR-8S
 
@@ -586,7 +586,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 | `trying.py`, `files.py`, `shortcuts.py` | Loading samples, kit folders and Shuffle; opening and saving; the keys |
 | `library_folder.py` | Choosing the library's folder, and moving it there |
 | `sending.py`, `base_kit.py` | Kits to the TR-8S over USB; the kit whose settings new ones start from |
-| `audition.py`, `listening.py` | Hearing kits on the TR-8S in slot 128; whether a kit is heard there or on the computer |
+| `audition.py`, `listening.py` | Hearing kits on the TR-8S in slot 128; whether a kit is heard there, on the computer or on both |
 
 | `src/kits/` | Kits and samples |
 |---|---|

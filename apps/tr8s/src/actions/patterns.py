@@ -3,38 +3,54 @@ import tkinter as tk
 from tkinter import messagebox
 
 from config import APP, MAC
+from actions.listening import LIBRARY
 from sound import groove, preview
-from window.look import F
+from window.look import F, px
+
+LAG_STEP, LAG_MAX = 5, 100  # ms
 
 
 class Patterns:
     def play_pattern(self, k):
         """Start pattern k at its own tempo (the same one again keeps the tempo set by hand), or stop it if it is
         the one playing."""
-        if self.player().playing and k == self.pattern:
-            self.player().stop()
+        if self.pattern_on() and k == self.pattern:
+            self.stop_pattern()
         else:
             if k != self.pattern:
                 self.pattern, self.bpm = k, groove.PATTERNS[k].bpm
-            if not self.player().playing and not self.start_groove():
-                return
+            if not self.pattern_on():
+                self.start_pattern()
             self.update_groove()
         self.light_pattern()
 
     def player(self):
-        """What plays the patterns: the TR-8S while kits are auditioned on it, else this computer."""
+        """What plays the patterns: the TR-8S while it is heard, else this computer."""
         return self.audition.notes if self.on_tr8s() else self.groove
 
-    def start_groove(self):
-        if self.on_tr8s():
-            self.play_notes()
-            self.audition.notes.start()
-            return True
-        if not any(s.audio is not None for s in self.sounding()):
-            messagebox.showinfo(APP, 'There are no samples to play. Patterns play the samples of the kit; pads with a '
-                                     'built-in sound are silent, because that sound is only on the TR-8S: '
-                                     'press Audition on TR-8S to hear those.')
-            return False
+    def start_pattern(self):
+        if self.view == LIBRARY:
+            self.picked_now()
+        kit = self.kit_shown()
+        if kit.empty():
+            return self.say('There is no kit to play: click one in the list.')
+        self.hear_kit(kit, start=True)
+
+    def stop_pattern(self):
+        self.player().stop()
+        if self.along:
+            self.groove.stop()
+        self.let_go_of_tr8s()
+
+    def play_there(self):
+        """Start the pattern on the TR-8S, and here if this computer plays along: first, because the TR-8S follows it."""
+        if self.along:
+            self.start_here()
+        self.play_notes()
+        self.audition.notes.start()
+
+    def start_here(self):
+        """Start the pattern on this computer."""
         try:
             self.rendered = None
             self.update_groove(starting=True)
@@ -50,15 +66,32 @@ class Patterns:
         self.light_pattern()
 
     def light_pattern(self):
-        texts = {'bpm': f'{self.bpm} BPM', 'output': self.output_text(), 'midi': self.midi_text()}
+        texts = {'bpm': f'{self.bpm} BPM', 'output': self.output_text(), 'midi': self.midi_text(),
+                 'lag': f'TR-8S {self.lag:+d} ms'}
+        self.show_lag()
         for it in self.pat_bar.items:
             it['text'] = texts.get(it['key'], it['text'])
-        lit = {self.pattern: self.player().playing, 'midi': self.notes_come_in()}
+        lit = {self.pattern: self.pattern_on(), 'midi': self.notes_come_in()}
         self.pat_bar.lit = {key for key, on in lit.items() if on}
         self.pat_bar.drawn = None
         self.pat_bar.lay()
-        self.show_where()
         self.watch_pads()
+
+    def show_lag(self):
+        """While both play: the buttons to bring the TR-8S in time with this computer."""
+        shown = any(it['key'] == 'lag' for it in self.pat_bar.items)
+        if self.along and not shown:
+            self.pat_bar.add('−', lambda: self.set_lag(self.lag - LAG_STEP), key='sooner', gap=px(12))
+            self.pat_bar.add(key='lag')
+            self.pat_bar.add('+', lambda: self.set_lag(self.lag + LAG_STEP), key='later')
+        elif shown and not self.along:
+            self.pat_bar.drop('sooner', 'lag', 'later')
+
+    def set_lag(self, ms):
+        """Kept in the settings: it depends on the sound output and the mixer, not on the kit."""
+        self.lag = max(-LAG_MAX, min(LAG_MAX, ms))
+        self.update_groove()
+        self.light_pattern()
 
     @staticmethod
     def output_text():
@@ -94,7 +127,7 @@ class Patterns:
         self.set_midi(None)  # both off before the new output is looked up
         preview.out.name, preview.out.missing = name, False
         if playing:
-            self.start_groove()
+            (self.play_there if self.on_tr8s() else self.start_here)()
         if midi:
             self.set_midi(midi)
         self.light_pattern()
@@ -105,7 +138,7 @@ class Patterns:
         plays = self.groove.playing or starting
         if self.on_tr8s():
             self.play_notes()
-        elif plays or self.live:
+        if plays or self.live:
             self.make_sounds()
         self.update_midi()
         if plays:

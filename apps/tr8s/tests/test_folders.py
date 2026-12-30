@@ -153,6 +153,7 @@ def check_other_marks():
 def check_hiding():
     # a hidden kit leaves the list, and the next one is selected without being put on the pads
     loaded, load = [], b.load
+    wait(0.2)  # the clicks of the checks before this one load a kit after 120 ms
     b.load = lambda: loaded.append(1)
     b.shown = (b.KIT + dirt.path,)  # so this is not a click, which would load it
     select(dirt)
@@ -166,11 +167,15 @@ def check_hiding():
     assert shown() == [] and said == [b.tree.item(i, 'text') for i in b.tree.get_children()] and 'all hidden' in said[0]
     check_hidden_found()
     check_unhiding()
-    end = time.time() + 0.2
-    while time.time() < end:
-        root.update()
+    wait(0.2)
     assert not loaded
     b.load = load
+
+
+def wait(seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        root.update()
 
 
 def check_list_keys():

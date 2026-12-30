@@ -60,9 +60,9 @@ def show_backup(path, bad, stereo):
 def check_built_in(kits):
     # a kit of built-in sounds only: a project under its own name, no code, and sent as it was
     pick(kits[0])
-    assert 'press Audition' in ui.said.cget('text') and 'edit' not in ui.kit_bar.dead and 'add' not in ui.kit_bar.dead
+    assert 'Press Space' in ui.said.cget('text') and 'edit' not in ui.kit_bar.dead and 'add' not in ui.kit_bar.dead
     ui.edit_picked()
-    assert ui.view == app.BUILD and [s.rom for s in ui.slots] == kits[0].tones and 'press Audition' in ui.build_said.cget('text')
+    assert ui.view == app.BUILD and [s.rom for s in ui.slots] == kits[0].tones
     pick(kits[0])
     before = set(all_files(config.KITS_DIR))
     fields.clear()

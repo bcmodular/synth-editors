@@ -140,6 +140,10 @@ class ButtonBar(tk.Canvas):
     def clear(self):
         self.items, self.drawn = [], None
 
+    def drop(self, *keys):
+        """Take the items with these keys off."""
+        self.items, self.drawn = [it for it in self.items if it['key'] not in keys], None
+
     def light(self, key, on):
         (self.lit.add if on else self.lit.discard)(key)
         self.drawn = None

@@ -1,5 +1,6 @@
 """The app in a hidden window, for the tests that use one. It makes no sound, and an error message that a test does not
 expect fails it."""
+import time
 from tkinter import messagebox
 
 import bench  # noqa: F401  (first: it sets the paths)
@@ -21,7 +22,7 @@ browser.Browser.WAIT = True  # read the folders before going on
 root = app.TkinterDnD.Tk()
 root.withdraw()
 ui = app.App(root)
-ui.groove.start = lambda: setattr(ui.groove, 'stream', True)
+ui.groove.start = lambda: ui.groove.__dict__.update(stream=True, mark=(0, time.monotonic(), 60 / ui.bpm * 8))
 ui.groove.stop = lambda: setattr(ui.groove, 'stream', None)
 
 said, fields = [], {}  # what the app said; what to fill in when a kit is added to the library

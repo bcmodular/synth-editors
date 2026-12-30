@@ -120,6 +120,7 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - `tr8s/backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one, nor
   a `.t8p` pack (`tr8s/pack.py`, read only) or anything from one. Auditioning
   (`actions/audition.py`) must never save on the TR-8S, and must give slot 128, which it always uses, its own kit back.
+  The pattern buttons borrow the TR-8S when a kit has built-in sounds, and give it back when they stop (`actions/listening.py`).
 - `tr8s/songs.py` copies changed song kits from the TR-8S at the start (works, 2026-12-30). It must only read, and never
   delete or replace a copy. Never commit the factory set or a copy (`.tr8song`).
 - `package:local` packages it with its own script, `apps/tr8s/mac/package.py`: the Python and libraries of its `.venv`

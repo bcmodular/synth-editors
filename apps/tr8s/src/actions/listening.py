@@ -1,22 +1,23 @@
-"""Where a kit is heard: on the TR-8S or on this computer, and from a pattern or from MIDI notes (part of App)."""
+"""Hearing a kit in the pattern that plays, or from MIDI notes: each pad where its sound is, on the TR-8S or on this computer
+(part of App)."""
 import time
 import tkinter as tk
 from tkinter import messagebox
 
-from config import APP, MAC
+from config import APP
 from sound import live
 from sound.dsp import resample
 from tr8s import t8k
 from window.look import F
 
 
-HERE = 'Mac' if MAC else 'computer'
 BUILD, LIBRARY = 'build', 'library'  # the two views of the window
 
 
 class Listening:
-    heard = None  # the pads (Slot) to hear on this computer: those of the kit picked in the library; None: those in Build
-    here = False  # while auditioning: is this computer heard, not the TR-8S?
+    heard = None  # the pads (Slot) of the kit that is heard; None: those in Build
+    here = False  # while the TR-8S is borrowed: is only this computer heard?
+    along = False  # while the TR-8S is heard: does this computer play the kit's samples along with it?
     looked = ()  # what was on the pads at the last look: their audio and sounds, and the kit's settings
     live = None  # live.Live, while MIDI notes play the kit
     midi_in = None  # the MIDI input picked last
@@ -25,107 +26,94 @@ class Listening:
         return self.audition is not None and not self.here
 
     def sounding(self):
-        """The pads that play on this computer."""
+        """The pads of the kit that is heard."""
         return self.heard or self.slots
 
-    def sounding_now(self):
-        """The pads of the kit that is heard, wherever that is. None: that is not known."""
-        return self.there if self.on_tr8s() else self.sounding()
+    def kit_shown(self):
+        """The kit that the view is about: the picked one, or the one on the pads."""
+        return self.picked if self.view == LIBRARY and self.picked else self.on_pads()
 
-    def hear_kit(self, kit):
-        """Hear a kit (PadKit): one of built-in sounds on the TR-8S; one with samples there too if it was sent
-        there, else here."""
-        slot = self.slot_there(kit)
-        if slot is not None:
-            self.audition_sent(kit, slot)
-        elif kit.sampled():
-            self.hear_here(kit)
-        elif self.audition and kit.built_in_only():
-            self.audition_kit(kit)
+    def pattern_on(self):
+        return self.player().playing
+
+    def in_use(self):
+        """Is there anything that plays the kit: a pattern, or MIDI notes?"""
+        return self.live is not None or self.pattern_on()
+
+    # ---- which kit, and where ----
+
+    def hear_kit(self, kit, start=False):
+        """Hear a kit (PadKit) in the pattern that plays, or `start` it: each pad where its sound is. The TR-8S is borrowed
+        when it is needed; while nothing plays it is left alone."""
+        self.heard = kit.slots
+        if not (start or self.in_use()):
+            self.along = False
+            self.say('' if self.view == BUILD else f'Press Space, or a pattern, to hear {kit.name}.')
         else:
-            self.say(f'{kit.name} has built-in sounds only: press Audition on TR-8S to hear it there.')
+            why = self.borrow() if self.needs_tr8s(kit) else 'here'
+            if why:
+                self.hear_here(kit, start, '' if why == 'here' else why)
+            else:
+                self.hear_on_tr8s(kit, start)
+        self.update_groove()
+        self.light_pattern()
 
-    def slot_there(self, kit):
-        """While auditioning: the kit slot that has this kit with samples, just as it is in the library; or None."""
-        return self.sent_slot(kit) if self.audition else None
-
-    def only_here(self, kit):
-        """Can this kit be heard on this computer only? It has samples that are not on the TR-8S."""
-        return bool(kit.sampled()) and self.sent_slot(kit) is None
+    def needs_tr8s(self, kit):
+        """Are there sounds of this kit on the TR-8S? Built-in ones, or all of it when it was sent."""
+        return any(s.audio is None and s.rom is not None for s in kit.slots) or self.sent_slot(kit) is not None
 
     def sent_slot(self, kit):
+        """The kit slot that has this kit with samples, just as it is in the library; or None."""
         if not kit.sampled():
             return None
         there = self.sent.there(self.mem.state).items()
         return next((slot for slot, (path, now) in there if now and path == kit.source), None)
 
-    def plays_here(self, kit):
-        return bool(kit.sampled()) and self.slot_there(kit) is None
-
-    def why_here(self, kit):
-        """While auditioning: what to do to hear this kit on the TR-8S."""
-        if not self.audition:
-            return ''
-        older = any(path == kit.source for path, _ in self.sent.there(self.mem.state).values())
-        return f' To hear it on the TR-8S, send it {"again: it has changed since" if older else "there first"}.'
-
-    def hear_here(self, kit):
-        start = self.audition is not None and self.first
-        self.first = False
-        self.heard = kit.slots
-        self.listen_here(start)
-        self.say(self.told_here(kit, len(kit.slots) - len(kit.sampled())) +
-                 ('' if self.player().playing or self.live else ' Press Space to play a pattern.') + self.why_here(kit))
-
-    @staticmethod
-    def told_here(kit, silent):
-        without = f', without {silent} pad{"s" if silent > 1 else ""} with a built-in sound' if silent else ''
-        return f'{kit.name} is heard on this computer{without}.'
-
-    def listen_here(self, start=False):
-        """Hear this computer from now on. A pattern that plays on the TR-8S goes on here."""
-        playing = self.player().playing or start
+    def hear_here(self, kit, start, why):
+        """Hear this computer from now on. why: the reason that the TR-8S is not heard, if it should be."""
+        playing = kit.sampled() and (start or self.pattern_on())
         if self.on_tr8s():
             self.audition.notes.stop()
-        self.here = True
-        self.show_where()
+        self.here, self.along = True, False
         if playing and not self.groove.playing:
-            self.start_groove()
-        self.update_groove()
-        self.light_pattern()
+            self.start_here()
+        self.say(self.told_here(kit, why))
+
+    def told_here(self, kit, why):
+        """What to say about a kit that this computer plays. In Build only when that is not all there is to hear."""
+        if not kit.sampled():
+            return f'{kit.name} has built-in sounds only. {why}'
+        silent = sum(s.audio is None and s.rom is not None for s in kit.slots)
+        if silent:
+            return f'You hear {kit.name} without {silent} pad{"s" if silent > 1 else ""} with a built-in sound. {why}'
+        if self.view == BUILD:
+            return ''
+        older = any(path == kit.source for path, _ in self.sent.there(self.mem.state).values())
+        return f'{kit.name} is heard on this computer.' + (' It has changed since you sent it to the TR-8S.' if older else '')
+
+    def hear_on_tr8s(self, kit, start):
+        """Hear this kit on the TR-8S, which is borrowed: it may be there still, from before this computer was heard."""
+        slot = self.sent_slot(kit)
+        if self.there is kit.slots:
+            start = self.listen_there() or start if self.here else start
+            self.set_along(kit)
+            if start:
+                self.play_there()
+        elif slot is None:
+            self.audition_kit(kit, start)
+        else:
+            self.audition_sent(kit, slot, start)
+
+    def set_along(self, kit):
+        """The TR-8S plays this kit now: play its samples here with it, if they are not there."""
+        self.along = kit.mixed() and self.sent_slot(kit) is None
 
     def listen_there(self):
         """Hear the TR-8S from now on. Returns whether a pattern was playing here."""
         playing = self.groove.playing
         self.groove.stop()
-        self.here, self.heard = False, None
-        self.show_where()
-        self.update_groove()
+        self.here, self.along = False, False
         return playing
-
-    def toggle_here(self, kit):
-        """Start or stop a pattern with this kit on this computer."""
-        if self.playing_here(kit):
-            self.groove.stop()
-            self.light_pattern()
-        else:
-            self.heard = kit.slots
-            self.listen_here(start=True)
-
-    def playing_here(self, kit):
-        return self.groove.playing and self.sounding() is kit.slots
-
-    def show_where(self):
-        """The Audition button of each view says where its kit is heard, or would be."""
-        for bar, kit in (self.kit_bar, self.picked), (self.build_bar, self.on_pads()):
-            here, on = (self.here, True) if self.audition else self.where(kit)
-            bar.say('audition', f'{"Auditioning" if on else "Audition"} on {HERE if here else "TR-8S"}')
-            bar.light('audition', on)
-
-    def where(self, kit):
-        """(is this computer the place to hear this kit? does it play now?), while nothing is auditioned on the TR-8S."""
-        here = kit is not None and self.only_here(kit)
-        return here, here and self.playing_here(kit)
 
     def pads_changed(self):
         """Another kit or other sounds on the pads in Build are what the user wants to hear now."""
@@ -139,30 +127,15 @@ class Listening:
             self.follow_view()
 
     def follow_view(self):
-        """Hear what the view that is shown now is about: the pads, or the kit picked in the library. A pattern goes on."""
-        kit = self.picked if self.view == LIBRARY and self.picked else self.on_pads()
-        here = self.plays_here(kit)
-        self.heard = kit.slots if here and kit is self.picked else None
-        if self.view == BUILD:
-            self.say(self.told_pads(kit) if here else '')
-        if here and self.on_tr8s():
-            self.listen_here()
-        elif not here and not kit.empty():
-            self.back_to_tr8s(kit)
+        """Hear what the view that is shown now is about. A pattern goes on."""
+        kit = self.kit_shown()
+        if not kit.empty():
+            return self.hear_kit(kit)
+        if not self.on_tr8s():  # else that plays on: there is nothing to hear instead
+            self.heard = None
+        self.say('')
         self.update_groove()
         self.light_pattern()
-
-    def told_pads(self, kit):
-        """What to say about the pads in Build that play on this computer: only when that is not all there is to hear."""
-        silent = sum(s.audio is None and s.rom is not None for s in kit.slots)
-        return self.told_here(kit, silent) + self.why_here(kit) if silent or self.audition else ''
-
-    def back_to_tr8s(self, kit):
-        """Hear this kit on the TR-8S: it may be there still, from before this computer was heard."""
-        if not self.audition or self.there is not kit.slots:
-            self.hear_kit(kit)
-        elif self.here and self.listen_there():
-            self.audition.notes.start()
 
     @staticmethod
     def sound(s, made):
@@ -183,9 +156,9 @@ class Listening:
     # ---- MIDI notes ----
 
     def update_midi(self):
-        """Give the MIDI notes the same sounds; none while the TR-8S is heard, because the notes play it too."""
+        """Give the MIDI notes the same sounds; none while only the TR-8S is heard, because the notes play it too."""
         if self.live:
-            self.live.sampler.sounds = {} if self.on_tr8s() else {pad: made[2] for pad, made in self.sounds.items()}
+            self.live.sampler.sounds = {} if self.on_tr8s() and not self.along else {pad: made[2] for pad, made in self.sounds.items()}
 
     def midi_text(self):
         return f'MIDI in: {self.midi_in if self.live else "off"} ▾'
@@ -216,6 +189,9 @@ class Listening:
                 messagebox.showerror(APP, f'Could not play from MIDI:\n{ex}')
             else:
                 self.follow_midi()
+                self.follow_view()
+        elif not self.pattern_on():
+            self.let_go_of_tr8s()
         self.update_groove()
         self.light_pattern()
 

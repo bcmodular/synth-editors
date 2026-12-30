@@ -1,4 +1,5 @@
-"""Hearing kits on a TR-8S or on this computer, from a pattern or from MIDI notes."""
+"""Hearing kits with the pattern buttons: each pad on the TR-8S or on this computer, and from MIDI notes. The TR-8S is borrowed
+for it and given back."""
 import contextlib
 import os
 import time
@@ -9,7 +10,7 @@ import numpy as np
 from bench import device_state, make_backup, tmp  # first: it sets the paths
 from the_app import pick, ui
 import app
-from actions import audition, listening
+from actions import audition
 from kits import pad_kit
 from sound import live
 from tr8s import t8k
@@ -25,9 +26,12 @@ class SpareSlot:
     def __init__(self):
         self.log, self.kit, self.playing, self.now, self.wrong = [], b'own', False, 40, False
         self.version = ('3.00', '0000')
+        if self.away:
+            raise usb.TR8SError('no TR-8S MIDI ports')
         SpareSlot.last = self
 
     follows = True  # Rx Prog Chg
+    away = False  # is it not connected?
 
     is_playing = lambda self: self.playing
     read_kit = lambda self, k: device_state(500)['kits'][k]
@@ -67,74 +71,132 @@ class SpareSlot:
         assert body == self.kit
 
 
-def check_audition(kits):
-    # a kit goes into the spare slot while the TR-8S is on another one, then it changes to it and the pattern plays
-    ui.mem.state, usb.TR8S = device_state(500), SpareSlot
-    device.pick_kit = None  # always kit slot 128: it does not ask
-    audition.SWITCH = 0.001  # this one changes kits at once
+said = lambda: ui.said.cget('text')
+here = lambda: (ui.groove.playing, ui.audition is not None and ui.audition.notes.playing)  # what plays: this computer, the TR-8S
+bar = lambda: [it['key'] for it in ui.pat_bar.items]
+
+
+def genre():
+    """Press the button of the pattern that is picked: starts it, or stops it."""
+    ui.play_pattern(ui.pattern)
+    return ui.pattern in ui.pat_bar.lit
+
+
+def check_borrowing(kits):
+    # nothing plays: a click on a kit leaves the TR-8S alone. A pattern borrows it, and gives it back when it stops
     pick(kits[0])
-    ui.toggle_audition()
-    dev, notes = SpareSlot.last, ui.audition.notes
+    assert ui.audition is None and 'Press Space' in said()
+    assert genre()
+    dev = SpareSlot.last
     assert dev.rest() == [(0xC4, 126), 'lock', ('put', 127, kits[0].body), 'unlock', (0xC4, 127)]
-    assert notes.playing and ui.kit_bar.lit == {'audition'} and 'not saved' in ui.said.cget('text')
+    assert here() == (False, True) and 'Lain Is Gone is in kit slot 128, not saved' in said()
     time.sleep(0.3)
-    ui.play_pattern(ui.pattern)
-    assert not notes.playing and dev.notes(0x92) and dev.notes(0x92) == dev.notes(0x82)  # none left on
-    check_press(dev)
-    check_switching(kits, dev)
+    assert not genre() and dev.notes(0x92) and dev.notes(0x92) == dev.notes(0x82)  # none left on
+    check_given_back(dev)
+
+
+def check_given_back(dev):
+    assert ui.audition is None and dev.kit == b'own' and dev.now == 40 and dev.log[-2:] == ['port closed', 'closed']
+
+
+def check_places(kits):
+    # each kit plays where its sounds are, and the pattern goes on: built in, samples, both, and samples again
+    pick(kits[1])
+    assert genre() and here() == (True, False) and ui.audition is None and 'heard on this computer' in said()
+    assert list(ui.sounds) == t8k.SLOTS
+    pick(kits[0])
+    dev, notes = SpareSlot.last, ui.audition.notes
+    assert here() == (False, True) and dev.kit == kits[0].body
+    pick(kits[1])
+    assert here() == (True, False) and ui.audition  # kept for the next kit
+    pick(kits[3])
+    check_both(kits, notes, dev)
+    pick(kits[1])
+    assert here() == (True, False) and 'lag' not in bar()
+    pick(kits[0])
+    assert here() == (False, True) and not notes.mute
     check_heard_outputs(kits, dev)
-    check_refusals(kits, dev, notes)
+    check_views(kits, dev)
     check_sent_heard(kits, dev)
-    check_end(dev)
-    check_cable(kits)
-    check_stuck(kits)
-    check_button(kits)
-    usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
+    genre()
+    check_given_back(dev)
 
 
-def check_press(dev):
-    # its pads play on the TR-8S
+def struck(notes, seconds):
+    """[(pad, when)] of what the TR-8S is told to play in this time, from the start of the pattern."""
+    came, send = [], notes.port
+    stop = lambda: (notes.stop(), ui.groove.stop())
+    notes.port = lambda m: (came.append((m[1] - 60, time.monotonic())) if m[0] == 0x92 else None, send(m))
+    stop()
+    ui.play_there()
+    time.sleep(seconds)
+    stop()
+    notes.port = send
+    return came
+
+
+def check_both(kits, notes, dev):
+    # a kit with samples and built-in sounds: together, in time, and the lights show all of it
+    assert here() == (True, True) and ui.row_heard() is ui.strip and 'lag' in bar()
+    assert t8k.kit_tones(dev.kit)[2:] == kits[3].tones[2:] and 'samples play on this computer' in said()
+    came = struck(notes, 1.2)
+    assert list(ui.sounds) == ['BD', 'SD'] and came and not {0, 1} & {pad for pad, _ in came}
+    check_in_time(notes)
+    ui.groove.now, ui.groove.pos = ui.groove.next, 0
+    ui.new_hits()
+    ui.groove.pos = len(ui.groove.now[1]) - 1  # once round
+    notes.struck.append('CH')
+    assert {'BD', 'SD', 'CH'} == set(ui.new_hits())
+    ui.set_lag(500)
+    assert ui.lag == 100 and notes.lag == 0.1 and 'TR-8S +100 ms' in [it['text'] for it in ui.pat_bar.items]
+    ui.set_lag(0)
+    ui.play_there()
+    check_both_pads(dev)
+    check_both_build(kits, notes, dev)
+
+
+def check_both_pads(dev):
     n = len(dev.log)
-    ui.strip.pads[3][1].event_generate('<Button-1>')
-    type(ui).play(ui, 4)  # the self-test replaced ui.play
     ui.audition.notes.stop()
-    assert [x[:2] for x in dev.log[n:]] in ([(0x92, 63), (0x82, 63), (0x92, 64), (0x82, 64)], [(0x92, 64), (0x82, 64)])
+    type(ui).play(ui, 0)  # a sample: here
+    assert not dev.log[n:] or (0x92, 60) not in [x[:2] for x in dev.log[n:]]
+    type(ui).play(ui, 5)
+    assert (0x92, 65) in [x[:2] for x in dev.log[n:]]
+    ui.play_there()
 
 
-def audition_text():
-    return next(it['text'] for it in ui.kit_bar.items if it['key'] == 'audition')
-
-
-def check_switching(kits, dev):
-    # a pattern goes on where the picked kit is heard: here for one with samples, on the TR-8S for built-in sounds
-    notes, pads = ui.audition.notes, [s.audio for s in ui.slots]
-    here = lambda: (ui.groove.playing, notes.playing)
+def check_in_time(notes):
+    # the TR-8S's notes are where the sound of this computer is, plus the lag; also when they begin later
+    for lag in (0, 40):
+        ui.set_lag(lag)
+        step = 60 / ui.bpm / 4
+        came = struck(notes, 1)
+        off = [(at - ui.groove.mark[1] - lag / 1000) / step for _, at in came]
+        assert max(abs(o - round(o)) for o in off) * step < 0.012, off
+    ui.groove.start()
+    ui.groove.mark = 0, time.monotonic() - 1.03 * step, step * 32
     notes.start()
-    assert audition_text() == 'Auditioning on TR-8S'
-    pick(kits[1])
-    assert here() == (True, False) and [s.audio for s in ui.slots] == pads  # the pads are left alone
-    assert audition_text() in ('Auditioning on Mac', 'Auditioning on computer')
-    pick(kits[0])
-    assert audition_text() == 'Auditioning on TR-8S'
-    assert dev.kit == kits[0].body and 'Lain Is Gone is in kit slot 128' in ui.said.cget('text')
-    assert here() == (False, True)
-    ui.slots[0].set('bd', np.full((4410, 2), 0.5, 'float32'))
+    time.sleep(0.2)
+    assert notes.in_time(1, 0, step)[0] > 1  # not all that it missed at once
+    ui.set_lag(0)
+
+
+def check_both_build(kits, notes, dev):
+    # in Build another sample on a pad does not send the kit again
+    source, was = ui.picked.source, ui.state()
     ui.show_view(app.BUILD)
-    ui.refresh()  # in Build the pads are what is heard, and back in the library the kit that is picked
-    assert here() == (True, False) and list(ui.sounds) == ['BD']
+    ui.edit_kit(source)
+    assert ui.along and here() == (True, True) and ui.row_heard() is ui
+    n = len(dev.log)
+    ui.slots[0].set('other', np.full((4410, 2), 0.25, 'float32'))
+    ui.refresh()
+    assert not [x for x in dev.log[n:] if x[0] == 'put'] and ui.along and notes.mute == ['BD', 'SD']
+    assert ui.sounds['BD'][0] is ui.slots[0].audio
+    ui.history.append(was)
+    ui.back()
+    assert here() == (True, True) and all(s.empty() for s in ui.slots)  # nothing on the pads: it plays on
     ui.show_view(app.LIBRARY)
-    assert here() == (False, True)
-    pick(kits[1])
-    assert here() == (True, False) and list(ui.sounds) == ['BD', 'SD']
-    ui.show_view(app.BUILD)
-    assert here() == (True, False) and list(ui.sounds) == ['BD']
-    ui.play_pattern(ui.pattern)
-    pick(kits[0])
-    assert here() == (False, False) and ui.on_tr8s()  # stopped stays stopped
-    damaged = os.path.join(tmp, 'damaged.tr8proj')
-    open(damaged, 'w').close()
-    ui.pick_kit(damaged)
-    assert 'could not be read' in ui.said.cget('text')
+    assert ui.along and ui.heard is ui.picked.slots and here() == (True, True)
 
 
 def check_heard_outputs(kits, dev):
@@ -144,121 +206,132 @@ def check_heard_outputs(kits, dev):
     assert ui.library.backup(kits[0].path)[0].body == kits[0].body
     ui.changed.clear()
     ui.forget_picked()
-    ui.audition.notes.stop()
+    pick(kits[0])
+
+
+def check_views(kits, dev):
+    # in Build the pads are what is heard, and back in the library the kit that is picked
+    ui.slots[0].set('bd', np.full((4410, 2), 0.5, 'float32'))
+    ui.show_view(app.BUILD)
+    ui.refresh()
+    assert here() == (True, False) and list(ui.sounds) == ['BD']
+    ui.show_view(app.LIBRARY)
+    assert here() == (False, True) and dev.kit == kits[0].body
+    damaged = os.path.join(tmp, 'damaged.tr8proj')
+    open(damaged, 'w').close()
+    ui.pick_kit(damaged)
+    assert 'could not be read' in said()
 
 
 def check_sent_heard(kits, dev):
     # a kit with samples is heard on the TR-8S in the slot it was sent to, until it changes; nothing is put there
     path = os.path.join(tmp, 'sent.tr8proj')
     pad_kit.PadKit('Sent', ui.slots, dict(ui.meta), source=path).write(path)
-    here, puts = lambda: (ui.groove.playing, ui.audition.notes.playing), lambda: [x for x in dev.log if x[0] == 'put']
+    puts = lambda: [x for x in dev.log if x[0] == 'put']
     pick(kits[0])
     ui.pick_kit(path)
-    assert not ui.on_tr8s() and 'send it there first' in ui.said.cget('text')
+    assert here() == (True, False)
     for slot in (20, 127):  # the last one is the slot kits are put in: it gets its own kit back first
         ui.sent.slots.clear()
         ui.sent.add(path, ui.mem.state['kits'][slot])
         pick(kits[0])
         n = len(puts())
         ui.pick_kit(path)
-        assert ui.on_tr8s() and dev.now == slot and f'in kit slot {slot + 1}, as you sent it' in ui.said.cget('text')
+        assert here() == (False, True) and dev.now == slot and f'in kit slot {slot + 1}, as you sent it' in said()
         assert puts()[n:] == ([] if slot == 20 else [('put', 127, b'own')])
     ui.play_pattern(0 if ui.pattern else 1)
-    assert here() == (False, True)
     ui.show_view(app.BUILD)
     ui.show_view(app.LIBRARY)
-    assert here() == (False, True) and ui.heard is None
-    ui.audition.notes.stop()
+    assert here() == (False, True) and not ui.along
     ui.set_pad_output(0, 6)
-    assert not ui.on_tr8s() and 'send it again' in ui.said.cget('text')
+    assert here() == (True, False) and 'changed since you sent it' in said()
+    # one with built-in sounds as well: once it is sent, none of it plays here
+    pick(kits[3])
+    pad_kit.PadKit('Sent', ui.picked.slots, dict(ui.meta), source=path).write(path)
+    ui.forget_picked()
+    ui.sent.slots.clear()
+    ui.pick_kit(path)
+    assert here() == (True, True)
+    ui.sent.add(path, ui.mem.state['kits'][20])
+    ui.there = None
+    ui.pick_kit(path)
+    assert here() == (False, True) and dev.now == 20 and not ui.audition.notes.mute
     ui.sent.slots.clear()
     pick(kits[0])
 
 
-def check_end(dev):
-    # off: the slot has its own kit again and the TR-8S is on the kit it was on
-    ui.toggle_audition()
-    assert dev.kit == b'own' and dev.now == 40 and dev.log[-2:] == ['port closed', 'closed'] and ui.audition is None
-    assert not ui.kit_bar.lit
-    assert audition_text() == 'Audition on TR-8S'
-
-
-def check_refusals(kits, dev, notes):
-    # stopped by hand: it stays off for the next kit; a kit with the user's own samples is not sent; nor while it plays
-    n = len(dev.log)
-    pick(kits[1])
-    assert len(dev.log) == n and '9 pads with a built-in sound' in ui.said.cget('text')
+def check_pads(kits):
+    # a pad alone also borrows it, until no pad was played for a while. Never while its own pattern plays
+    pick(kits[0])
+    ui.strip.pads[3][1].event_generate('<Button-1>')
+    type(ui).play(ui, 4)
+    dev = SpareSlot.last
+    assert here() == (False, False) and (0x92, 64) in [x[:2] for x in dev.log] and dev.kit == kits[0].body and ui.letting_go
     dev.playing = True
-    pick(kits[2])
-    assert len(dev.log) == n and 'Stop the TR-8S' in ui.said.cget('text')
+    ui.let_go_of_tr8s()
+    assert ui.audition and 'Stop the TR-8S' in said()
     dev.playing = False
-    ui.library.hear_selected()
-    assert dev.kit == kits[2].body and not notes.playing
+    ui.let_go_of_tr8s()
+    check_given_back(dev)
+    pick(kits[1])
+    was = SpareSlot.last
+    type(ui).play(ui, 0)
+    assert ui.audition is None and SpareSlot.last is was  # a sample needs no TR-8S
+
+
+def check_not_there(kits):
+    # without a TR-8S the samples play, and it says why the rest does not
+    SpareSlot.away = True
+    pick(kits[0])
+    assert not genre() and here() == (False, False) and 'built-in sounds only' in said() and 'no TR-8S' in said()
+    pick(kits[3])
+    assert genre() and here() == (True, False) and '9 pads with a built-in sound' in said() and 'no TR-8S' in said()
+    type(ui).play(ui, 5)
+    assert ui.audition is None
+    SpareSlot.away = False
+    pick(kits[0])  # it is there now
+    assert here() == (False, True)
+    dev = SpareSlot.last
+    dev.playing = True  # its own pattern: not in between
+    n = len(dev.log)
+    pick(kits[2])
+    assert not [x for x in dev.log[n:] if x[0] == 'put'] and here() == (False, False) and 'Stop the TR-8S' in said()
+    dev.playing = False
+    assert genre() and dev.kit == kits[2].body
+    genre()
+    check_given_back(dev)
 
 
 def check_cable(kits):
     # the cable comes out: it says that the slot may not have its own kit back, and lets go of the TR-8S
-    errors = []
+    errors, real = [], messagebox.showerror
     messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
-    ui.toggle_audition()
+    pick(kits[2])
+    genre()
     SpareSlot.last.wrong = True
     pick(kits[0])
-    assert ui.audition is None and 'stopped' in errors[0] and 'Kit slot 128 may still hold' in errors[1]
-    assert SpareSlot.last.log[-1] == 'closed'
+    assert ui.audition is None and 'stopped answering' in errors[0] and 'Kit slot 128 may still hold' in errors[1]
+    assert SpareSlot.last.log[-1] == 'closed' and not ui.pat_bar.lit
+    messagebox.showerror = real
 
 
 def check_stuck(kits):
-    # the TR-8S does not follow program changes: it asks first, and then says so, also when it is on that slot already
-    asked, SpareSlot.follows, ask = [], False, messagebox.askokcancel
-    for answer in (False, True):
-        messagebox.askokcancel = lambda *a, **k: asked.append(a[1]) or answer
-        ui.toggle_audition()
-        assert 'Rx Prog Chg' in asked[-1] and (ui.audition is not None) == answer == ('audition' in ui.kit_bar.lit)
-    assert len(asked) == 2 and not [x for x in SpareSlot.last.log if x[0] == 'put' and x[2] == b'own']
-    SpareSlot.last.now = 127
+    # the TR-8S is set not to follow program changes: it says so; or it does not in spite of its setting
+    SpareSlot.follows = False
     pick(kits[0])
-    assert 'You are not hearing Lain Is Gone' in ui.said.cget('text')
-    SpareSlot.last.follows = True
+    assert not genre() and 'Rx Prog Chg to ON' in said() and ui.audition is None
+    assert not [x for x in SpareSlot.last.log if x[0] == 'put']
+    SpareSlot.follows = True
+    genre()
+    dev = SpareSlot.last
+    dev.follows = False
+    pick(kits[2])
+    assert 'You are not hearing Techno' in said()
+    dev.follows = True
     ui.library.hear_selected()
-    assert 'Lain Is Gone is in kit slot 128' in ui.said.cget('text')
-    ui.toggle_audition()
-    assert SpareSlot.last.kit == b'own'
-    SpareSlot.follows, messagebox.askokcancel = True, ask
-
-
-def pressed():
-    """After a press of the Audition button: (its text, is it lit, does a pattern play here, is the TR-8S in use)."""
-    ui.press_audition()
-    return audition_text(), 'audition' in ui.kit_bar.lit, ui.groove.playing, ui.audition is not None
-
-
-def check_button(kits):
-    # not auditioning: a kit whose samples are not on the TR-8S plays here, without asking for a slot; others play there
-    here = f'on {listening.HERE}'
-    pick(kits[1])
-    assert audition_text() == f'Audition {here}' and not ui.kit_bar.lit
-    assert pressed() == (f'Auditioning {here}', True, True, False)
-    assert pressed() == (f'Audition {here}', False, False, False)
-    ui.press_audition()
-    pick(kits[0])
-    assert audition_text() == 'Audition on TR-8S' and not ui.kit_bar.lit
-    assert pressed() == ('Auditioning on TR-8S', True, False, True)
-    pick(kits[1])
-    assert pressed() == (f'Audition {here}', False, False, False)  # stops both
-    check_button_sent()
-
-
-def check_button_sent():
-    # a kit of the user's: heard here until it is on the TR-8S, and again when it has changed since
-    path = os.path.join(tmp, 'sent.tr8proj')
-    ui.pick_kit(path)
-    assert audition_text() == f'Audition on {listening.HERE}'
-    ui.sent.add(path, ui.mem.state['kits'][20])
-    ui.tr8s_changed()
-    assert audition_text() == 'Audition on TR-8S'
-    ui.set_pad_output(0, 5)
-    assert audition_text() == f'Audition on {listening.HERE}'
-    ui.sent.slots.clear()
+    assert 'Techno is in kit slot 128' in said()
+    genre()
+    check_given_back(dev)
 
 
 class FakeLive:
@@ -278,9 +351,7 @@ def check_midi_in(kits):
     errors, real, live.Live = [], live.Live, FakeLive
     messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
     text = lambda: next(it['text'] for it in ui.pat_bar.items if it['key'] == 'midi')
-    ui.groove.stop()
-    ui.slots[0].set('bd', np.full((4410, 2), 0.5, 'float32'))
-    ui.refresh()
+    ui.show_view(app.BUILD)
     ui.set_midi('gone')
     assert 'not connected' in errors[0] and text() == 'MIDI in: off ▾'
     ui.set_midi('Port 6')
@@ -292,32 +363,34 @@ def check_midi_in(kits):
     assert 'midi' in ui.pat_bar.lit
     ui.set_midi(None)
     assert now.closed and text() == 'MIDI in: off ▾' and 'midi' not in ui.pat_bar.lit
+    check_given_back(SpareSlot.last)
     ui.dirty, live.Live = False, real
 
 
 def check_midi_there(kits, sampler):
-    # silent here while the TR-8S is heard: the notes play it too
+    # silent here while the TR-8S is heard: the notes play it too. It is borrowed for as long as MIDI in is on
     pick(kits[1])
-    assert list(sampler.sounds) == ['BD', 'SD']
+    assert list(sampler.sounds) == t8k.SLOTS and here() == (False, False)
     pick(kits[0])
-    assert 'press Audition' in ui.said.cget('text')
-    ui.mem.state, usb.TR8S = device_state(500), SpareSlot
-    ui.library.tree.selection_set(())
-    ui.toggle_audition()
-    assert sampler.sounds == {} and not ui.first  # no pattern starts by itself: the notes play
-    pick(kits[1])
-    assert list(sampler.sounds) == ['BD', 'SD']
-    pick(kits[0])
-    assert sampler.sounds == {}
-    ui.toggle_audition()
+    assert sampler.sounds == {} and SpareSlot.last.kit == kits[0].body and here() == (False, False)
+    pick(kits[3])
+    assert list(sampler.sounds) == ['BD', 'SD'] and ui.along
+    genre()
+    genre()
+    assert ui.audition and here() == (False, False)
     ui.show_view(app.BUILD)
     assert list(sampler.sounds) == ['BD']
-    usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
 
 
 path = os.path.join(tmp, 'before.bin')
-make_backup(path, {2: ('Lain Is Gone', [27] * 10 + [90]), 5: ('Mine', [624, 625] + [27] * 9), 9: ('Techno', [27] * 11)})
+make_backup(path, {2: ('Lain Is Gone', [27] * 10 + [90]), 5: ('Mine', [624, 625] * 5 + [624]), 9: ('Techno', [27] * 11),
+                   12: ('Both', [624, 625] + [30 + i for i in range(9)])})
 ui.library.add_backups([path])
 in_backup = ui.library.backup(path)
-check_audition(in_backup)
+ui.mem.state, usb.TR8S = device_state(500), SpareSlot
+device.pick_kit = None  # always kit slot 128: it does not ask
+audition.SWITCH = 0.001  # this one changes kits at once
+for check in (check_borrowing, check_places, check_pads, check_not_there, check_cable, check_stuck):
+    check(in_backup)
 check_midi_in(in_backup)
+usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None

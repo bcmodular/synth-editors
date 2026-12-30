@@ -39,6 +39,11 @@ class Sent:
                 kit['path'] = new
         self.save()
 
+    def forget(self, paths):
+        """These kits are no longer in the library."""
+        self.slots = {k: kit for k, kit in self.slots.items() if kit['path'] not in paths}
+        self.save()
+
     def mark(self, path):
         """The kit's mark now; read again only when its file changed. None: it is gone."""
         try:

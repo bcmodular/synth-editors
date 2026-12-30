@@ -1,11 +1,14 @@
 """The Library view: the finished kits, the kit slots of the TR-8S, and what can be done with the kit that is picked (part
 of App)."""
+import os
+import subprocess
 import tkinter as tk
 from tkinter import messagebox, ttk
 
+import config
 from config import APP, PROJ_EXT
 from actions.listening import BUILD
-from kits import pad_kit
+from kits import keep, pad_kit, trash
 from tr8s import t8k
 from window.add_window import add_kit, save_again
 from window.device import base_params, read_device
@@ -172,6 +175,29 @@ class LibraryView:
             self.forget_picked()
             self.library.pick(MY_KITS)
 
+    def delete_kits(self):
+        """Move the selected kits of the user's own to the Trash, with their kit files and spares."""
+        kits = self.library.selected_kits()
+        if not kits:
+            return messagebox.showinfo(APP, 'Select the kits to delete first.')
+        files = list(dict.fromkeys(f for kit in kits for f in keep.files_of(kit)))
+        if not messagebox.askyesno(APP, delete_question(kits, files), icon='warning', default='no'):
+            return
+        try:
+            trash.throw_away(files)
+        except (OSError, subprocess.SubprocessError) as ex:
+            messagebox.showerror(APP, f'Not everything could be deleted:\n{ex}')
+        self.forget_deleted([f for f in files if not os.path.exists(f)])
+
+    def forget_deleted(self, files):
+        self.sent.forget(files)
+        if self.kept and keep.project_file(config.KITS_DIR, self.kept, PROJ_EXT) in files:
+            self.kept = None  # it is still on the pads in Build, as a kit that is not in the library
+            self.show_kept()
+        if self.picked and self.picked.source in files:
+            self.picked = None
+        self.tr8s_changed()
+
     def send_picked(self):
         kit, slot = self.picked_now(), self.slot_map.selected
         if not kit:
@@ -185,3 +211,12 @@ class LibraryView:
         kit = self.picked_now()
         if kit:
             self.export_sd(kit)
+
+
+def delete_question(kits, files):
+    names = [os.path.splitext(os.path.basename(kit))[0] for kit in kits]
+    what = f'"{names[0]}"' if len(names) == 1 else f'these {len(names)} kits'
+    listed = '' if len(names) == 1 else '\n' + '\n'.join(names[:10]) + ('\n…' if len(names) > 10 else '')
+    ask = f'Move {what} to the Trash?' if trash.there() else f'Delete {what} for good? This cannot be undone.'
+    more = '\n\nThe kit file and spares go too.' if any(f.endswith('.t8k') and f not in kits for f in files) else ''
+    return f'{ask}{listed}{more}\n\nYour samples stay, and so does what is on the TR-8S.'

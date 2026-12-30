@@ -13,7 +13,7 @@ from the_app import fields, root, said, ui
 from drum_folders import b
 import app
 import config
-from kits import keep, kit_marks, pad_kit, slot
+from kits import keep, kit_marks, pad_kit, slot, trash
 from kits import library as lib
 from tr8s import t8k
 from window import add_window, device, look, quiet, widgets
@@ -286,6 +286,48 @@ def check_closing():
     assert closed and not {'bank', 'audition_slot'} & set(closed[0]) and closed[0]['hide_hidden'] is True
 
 
+def check_deleting():
+    # a kit goes with its kit file and spares, after a question; not the spares of another kit, nor the user's samples
+    folder, config.KITS_DIR = config.KITS_DIR, os.path.join(tmp, 'deleting')
+    sd, asked, ask = os.path.join(config.KITS_DIR, keep.FOR_SD), [], messagebox.askyesno
+    os.makedirs(sd)
+    blank = lambda title, code: pad_kit.PadKit(title, [slot.Slot() for _ in range(11)], {'colors': [1] * 11}, kept=(code, title))
+    for title, code in (('AB ONE', 'AB'), ('ABC TWO', 'ABC'), ('PLAIN', '')):
+        blank(title, code).write(os.path.join(config.KITS_DIR, f'{title}.tr8proj'))
+    for name in ('AB ONE', 'AB+ SPARES', 'AB+ SPARES 2', 'ABC TWO', 'ABC+ SPARES'):
+        for ending in ('.t8k', '.txt'):
+            open(os.path.join(sd, name + ending), 'w').close()
+    left = lambda: sorted(os.path.basename(p) for p in all_files(config.KITS_DIR) if not p.endswith('.txt'))
+    one, tree, all_there = os.path.join(config.KITS_DIR, 'AB ONE.tr8proj'), ui.library.tree, left()
+    ui.library.pick('My kits')
+    ui.delete_kits()
+    assert 'Select the kits' in said[-1] and left() == all_there
+    ui.kept, ui.sent.slots[5] = keep.Kept('AB', 'AB ONE'), dict(path=one, mark='', name='x', tones=[])
+    tree.selection_set(f'kit:{one}')
+    ui.library.hear_selected()
+    messagebox.askyesno = lambda title, text, **how: asked.append((text, how)) or len(asked) > 1
+    ui.delete_kits()
+    assert left() == all_there and ui.picked and ui.kept  # the answer was no
+    assert 'Delete "AB ONE" for good?' in asked[0][0] and 'spares go too' in asked[0][0] and asked[0][1]['default'] == 'no'
+    ui.delete_kits()
+    assert left() == ['ABC TWO.t8k', 'ABC TWO.tr8proj', 'ABC+ SPARES.t8k', 'PLAIN.tr8proj'] and len(all_files(sd)) == 4
+    assert ui.picked is None and ui.kept is None and 5 not in ui.sent.slots and not tree.exists(f'kit:{one}')
+    # several at once, into the Trash; one that does not go is told
+    bin_, trash.PROGRAM = os.path.join(tmp, 'the trash'), os.path.join(tmp, 'trash.sh')
+    os.makedirs(bin_)
+    with open(trash.PROGRAM, 'w') as f:
+        f.write(f'#!/bin/sh\nfor f in "$@"; do case "$f" in *PLAIN*) echo locked >&2;; *) mv "$f" "{bin_}";; esac; done\n')
+    os.chmod(trash.PROGRAM, 0o755)
+    errors, show = [], messagebox.showerror
+    messagebox.showerror = lambda title, text: errors.append(text)
+    tree.selection_set(tree.get_children())
+    ui.delete_kits()
+    assert 'Move these 2 kits to the Trash?\nABC TWO\nPLAIN' in asked[-1][0]
+    assert left() == ['PLAIN.tr8proj'] and len(os.listdir(bin_)) == 5 and 'PLAIN.tr8proj: locked' in errors[0]
+    messagebox.askyesno, messagebox.showerror, trash.PROGRAM, config.KITS_DIR = ask, show, '', folder
+    ui.library.pick('My kits')
+
+
 def check_leaving_groups():
     # kits of an older version, sorted into groups: moved beside each other, but never over one that is there
     top = os.path.join(tmp, 'grouped')
@@ -315,6 +357,7 @@ check_slot_map(kept_as[1])
 check_failures(kept_as[0])
 check_tags(kept_as[1])
 check_leaving_groups()
+check_deleting()
 check_closing()
 check_shortcuts()
 check_other()

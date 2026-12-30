@@ -314,6 +314,9 @@ On the left the kits, on the right the one you picked and the TR-8S.
 - **Click** a kit to hear it. Kits with samples play on the computer; the pads with a built-in sound are silent there. Kits
   of built-in sounds, and kits you have sent, play on the TR-8S while you [audition](#hearing-kits-on-the-tr-8s).
   **Double-click** a kit with samples to edit it.
+- **Delete…** in **My kits**, or the Delete key, moves the selected kits to the Trash, with their kit files and spares. It asks
+  first. Your samples stay, and so does what is on the TR-8S. (Without macOS 15 or later there is no Trash: it says so, and
+  the files are deleted for good.)
 - **The TR-8S column** has the slots a kit is in. **(older)** means you have changed the kit since you sent it.
 
 ### The picked kit
@@ -492,6 +495,7 @@ Nothing is sent anywhere except to your TR-8S over USB. The app never connects t
 | ⌘1 / ⌘2 | Build / Library (on Windows, all of these are with Ctrl) |
 | Sample in this kit: click / double-click / drag | Hear it / load it into the selected pad / load it into that instrument |
 | Kit in the library: click / double-click / drag onto a slot | Hear it / edit it in Build / send it |
+| Kit in My kits: Delete | Move the selected kits to the Trash |
 | Editor knobs: drag, wheel, arrows, double-click | Change / fine-tune / reset |
 | TR-8S memory window: Delete | Delete the selected samples |
 
@@ -603,7 +607,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 |---|---|
 | `pad_kit.py`, `slot.py` | A kit as the app works on it, whatever it was read from; one pad and its settings |
 | `library.py`, `sounds.py` | The saved index of the kit folders, and memory accounting; what a sample is, from its name, and which pad it suits |
-| `keep.py`, `kit_marks.py`, `sent.py` | The library's files; tags, favourites and hidden kits; which kits were sent where |
+| `keep.py`, `kit_marks.py`, `sent.py`, `trash.py` | The library's files; tags, favourites and hidden kits; which kits were sent where; the Trash |
 
 | `src/sound/` | Sound on the computer |
 |---|---|

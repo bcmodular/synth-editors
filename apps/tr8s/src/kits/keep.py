@@ -6,6 +6,7 @@ kit's code: '808C1 BD DECAY' is on a pad, '808C1+ COWBELL' is a spare (a sound o
 built-in sounds only has no code: it is kept as a project under its own name."""
 import contextlib
 import functools
+import itertools
 import json
 import os
 import re
@@ -249,6 +250,27 @@ def spares_title(kept, n):
 
 def spares_file(folder, kept, n):
     return os.path.join(folder, FOR_SD, f'{spares_title(kept, n)}.t8k')
+
+
+def files_of(path):
+    """All files of a kit in the library: its project, its kit file and its spares. For a kit file: just that one."""
+    stem, ending = os.path.splitext(path)
+    kits = [path]
+    if ending == PROJ_EXT:
+        kits.append(os.path.join(os.path.dirname(path), FOR_SD, os.path.basename(stem) + '.t8k'))
+        kits += spares_of(path)
+    files = [f for kit in kits for f in (kit, os.path.splitext(kit)[0] + '.txt')]
+    return [f for f in files if os.path.exists(f)]
+
+
+def spares_of(path):
+    """The kit files with the spares of a project, unless another project has its code too."""
+    folder, code = os.path.dirname(path), code_and_tags(path)[0]
+    same = [p for _, ending, p in kit_paths(folder) if ending == PROJ_EXT and code_and_tags(p)[0] == code]
+    if not code or len(same) > 1:
+        return []
+    paths = (spares_file(folder, Kept(code, ''), n) for n in itertools.count())
+    return list(itertools.takewhile(os.path.exists, paths))
 
 
 def remove_old(folder, kept, new):

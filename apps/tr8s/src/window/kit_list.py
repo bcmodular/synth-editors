@@ -37,11 +37,14 @@ class KitList(TreeList):
         self.said = wrap(tk.Label(self.bar_box, bg=BG, fg=ACCENT, font=F['small'], anchor='w', justify='left'))
         self.add_tree('Kit')
         self.tree.bind('<Double-1>', lambda e: self.app.edit_picked() if self.files() else None)
+        for key in ('Delete', 'BackSpace'):  # a Mac's delete key is the second
+            self.tree.bind(f'<{key}>', lambda e: self.app.delete_kits() if self.type == MY_KITS else None)
         self.tree.bind('<B1-Motion>', self.drag)
         self.tree.bind('<ButtonRelease-1>', self.release)
         self.pick(self.type)
 
-    BUTTONS = {SONGS: [('Check TR-8S now', lambda self: self.app.check_songs())],
+    BUTTONS = {MY_KITS: [('Delete…', lambda self: self.app.delete_kits())],
+               SONGS: [('Check TR-8S now', lambda self: self.app.check_songs())],
                BACKUPS: [('+ Backup…', lambda self: self.add_backup()), ('− Remove', lambda self: self.remove_backup()),
                          ('Use as factory set', lambda self: self.use_as_factory())]}
 
@@ -121,6 +124,10 @@ class KitList(TreeList):
             text = ', '.join(place if now else f'{place} (older)' for place, now in slots)
             return text, ('used' if all(now for _, now in slots) else 'unused',)
         return on.get(kit.name.upper(), ''), ()
+
+    def selected_kits(self):
+        """The files of the user's kits that are selected."""
+        return [row[len(self.KIT):] for row in self.files() if row.startswith(self.KIT)]
 
     # ---- the kits of a TR-8S ----
 

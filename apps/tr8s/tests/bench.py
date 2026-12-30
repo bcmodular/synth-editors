@@ -21,11 +21,13 @@ def no_midi():
 sys.modules['rtmidi'] = SimpleNamespace(MidiIn=no_midi, MidiOut=no_midi)  # so that no test can reach a real TR-8S
 
 import config  # noqa: E402
+from kits import trash  # noqa: E402
 from sound import dsp  # noqa: E402
 from tr8s import backup, t8k  # noqa: E402
 from window import quiet  # noqa: E402
 
 quiet.hide()
+trash.PROGRAM = ''  # never the user's Trash
 tmp = tempfile.mkdtemp()
 rng = np.random.default_rng(0)
 

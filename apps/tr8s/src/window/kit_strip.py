@@ -2,12 +2,12 @@
 import tkinter as tk
 
 from tr8s import t8k
-from window.look import BG, DIM, F, FLASH, HEX, PANEL, TEXT, px
+from window.look import BG, DIM, F, HEX, PANEL, TEXT, px
 from window.widgets import button, light, put
 
 
 def output_name(output):
-    return f'Out {output}' if output else 'Mix'
+    return f'Out {t8k.OUTPUTS[output]}' if output else 'Mix'
 
 
 class KitStrip(tk.Frame):
@@ -16,9 +16,10 @@ class KitStrip(tk.Frame):
     def __init__(self, parent, play, assign):
         super().__init__(parent, bg=BG)
         self.assign, self.pads, self.boxes, self.now = assign, [], [], [0] * len(t8k.SLOTS)
+        self.colors = [PANEL] * len(t8k.SLOTS)
         for i, pad in enumerate(t8k.SLOTS):
             self.columnconfigure(i, weight=1, uniform='pad')
-            box = tk.Frame(self, bg=PANEL, highlightthickness=px(3), highlightbackground=PANEL)
+            box = tk.Frame(self, bg=PANEL, highlightthickness=px(2), highlightbackground=PANEL)
             box.grid(row=0, column=i, sticky='nsew', padx=(0 if i == 0 else px(3), 0))
             head = tk.Label(box, text=pad, fg='#111', font=F['small_bold'], cursor='hand2')
             sound = tk.Label(box, bg=PANEL, fg=TEXT, font=F['small'], cursor='hand2', height=2, width=1, anchor='n')
@@ -34,14 +35,15 @@ class KitStrip(tk.Frame):
         self.show(None, self.now)
 
     def outline(self, i, on):
-        """The flash around an instrument that sounds."""
-        put(self.boxes[i], highlightbackground=FLASH if on else PANEL)
+        """The flash around an instrument that sounds, in its own color."""
+        put(self.boxes[i], highlightbackground=self.colors[i] if on else PANEL)
 
     def show(self, kit, outputs):
         """kit: a PadKit, or None. outputs: of each pad."""
         self.now = outputs
+        self.colors = [HEX[c] for c in kit.meta['colors']] if kit else [PANEL] * len(t8k.SLOTS)
         for i, (head, sound, output) in enumerate(self.pads):
-            put(head, bg=HEX[kit.meta['colors'][i]] if kit else DIM)
+            put(head, bg=self.colors[i] if kit else DIM)
             put(sound, text=(kit.slots[i].name or t8k.DEFAULT_ROM[i][1]) if kit else '')
             put(output, text=output_name(outputs[i]) + ' ▾' if kit else '–')
             light(output, bool(kit and outputs[i]))
@@ -50,7 +52,12 @@ class KitStrip(tk.Frame):
         menu = tk.Menu(self, tearoff=0, font=F['base'])
         menu.add_command(label=f'{t8k.SLOTS[i]} goes to:', state='disabled')
         self.picked = tk.IntVar(value=self.now[i])
-        for output in range(t8k.OUTPUTS):
-            menu.add_radiobutton(label=f'ASSIGN {output}' if output else 'MIX', value=output, variable=self.picked,
-                                 command=lambda output=output: self.assign(i, output))
+        for title, names in (('', ['MIX']), ('Mono', t8k.MONO), ('Stereo', t8k.STEREO)):
+            if title:
+                menu.add_separator()
+                menu.add_command(label=title, state='disabled')
+            for name in names:
+                output = t8k.OUTPUTS.index(name)
+                menu.add_radiobutton(label=f'ASSIGN {name}' if output else name, value=output, variable=self.picked,
+                                     command=lambda output=output: self.assign(i, output))
         menu.tk_popup(self.winfo_pointerx(), self.winfo_pointery())

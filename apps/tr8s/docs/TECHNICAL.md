@@ -29,7 +29,7 @@ bytes.
 | Tag | Size | Content |
 |---|---|---|
 | `NAME` | — | kit name |
-| `KIT ` | 1312 | kit parameters. Pad tone ids start at 0x184, with a stride of 0x34 per pad. The 11 pad colors are at 0x2A (12 colors). The 11 pad outputs are at 0x16C: 0 = MIX, 1–6 = ASSIGN 1–6 (see below). |
+| `KIT ` | 1312 | kit parameters. Pad tone ids start at 0x184, with a stride of 0x34 per pad. The 11 pad colors are at 0x2A (12 colors). The 11 pad outputs are at 0x16C: 0 = MIX, 1–6 = ASSIGN 1–6 (mono), 7–9 = ASSIGN A–C (stereo; see below). |
 | `TONE` | 36 | one per user sample: name, category |
 | `PCMT` | 64 | one per user sample: address, size, channels, source id |
 | `WAVE` | — | the sample audio (`SMPL` records) |
@@ -37,7 +37,8 @@ bytes.
 - A file can hold more samples than its pads use, but the TR-8S imports only those a pad uses (tested on hardware with 16
   samples: the 11 on pads arrived, the other 5 did not).
 - The outputs were found by comparing kits in backups: a factory demo of the trigger outputs has 1–6 there, on RS to RC. Tried
-  on a TR-8S: a kit sent with outputs set here plays through them, also after switching it off and on.
+  on a TR-8S: a kit sent with outputs set here plays through them, also after switching it off and on. No kit with a stereo output was seen yet: 7–9 follow the order in
+  Roland's manual, and are still to be checked on a TR-8S.
 - Audio is 16-bit, stored **planar** (all left samples, then all right), and padded to whole 128 KB blocks.
 - Tone ids 0–521 are the built-in ROM tones. User samples are 624–1023 (the TR-8S shows them as US 1–400).
 - In factory kits, a byte of 0xFF in a pad means "default". Byte 4 of each pad struct is derived by the TR-8S itself

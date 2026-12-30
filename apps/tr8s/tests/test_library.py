@@ -1,6 +1,7 @@
 """Kits in the library: adding, changing, tags, outputs and the map of kit slots; closing the app and its shortcuts."""
 import json
 import os
+import tkinter as tk
 import types as types_
 from tkinter import messagebox
 
@@ -145,9 +146,17 @@ def check_outputs(project):
     ui.library.tree.selection_set(f'kit:{project}')
     ui.library.hear_selected()
     ui.set_outputs(pad_kit.DEFAULT_OUTPUTS)
+    menus, popup = [], tk.Menu.tk_popup
+    tk.Menu.tk_popup = lambda menu, x, y: menus.append(menu)
+    ui.strip.menu(9)
+    tk.Menu.tk_popup = popup
+    labels = [menus[0].entrycget(k, 'label') for k in range(menus[0].index('end') + 1) if menus[0].type(k) != 'separator']
+    assert labels[1:4] == ['MIX', 'Mono', 'ASSIGN 1'] and labels[-4:] == ['Stereo', 'ASSIGN A', 'ASSIGN B', 'ASSIGN C']
+    menus[0].invoke('ASSIGN B')
     ui.set_pad_output(10, 6)
-    want = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 6]
+    want = [1, 2, 0, 0, 0, 0, 3, 4, 4, 8, 6]
     assert [p[2].cget('text') for p in ui.strip.pads][:3] == ['Out 1 ▾', 'Out 2 ▾', 'Mix ▾']
+    assert ui.strip.pads[9][2].cget('text') == 'Out B ▾'
     assert pad_kit.load(project).outputs() == want == ui.on_pads().outputs()
     body = t8k.read(keep.kit_file(config.KITS_DIR, ui.kept))[2]['kit']
     assert t8k.kit_outputs(body) == want and body[0x16C:0x177] == bytes(want)

@@ -15,7 +15,7 @@ from kits.slot import SLOT_KEYS, Slot
 from sound.dsp import RATE, resample
 from tr8s import backup, songs, t8k
 
-# where each instrument goes with "Default assignments" (0 = MIX, 1-6 = ASSIGN 1-6), in the order of t8k.SLOTS
+# where each instrument goes with "Default assignments" (places in t8k.OUTPUTS), in the order of t8k.SLOTS
 DEFAULT_OUTPUTS = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 0]
 
 

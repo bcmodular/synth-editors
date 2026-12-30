@@ -8,7 +8,7 @@ from sound import preview
 from sound.dsp import RATE
 from tr8s import t8k
 from window.editor import Editor
-from window.look import ACCENT, DIM, F, FLASH, HEX, HOVER, LINE, RAISED, TEXT, UNABLE, WARN, WAVE_BG, px
+from window.look import ACCENT, DIM, F, HEX, HOVER, LINE, RAISED, TEXT, UNABLE, WARN, WAVE_BG, px
 from window.waves import paint_waves, smooth
 from window.widgets import Knob
 
@@ -58,8 +58,8 @@ class Pads:
             self.outline(k, False)
 
     def outline(self, i, on):
-        """The line around pad i: bright while it flashes, or else whether it is selected."""
-        color, width = (FLASH, px(8)) if on else (ACCENT, px(2)) if i == self.sel else (LINE, 1)
+        """The line around pad i: in its own color while it flashes, or else whether it is selected."""
+        color, width = (HEX[self.meta['colors'][i]], px(4)) if on else (ACCENT, px(2)) if i == self.sel else (LINE, 1)
         self.pads[i]['cv'].itemconfig('sel', outline=color, width=width)
 
     SHORT = {'22.05 kHz': '22k', 'Shuffle': '↻'}  # for narrow pads

@@ -55,9 +55,10 @@ def check_from_backup():
     send(pad_kit.load(stock))
     assert dev.kits[SLOT] == stock.body and not dev.tone
     kit = pad_kit.load(stock)
-    kit.meta['outputs'] = list(pad_kit.DEFAULT_OUTPUTS)
+    kit.meta['outputs'] = list(range(len(t8k.OUTPUTS))) + [0]
     send(kit)
-    assert dev.kits[SLOT] == t8k.with_outputs(stock.body, pad_kit.DEFAULT_OUTPUTS) != stock.body
+    assert dev.kits[SLOT] == t8k.with_outputs(stock.body, kit.meta['outputs']) != stock.body
+    assert t8k.kit_outputs(dev.kits[SLOT]) == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
     send(pad_kit.load(mine))
     ids = t8k.kit_tones(dev.kits[SLOT])
     assert ids[2:] == mine.tones[2:] and set(ids[:2]) == set(dev.tone)

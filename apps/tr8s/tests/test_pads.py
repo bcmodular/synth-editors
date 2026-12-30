@@ -101,12 +101,12 @@ def check_flash_ends():
     color = lambda i: ui.pads[i]['cv'].itemcget('sel', 'outline')
     ui.pads[0]['cv'].create_rectangle(0, 0, 9, 9, tags='sel')  # hidden windows are not drawn
     ui.flash(0)
-    assert color(0) == look.FLASH
+    assert color(0) == look.HEX[ui.meta['colors'][0]] != look.ACCENT
     ui.groove.stream = None
     end = time.time() + 2
     while ui.flashes and time.time() < end:
         root.update()
-    assert not ui.flashes and color(0) != look.FLASH and ui.looking is None and ui.heard_to == flashing.START
+    assert not ui.flashes and color(0) in (look.ACCENT, look.LINE) and ui.looking is None and ui.heard_to == flashing.START
     ui.groove.stream, ui.sounds = True, {}  # as before: the pads are made again
     ui.update_groove()
 
@@ -125,8 +125,9 @@ def check_flashing_there():
     n.stop()
     assert list(n.struck)[:3] == ['BD', 'CH', 'CC'] and len(sent) >= 6
     ui.library.app.strip.outline(1, True)
-    assert ui.strip.boxes[1].cget('highlightbackground') == look.FLASH
+    assert ui.strip.boxes[1].cget('highlightbackground') == ui.strip.colors[1]
     ui.strip.outline(1, False)
+    assert ui.strip.boxes[1].cget('highlightbackground') == look.PANEL
 
 
 def check_picked_output():

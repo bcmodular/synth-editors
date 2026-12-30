@@ -87,7 +87,7 @@ is full.
 - **Memory tracking.** After one USB read, the memory bar shows the TR-8S's real memory: samples, kits and free blocks.
   It also shows how much the picked kit would add.
 - **Kit folders.** Add the folders with your drum kits once, then search them, and filter them by tag and favourite.
-- **Outputs.** Pick MIX or ASSIGN 1–6 for each instrument, or set all of them with one button.
+- **Outputs.** Pick MIX, a mono output (ASSIGN 1–6) or a stereo one (ASSIGN A–C) for each instrument, or set all of them with one button.
 - **Clean-up tools** for the TR-8S:
   - list every user sample and which kits use it;
   - delete selected samples, with a warning that names each affected kit;
@@ -213,7 +213,7 @@ Each pad shows:
 
 **Play pattern** loops a two-bar beat with the kit on the pads, or in Library with the kit you picked: techno,
 house, DnB, garage, boom bap, reggae, electro, reggaeton and ambient. Every pattern plays all 11 instruments, so you
-hear the whole kit each time round. It keeps playing while you load other samples or change pads, so you hear each change in context. A pad flashes white around its
+hear the whole kit each time round. It keeps playing while you load other samples or change pads, so you hear each change in context. A pad flashes in its own color around its
 edge when it sounds; in Library, the instrument in the row above the kit slots does. **−** / **+** set the tempo;
 click the lit pattern, or press **Space**, to stop.
 
@@ -318,7 +318,8 @@ On the left the kits, on the right the one you picked and the TR-8S.
 
 ### The picked kit
 
-Its 11 instruments are in a row: click one to hear it. The button under each one is its output, **MIX** or **ASSIGN 1–6**.
+Its 11 instruments are in a row: click one to hear it. The button under each one is its output: **MIX**, a mono one
+(**ASSIGN 1–6**) or a stereo one (**ASSIGN A–C**). The stereo ones use the same six jacks, in pairs.
 **Default assignments** sets BD to 1, SD to 2, HC to 3, CH and OH to 4, and the rest to MIX (`DEFAULT_OUTPUTS` in
 `pad_kit.py`). For your own kits this is saved right away; for the others it is kept until you close the app, or for good
 with **Add to My kits…**.

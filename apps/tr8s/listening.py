@@ -5,7 +5,7 @@ from tkinter import messagebox
 
 import live
 import t8k
-from config import APP
+from config import APP, MAC
 from dsp import resample
 from look import F
 
@@ -73,6 +73,7 @@ class Listening:
         if self.on_tr8s():
             self.audition.notes.stop()
         self.here = True
+        self.show_where()
         if playing and not self.groove.playing:
             self.start_groove()
         self.update_groove()
@@ -83,8 +84,15 @@ class Listening:
         playing = self.groove.playing
         self.groove.stop()
         self.here, self.heard = False, None
+        self.show_where()
         self.update_groove()
         return playing
+
+    def show_where(self):
+        """While auditioning, the button says where the kit is heard."""
+        here = 'Auditioning on Mac' if MAC else 'Auditioning on computer'
+        self.kit_bar.say('audition', 'Audition on TR-8S' if not self.audition else here if self.here else
+                         'Auditioning on TR-8S')
 
     def pads_changed(self):
         """Other samples on the pads in Build are what the user wants to hear now."""

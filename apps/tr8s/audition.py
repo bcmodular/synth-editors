@@ -298,6 +298,7 @@ class Auditioning:
 
     def light_audition(self):
         self.kit_bar.light('audition', self.audition is not None)
+        self.show_where()
         self.update_groove()
         self.light_pattern()
 

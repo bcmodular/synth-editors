@@ -1401,14 +1401,21 @@ def check_press(dev):
     assert [x[:2] for x in dev.log[n:]] in ([(0x92, 63), (0x82, 63), (0x92, 64), (0x82, 64)], [(0x92, 64), (0x82, 64)])
 
 
+def audition_text():
+    return next(it['text'] for it in ui.kit_bar.items if it['key'] == 'audition')
+
+
 def check_switching(kits, dev):
     # a pattern goes on where the picked kit is heard: here for one with samples, on the TR-8S for built-in sounds
     notes, pads = ui.audition.notes, [s.audio for s in ui.slots]
     here = lambda: (ui.groove.playing, notes.playing)
     notes.start()
+    assert audition_text() == 'Auditioning on TR-8S'
     pick(kits[1])
     assert here() == (True, False) and [s.audio for s in ui.slots] == pads  # the pads are left alone
+    assert audition_text() in ('Auditioning on Mac', 'Auditioning on computer')
     pick(kits[0])
+    assert audition_text() == 'Auditioning on TR-8S'
     assert dev.kit == kits[0].body and 'Lain Is Gone is in kit slot 128' in ui.said.cget('text')
     assert here() == (False, True)
     ui.slots[0].set('bd', np.full((4410, 2), 0.5, 'float32'))
@@ -1473,6 +1480,7 @@ def check_end(dev):
     ui.toggle_audition()
     assert dev.kit == b'own' and dev.now == 40 and dev.log[-2:] == ['port closed', 'closed'] and ui.audition is None
     assert not ui.kit_bar.lit and ui.audition_slot == 127
+    assert audition_text() == 'Audition on TR-8S'
 
 
 def check_refusals(kits, dev, notes):

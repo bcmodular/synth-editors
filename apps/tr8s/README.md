@@ -386,6 +386,9 @@ This is for kits of built-in sounds, in any list of the library, and for your ow
 
 Nothing is saved on the TR-8S.
 
+While you audition, the button is orange and says where you hear the kit: **Auditioning on TR-8S** or **Auditioning on Mac**
+(on Windows, **computer**).
+
 A kit with your own samples is heard on the TR-8S if you sent it there and have not changed it since: the TR-8S changes to
 the slot it is in. Change its outputs, for example, and you have to send it again to hear that.
 

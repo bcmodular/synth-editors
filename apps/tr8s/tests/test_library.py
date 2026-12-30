@@ -16,7 +16,7 @@ import config
 from kits import keep, kit_marks, pad_kit, slot, trash
 from kits import library as lib
 from tr8s import t8k
-from window import add_window, device, look, quiet, widgets
+from window import device, look, quiet, widgets
 messagebox.showwarning = messagebox.showinfo = lambda *a, **k: said.append(a[1])
 kept_text = lambda: next(it['text'] for it in ui.build_bar.items if it['key'] == 'kept')
 
@@ -39,7 +39,6 @@ folder = [wav('Mars Kit 01', f'{n}.wav') for n in ('BD 1', 'BD 2', 'BD 3', 'SD 1
 sf.write(folder[0], np.random.default_rng(1).uniform(-.5, .5, (4410, 2)), 44100)
 mars = lib.KitFolder(os.path.dirname(folder[0]), tmp, 'Mars Kit 01', 'Mars', folder)
 kept_dir, config.KITS_DIR = config.KITS_DIR, os.path.join(tmp, 'keep')
-sd_dir = os.path.join(config.KITS_DIR, keep.FOR_SD)
 
 
 def check_names():
@@ -52,11 +51,10 @@ def check_names():
     assert [names.pad(n) for n in ('BD A 808 Decay C 04', 'BD A 808 Decay C 05')] == \
         ['808C1 BD DECA 04', '808C1 BD DECA 05']
     assert keep.Names('808C1', '808 From Mars').pad('808C1 BD DECAY C') == '808C1 BD DECAY C'  # named once only
-    assert names.spare('Cowbell') == '808C1+ COWBELL'
 
 
 def check_files():
-    # Keep a kit folder with one stereo sound and four spares: a project, a kit of the pads and a kit of the spares
+    # Keep a kit folder with one stereo sound: a project, and nothing else
     ui.name.set('NEW KIT')
     ui.load_kit(mars)
     assert ui.slots[0].mono and ui.slots[0].channels() == 1 and not ui.slots[1].mono  # stereo files start as mono
@@ -66,24 +64,20 @@ def check_files():
     ui.shuffle(0)
     assert ui.slots[0].name == 'BD 1' and ui.slots[0].mono  # by way of mono files, so there was no choice of stereo to keep
     on_pads = [s.src for s in ui.slots if s.audio is not None]
-    assert len(add_window.spare_files(ui.on_pads())) == len(folder) - len(on_pads) > 0
     fields.update(code='m1')
     assert ui.add_to_library() and 'Kit:  M1 ' in said[-1], said[-1]
     kept = ui.kept
     project = os.path.join(config.KITS_DIR, f'{kept.title}.tr8proj')
     assert kept.code == 'M1' and ui.name.get() == kept.title and os.path.exists(project) and not ui.dirty
-    assert sorted(os.listdir(sd_dir)) == sorted(f'{n}.{e}' for n in (kept.title, 'M1+ SPARES') for e in ('t8k', 'txt'))
-    name, pads, _ = t8k.read(keep.kit_file(config.KITS_DIR, kept))
-    mine = [p for p in pads if p[2]]
-    assert name == kept.title and len(mine) == len(on_pads) and all(p[0].startswith('M1 ') for p in mine)
-    assert all(p[1].shape[1] == 1 for p in mine)
-    name, pads, _ = t8k.read(keep.spares_file(config.KITS_DIR, kept, 0))
-    assert name == 'M1+ SPARES' and sum(bool(p[2]) for p in pads) == len(folder) - len(on_pads)
-    assert all(p[0].startswith('M1+ ') for p in pads if p[2])
+    assert all_files(config.KITS_DIR) == [project]
+    kit = pad_kit.load(project)
+    mine = [x for x in kit.sounds() if x[2]]
+    assert kit.name == kept.title and len(mine) == len(on_pads) and all(x[0].startswith('M1 ') for x in mine)
+    assert all(x[1].shape[1] == 1 for x in mine) and kit.files == folder
     assert kept_text() == 'In the library'
-    lib_ = ui.library  # with the spares inside it
+    lib_ = ui.library
     row, = lib_.tree.get_children()
-    assert row == f'kit:{project}' and [lib_.tree.item(i, 'text') for i in lib_.tree.get_children(row)] == ['M1+ SPARES']
+    assert row == f'kit:{project}' and not lib_.tree.get_children(row)
     assert lib_.chips.items[0]['text'] == 'My kits 1'
     return kept, project
 
@@ -101,7 +95,7 @@ def check_picked(project):
 
 
 def check_again(kept, project):
-    # open it again: still the same kit, with its spares; a swap is kept under the same names, without asking
+    # open it again: still the same kit; a swap is kept under the same names, without asking
     ui.back()
     assert ui.kept is None and ui.slots[0].name == 'BD 1' and kept_text() == ''
     ui.dirty = False
@@ -112,8 +106,7 @@ def check_again(kept, project):
     fields.clear()
     messagebox.askyesno = lambda *a, **k: said.append(a[1]) or False
     assert ui.add_to_library() and ui.kept == kept and ui.slots[0].name == 'M1 BD 2'
-    names = [p[0] for p in t8k.read(keep.spares_file(config.KITS_DIR, kept, 0))[1] if p[2]]
-    assert 'M1+ BD 1' in names and 'M1+ BD 2' not in names and len(os.listdir(sd_dir)) == 4
+    assert pad_kit.load(project).slots[0].name == 'M1 BD 2' and all_files(config.KITS_DIR) == [project]
 
 
 def check_new_copy(kept, project):
@@ -121,9 +114,9 @@ def check_new_copy(kept, project):
     fields.clear()
     fields.update(name='OTHER NAME')
     assert ui.add_to_library() and ui.kept == ('M1', 'M1 OTHER NAME')
-    assert not os.path.exists(project) and len(os.listdir(sd_dir)) == 4
+    assert not os.path.exists(project) and len(all_files(config.KITS_DIR)) == 1
     fields.update(name='MARS KIT')
-    assert ui.add_to_library() and ui.kept == kept and os.path.exists(project) and len(os.listdir(sd_dir)) == 4
+    assert ui.add_to_library() and ui.kept == kept and all_files(config.KITS_DIR) == [project]
     check_as_new(project)
 
 
@@ -132,7 +125,7 @@ def check_as_new(project):
     fields.clear()
     fields.update(new=True)
     assert ui.add_to_library() and ui.kept.code == 'M1B' and ui.slots[0].name.startswith('M1B ')
-    assert open(project, 'rb').read() == before and len(os.listdir(sd_dir)) == 8
+    assert open(project, 'rb').read() == before and len(all_files(config.KITS_DIR)) == 2
     for f in all_files(config.KITS_DIR):
         if 'M1B' in f:
             os.remove(f)
@@ -141,7 +134,7 @@ def check_as_new(project):
 
 
 def check_outputs(project):
-    # picked for each pad or all as usual; saved with the kit, also in its kit file; Build keeps them
+    # picked for each pad or all as usual; saved with the kit, and in what is sent; Build keeps them
     ui.library.fill()
     ui.library.tree.selection_set(f'kit:{project}')
     ui.library.hear_selected()
@@ -158,7 +151,7 @@ def check_outputs(project):
     assert [p[2].cget('text') for p in ui.strip.pads][:3] == ['Out 1 ▾', 'Out 2 ▾', 'Mix ▾']
     assert ui.strip.pads[9][2].cget('text') == 'Out B ▾'
     assert pad_kit.load(project).outputs() == want == ui.on_pads().outputs()
-    body = t8k.read(keep.kit_file(config.KITS_DIR, ui.kept))[2]['kit']
+    body = t8k.kit_body('x', [27] * 11, kit=pad_kit.load(project).settings(device.base_params()))
     assert t8k.kit_outputs(body) == want and body[0x16C:0x177] == bytes(want)
     plain = pad_kit.PadKit('x', [], {'kit': body})
     assert plain.outputs() == want and plain.settings() is body
@@ -202,19 +195,15 @@ def check_slot_map(project):
 
 
 def check_failures(kept):
-    # a missing spare leaves the spares file from before; no spares at all removes it; a failed save changes nothing
-    before = open(keep.spares_file(config.KITS_DIR, kept, 0), 'rb').read()
-    ui.kit = folder + [os.path.join(tmp, 'gone', 'Rim 1.wav')]
-    assert ui.add_to_library() and 'Rim 1.wav' in said[-1]
-    assert open(keep.spares_file(config.KITS_DIR, kept, 0), 'rb').read() == before
-    ui.kit = [s.src for s in ui.slots if s.src]
-    assert ui.add_to_library() and len(os.listdir(sd_dir)) == 2
-    write, keep.t8k.write = t8k.write, lambda *a, **k: open(os.path.join(tmp, 'no', 'folder'))
+    # a failed save changes nothing
+    before = all_files(config.KITS_DIR)
+    write, pad_kit.PadKit.write = pad_kit.PadKit.write, lambda *a: open(os.path.join(tmp, 'no', 'folder'))
     errors, was = [], [s.name for s in ui.slots]
     messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
     fields.update(code='M2')
     assert not ui.add_to_library() and errors and ui.kept == kept and [s.name for s in ui.slots] == was
-    keep.t8k.write = write
+    assert all_files(config.KITS_DIR) == before
+    pad_kit.PadKit.write = write
 
 
 def check_other():
@@ -287,19 +276,18 @@ def check_closing():
 
 
 def check_deleting():
-    # a kit goes with its kit file and spares, after a question; not the spares of another kit, nor the user's samples
+    # a kit goes after a question; files that are not the app's stay
     folder, config.KITS_DIR = config.KITS_DIR, os.path.join(tmp, 'deleting')
-    sd, asked, ask = os.path.join(config.KITS_DIR, keep.FOR_SD), [], messagebox.askyesno
-    os.makedirs(sd)
+    asked, ask = [], messagebox.askyesno
     blank = lambda title, code: pad_kit.PadKit(title, [slot.Slot() for _ in range(11)], {'colors': [1] * 11}, kept=(code, title))
     for title, code in (('AB ONE', 'AB'), ('ABC TWO', 'ABC'), ('PLAIN', '')):
         blank(title, code).write(os.path.join(config.KITS_DIR, f'{title}.tr8proj'))
-    for name in ('AB ONE', 'AB+ SPARES', 'AB+ SPARES 2', 'ABC TWO', 'ABC+ SPARES'):
-        for ending in ('.t8k', '.txt'):
-            open(os.path.join(sd, name + ending), 'w').close()
-    left = lambda: sorted(os.path.basename(p) for p in all_files(config.KITS_DIR) if not p.endswith('.txt'))
+    os.makedirs(os.path.join(config.KITS_DIR, 'For SD card'))  # of an older version
+    open(os.path.join(config.KITS_DIR, 'For SD card', 'AB ONE.t8k'), 'w').close()
+    left = lambda: sorted(os.path.basename(p) for p in all_files(config.KITS_DIR))
     one, tree, all_there = os.path.join(config.KITS_DIR, 'AB ONE.tr8proj'), ui.library.tree, left()
     ui.library.pick('My kits')
+    assert [tree.item(i, 'text') for i in tree.get_children()] == ['AB ONE', 'ABC TWO', 'PLAIN']
     ui.delete_kits()
     assert 'Select the kits' in said[-1] and left() == all_there
     ui.kept, ui.sent.slots[5] = keep.Kept('AB', 'AB ONE'), dict(path=one, mark='', name='x', tones=[])
@@ -308,9 +296,9 @@ def check_deleting():
     messagebox.askyesno = lambda title, text, **how: asked.append((text, how)) or len(asked) > 1
     ui.delete_kits()
     assert left() == all_there and ui.picked and ui.kept  # the answer was no
-    assert 'Delete "AB ONE" for good?' in asked[0][0] and 'spares go too' in asked[0][0] and asked[0][1]['default'] == 'no'
+    assert 'Delete "AB ONE" for good?' in asked[0][0] and asked[0][1]['default'] == 'no'
     ui.delete_kits()
-    assert left() == ['ABC TWO.t8k', 'ABC TWO.tr8proj', 'ABC+ SPARES.t8k', 'PLAIN.tr8proj'] and len(all_files(sd)) == 4
+    assert left() == ['AB ONE.t8k', 'ABC TWO.tr8proj', 'PLAIN.tr8proj']
     assert ui.picked is None and ui.kept is None and 5 not in ui.sent.slots and not tree.exists(f'kit:{one}')
     # several at once, into the Trash; one that does not go is told
     bin_, trash.PROGRAM = os.path.join(tmp, 'the trash'), os.path.join(tmp, 'trash.sh')
@@ -323,7 +311,7 @@ def check_deleting():
     tree.selection_set(tree.get_children())
     ui.delete_kits()
     assert 'Move these 2 kits to the Trash?\nABC TWO\nPLAIN' in asked[-1][0]
-    assert left() == ['PLAIN.tr8proj'] and len(os.listdir(bin_)) == 5 and 'PLAIN.tr8proj: locked' in errors[0]
+    assert left() == ['AB ONE.t8k', 'PLAIN.tr8proj'] and os.listdir(bin_) == ['ABC TWO.tr8proj'] and 'PLAIN.tr8proj: locked' in errors[0]
     messagebox.askyesno, messagebox.showerror, trash.PROGRAM, config.KITS_DIR = ask, show, '', folder
     ui.library.pick('My kits')
 
@@ -331,19 +319,18 @@ def check_deleting():
 def check_leaving_groups():
     # kits of an older version, sorted into groups: moved beside each other, but never over one that is there
     top = os.path.join(tmp, 'grouped')
-    group, sd = os.path.join(top, '3 Real drums'), os.path.join(top, '3 Real drums', keep.FOR_SD)
-    os.makedirs(sd)
+    group = os.path.join(top, '3 Real drums')
+    os.makedirs(group)
     os.makedirs(os.path.join(top, 'Songs'))
     kit = pad_kit.PadKit('AB ONE', [slot.Slot() for _ in range(11)], {'colors': [1] * 11}, kept=('3 Real drums', 'AB', 'AB ONE'))
     kit.write(os.path.join(group, 'AB ONE.tr8proj'))
-    for path in (os.path.join(sd, 'AB ONE.t8k'), os.path.join(sd, 'AB+ SPARES.t8k'), os.path.join(sd, '.DS_Store'),
-                 os.path.join(group, 'TWO.tr8proj'), os.path.join(top, 'TWO.tr8proj')):
+    for path in (os.path.join(group, '.DS_Store'), os.path.join(group, 'TWO.tr8proj'), os.path.join(top, 'TWO.tr8proj')):
         with open(path, 'w') as f:
             f.write(path)
     moved = keep.leave_groups(top)
-    assert (os.path.join(group, 'AB ONE.tr8proj'), os.path.join(top, 'AB ONE.tr8proj')) in moved and len(moved) == 3
-    assert os.listdir(group) == ['TWO.tr8proj'] and open(os.path.join(top, 'TWO.tr8proj')).read().startswith(top)
-    assert [k.name for k in keep.library(top)] == ['AB ONE', 'AB+ SPARES', 'TWO', 'TWO']
+    assert (os.path.join(group, 'AB ONE.tr8proj'), os.path.join(top, 'AB ONE.tr8proj')) in moved and len(moved) == 1
+    assert sorted(os.listdir(group)) == ['.DS_Store', 'TWO.tr8proj'] and open(os.path.join(top, 'TWO.tr8proj')).read().startswith(top)
+    assert [k.name for k in keep.library(top)] == ['AB ONE', 'TWO', 'TWO']
     assert pad_kit.load(os.path.join(top, 'AB ONE.tr8proj')).kept == ('AB', 'AB ONE') and not keep.leave_groups(top)
     assert keep.used_codes(top, '.tr8proj') == {'AB': 'AB ONE'}
 

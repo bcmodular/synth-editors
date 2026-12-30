@@ -6,6 +6,7 @@ import numpy as np
 
 from bench import HERE, meta, name, rng, slots, src, tmp  # first: it sets the paths
 import config
+import kit_files
 from kits import slot
 from tr8s import t8k
 from tr8s import tr8s_usb as usb
@@ -49,7 +50,7 @@ for name in ('Techno', ''):  # a sample a kit uses is never deleted, also when t
 
 
 out = os.path.join(tmp, os.path.basename(src))
-t8k.write(out, name, slots, **meta)
+kit_files.write(out, name, slots, **meta)
 assert open(out, 'rb').read() == open(src, 'rb').read(), 't8k mismatch'
 txt = os.path.splitext(src)[0] + '.txt'
 if os.path.exists(txt):
@@ -59,9 +60,9 @@ rng = np.random.default_rng(0)
 mono, stereo = rng.integers(-32768, 32767, (1000, 1), dtype='<i2'), rng.integers(-32768, 32767, (300000, 2), dtype='<i2')
 new = [('kick', mono, 44100), ('snare', stereo, 22050), ('rom', 0x10, None)] + [(f's{i}', mono, 44100) for i in range(8)]
 colors = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1]
-t8k.write(os.path.join(tmp, 'new.t8k'), 'my kit', new, kit=meta['kit'], colors=colors)
+kit_files.write(os.path.join(tmp, 'new.t8k'), 'my kit', new, kit=meta['kit'], colors=colors)
 try:  # no kit parameters ship with the app: a kit file needs an opened kit's or the TR-8S's
-    t8k.write(os.path.join(tmp, 'x.t8k'), 'x', new)
+    kit_files.write(os.path.join(tmp, 'x.t8k'), 'x', new)
     raise AssertionError('kit file written without kit parameters')
 except ValueError:
     pass

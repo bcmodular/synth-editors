@@ -1,5 +1,5 @@
-"""TR-8S Kit Loader: build and edit Roland TR-8S .t8k kits from WAV/AIFF/FLAC samples.
-Source sample files are only ever read; all processing is applied on export."""
+"""TR-8S Kit Loader: build Roland TR-8S kits from WAV/AIFF/FLAC samples.
+Source sample files are only ever read; all processing is applied to what goes to the TR-8S."""
 import ctypes
 import json
 import os
@@ -17,12 +17,12 @@ from tkinterdnd2 import DND_FILES, TkinterDnD
 import config
 from config import APP, ASSETS, MAC, VERSION, take_over_settings
 from actions.audition import Auditioning
+from actions.base_kit import BaseKit
 from actions.files import Files
 from actions.flashing import Flashing
 from actions.listening import BUILD, LIBRARY, Listening
 from actions.pads import KEYS, Pads
 from actions.patterns import Patterns
-from actions.sd_card import SdCard
 from actions.sending import Sending
 from actions.shortcuts import Shortcuts
 from actions.trying import Trying
@@ -43,7 +43,7 @@ from window.widgets import bind_touchpad, button, ButtonBar, Legend, wrap
 VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
 
 
-class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard, Auditioning, SongChecking, Listening,
+class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKit, Auditioning, SongChecking, Listening,
           Flashing, Shortcuts):
     def __init__(self, root):
         cfg = self.load_settings()
@@ -51,9 +51,6 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
         self.slots = [Slot() for _ in t8k.SLOTS]
         self.name = tk.StringVar(value='NEW KIT')
         self.name.trace_add('write', lambda *_: setattr(self, 'dirty', True))
-        old = cfg.get('kit_dir')  # settings from before the single SD folder: ...\ROLAND\TR-8S\EXPORT\KIT
-        self.sd_dir = tk.StringVar(value=cfg.get('sd_dir') or (os.path.dirname(os.path.dirname(old)) if old else ''))
-        self.save_wavs = cfg.get('save_wavs', False)
         self.mem = lib.Snapshot(config.MEMORY)
         self.uploads = lib.Uploads(config.UPLOADS)
         self.sent = Sent(config.SENT)
@@ -167,16 +164,6 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
         self.mem_text = Legend(mem, PANEL, TEXT)  # packed after the buttons: it wraps instead of pushing them out
         self.mem_text.pack(side='left', padx=8, fill='x', expand=True)
 
-    def add_sd_bar(self, parent):
-        sd = self.sd_bar = ButtonBar(parent, BG)
-        sd.pack(side='bottom', fill='x', pady=8)
-        sd.add('Export to SD card', self.export_picked, key='sd')
-        sd.add(widget=ttk.Entry(sd, font=F['base'], textvariable=self.sd_dir, width=36))
-        sd.add('…', self.browse, gap=px(2))
-        sd.add('Also save WAVs to SAMPLE', self.toggle_wavs, key='wavs', gap=px(12))
-        sd.add('Base kit ▾', self.base_menu, gap=px(12))
-        sd.light('wavs', self.save_wavs)
-
     def set_zoom(self, z):
         """View size 80-120 %: all text, list rows, pad width and waveform height follow at once."""
         self.zoom = z
@@ -235,8 +222,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
         try:
             os.makedirs(os.path.dirname(config.SETTINGS), exist_ok=True)
             with open(config.SETTINGS, 'w', encoding='utf-8') as f:
-                json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), sd_dir=self.sd_dir.get(),
-                               save_wavs=self.save_wavs, output=preview.out.name,
+                json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), output=preview.out.name,
                                roots=self.browser.roots, hide_hidden=self.browser.hide_hidden.get(),
                                backups=self.library.backups, view=self.view), f)
         except OSError:

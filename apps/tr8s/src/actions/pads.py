@@ -77,9 +77,9 @@ class Pads:
                     f'block{"s" if blocks > 1 else ""} ({lib.cost(b) / lib.BYTES_PER_SECOND:.1f} s)',
                     WARN if b > SLOT_MAX else DIM, *self.device_text(s, short=True))
         if s.rom is None:
-            info = f'Plays built-in {t8k.DEFAULT_ROM[i][1]}\nDrop a sample to replace'
+            info = f'Plays built-in {t8k.DEFAULT_ROM[i][1]}\n'
         elif s.on_tr8s():
-            info = f'On the TR-8S (US {s.rom - t8k.USER_TONE + 1}): no new memory\nNo preview · send by USB'
+            info = f'On the TR-8S (US {s.rom - t8k.USER_TONE + 1}): no new memory\nNo preview'
         else:
             info = 'Built-in sound · no memory\n'
         return s.name or '— empty —', info, DIM, '', DIM

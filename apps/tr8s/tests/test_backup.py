@@ -58,7 +58,7 @@ def show_backup(path, bad, stereo):
 
 
 def check_built_in(kits):
-    # a kit of built-in sounds only: a project under its own name, no code and no kit file, and sent as it was
+    # a kit of built-in sounds only: a project under its own name, no code, and sent as it was
     pick(kits[0])
     assert 'press Audition' in ui.said.cget('text') and 'edit' in ui.kit_bar.dead and 'add' not in ui.kit_bar.dead
     ui.edit_picked()

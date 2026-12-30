@@ -20,7 +20,7 @@ SLOT_KEYS = ('name', 'rom', 'src', 'type', 'mono', 'lo', 'fit', 'start', 'end', 
 
 
 class Slot:
-    """One pad. `audio` is never modified; everything else is applied on export (non-destructive)."""
+    """One pad. `audio` is never modified; everything else is applied to what goes to the TR-8S (non-destructive)."""
 
     def __init__(self):
         self.clear()

@@ -24,6 +24,7 @@ import config  # noqa: E402
 from kits import trash  # noqa: E402
 from sound import dsp  # noqa: E402
 from tr8s import backup, t8k  # noqa: E402
+import kit_files  # noqa: E402
 from window import quiet  # noqa: E402
 
 quiet.hide()
@@ -46,7 +47,7 @@ else:
     src = os.path.join(tmp, 'made up.t8k')
     noise = np.random.default_rng(1).integers(-9000, 9000, (5000, 1), dtype='<i2')
     noise[-1] = 0  # ends on the zero line, like the TR-8S's own samples: must pass through bit for bit
-    t8k.write(src, 'made up', [(f'smp{i}', noise, 44100) for i in range(11)], kit=bytes(1312))
+    kit_files.write(src, 'made up', [(f'smp{i}', noise, 44100) for i in range(11)], kit=bytes(1312))
 name, slots, meta = t8k.read(src)
 open(config.KIT_PARAMS, 'wb').write(meta['kit'])
 
@@ -84,7 +85,7 @@ def all_files(folder):
 
 def make_backup(path, kits):
     """A TR-8S backup with these kits: {slot: (name, tone ids)}; user sample 624 is stereo, 625 mono."""
-    chunk = lambda tag, body: b''.join(t8k._chunk(tag, 1, 1, body))
+    chunk = lambda tag, body: b''.join(kit_files.chunk(tag, 1, 1, body))
     kit = bytearray(b'----'.ljust(16).ljust(t8k.KIT_SIZE, b'\1') * backup.KITS)
     for k, (name, tones) in kits.items():
         one = bytearray(t8k.kit_body('X', tones, [k % 11] * 11, bytes(range(256)) * 5 + bytes(32)))

@@ -76,7 +76,7 @@ class KitList(TreeList):
             self.said.pack_forget()
 
     def chips_fill(self):
-        chips = [(MY_KITS, f'{MY_KITS} {sum(not self.is_spares(k) for k in self.my_kits())}'), (SONGS, f'Songs {len(self.shelf.by_slot())}')]
+        chips = [(MY_KITS, f'{MY_KITS} {len(self.my_kits())}'), (SONGS, f'Songs {len(self.shelf.by_slot())}')]
         if os.path.exists(config.FACTORY):
             chips.append((FACTORY, FACTORY))
         self.fill_chips([*chips, (BACKUPS, BACKUPS)])
@@ -97,24 +97,16 @@ class KitList(TreeList):
         return keep.library(config.KITS_DIR)
 
     def fill_kits(self, words):
-        """The kits, and under each one the kits of its spare sounds."""
-        on, there, rows = self.kits_on_tr8s(), self.app.sent.there(self.app.mem.state), {}
+        on, there = self.kits_on_tr8s(), self.app.sent.there(self.app.mem.state)
         for kit in self.my_kits():
             if not self.matches_words(f'{kit.name} {" ".join(kit.tags)}', words):
                 continue
-            code = kit.name.partition('+ ')[0] if self.is_spares(kit) else None
-            parent = rows.get(code, '')
             text, tag = self.status(kit, there, on)
-            row = self.tree.insert(parent, 'end', iid=f'{self.KIT}{kit.path}', text='  ·  '.join([kit.name, *([', '.join(kit.tags)] if kit.tags else [])]),
-                                   values=(text,), tags=tag)
-            rows.setdefault(kit.name.partition(' ')[0], row)
+            name = '  ·  '.join([kit.name, *([', '.join(kit.tags)] if kit.tags else [])])
+            self.tree.insert('', 'end', iid=f'{self.KIT}{kit.path}', text=name, values=(text,), tags=tag)
         if not self.tree.get_children():
             self.tree.insert('', 'end', iid='d:none', text='No matching kits' if words else
                              'No kits yet: make one in Build, then Add to library')
-
-    @staticmethod
-    def is_spares(kit):
-        return '+ ' in kit.name
 
     @staticmethod
     def status(kit, there, on):

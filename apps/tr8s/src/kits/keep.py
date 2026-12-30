@@ -2,11 +2,9 @@
 No window code.
 
 The TR-8S has one list of samples for all kits and doesn't record which kit a sample came from, so the names carry the
-kit's code: '808C1 BD DECAY' is on a pad, '808C1+ COWBELL' is a spare (a sound of the kit folder that is not). A kit of
-built-in sounds only has no code: it is kept as a project under its own name."""
+kit's code: '808C1 BD DECAY'. A kit without samples of the user's has no code: it is kept under its own name."""
 import contextlib
 import functools
-import itertools
 import json
 import os
 import re
@@ -14,23 +12,21 @@ import zipfile
 from typing import NamedTuple
 
 from config import PROJ_EXT
-from kits import sounds
 from sound.dsp import safe
 from tr8s import t8k
 
 # folders that older versions sorted the kits into
 OLD_GROUPS = ['1 Clean machines', '2 Processed machines', '3 Real drums', '4 Everything else']
-FOR_SD = 'For SD card'  # the files to copy to the card's EXPORT/KIT
 DRAFTS = 'Drafts'  # kits that are being built
 APART = {'Kit samples', DRAFTS, 'Songs'}  # the app's own folders of other things
-NAME_MAX, CODE_MAX = 16, 7  # names on the TR-8S; a code leaves room for a sound after it, with its + and space
+NAME_MAX, CODE_MAX = 16, 7  # names on the TR-8S; a code leaves room for a sound after it
 # words of a pack's name that say nothing about it
 PLAIN = {'from', 'mars', 'the', 'and', 'kit', 'kits', 'wav', 'samples'}
 
 
 class Kept(NamedTuple):
     """What a kit is in the library. title: the kit's name on the TR-8S, starting with its code.
-    code '': a kit of built-in sounds only."""
+    code '': a kit without samples of the user's."""
     code: str
     title: str
 
@@ -113,9 +109,6 @@ class Names:
     def pad(self, name):
         return self.unlike(f'{self.code} ', name)
 
-    def spare(self, name):
-        return self.unlike(f'{self.code}+ ', name)
-
     def unlike(self, start, name):
         room = NAME_MAX - len(start)
         text = self.short(name, room)
@@ -142,17 +135,6 @@ def numbered(text, n, room):
     return f'{text[:room - len(str(n)) - 1].strip()}-{n}' if short[-1:].isdigit() else f'{short}{n}'
 
 
-# ---- spares ----
-
-def spare_kits(files):
-    """The spare sounds as kits: a list of {pad: path}, each sound on the pad that suits it best."""
-    left, kits = list(files), []
-    while left:
-        kits.append(sounds.place(left, all_of_them=True))
-        left = [f for f in left if f not in kits[-1].values()]
-    return kits
-
-
 # ---- files ----
 
 class Found(NamedTuple):
@@ -163,21 +145,11 @@ class Found(NamedTuple):
 
 
 def library(folder):
-    """The kits in the library: the projects, and the kit files that have none, such as those of the spares."""
-    paths = list(kit_paths(folder))
-    projects = [Found(name, path, code_and_tags(path)[1]) for name, ending, path in paths if ending == PROJ_EXT]
-    names = {p.name for p in projects}
-    others = [Found(name, path) for name, ending, path in paths if ending == '.t8k' and name not in names]
-    return sorted(projects + others, key=lambda k: (k.name.upper(), k.path))
-
-
-def kit_paths(folder):
-    """(name, ending, path) of every file in the library, without the app's own folders of other things."""
-    for d, inside, files in os.walk(folder):
-        if d == folder:
-            inside[:] = [i for i in inside if i not in APART]
-        for name, ending in map(os.path.splitext, files):
-            yield name, ending, os.path.join(d, name + ending)
+    """The kits in the library: the projects in its folder, but not those in the app's own folders of other things."""
+    paths = [os.path.join(d, name) for d, _, files in os.walk(folder) if not APART & {*os.path.relpath(d, folder).split(os.sep)}
+             for name in files if name.endswith(PROJ_EXT)]
+    kits = [Found(os.path.basename(path)[:-len(PROJ_EXT)], path, code_and_tags(path)[1]) for path in paths]
+    return sorted(kits, key=lambda k: (k.name.upper(), k.path))
 
 
 def leave_groups(folder):
@@ -185,9 +157,7 @@ def leave_groups(folder):
     is one of its name already. Returns [(old path, new path), ...]."""
     moved = []
     for group in OLD_GROUPS:
-        for inside in (FOR_SD, ''):
-            old, new = os.path.join(folder, group, inside), os.path.join(folder, inside)
-            moved += move_files(os.path.normpath(old), os.path.normpath(new))
+        moved += move_files(os.path.join(folder, group), folder)
     return moved
 
 
@@ -200,7 +170,7 @@ def move_files(old, new):
         os.makedirs(new, exist_ok=True)
         for name in sorted(os.listdir(old)):
             there = os.path.join(new, name)
-            if name.endswith((PROJ_EXT, '.t8k', '.txt')) and not os.path.exists(there):
+            if name.endswith(PROJ_EXT) and not os.path.exists(there):
                 os.rename(os.path.join(old, name), there)
                 moved.append((os.path.join(old, name), there))
         if os.listdir(old) == ['.DS_Store']:  # the Finder's
@@ -240,57 +210,8 @@ def project_file(folder, kept, ending):
     return os.path.join(folder, safe(kept.title) + ending)
 
 
-def kit_file(folder, kept):
-    return os.path.join(folder, FOR_SD, f'{kept.title}.t8k')
-
-
-def spares_title(kept, n):
-    return f'{kept.code}+ SPARES' + (f' {n + 1}' if n else '')
-
-
-def spares_file(folder, kept, n):
-    return os.path.join(folder, FOR_SD, f'{spares_title(kept, n)}.t8k')
-
-
-def files_of(path):
-    """All files of a kit in the library: its project, its kit file and its spares. For a kit file: just that one."""
-    stem, ending = os.path.splitext(path)
-    kits = [path]
-    if ending == PROJ_EXT:
-        kits.append(os.path.join(os.path.dirname(path), FOR_SD, os.path.basename(stem) + '.t8k'))
-        kits += spares_of(path)
-    files = [f for kit in kits for f in (kit, os.path.splitext(kit)[0] + '.txt')]
-    return [f for f in files if os.path.exists(f)]
-
-
-def spares_of(path):
-    """The kit files with the spares of a project, unless another project has its code too."""
-    folder, code = os.path.dirname(path), code_and_tags(path)[0]
-    same = [p for _, ending, p in kit_paths(folder) if ending == PROJ_EXT and code_and_tags(p)[0] == code]
-    if not code or len(same) > 1:
-        return []
-    paths = (spares_file(folder, Kept(code, ''), n) for n in itertools.count())
-    return list(itertools.takewhile(os.path.exists, paths))
-
-
 def remove_old(folder, kept, new):
-    """A kit has another name: remove its files of before, now that the new ones are there."""
-    if project_file(folder, kept, PROJ_EXT) != project_file(folder, new, PROJ_EXT):
-        remove_kit(kit_file(folder, kept))
-        remove_kit(project_file(folder, kept, PROJ_EXT))
-
-
-def write_kit(path, name, pads, **settings):
-    """Write a kit file aside first, so that a failed save leaves the kit file that was there."""
-    aside = os.path.splitext(path)[0] + '.part.t8k'
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    t8k.write(aside, name, pads, **settings)
-    for ending in ('.t8k', '.txt'):
-        os.replace(os.path.splitext(aside)[0] + ending, os.path.splitext(path)[0] + ending)
-
-
-def remove_kit(path):
-    """Remove a kit file and its .txt, or a project."""
-    for file in (path, os.path.splitext(path)[0] + '.txt'):
-        if os.path.exists(file):
-            os.remove(file)
+    """A kit has another name: remove its project of before, now that the new one is there."""
+    old = project_file(folder, kept, PROJ_EXT)
+    if old != project_file(folder, new, PROJ_EXT) and os.path.exists(old):
+        os.remove(old)

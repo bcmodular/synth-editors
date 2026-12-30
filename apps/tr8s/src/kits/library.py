@@ -267,17 +267,6 @@ def _named(parts, kinds):
     return any(KIT_NAME.search(p) for p in parts[-2:]) and kinds & set(sounds.DRUMS)
 
 
-SAMPLE_ROOT_MAX = 256  # TR-8S manual: up to 256 loose files directly in ROLAND\TR-8S\SAMPLE
-
-
-def sd_root(d):
-    """The ROLAND\\TR-8S folder for a folder the user picked (the card, ROLAND, or TR-8S itself), or None."""
-    for root in (os.path.join(d, 'ROLAND', 'TR-8S'), os.path.join(d, 'TR-8S'), d):
-        if os.path.basename(os.path.normpath(root)).upper() == 'TR-8S' and os.path.isdir(root):
-            return os.path.normpath(root)
-    return None
-
-
 class Uploads:
     """Which library files are on the TR-8S and with which pad settings: one entry per version sent (the TR-8S
     stores a sample again if any marker, fade or other setting differs). Checked against the live state, so a

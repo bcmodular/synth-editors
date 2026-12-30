@@ -15,7 +15,7 @@ class Playing(Exception):
 
 
 def save_kit_params(params):
-    """Keep these kit settings as the base of new kit files (written aside first: never half a file)."""
+    """Keep these kit settings as the base of new kits (written aside first: never half a file)."""
     if len(params) != t8k.KIT_SIZE:
         raise ValueError('Not the settings of a TR-8S kit')
     os.makedirs(os.path.dirname(config.KIT_PARAMS), exist_ok=True)

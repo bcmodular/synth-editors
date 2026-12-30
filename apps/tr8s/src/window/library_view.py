@@ -10,7 +10,7 @@ from config import APP, PROJ_EXT
 from actions.listening import BUILD
 from kits import keep, pad_kit, trash
 from tr8s import t8k
-from window.add_window import add_kit, save_again
+from window.add_window import add_kit
 from window.device import base_params, read_device
 from window.kit_list import KitList, MY_KITS
 from window.kit_strip import KitStrip
@@ -35,8 +35,8 @@ class LibraryView:
         self.map_bar.add('KIT SLOTS ON THE TR-8S', fg=DIM, font='small_bold')
         self.map_bar.add('', key='slot', gap=px(12))
         self.map_bar.add('Read TR-8S (USB)', lambda: read_device(self, self.root), gap=px(12))
+        self.map_bar.add('Base kit ▾', self.base_menu)
         self.add_memory_bar(right)  # at the bottom: packed before the map, which gets what is left
-        self.add_sd_bar(right)
         self.slot_map = SlotMap(right, self)
         self.slot_map.pack(fill='both', expand=True)
         self.library = KitList(panes, self, backups)
@@ -114,7 +114,6 @@ class LibraryView:
         self.kit_bar.say('send', 'Send to TR-8S' if slot is None else f'Send to {self.slot_map.text(slot).split()[0]}')
         self.map_bar.say('slot', 'Drag a kit onto a slot, or click a slot and press Send' if slot is None else
                          self.slot_map.text(slot))
-        self.sd_bar.enable('sd', bool(kit and kit.sampled()))
         self.show_where()
         self.show_strip()
         self.show_memory()
@@ -149,7 +148,7 @@ class LibraryView:
 
     def save_outputs(self, kit):
         try:
-            save_again(kit)
+            kit.write(kit.source)
         except (OSError, ValueError) as ex:
             messagebox.showerror(APP, f'The outputs could not be saved:\n{ex}')
         self.library.fill()
@@ -176,18 +175,17 @@ class LibraryView:
             self.library.pick(MY_KITS)
 
     def delete_kits(self):
-        """Move the selected kits of the user's own to the Trash, with their kit files and spares."""
+        """Move the selected kits of the user's own to the Trash."""
         kits = self.library.selected_kits()
         if not kits:
             return messagebox.showinfo(APP, 'Select the kits to delete first.')
-        files = list(dict.fromkeys(f for kit in kits for f in keep.files_of(kit)))
-        if not messagebox.askyesno(APP, delete_question(kits, files), icon='warning', default='no'):
+        if not messagebox.askyesno(APP, delete_question(kits), icon='warning', default='no'):
             return
         try:
-            trash.throw_away(files)
+            trash.throw_away(kits)
         except (OSError, subprocess.SubprocessError) as ex:
             messagebox.showerror(APP, f'Not everything could be deleted:\n{ex}')
-        self.forget_deleted([f for f in files if not os.path.exists(f)])
+        self.forget_deleted([f for f in kits if not os.path.exists(f)])
 
     def forget_deleted(self, files):
         self.sent.forget(files)
@@ -207,16 +205,10 @@ class LibraryView:
         else:
             self.send_kit(kit, slot)
 
-    def export_picked(self):
-        kit = self.picked_now()
-        if kit:
-            self.export_sd(kit)
 
-
-def delete_question(kits, files):
+def delete_question(kits):
     names = [os.path.splitext(os.path.basename(kit))[0] for kit in kits]
     what = f'"{names[0]}"' if len(names) == 1 else f'these {len(names)} kits'
     listed = '' if len(names) == 1 else '\n' + '\n'.join(names[:10]) + ('\n…' if len(names) > 10 else '')
     ask = f'Move {what} to the Trash?' if trash.there() else f'Delete {what} for good? This cannot be undone.'
-    more = '\n\nThe kit file and spares go too.' if any(f.endswith('.t8k') and f not in kits for f in files) else ''
-    return f'{ask}{listed}{more}\n\nYour samples stay, and so does what is on the TR-8S.'
+    return f'{ask}{listed}\n\nYour samples stay, and so does what is on the TR-8S.'

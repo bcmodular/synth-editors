@@ -16,17 +16,6 @@ TR8S_CATEGORY = {k: t8k.CATEGORIES.index(v) for k, v in dict(
 
 
 class Sending:
-    @staticmethod
-    def cannot_be_file(kit):
-        """Why this kit cannot be a kit file, or None. (Over USB it may consist of the TR-8S's own sounds only.)"""
-        if any(s.on_tr8s() for s in kit.slots):
-            return ('Some pads use a sample that is only on the TR-8S. Such a kit can be sent over USB, but a kit file '
-                    'cannot point at samples already on the TR-8S.')
-        if not kit.sampled():
-            # hardware test: a .t8k without audio gives "Read Error!" and leaves the TR-8S unable to write the card
-            return ('Add at least one sample: the TR-8S cannot read a kit file that has only built-in sounds. Build '
-                    'that kit on the TR-8S itself.')
-
     def to_shrink(self, kit, free):
         """The pads that must go to 22.05 kHz for the kit to fit in the TR-8S's `free` bytes; None if even that is not
         enough."""
@@ -48,7 +37,7 @@ class Sending:
 
     @staticmethod
     def fits(sizes, free):
-        """The kit file is limited by raw size; the TR-8S memory by whole 128 KB blocks per sample."""
+        """A kit is limited by raw size; the TR-8S memory by whole 128 KB blocks per sample."""
         return sum(sizes) <= KIT_MAX and sum(map(lib.cost, sizes)) <= free
 
     def shrink(self, kit, down):
@@ -68,12 +57,8 @@ class Sending:
         """Say why there is no kit. Returns None: the dialog's own answer, 'ok', would pass for a kit."""
         messagebox.showerror(APP, why)
 
-    def build(self, kit, usb=False):
-        """Checks TR-8S limits, offers 22.05 kHz only for pads that must shrink. Returns (kit name, t8k slots) or None.
-        usb: the kit goes over USB, not as a file."""
-        why = None if usb else self.cannot_be_file(kit)
-        if why:
-            return self.refuse(why)
+    def build(self, kit):
+        """Checks TR-8S limits, offers 22.05 kHz only for pads that must shrink. Returns (kit name, its sounds) or None."""
         others, n_others, _, k_others = self.mem.usage()
         if n_others + len(kit.entries()) > lib.DEVICE_SAMPLES or k_others + 1 > lib.DEVICE_KITS:
             return self.refuse(f'The TR-8S would go over {lib.DEVICE_SAMPLES} samples or '
@@ -82,7 +67,7 @@ class Sending:
         free = lib.DEVICE_SECONDS * lib.BYTES_PER_SECOND - others
         down = self.to_shrink(kit, free)
         if down is None:
-            return self.refuse(f'The kit does not fit (4 MB per pad, 12 MB per kit file, '
+            return self.refuse(f'The kit does not fit (4 MB per pad, 12 MB per kit, '
                                f'{free / lib.BYTES_PER_SECOND:.1f} s free on the TR-8S) even at 22.05 kHz.\n'
                                'Turn on Fit or Mono for long pads, move the end marker, or free memory '
                                'in TR-8S memory → Details.')
@@ -96,7 +81,7 @@ class Sending:
         state = read_device(self, self.root)
         if not state or not self.may_send(kit, slot, state):
             return
-        built = self.build(kit, usb=True)
+        built = self.build(kit)
         if not built:
             return
         name, pads = built

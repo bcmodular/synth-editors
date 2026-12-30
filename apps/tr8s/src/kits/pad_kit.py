@@ -60,10 +60,6 @@ class PadKit:
         """What goes to the TR-8S for each pad: (name, audio, rate), or (name, number, None) for a sound that is there."""
         return [rendered(i, s) for i, s in enumerate(self.slots)]
 
-    def file_settings(self, base):
-        """What a kit file needs beside the sounds (t8k.write)."""
-        return {**{k: v for k, v in self.meta.items() if k not in ('outputs', 'tags')}, 'kit': self.settings(base)}
-
     def body(self):
         """The kit as the TR-8S holds it, for one of built-in sounds only."""
         tones = [rom[0] if s.rom is None else s.rom for s, rom in zip(self.slots, t8k.DEFAULT_ROM)]
@@ -76,7 +72,7 @@ class PadKit:
         b64 = lambda b: base64.b64encode(b).decode() if b else None
         doc = dict(version=2, name=self.name, colors=self.meta['colors'], outputs=self.meta.get('outputs'),
                    kit=b64(self.meta.get('kit')), devid=b64(self.meta.get('devid')), base=self.meta.get('base'),
-                   kept=self.kept, kit_files=self.files,  # the kit folder it came from: for Shuffle and the spares
+                   kept=self.kept, kit_files=self.files,  # the kit folder it came from: for Shuffle
                    slots=[{k: getattr(s, k) for k in SLOT_KEYS} for s in self.slots])
         if self.meta.get('tags'):
             doc['tags'] = self.meta['tags']

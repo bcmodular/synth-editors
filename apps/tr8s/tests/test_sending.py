@@ -1,16 +1,15 @@
-"""Making a kit fit, the SD card, the base kit, projects, and what is on the TR-8S already."""
-import hashlib
+"""Making a kit fit, the base kit, projects, and what is on the TR-8S already."""
 import math
 import os
 from collections import Counter
 from tkinter import filedialog, messagebox
 
 import numpy as np
-import soundfile as sf
 
-from bench import device_state, make_pack, meta, rng, src, tmp  # first: it sets the paths
+from bench import device_state, make_pack, meta, src, tmp  # first: it sets the paths
 from the_app import root, ui
 import config
+import kit_files
 from kits import slot
 from kits import library as lib
 from tr8s import t8k
@@ -76,56 +75,12 @@ def check_memory():
     errors.clear()
 
 
-def check_export():
-    # SD export from real source files living in the SAMPLE folder itself (worst case):
-    # originals untouched, kit audio == exported WAVs, files flat in EXPORT\KIT and SAMPLE
-    tr = os.path.join(tmp, 'card', 'ROLAND', 'TR-8S')  # real card layout
-    kd, sd = os.path.join(tr, 'EXPORT', 'KIT'), os.path.join(tr, 'SAMPLE')
-    os.makedirs(sd)  # EXPORT\KIT is created by the export
-    srcs = []
-    for i in range(11):
-        p = os.path.join(sd, f'src{i}.wav')
-        sf.write(p, rng.uniform(-0.5, 0.5, (4410 * (i + 1), 2)), 48000, subtype='PCM_24')
-        srcs.append(p)
-    before = digests(srcs)
-    for s in ui.slots:
-        s.clear()
-    ui.assign(srcs)
-    for s in ui.slots:  # heavy processing on every pad
-        s.mono, s.fit, s.norm, s.gain, s.fade_in, s.fade_out, s.hpf, s.start = True, True, True, -3.0, 5, 50, 100.0, 50
-    ui.slots[3].lo = True
-    assert lib.sd_root(os.path.join(tmp, 'card')) == tr and lib.sd_root(tmp) is None
-    ui.sd_dir.set(os.path.join(tmp, 'card'))  # picking the card itself is enough
-    ui.name.set('sd test')
-    assert not ui.save_wavs  # default: only the kit (it carries its own audio)
-    ui.export_sd(ui.on_pads())
-    assert not errors, errors
-    assert sorted(os.listdir(kd)) == ['sd test.t8k', 'sd test.txt'] and len(os.listdir(sd)) == 11  # just the sources
-    ui.save_wavs = True
-    ui.export_sd(ui.on_pads())  # overwrite question answered yes by the stub
-    assert not errors, errors
-    outs = sorted(f for f in os.listdir(sd) if f.startswith('sd test_'))
-    assert len(outs) == 11 and not any(os.path.isdir(os.path.join(sd, f)) for f in os.listdir(sd))
-    _, kslots, _ = t8k.read(os.path.join(kd, 'sd test.t8k'))
-    for i, (sname, x, rate) in enumerate(kslots):
-        w, wr = sf.read(os.path.join(sd, f'sd test_{t8k.SLOTS[i]}_{sname.lower()}.wav'), dtype='int16', always_2d=True)
-        assert wr == rate and np.array_equal(w, x), f'pad {i}: kit and WAV differ'
-    assert kslots[3][2] == 22050
-    assert digests(srcs) == before, 'original samples were modified'
-    return sd, outs[0], srcs, before
-
-
 def check_no_samples():
-    # a kit without any sample is refused (the TR-8S cannot read it): by the app and by the writer
-    try:
-        t8k.write(os.path.join(tmp, 'none.t8k'), 'none', [(n, t, None) for t, n in t8k.DEFAULT_ROM], kit=meta['kit'])
-        raise AssertionError('kit without samples was written')
-    except ValueError:
-        pass
+    # a kit without any sample is all built-in sounds
     kept = [(s.name, s.audio) for s in ui.slots]
     for s in ui.slots:
         s.clear()
-    assert ui.build(ui.on_pads()) is None and 'at least one sample' in errors[-1][1]
+    assert ui.build(ui.on_pads())[1] == [(n, t, None) for t, n in t8k.DEFAULT_ROM]
     for s, (nm, a) in zip(ui.slots, kept):
         if a is not None:
             s.set(nm, a)
@@ -138,34 +93,13 @@ def check_empty_pads():
     name, out_slots = ui.build(ui.on_pads())
     assert out_slots[2] == ('909 Low Tom', 33, None) and out_slots[9] == ('909 Crash Cymbal', 40, None)
     assert len(ui.on_pads().entries()) == 9
-    t8k.write(os.path.join(tmp, 'rom.t8k'), name, out_slots, kit=meta['kit'])
+    kit_files.write(os.path.join(tmp, 'rom.t8k'), name, out_slots, kit=meta['kit'])
     _, rs, _ = t8k.read(os.path.join(tmp, 'rom.t8k'))
     assert rs[2][1] == 33 and rs[2][0] == '909 LOW TOM' and sum(1 for x in rs if x[2]) == 9  # 9 user samples in the file
 
 
-def check_own_original(card):
-    # re-using a previous export as a source, then re-exporting under the same names -> refused, file intact
-    sd, name, srcs, before = card
-    prev = os.path.join(sd, name)
-    prev_hash = hashlib.sha256(open(prev, 'rb').read()).hexdigest()
-    ui.assign([prev], 0)
-    ui.slots[0].name = 'src0'
-    ui.export_sd(ui.on_pads())
-    assert errors and 'original' in errors[-1][1] and digests(srcs) == before
-    assert hashlib.sha256(open(prev, 'rb').read()).hexdigest() == prev_hash
-
-    # the same original under a name that differs only in case: one file on a Mac or Windows disk, so also refused
-    if os.path.exists(prev.upper()):
-        errors.clear()
-        ui.assign([os.path.join(sd, os.path.basename(prev).upper())], 0)
-        ui.slots[0].name = 'src0'
-        ui.export_sd(ui.on_pads())
-        assert errors and 'original' in errors[-1][1]
-        assert hashlib.sha256(open(prev, 'rb').read()).hexdigest() == prev_hash
-
-
 def check_base_kit():
-    # base kit: its settings reach a new kit file; a damaged file is refused and leaves the old one in place
+    # base kit: its settings reach a new kit; a damaged file is refused and leaves the old one in place
     based = bytearray(range(256)) * 5 + bytearray(32)
     based[:16] = b'OUTPUTS'.ljust(16)
     own_kit = ui.meta.pop('kit', None)
@@ -183,10 +117,6 @@ def check_base_kit():
     kit_wide = [i for i in range(16, t8k.INST_OFS) if not t8k.COLOR_OFS <= i < t8k.COLOR_OFS + 11]
     assert all(body[i] == based[i] for i in kit_wide)  # outputs, effects...: everything outside the pads and colors
     return own_kit
-
-
-def digests(paths):
-    return [hashlib.sha256(open(p, 'rb').read()).hexdigest() for p in paths]
 
 
 class FakeDevice:
@@ -295,11 +225,11 @@ def check_known_samples():
 
 
 def check_only_there():
-    # a pad that plays a sample which is only on the TR-8S (in copied songs): USB only, no new memory
+    # a pad that plays a sample which is only on the TR-8S (in copied songs): no new memory
     ui.slots[9].name, ui.slots[9].rom = 'K1', 650
     ui.refresh()
-    assert 'USB' in ui.pads[9]['texts'][1]
-    assert ui.build(ui.on_pads()) is None and 'over USB' in errors[-1][1]  # a kit file cannot point at TR-8S samples
+    assert 'no new memory' in ui.pads[9]['texts'][1]
+    assert ui.build(ui.on_pads())[1][9] == ('K1', 650, None)
     ui.slots[9].clear()
     ui.browser.rescan()
     ui.mem.state = None
@@ -308,10 +238,8 @@ def check_only_there():
 check_fit()
 check_pack()
 check_memory()
-card = check_export()
 check_no_samples()
 check_empty_pads()
-check_own_original(card)
 own_kit = check_base_kit()
 check_base_from_device()
 check_progress_shown(own_kit)

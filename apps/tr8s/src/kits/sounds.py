@@ -145,7 +145,7 @@ def height(path):
     return None
 
 
-def _wishes(all_of_them):
+def _wishes():
     """(pad, does this (path, type) suit it?) in the order the pads are filled."""
     for pad in HEIGHTS:
         yield pad, lambda x, pad=pad: x[1] == 'Tom' and height(x[0]) == pad
@@ -155,16 +155,16 @@ def _wishes(all_of_them):
         for kind in kinds:
             yield pad, lambda x, kind=kind: x[1] == kind
     for pad in t8k.SLOTS:
-        yield pad, lambda x: all_of_them or x[1] in ANYWHERE
+        yield pad, lambda x: x[1] in ANYWHERE
 
 
-def place(paths, free=None, all_of_them=False):
+def place(paths, free=None):
     """Spread samples over the pads by type: {pad index: path}. Each pad first gets its own type, then a stand-in,
     then whatever is left that can go anywhere. A kit with more sounds than pads leaves some out. free: only these
-    pads; all_of_them: spare kicks and hats fill the last pads too."""
+    pads."""
     left, pads = [(p, categorize(p)) for p in paths], {}
     to_fill = set(range(len(t8k.SLOTS)) if free is None else free)
-    for pad, suits in _wishes(all_of_them):
+    for pad, suits in _wishes():
         i = t8k.SLOTS.index(pad)
         hit = next((x for x in left if suits(x)), None) if i in to_fill else None
         if hit:

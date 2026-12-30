@@ -33,12 +33,13 @@ from pads import KEYS, Pads
 from patterns import Patterns
 from rules import RULE_OF_THUMB, rules
 from sending import Sending
+from song_check import SongChecking
 from slot import KIT_MAX, Slot
 from trying import Trying
 from widgets import bind_touchpad, button, ButtonBar, Legend, wrap
 
 
-class App(Pads, Patterns, Trying, Files, Sending, Auditioning):
+class App(Pads, Patterns, Trying, Files, Sending, Auditioning, SongChecking):
     def __init__(self, root):
         cfg = self.load_settings()
         self.root, self.meta, self.dirty = root, {'colors': list(t8k.DEFAULT_COLORS)}, False
@@ -269,6 +270,7 @@ class App(Pads, Patterns, Trying, Files, Sending, Auditioning):
         if self.reading or not self.confirm_discard():
             return
         self.end_audition()
+        self.stop_songs()
         try:
             os.makedirs(os.path.dirname(config.SETTINGS), exist_ok=True)
             with open(config.SETTINGS, 'w', encoding='utf-8') as f:
@@ -351,5 +353,6 @@ if __name__ == '__main__':
         sys.exit(check())
     take_over_settings()
     root = TkinterDnD.Tk()
-    App(root)
+    ui = App(root)
+    root.after(1500, ui.check_songs)
     root.mainloop()

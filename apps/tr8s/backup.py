@@ -2,6 +2,8 @@
 
 A backup has the layout of a kit file (t8k.py) with another first word: the settings, 128 patterns, 128 kits, 1024
 tones (built-in ones too, by name), 1024 sample entries, and then the whole sample memory as one SMPL chunk."""
+import base64
+import json
 import os
 import re
 import struct
@@ -108,17 +110,39 @@ def kits(path):
     return [kit for kit in out if kit.name.strip('-')]
 
 
+def write_set(path, kits):
+    """Keep kits of built-in sounds as a set of their own, without the backup they are from."""
+    rows = [(k.slot, k.name, k.sounds, base64.b64encode(k.body).decode()) for k in kits if not k.own()]
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + '.tmp', 'w', encoding='utf-8') as f:
+        json.dump(rows, f)
+    os.replace(path + '.tmp', path)
+
+
+def read_set(path):
+    with open(path, encoding='utf-8') as f:
+        rows = [(slot, name, sounds, base64.b64decode(body)) for slot, name, sounds, body in json.load(f)]
+    return [Kit(path, slot, name, t8k.kit_tones(body), sounds, body) for slot, name, sounds, body in rows]
+
+
 def load(kit):
     """(name, slots, meta) of a kit, as t8k.read gives them for a kit file: the user's samples with their audio."""
+    if not kit.own():
+        return kit.name, [(name, t, None) for t, name in zip(kit.tones, kit.sounds)], settings(kit)
     with open(kit.path, 'rb') as f:
         chunks = _chunks(f)
         pcmt = _body(f, chunks[b'PCMT'])
         slots = [(name, *_sample(f, chunks[b'SMPL'], pcmt[t * PCMT_SIZE:])) if t >= t8k.USER_TONE else (name, t, None)
                  for t, name in zip(kit.tones, kit.sounds)]
+    return kit.name, slots, settings(kit)
+
+
+def settings(kit):
+    """What App.meta holds for this kit."""
     body = bytearray(kit.body)
     for i in kit.own():  # byte 4 is the TR-8S's own; 0 marks a pad that has its sample settings (t8k.kit_body keeps them)
         body[t8k.INST_OFS + i * t8k.INST_STRIDE + 4] = 0
-    return kit.name, slots, dict(kit=bytes(body), colors=t8k.kit_colors(body))
+    return dict(kit=bytes(body), colors=t8k.kit_colors(body))
 
 
 def _sample(f, memory, entry):

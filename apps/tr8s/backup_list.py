@@ -1,40 +1,57 @@
-"""The library's list of TR-8S backups and the kits in them, and hearing a kit of a list on the TR-8S (part of
-Browser)."""
+"""The library's lists of kits from a TR-8S: its backups, the factory set and the copies of its songs. And hearing a kit
+of a list on the TR-8S (part of Browser)."""
 import os
+import time
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
 import backup
+import config
+import songs
 from config import APP
 from files import kit_of
 from look import ACCENT, BG, F
 from widgets import ButtonBar, wrap
 
 BACKUPS = 'Backups'  # library filter: the kits in backups of a TR-8S
+FACTORY = 'Factory'  # library filter: the kits of the backup picked as factory set
+SONGS = 'Songs'  # library filter: copies of the song kits on the TR-8S
 
 
 class BackupList:
     BACKUP = 'backup:'  # tree id prefix of a kit in a backup: its slot (0-127), '|' and the backup's path
+    SONGS = SONGS
 
     def add_backup_bar(self, backups):
         """The buttons above the list, while it shows kits. backups: the files."""
         self.backups, self.backup_kits = list(backups), {}  # {file: its kits, or what is wrong with it}, once read
+        self.shelf, self.song_text = songs.Shelf(config.SONGS_DIR, config.SONGS_STATE), ''
+        self.shelf.scan()
         self.backup_box = tk.Frame(self, bg=BG)
         bar = self.backup_bar = ButtonBar(self.backup_box, BG)
         bar.pack(fill='x')
         self.said = wrap(tk.Label(self.backup_box, bg=BG, fg=ACCENT, font=F['small'], anchor='w', justify='left'))
 
-    def show_backup_bar(self, on, adding):
-        """on: the list shows kits that can be auditioned; adding: they are those of backups."""
+    def show_backup_bar(self, on):
+        """on: the list shows kits that can be auditioned."""
         self.backup_bar.clear()
-        if adding:
-            self.backup_bar.add('+ Backup…', self.add_backup)
+        for text, action in {BACKUPS: [('+ Backup…', self.add_backup), ('Use as factory set', self.use_as_factory)],
+                             SONGS: [('Check TR-8S now', self.app.check_songs)]}.get(self.type, []):
+            self.backup_bar.add(text, action)
         self.backup_bar.add('Audition on TR-8S', self.app.toggle_audition, key='audition')
         self.backup_bar.lay()
+        if not self.app.audition:
+            self.say(self.song_text if self.type == SONGS else '')
         if on:
             self.backup_box.pack(fill='x', pady=(0, 6), after=self.chips)
         else:
             self.backup_box.pack_forget()
+
+    def say_songs(self, text):
+        """What the check for changed song kits is doing. Shown in the Songs list, unless a kit is being auditioned."""
+        self.song_text = text
+        if self.type == SONGS and not self.app.audition:
+            self.say(text)
 
     def say(self, text):
         """What auditioning is doing, under its button."""
@@ -45,10 +62,12 @@ class BackupList:
             self.said.pack_forget()
 
     def backup(self, path):
-        """The kits in a backup, or a text that says why there are none."""
+        """The kits in a backup, the factory set or a copy of a song, or a text that says why there are none."""
+        if path in self.shelf.songs:
+            return [self.shelf.songs[path].kit]
         if path not in self.backup_kits:
             try:
-                self.backup_kits[path] = backup.kits(path)
+                self.backup_kits[path] = backup.read_set(path) if path == config.FACTORY else backup.kits(path)
             except OSError:
                 return 'not connected'  # not kept: its drive can come back
             except ValueError as ex:
@@ -71,6 +90,48 @@ class BackupList:
             for k in kits:
                 self.tree.insert(folder, 'end', iid=f'{self.BACKUP}{k.slot}|{path}', text=f'{k.slot + 1:03d}  {k.name}',
                                  values=('Kit', '', on.get(k.name, '')))
+
+    def kit_sets(self):
+        """The backups, and the factory set if there is one."""
+        return self.backups + ([config.FACTORY] if os.path.exists(config.FACTORY) else [])
+
+    def use_as_factory(self):
+        """Keep the kits of the selected backup as the factory set, in a list of their own, and take it off this one."""
+        path = self.selected_path()
+        kits = path and self.backup(path)
+        if not path or isinstance(kits, str):
+            return messagebox.showinfo(APP, 'Select a backup first: one made on a TR-8S with only its factory kits.')
+        backup.write_set(config.FACTORY, kits)
+        self.backup_kits.pop(config.FACTORY, None)
+        self.backups.remove(path)
+        self.pick(FACTORY)
+
+    def fill_factory(self, words):
+        on, kits = self.kits_on_tr8s(), self.backup(config.FACTORY)
+        if isinstance(kits, str):
+            return self.tree.insert('', 'end', iid='d:none', text=f'The factory set could not be read: {kits}')
+        for k in kits:
+            if self.matches_words(f'{k.name} {" ".join(k.sounds)}', words):
+                self.tree.insert('', 'end', iid=f'{self.BACKUP}{k.slot}|{k.path}', text=f'{k.slot + 1:03d}  {k.name}',
+                                 values=('Kit', '', on.get(k.name, '')))
+
+    def fill_songs(self, words):
+        """The newest copy from each kit slot, and inside it the earlier ones."""
+        self.shelf.scan()
+        for slot, copies in self.shelf.by_slot().items():
+            copies = [s for s in copies if self.matches_words(f'{songs.place(slot)} {s.kit.name} {" ".join(s.kit.sounds)}',
+                                                              words)]
+            parent = ''
+            for s in copies:
+                date = time.strftime('%d %b %H:%M', time.localtime(s.read))
+                row = self.tree.insert(parent, 'end', iid=f'{self.BACKUP}{slot}|{s.kit.path}',
+                                       text=f'{date}  {s.kit.name}' if parent else f'{songs.place(slot)}  {s.kit.name}',
+                                       values=('Kit', '', 'On TR-8S' if self.shelf.there(s) else
+                                               'Earlier' if parent else 'Only here'))
+                parent = parent or row
+        if not self.tree.get_children():
+            self.tree.insert('', 'end', iid='d:none', text='No matching songs' if words else
+                             'No songs yet: kits in banks 2-8 are copied here')
 
     @staticmethod
     def matches_words(text, words):
@@ -128,9 +189,14 @@ class BackupList:
         if wrong:
             messagebox.showerror(APP, 'Could not add:\n' + '\n'.join(wrong))
 
+    def selected_path(self, selected=None):
+        """The backup that the selected row is, or is in."""
+        selected = selected or self.tree.selection()
+        return next((p for p in self.backups if selected and selected[0].endswith(f'|{p}')), None)
+
     def remove_backup(self, selected):
         """Take the backup of the selected row off the list; its file stays."""
-        path = next((p for p in self.backups if selected and selected[0].endswith(f'|{p}')), None)
+        path = self.selected_path(selected)
         if not path:
             return messagebox.showinfo(APP, 'Select a backup to take off this list. Its file is not touched.')
         self.backups.remove(path)

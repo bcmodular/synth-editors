@@ -12,6 +12,7 @@ import soundfile as sf
 import backup
 import config
 import keep
+import songs
 import t8k
 from config import APP, PROJ_EXT
 from dsp import RATE, resample, safe
@@ -64,9 +65,10 @@ class Files:
                     os.path.splitext(os.path.basename(p))[0], os.path.basename(p))
 
     def open_backup(self, kit):
-        """Put a kit of a backup (backup.Kit) on the pads."""
+        """Put a kit of a backup, the factory set or the songs (backup.Kit) on the pads."""
+        load = songs.load if kit.path.endswith(songs.EXT) else backup.load
         if self.confirm_discard():
-            self.opened(lambda: self.show_kit(*backup.load(kit)), kit.name, kit.name)
+            self.opened(lambda: self.show_kit(*load(kit)), kit.name, kit.name)
 
     def opened(self, show, name, title):
         """Run show(), which puts a kit on the pads, and what follows it."""

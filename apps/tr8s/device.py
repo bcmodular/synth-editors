@@ -74,6 +74,8 @@ def on_device(app, parent, work, what):
     """Open the TR-8S over USB, run work(dev), read the whole machine back and keep that as the memory snapshot.
     Problems are reported, never raised. Returns the live state, or None."""
     app.end_audition()  # one at a time, and with the audition slot's own kit back in it
+    app.stop_songs()
+    app.busy = True
     parent.config(cursor='watch')
     parent.update_idletasks()
     try:
@@ -94,6 +96,7 @@ def on_device(app, parent, work, what):
         messagebox.showerror(APP, f'{what} over USB failed:\n{ex}', parent=parent)
         return None
     finally:
+        app.busy = False
         parent.config(cursor='')
     app.mem.update(state)
     app.refresh()

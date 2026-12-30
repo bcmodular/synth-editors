@@ -117,11 +117,13 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   there. Don't send, delete or optimise on it until the user has made a backup.
 - `backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one. Auditioning
   (`audition.py`) must never save on the TR-8S, and must give the spare slot its own kit back.
+- `songs.py` copies changed song kits from the TR-8S at the start (not yet tried there). It must only read, and never
+  delete or replace a copy. Never commit the factory set or a copy (`.tr8song`).
 - `package:local` packages it with its own script, `apps/tr8s/mac/package.py`: the Python and libraries of its `.venv`
   go into the bundle, started by `mac/launcher.c`. It takes the Python files git knows. The version is in both
   `package.json` and `config.py`.
 - `app.py` is the window; its `App` class is made of the parts in `pads.py`, `patterns.py`, `trying.py`, `files.py`,
-  `sending.py` and `audition.py`. Read paths as `config.NAME`, never `from config import NAME`: the self-test points them elsewhere.
+  `sending.py`, `audition.py` and `song_check.py`. Read paths as `config.NAME`, never `from config import NAME`: the self-test points them elsewhere.
 
 ## Conventions
 

@@ -16,7 +16,7 @@ import library as lib
 import preview
 import sounds
 import t8k
-from backup_list import BACKUPS, BackupList
+from backup_list import BACKUPS, FACTORY, SONGS, BackupList
 from config import APP, PROJ_EXT
 from dsp import EXTS, RATE
 from look import ACCENT, BG, DIM, F, UNUSED, USED, px
@@ -63,7 +63,7 @@ class Browser(tk.Frame, BackupList):
         self.chips.pack(fill='x', pady=6)
         Legend(self, BG, font='small',
                text='Click = preview · double-click / Enter = load into the selected pad · drag onto a pad · drop '
-                    'folders or files here to add them. Kit folders: a click puts the whole kit on the pads. Backups: double-click = open the kit. TR-8S column: {green} = used by a kit, {yellow} = on the '
+                    'folders or files here to add them. Kit folders: a click puts the whole kit on the pads. Songs, Factory, Backups: double-click = open the kit. TR-8S column: {green} = used by a kit, {yellow} = on the '
                     'TR-8S but in no kit.').pack(side='bottom', fill='x', pady=(4, 8))
         self.add_backup_bar(backups)
         button(self, 'Close all folders', self.close_all, font=F['small']).pack(side='bottom', anchor='w')
@@ -92,10 +92,11 @@ class Browser(tk.Frame, BackupList):
 
     def fit_columns(self, width):
         """Columns never show cut-off text: when the list is narrow, whole columns are hidden (Type first, then
-        TR-8S, then Length) and the names get the rest of the width. Backups only need the TR-8S column, and kit
+        TR-8S, then Length) and the names get the rest of the width. Lists from a TR-8S only need its column, and kit
         folders none: they are many levels deep."""
         rest, shown = width - px(110), []
-        columns = {BACKUPS: dict(dev=px(100)), KIT_FOLDERS: {}}.get(
+        dev = dict(dev=px(100))
+        columns = {SONGS: dev, FACTORY: dev, BACKUPS: dev, KIT_FOLDERS: {}}.get(
             self.type, dict(len=px(56), dev=px(100), type=px(70)))
         for col, w in columns.items():
             if w <= rest:
@@ -218,6 +219,9 @@ class Browser(tk.Frame, BackupList):
         chips.append((KITS, f'Kits {len(self.kits())}'))
         if self.lib.kits:
             chips.append((KIT_FOLDERS, f'Kit folders {len(self.lib.kits)}'))
+        chips.append((SONGS, f'Songs {len(self.shelf.by_slot())}'))
+        if os.path.exists(config.FACTORY):
+            chips.append((FACTORY, FACTORY))
         chips.append((BACKUPS, BACKUPS))
         self.chips.lit = {str(self.type)}
         for t, text in chips:
@@ -226,7 +230,7 @@ class Browser(tk.Frame, BackupList):
 
     def pick(self, t):
         self.type = t
-        self.show_backup_bar(t in (KITS, BACKUPS), t == BACKUPS)
+        self.show_backup_bar(t in (KITS, SONGS, FACTORY, BACKUPS))
         self.fit_columns(self.tree.winfo_width())
         self.chips_fill()
         self.fill()
@@ -253,9 +257,9 @@ class Browser(tk.Frame, BackupList):
                 out.setdefault(name, ([], []))[1].append(k['id'] + 1)
         return out
 
-    def fill_kits(self, q):
+    def fill_kits(self, words):
         for name, (paths, slots) in sorted(self.kits().items()):
-            if q and q not in name.lower():
+            if not self.matches_words(name, words):
                 continue
             where = ' · '.join((['Computer'] if paths else []) + ([f'TR-8S {", ".join(map(str, slots))}'] if slots else []))
             self.tree.insert('', 'end', iid=f'{self.KIT}{paths[0] if paths else name}', text=name,
@@ -286,12 +290,10 @@ class Browser(tk.Frame, BackupList):
         opened = self.opened()
         self.tree.delete(*self.tree.get_children())
         q = self.q.get().strip().lower()
-        if self.type == KITS:
-            self.fill_kits(q)
-        elif self.type == KIT_FOLDERS:
-            self.fill_kit_folders(q.split())
-        elif self.type == BACKUPS:
-            self.fill_backups(q.split())
+        lists = {KITS: self.fill_kits, KIT_FOLDERS: self.fill_kit_folders, SONGS: self.fill_songs,
+                 FACTORY: self.fill_factory, BACKUPS: self.fill_backups}
+        if self.type in lists:
+            lists[self.type](q.split())
         else:
             self.fill_samples(q)
         for iid in opened:

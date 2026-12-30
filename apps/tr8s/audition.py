@@ -179,6 +179,7 @@ class Auditioning:
         slot = state and self.spare_slot(state)
         if slot is None or not state:
             return
+        self.stop_songs()
         try:
             self.audition = self.spare_audition(slot, state['kits'][slot])
         except Exception as ex:

@@ -139,6 +139,11 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
   slot's own kit back the same way and checks it. Tried on a
   TR-8S: a kit that was not written is heard, and stays in the slot when other kits are picked there. Not known yet:
   whether switching the TR-8S off and on brings back the slot's saved kit.
+- **Songs:** (`songs.py`) gets the KIT data of slots 17–127, and the TONE and PCMT entries of the user samples in them. A
+  kit is new when a hash of those differs from the newest copy's. Left out of the hash: byte 4 of each pad and the
+  addresses of the samples, which the TR-8S changes by itself. Audio is read in 32 KB pieces, only for samples no earlier
+  copy has. No write command and no panel lock. Not yet tried on a TR-8S: reading audio this way, and whether edits that
+  are not saved on the TR-8S are in what it sends.
 - **Delete:** first re-points the pads of every kit that uses the samples to the built-in 909 tone for that pad (so
   no kit refers to a deleted sample), then deletes the samples.
 - **Optimize:** runs the TR-8S's own defragmentation and follows its progress.
@@ -171,6 +176,7 @@ recognized on the TR-8S.
 - that SD export leaves the source files untouched;
 - project save/load;
 - Keep: codes, names, the kit and spares files, keeping a kit again, and a kit of built-in sounds as just a project;
+- copies of song kits: what counts as changed, stopping halfway, and a TR-8S that plays; the factory set;
 - upload tracking and the "already on the TR-8S" warnings;
 - the keyboard shortcuts;
 - that empty pads fall back to ROM tones;

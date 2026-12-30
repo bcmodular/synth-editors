@@ -12,6 +12,7 @@ import os
 import struct
 import sys
 import tempfile
+import threading
 import time
 import zlib
 from tkinter import filedialog, messagebox, ttk
@@ -32,6 +33,7 @@ import library as lib
 import look
 import preview
 import slot
+import songs
 import sounds
 import t8k
 import waves
@@ -185,6 +187,8 @@ messagebox.showinfo = lambda *a, **k: None
 config.SETTINGS, config.MEMORY = os.path.join(tmp, 'settings.json'), os.path.join(tmp, 'live.json')  # never the user's
 config.UPLOADS = os.path.join(tmp, 'uploads.json')
 config.LIBRARY = os.path.join(tmp, 'library_index.jsonl')
+config.SONGS_STATE, config.FACTORY = os.path.join(tmp, 'songs.json'), os.path.join(tmp, 'factory.json')
+config.SONGS_DIR = os.path.join(tmp, 'songs')
 config.SETTINGS, real_settings = os.path.join(tmp, 'support', config.APP, 'settings.json'), config.SETTINGS
 os.makedirs(os.path.join(tmp, 'support', config.OLD_APP))
 for text in ('old', 'changed later'):  # the old app's settings are taken over once, and left where they are
@@ -1176,7 +1180,7 @@ def check_kept(kits, dev):
     assert 'could not be read' in b.said.cget('text')
     ui.audition.notes.stop()
     b.pick(browser.BACKUPS)
-    assert len(b.backup_bar.items) == 2
+    assert len(b.backup_bar.items) == 3
 
 
 def check_end(dev):
@@ -1210,6 +1214,130 @@ def check_cable(kits):
     assert SpareSlot.last.log[-1] == 'closed'
 
 
+class SongSlots:
+    """A TR-8S to copy songs from. It can only be read: anything else is an AttributeError."""
+    TR8SError = usb.TR8SError
+    is_playing = lambda self: self.playing
+    close = lambda self: None
+
+    def __init__(self, kits, sounds):
+        blank = bytes(kits[0].body[16:])
+        self.kits, self.asked, self.playing = [b'----'.ljust(16) + blank for _ in range(128)], [], False
+        self.tone, self.pcm, self.memory, at = {}, {}, b'', t8k.BASE
+        for t, x in zip((624, 625), sounds):
+            self.tone[t], self.pcm[t], data = t8k.sample_record(f'MINE {t}', x, 22050, at)
+            self.memory, at = self.memory + data, at + len(data)
+
+    def get_data(self, kind, index, size=None):
+        self.asked.append((kind, index))
+        if kind == 'sample':
+            return self.memory[index - t8k.BASE:][:size]
+        return bytes(dict(kit=self.kits, tone=self.tone, pcmTone=self.pcm)[kind][index])
+
+
+def look():
+    """Check the songs, and wait for it. Returns the new copies."""
+    before = set(ui.browser.shelf.songs)
+    ui.check_songs()
+    while ui.checking:
+        ui.checking.join()
+        ui.follow_songs()
+    new = [s.kit for path, s in ui.browser.shelf.songs.items() if path not in before]
+    return sorted((k.slot, k.name) for k in new)
+
+
+def check_songs(kits):
+    # stock kits are not songs until they change; a changed kit gets another copy; samples come along, and only once
+    sounds = [np.random.default_rng(k).integers(-9000, 9000, (30000, ch), dtype='int16') for k, ch in enumerate((2, 1))]
+    dev = SongSlots(kits, sounds)
+    dev.kits[2] = dev.kits[127] = kits[1].body  # the starters and the last pad are left out
+    dev.kits[16], dev.kits[17], dev.kits[40] = kits[0].body, kits[2].body, kits[1].body
+    usb.TR8S = lambda: dev
+    ui.browser.pick(browser.SONGS)
+    assert rows() == ['No songs yet: kits in banks 2-8 are copied here']
+    assert look() == [(40, 'Mine')] and rows() == ['3-09  Mine'] and 'New copies: 3-09 Mine.' in ui.browser.said.cget('text')
+    check_song_samples(kits, sounds)
+    dev.asked.clear()
+    assert look() == [] and 'No song kit has changed' in ui.browser.said.cget('text')
+    changed = bytearray(kits[2].body)
+    changed[:16], changed[300] = b'Nightbus'.ljust(16), changed[300] ^ 1
+    dev.kits[17], dev.kits[40] = bytes(changed), kits[1].body[:300] + b'\x7e' + kits[1].body[301:]
+    assert look() == [(17, 'Nightbus'), (40, 'Mine')] and not [a for a in dev.asked if a[0] == 'sample']
+    assert rows() == ['2-02  Nightbus', '3-09  Mine'] and len(ui.browser.shelf.by_slot()[40]) == 2
+    check_song_list(dev, bytes(changed))
+    check_song_stops(dev, kits)
+    usb.TR8S = real_device
+
+
+def check_song_samples(kits, sounds):
+    name, slots, meta = songs.load(ui.browser.shelf.by_slot()[40][0].kit)
+    assert all(np.array_equal(s[1], x) and s[2] == 22050 for s, x in zip(slots, sounds)) and slots[2] == ('909 Bass2', 27, None)
+    assert t8k.kit_body(name, kits[1].tones, meta['colors'], meta['kit'])[16:0x184] == kits[1].body[16:0x184]
+
+
+def check_song_list(dev, nightbus):
+    # opened as it was; no longer on the TR-8S: it stays here; what was seen is known at the next start
+    b = ui.browser
+    top = b.tree.get_children()
+    assert len(b.tree.get_children(top[1])) == 1 and b.tree.set(top[1], 'dev') == 'On TR-8S'
+    ui.dirty = False
+    b.tree.selection_set(top[0])
+    b.load(0)
+    body = t8k.kit_body(ui.name.get(), [s.rom for s in ui.slots], ui.meta['colors'], ui.meta['kit'])
+    assert body[16:] == nightbus[16:] and ui.name.get() == 'Nightbus'
+    dev.kits[17] = b'----'.ljust(16) + nightbus[16:]
+    assert look() == [] and b.tree.set(top[0], 'dev') == 'Only here'
+    again = songs.Shelf(config.SONGS_DIR, config.SONGS_STATE)
+    again.scan()
+    assert again.seen == b.shelf.seen and again.stock == b.shelf.stock and again.by_slot() == b.shelf.by_slot()
+    assert set(again.stock) == {16, 17}
+    open(os.path.join(config.SONGS_DIR, 'damaged' + songs.EXT), 'w').close()
+    b.fill()
+    assert len(rows()) == 2
+
+
+def check_song_stops(dev, kits):
+    # it plays, is not there, or is needed for something else: said in the list, and nothing half copied
+    said = lambda: ui.browser.song_text
+    dev.playing = True
+    assert look() == [] and 'Stop the TR-8S first' in said()
+    dev.playing = False
+    dev.kits[50] = kits[1].body[:16] + bytes(4) + kits[1].body[20:]
+    ending = threading.Event()
+    slow = dev.get_data
+    dev.get_data = lambda *a: ending.wait(0.01) or slow(*a)
+    ui.check_songs()
+    ui.stop_songs()
+    assert ui.checking is None and 'later' in said() and 50 not in ui.browser.shelf.by_slot()
+    ui.busy = True
+    ui.check_songs()
+    assert ui.checking is None
+    ui.busy, dev.get_data = False, slow
+    assert look() == [(50, 'Mine')] and not [f for f in os.listdir(config.SONGS_DIR) if f.endswith('.tmp')]
+    ui.root.after_cancel(ui.later)
+
+
+def check_factory(kits):
+    # a backup as factory set: its kits of built-in sounds have their own list, also when the backup is gone
+    b = ui.browser
+    b.pick(browser.BACKUPS)
+    path = b.backups[0]
+    b.tree.selection_set(f'd:backup|{path}')
+    b.use_as_factory()
+    os.rename(path, path + '.gone')
+    b.backup_kits.clear()
+    b.fill()
+    assert b.type == browser.FACTORY and b.backups == [] and rows() == ['003  Lain Is Gone', '010  Techno']
+    ui.dirty = False
+    b.tree.selection_set(b.tree.get_children()[0])
+    b.load(0)
+    assert ui.name.get() == 'Lain Is Gone' and ui.slots[10].name == 'WoodKick' and ui.meta['kit'] == kits[0].body
+    b.q.set('woodkick')
+    b.fill()
+    assert rows() == ['003  Lain Is Gone']
+    b.q.set('')
+
+
 keep_window.KeepWindow.ask = answer
 check_names()
 kept_as = check_files()
@@ -1219,6 +1347,8 @@ check_other()
 in_backup = check_backup()
 check_built_in(in_backup)
 check_audition(in_backup)
+check_songs(in_backup)
+check_factory(in_backup)
 config.KITS_DIR = kept_dir
 
 root.destroy()

@@ -76,6 +76,7 @@ memory you are using, so kits never fail to load because the memory is full.
   - keeps the kit after a power cycle.
 - **Save `.t8k` kit files** for the TR-8S SD card. You can also open and edit existing `.t8k` files, including kits
   exported from a TR-8S.
+- **Copies of your song kits.** At the start, kits in banks 2-8 that have changed are copied to the computer.
 - **Kits from your backups.** Add the backups your TR-8S made on its SD card, search their kits by name or sound, open one
   to change it or send it to a slot, or hear kits one after another on the TR-8S itself.
 - **Memory tracking.** After one USB read, the memory bar shows the TR-8S's real memory: samples, kits and free blocks.
@@ -315,10 +316,26 @@ reads them where they are; keep the `.txt` next to each one, as it names sounds 
 - **Double-click** a kit, or press **Enter**, to put it on the pads with all its settings. Then change what you like, and use
   **Send to TR-8S (USB)…**. Built-in sounds are silent in the app, because they are only on the TR-8S.
 - **− Remove** takes the selected backup off the list. Its file stays.
+- **Use as factory set** is for a backup made on a TR-8S with only its factory kits. Its kits move to a list of their own,
+  **Factory**, and are kept by the app, so they are there without the backup's drive. Kits that use samples are left out.
+
+## Copies of your song kits
+
+The **Songs** list holds copies of the kits in banks 2-8 of the TR-8S (kits 17–127; the last one, 128, is left for trying
+kits). When the app starts with a TR-8S connected and stopped, it reads those kits in the background and copies the ones
+that are new or have changed, with their samples. **Check TR-8S now** does it again. The TR-8S is only read.
+
+- A changed kit gets a new copy. The earlier ones stay, inside the newest: click its arrow. The app never deletes a copy.
+- **Double-click** a kit to put it on the pads, for example to send it back with **Send to TR-8S (USB)…**.
+- The TR-8S column says whether the copy is the same as the kit in that slot at the last check. **Only here**: that kit is
+  no longer in the slot.
+- At the first check, kits that are the same as one in your backups or the factory set are not taken as songs, until they
+  change. So add your backups first; without any, every kit in those banks is copied.
+- Patterns and system settings are not copied. For those, make a backup on the TR-8S.
 
 ### Hearing kits on the TR-8S
 
-This works in **Backups**, and in **Kits** for the ones of built-in sounds you kept.
+This works in **Backups**, **Factory**, **Songs** and **Kits**, for kits of built-in sounds.
 
 1. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
 2. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
@@ -395,6 +412,7 @@ during an upload, delete or optimize.
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, SD folder, library folders), the last TR-8S read, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
 | `Documents\TR-8S Kit Loader\` | Default folder for projects and kits. |
 | `Documents\TR-8S Kit Loader\<bank>\` | Kits saved with **Keep this kit…**: projects, and kit files in `For SD card`. |
+| `Documents\TR-8S Kit Loader\Songs\` | Copies of the song kits on the TR-8S (`.tr8song`): one file for each version of a kit, with its samples. |
 | `Documents\TR-8S Kit Loader\Kit samples\` | The samples of kits you opened, as WAV files, so the library can use them. |
 
 Nothing is sent anywhere except to your TR-8S over USB. The app never connects to the internet.
@@ -494,10 +512,11 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 
 | File | What it holds |
 |---|---|
-| `app.py` | The window. Its `App` class is made of the five parts below and `Auditioning` |
+| `app.py` | The window. Its `App` class is made of the five parts below, `Auditioning` and `SongChecking` |
 | `pads.py`, `patterns.py`, `trying.py`, `files.py`, `sending.py` | The pads on screen; playing patterns; loading samples, kit folders and Shuffle; opening and saving; kit files, USB and SD card |
 | `browser.py`, `editor.py`, `memory.py`, `rules.py` | The library, the sample editor, the TR-8S memory window and the rules window |
-| `backup.py`, `backup_list.py` | Reading TR-8S backups; their list in the library |
+| `backup.py`, `backup_list.py` | Reading TR-8S backups, and the factory set; the Backups, Factory and Songs lists |
+| `songs.py`, `song_check.py` | Copies of the song kits on the TR-8S; looking for changed ones in the background |
 | `audition.py` | Hearing the kits of a backup on the TR-8S: the spare slot, and patterns as MIDI notes |
 | `keep.py`, `keep_window.py` | Keeping a kit: codes, names and files; its window and saving |
 | `device.py` | Reading a connected TR-8S and picking one of its kits |

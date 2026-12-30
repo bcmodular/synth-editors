@@ -40,6 +40,9 @@ const FX_INSERTS = ["NONE", ...Array.from({ length: 16 }, (_, i) => `FX${i + 1}`
 const GROUPS = ["OFF", "LCL", "AUX", "A", "B", "C", "SC", "USB", "CRD", "MOD", "PLAY", "AES", "USR", "OSC", "BUS", "MAIN", "MTX"];
 const CHOICES: Record<string, string[]> = {
   mode: ["PRE", "POST", "GRP"],
+  chtap: ["PFL", "AFL"],
+  bustap: ["PFL", "AFL"],
+  maintap: ["PFL", "AFL"],
   ins: FX_INSERTS,
   grp: GROUPS,
   altgrp: GROUPS,

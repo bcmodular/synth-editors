@@ -3,7 +3,7 @@
 // sends off at −∞ and post-fader, channels on the main mix, buses not, channels 1-24 on the local inputs.
 
 import {
-  ALT_SWITCH, config, dca, DCA_COUNT, fader, fx, FX_SLOTS, input, inputSocket, insert, insertPoints, mainSend, mute, MUTE_GROUPS, muteGroup, output, send, MONITOR_PATHS, SPEAKER_LEVEL, strip,
+  ALT_SWITCH, config, dca, DCA_COUNT, fader, fx, FX_SLOTS, input, inputSocket, insert, insertPoints, mainSend, mute, MUTE_GROUPS, muteGroup, output, p, send, MONITOR_PATHS, SPEAKER_LEVEL, strip,
   STRIP_COUNT, tags, type InputKind, type Param, type Strip, type StripKind,
 } from "../src/core/addresses.ts";
 import { busSide, insertName, LOCAL_OUTPUTS, NO_INSERT, NO_MODEL, NO_SOURCE, OUTPUT_FROM_BUS, OUTPUT_GROUPS, SOURCE_GROUPS } from "../src/core/enums.ts";
@@ -61,6 +61,15 @@ function blankStrip(values: Values, kind: StripKind, n: number): void {
 }
 
 // DCAs up and unmuted, no mute group engaged, the main mix unmuted at 0 dB, every output off.
+// The monitor section as the desk comes (core/deskSettings.ts names these).
+function blankMonitors(values: Values): void {
+  for (const n of [1, 2]) {
+    put(values, p(`/cfg/mon/${n}/pfldim`, "f"), 12);
+    put(values, p(`/cfg/mon/${n}/dim`, "f"), 20);
+  }
+  for (const tap of ["chtap", "bustap", "maintap"]) put(values, p(`/cfg/solo/${tap}`, "s"), "PFL");
+}
+
 function blankGroups(values: Values): void {
   numbers(DCA_COUNT).forEach((n) => {
     put(values, dca(n).mute, 0);
@@ -70,6 +79,7 @@ function blankGroups(values: Values): void {
   put(values, ALT_SWITCH, 0);
   put(values, SPEAKER_LEVEL, OFF_DB);
   put(values, MONITOR_PATHS, "PH"); // as the desk comes: the speakers' monitor path switched off
+  blankMonitors(values);
   put(values, mute(strip("main", 1)), 0);
   put(values, fader(strip("main", 1)), 0);
   for (const group of SOCKET_GROUPS) numbers(SOURCE_GROUPS[group]!).forEach((n) => {

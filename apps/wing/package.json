@@ -14,7 +14,8 @@
     "start": "vite build && electron .",
     "e2e": "vite build && playwright test",
     "e2e:hw": "vite build && playwright test -c playwright.hw.config.ts",
-    "fake": "node e2e/runFake.ts"
+    "fake": "node e2e/runFake.ts",
+    "set": "node scripts/set.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/archivo": "^5.3.0",

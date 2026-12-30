@@ -156,6 +156,17 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
    sets the speakers' level, `/cfg/mon/2/lvl`, and keeps both paths switched on, `/cfg/solo/mon`.)*
 4. **Snapshots:** a backup before setup and recall by name, if a way to save one over either protocol turns up.
 
+## One setting by name
+
+`WING_HOST=<address> npm run wing:set` lists the desk settings that can be changed one at a time, with what the desk
+has; `npm run wing:set -- speakers-pfl-dim 0` changes one. It is for the monitor section, which Setup leaves alone:
+how far PFL and DIM turn the phones and the speakers down, and whether a channel's, a bus's or a main's solo listens
+before or after the fader. Each setting has its own choices or range (`src/core/deskSettings.ts`); the write goes
+through the applier with only that setting's address allowed, over the native protocol, and is read back; nothing is
+written when the desk already has the value. Anything the rig file holds changes there and goes to the desk through
+Setup. A change to the desk from outside the app (a script, a bare OSC message) should become a setting here or a
+part of Setup instead.
+
 ## Found on the desk
 
 2026-12-28, a Rack on firmware 3.0.5, nothing plugged in, over the native protocol:

@@ -211,10 +211,9 @@ Each pad shows:
 
 ### Patterns
 
-**Play pattern** loops a two-bar beat with the kit on the pads, or in Library with the kit you picked: two each of
-techno, house, DnB and garage, and one each of reggae, electro, reggaeton and ambient. Every pattern plays all 11
-instruments, so you hear the whole kit each time round. It keeps
-playing while you load other samples or change pads, so you hear each change in context. A pad flashes white around its
+**Play pattern** loops a two-bar beat with the kit on the pads, or in Library with the kit you picked: techno,
+house, DnB, garage, boom bap, reggae, electro, reggaeton and ambient. Every pattern plays all 11 instruments, so you
+hear the whole kit each time round. It keeps playing while you load other samples or change pads, so you hear each change in context. A pad flashes white around its
 edge when it sounds; in Library, the instrument in the row above the kit slots does. **−** / **+** set the tempo;
 click the lit pattern, or press **Space**, to stop.
 

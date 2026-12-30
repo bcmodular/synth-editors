@@ -950,8 +950,8 @@ at = round(13.5 * step)  # step 13 is swung half a 16th late
 assert not first[:at].any() and first[at, 0] == 0.25
 assert loop[0, 0] == 0.25 and first[0, 0] == 0  # the last kick still rings over the loop's start, not the first time
 assert abs(groove.render(groove.PATTERNS[0], {p: np.ones((9000, 2), 'float32') for p in t8k.SLOTS})[1]).max() <= 1
-assert {n.split()[0] for n in (p.name for p in groove.PATTERNS)} == {
-    'Techno', 'House', 'DnB', 'Garage', 'Reggae', 'Electro', 'Reggaeton', 'Ambient'}
+assert [p.name for p in groove.PATTERNS] == ['Techno', 'House', 'DnB', 'Garage', 'Boom Bap', 'Reggae', 'Electro', 'Reggaeton',
+                                             'Ambient']
 
 
 def left_out(pattern):
@@ -1007,11 +1007,15 @@ ui.clear(1)
 assert 'SD' not in ui.sounds
 ui.play_pattern(1)
 assert not ui.groove.playing and ui.pat_bar.lit == set()
-assert [it['key'] for it in ui.pat_bar.items if it['text'].startswith('Techno')] == [0, 1]  # a key of 0 lights up too
+assert [it['key'] for it in ui.pat_bar.items if it['text'].startswith('Techno')] == [0]  # a key of 0 lights up too
 ui.key(type('E', (), dict(char=' ', widget=root)))
 assert ui.groove.playing and ui.bpm == 150  # Space: same pattern, tempo kept
-ui.play_pattern(4)
+ui.play_pattern(2)
 assert ui.groove.playing and ui.bpm == 174
+
+
+BEAT = groove.Pattern('Beat', 134, BD='X... X... X... X...', CH='x.o. x.o. x.o. x.o.', RS='...x .... .... ....',
+                      CC='X... .... .... .... .... .... .... ....')
 
 
 def check_flashing():
@@ -1020,7 +1024,7 @@ def check_flashing():
     ui.outline = lambda i, on: (seen.append((i, on)), outline(i, on))
     step = len(ui.groove.next[1]) / groove.STEPS
     ui.groove.now, ui.groove.stream = ui.groove.next, types_.SimpleNamespace(latency=step / groove.RATE)
-    ui.pattern, ui.heard_to = 0, flashing.START
+    first, groove.PATTERNS[0], ui.pattern, ui.heard_to = groove.PATTERNS[0], BEAT, 0, flashing.START
     ui.sounds = dict.fromkeys(('BD', 'CH', 'RS'), (0, 0, 0))
     for at, hits in ((0.5, []), (1.5, ['BD', 'CH']), (2, []), (4.5, ['CH', 'RS']), (33.5, None), (34, [])):
         ui.groove.pos, seen[:] = round(at * step), []
@@ -1028,6 +1032,7 @@ def check_flashing():
         assert hits is None or [t8k.SLOTS[i] for i, on in seen if on] == hits, (at, seen)
     ui.groove.pos = round(1.2 * step)  # started again
     assert ui.pattern_hits() == ['BD', 'CH', 'CC']
+    groove.PATTERNS[0] = first
     del ui.outline
 
 
@@ -1053,7 +1058,7 @@ def check_flashing_there():
     assert flashing.taken(s.struck) == ['SD'] and not s.struck
     sent = []
     n = audition.Notes(sent.append, 9, range(40, 51))
-    n.set(groove.PATTERNS[0], 134)
+    n.set(BEAT, 134)
     assert n.step(0) == {p: (40 + t8k.SLOTS.index(p), 127 if p != 'CH' else n.step(0)['CH'][1]) for p in ('BD', 'CH', 'CC')}
     n.start()
     time.sleep(0.1)

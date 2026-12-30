@@ -185,8 +185,8 @@ class Auditioning:
         except Exception as ex:
             messagebox.showerror(APP, f'Could not start auditioning:\n{ex}')
             return
-        self.groove.stop()
-        self.audition_slot, self.first = slot, True
+        self.listen_there()
+        self.audition_slot, self.first = slot, not self.live  # MIDI notes play it already: no pattern
         self.play_notes()
         self.browser.say(f'Click a kit to hear it on the TR-8S, in kit slot {slot + 1}. Nothing is saved.' +
                          (' UTILITY > MIDI > Rx Prog Chg seems to be off: turn it on.'
@@ -217,16 +217,12 @@ class Auditioning:
                                'saved, and the slot gets its own kit back when you stop.', 'Use this slot', start)
 
     def audition_kit(self, kit):
-        """Hear a kit (backup.Kit)."""
-        if not self.audition:
-            return
-        if kit.own():
-            return self.browser.say(f'{kit.name} uses your own samples: double-click it to open it and hear those on this '
-                                    'computer.')
+        """Hear a kit of built-in sounds (backup.Kit) on the TR-8S."""
+        start = self.listen_there() or self.first
         self.browser.say(f'Sending {kit.name}…')
         self.root.update_idletasks()
         try:
-            self.audition.hear(kit, self.first)
+            self.audition.hear(kit, start)
             there = self.audition.on_slot()
         except device.Playing as ex:
             return self.browser.say(f'{ex} Then click the kit again.')
@@ -269,6 +265,7 @@ class Auditioning:
 
     def light_audition(self):
         self.browser.backup_bar.light('audition', self.audition is not None)
+        self.update_groove()
         self.light_pattern()
         self.draw_pads()
 

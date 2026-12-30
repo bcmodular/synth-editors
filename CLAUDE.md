@@ -123,7 +123,7 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   go into the bundle, started by `mac/launcher.c`. It takes the Python files git knows. The version is in both
   `package.json` and `config.py`.
 - `app.py` is the window; its `App` class is made of the parts in `pads.py`, `patterns.py`, `trying.py`, `files.py`,
-  `sending.py`, `audition.py` and `song_check.py`. Read paths as `config.NAME`, never `from config import NAME`: the self-test points them elsewhere.
+  `sending.py`, `audition.py`, `listening.py` and `song_check.py`. Read paths as `config.NAME`, never `from config import NAME`: the self-test points them elsewhere.
 
 ## Conventions
 

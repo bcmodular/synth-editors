@@ -18,13 +18,13 @@ class Output:
     def __init__(self, name=None):
         self.name, self.missing = name, False
         self.stream = None  # the sample now playing
-        self.looping = False  # a pattern is playing: its stream must survive, so the devices are not looked up again
+        self.users = set()  # what has a stream that must survive (a pattern, live notes): the devices are not looked up again
 
     def devices(self):
         """{name: device number} of the stereo outputs connected now. Looking them up again takes about 10 ms and
-        ends every stream; while a pattern plays, the list is the one from when it started."""
+        ends every stream; while there are `users`, the list is the one from when the first started."""
         sd = sound()
-        if not self.looping:
+        if not self.users:
             self.stop()
             sd._terminate()
             sd._initialize()
@@ -41,10 +41,11 @@ class Output:
         self.missing = self.name is not None and device is None
         return device
 
-    def open(self, rate, callback, device):
+    @staticmethod
+    def open(rate, callback, device, **how):
         """A started stereo stream. The device keeps its own sample rate: macOS converts."""
-        stream = sound().OutputStream(samplerate=rate, channels=2, dtype='float32', latency='high', device=device,
-                                      callback=callback)
+        stream = sound().OutputStream(samplerate=rate, channels=2, dtype='float32', device=device, callback=callback,
+                                      **{'latency': 'high', **how})
         try:
             stream.start()
         except Exception:

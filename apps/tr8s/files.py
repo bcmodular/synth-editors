@@ -16,7 +16,7 @@ import songs
 import t8k
 from config import APP, PROJ_EXT
 from dsp import RATE, resample, safe
-from slot import SLOT_KEYS
+from slot import SLOT_KEYS, Slot
 
 
 def kit_of(path):
@@ -34,7 +34,51 @@ def kit_of(path):
     return backup.Kit(path, 0, doc['name'], tones, [s['name'] for s in doc['slots']], body)
 
 
+def read_project(p):
+    """(project.json, {pad number: audio})"""
+    with zipfile.ZipFile(p) as z:
+        return json.loads(z.read('project.json')), {
+            i: np.load(io.BytesIO(z.read(f'pad{i}.npy')), allow_pickle=False)
+            for i in range(11) if f'pad{i}.npy' in z.namelist()}
+
+
+def set_project(slots, doc, audio):
+    """Give the pads (Slot) what a project holds."""
+    for i, (s, d) in enumerate(zip(slots, doc['slots'])):
+        s.clear()
+        s.audio = audio.get(i)
+        for k in SLOT_KEYS:
+            if k in d:
+                setattr(s, k, d[k])
+        s.fit = s.fit or d.get('cut', False)  # projects from before Fit had a tail Cut toggle
+
+
+def set_sounds(slots, sounds):
+    """Give the pads (Slot) the sounds of a kit file or backup."""
+    for s, (name, x, rate) in zip(slots, sounds):
+        if rate is None:
+            s.clear()
+            s.name, s.rom = name, x
+        else:
+            s.set(name, resample(x.astype('float32') / 32768, rate), lo=rate < RATE)
+
+
+def load(kit):
+    """(name, sounds, meta) of a kit of a backup, the factory set or the songs (backup.Kit)."""
+    return songs.load(kit) if kit.path.endswith(songs.EXT) else backup.load(kit)
+
+
 class Files:
+    @staticmethod
+    def slots_of(kit):
+        """The pads (Slot) of a kit from the library (backup.Kit), without touching the ones in the window."""
+        slots = [Slot() for _ in t8k.SLOTS]
+        if kit.path.endswith(PROJ_EXT):
+            set_project(slots, *read_project(kit.path))
+        else:
+            set_sounds(slots, t8k.read(kit.path)[1] if kit.path.lower().endswith('.t8k') else load(kit)[1])
+        return slots
+
     def confirm_discard(self):
         """True when it is fine to replace the current kit (offers to save the project first)."""
         if not self.dirty or all(s.empty() for s in self.slots):
@@ -66,7 +110,6 @@ class Files:
 
     def open_backup(self, kit):
         """Put a kit of a backup, the factory set or the songs (backup.Kit) on the pads."""
-        load = songs.load if kit.path.endswith(songs.EXT) else backup.load
         if self.confirm_discard():
             self.opened(lambda: self.show_kit(*load(kit)), kit.name, kit.name)
 
@@ -85,12 +128,7 @@ class Files:
     def show_kit(self, name, slots, meta):
         self.meta, self.kit, self.kept = meta, None, None
         self.name.set(name)
-        for s, (sname, x, rate) in zip(self.slots, slots):
-            if rate is None:
-                s.clear()
-                s.name, s.rom = sname, x
-            else:
-                s.set(sname, resample(x.astype('float32') / 32768, rate), lo=rate < RATE)
+        set_sounds(self.slots, slots)
 
     def to_library(self, kit):
         """Save the opened kit's samples that have no file of their own as WAVs in Kit samples\\<kit>, and add that
@@ -144,10 +182,7 @@ class Files:
         os.replace(tmp, p)
 
     def open_project(self, p):
-        with zipfile.ZipFile(p) as z:
-            doc = json.loads(z.read('project.json'))
-            audio = {i: np.load(io.BytesIO(z.read(f'pad{i}.npy')), allow_pickle=False)
-                     for i in range(11) if f'pad{i}.npy' in z.namelist()}
+        doc, audio = read_project(p)
         unb64 = lambda s: base64.b64decode(s) if s else None
         self.meta = {k: v for k, v in dict(colors=doc['colors'], kit=unb64(doc.get('kit')),
                                           devid=unb64(doc.get('devid')), base=doc.get('base')).items() if v is not None}
@@ -155,10 +190,4 @@ class Files:
         self.kit, self.kept = doc.get('kit_files'), keep.Kept(*doc['kept']) if doc.get('kept') else None
         if self.kept:
             self.kit_name = self.kept.title  # not typed: the next kit folder brings its own name
-        for i, (s, d) in enumerate(zip(self.slots, doc['slots'])):
-            s.clear()
-            s.audio = audio.get(i)
-            for k in SLOT_KEYS:
-                if k in d:
-                    setattr(s, k, d[k])
-            s.fit = s.fit or d.get('cut', False)  # projects from before Fit had a tail Cut toggle
+        set_project(self.slots, doc, audio)

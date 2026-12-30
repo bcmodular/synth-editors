@@ -154,7 +154,7 @@ class Player:
             if not self.fill(out):
                 raise sound().CallbackStop
         self.stream = self.output.open(RATE, callback, device)
-        self.output.looping = True
+        self.output.users.add(self)
 
     def stop(self):
         """Fades out over one block, then closes the output."""
@@ -166,7 +166,7 @@ class Player:
             self.stream.stop()
             self.stream.close()
             self.stream = None
-            self.output.looping = False
+            self.output.users.discard(self)
 
     def take(self, frames):
         """The next `frames` of the current loop; after its first time round, with the tails."""

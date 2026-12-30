@@ -159,15 +159,13 @@ class BackupList:
         return path if os.path.exists(path) else None  # else a kit that is only on the TR-8S
 
     def hear_selected(self):
-        """Audition the selected kit, if there is one."""
-        if not self.app.audition:
-            return
+        """Hear the selected kit, if there is one."""
         try:
             kit = self.selected_backup() or (self.selected_file() and kit_of(self.selected_file()))
         except Exception as ex:  # any damaged file
             return self.say(f'This kit could not be read: {ex}')
         if kit:
-            self.app.audition_kit(kit)
+            self.app.hear_kit(kit)
 
     def add_backup(self):
         self.add_backups(filedialog.askopenfilenames(

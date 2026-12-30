@@ -163,6 +163,7 @@ Each pad shows:
 - a line about the TR-8S when the same sample is already on it;
 - **▶** (play), **Shuffle** (another sample of the same type), **Edit** (opens the editor), and the three toggles **Mono**, **22.05 kHz** and **Fit**. A toggle is
   orange when it is on. On a pad without a sample, all but Shuffle are grey: a built-in sound is only on the TR-8S.
+  Mono is grey for a sample that is mono already.
   **▶** works there while you [audition](#hearing-kits-on-the-tr-8s) that kit.
 
 ### Patterns
@@ -176,6 +177,10 @@ click the lit pattern, or press **Space**, to stop.
 - **Output ▾** (macOS) sends the app's sound, patterns and previews alike, to an audio interface or mixer of your
   choice; the Mac's own sound setting stays as it is. It uses the first two channels of that output. While the chosen
   output is not connected, sound goes to the Mac's own output and the button says so.
+- **MIDI in ▾** plays the kit from a sequencer or keyboard instead: pick the MIDI input it comes in on. The app listens
+  for the TR-8S's own notes on channel 10, so a sequencer that plays the TR-8S needs no changes, only a copy of its MIDI
+  sent to the computer. The button is lit while notes come in. Turn the TR-8S down, or you hear both. The app is silent
+  while you audition a built-in kit, because the notes play that on the TR-8S.
 - The patterns are plain text in `groove.py`: add your own there. They are not sent to the TR-8S.
 
 ### Trying kits: kit folders, Shuffle, Back
@@ -345,8 +350,11 @@ This works in **Backups**, **Factory**, **Songs** and **Kits**, for kits of buil
 4. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on. Until
    then the slot keeps the last kit you heard, also when you pick other kits on the TR-8S.
 
-Nothing is saved on the TR-8S. It must follow program changes (**UTILITY → MIDI → Rx Prog Chg: ON**). Kits that use your own
-samples can't be heard this way: open them to hear those samples on the computer.
+Nothing is saved on the TR-8S. It must follow program changes (**UTILITY → MIDI → Rx Prog Chg: ON**).
+
+Kits that use your own samples are heard on the computer. Click one in the same list, or put samples on the pads, and a
+pattern that is playing goes on there; click a kit of built-in sounds and it goes on on the TR-8S. The kit's pads with a
+built-in sound are silent on the computer. Your own pads stay as they are until you double-click a kit.
 
 ## Getting kits onto the TR-8S
 
@@ -512,12 +520,13 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 
 | File | What it holds |
 |---|---|
-| `app.py` | The window. Its `App` class is made of the five parts below, `Auditioning` and `SongChecking` |
+| `app.py` | The window. Its `App` class is made of the five parts below, `Auditioning`, `Listening` and `SongChecking` |
 | `pads.py`, `patterns.py`, `trying.py`, `files.py`, `sending.py` | The pads on screen; playing patterns; loading samples, kit folders and Shuffle; opening and saving; kit files, USB and SD card |
 | `browser.py`, `editor.py`, `memory.py`, `rules.py` | The library, the sample editor, the TR-8S memory window and the rules window |
 | `backup.py`, `backup_list.py` | Reading TR-8S backups, and the factory set; the Backups, Factory and Songs lists |
 | `songs.py`, `song_check.py` | Copies of the song kits on the TR-8S; looking for changed ones in the background |
 | `audition.py` | Hearing the kits of a backup on the TR-8S: the spare slot, and patterns as MIDI notes |
+| `listening.py`, `live.py`, `tr8s_notes.py` | Whether a kit is heard on the TR-8S or the computer; playing it from MIDI notes; the TR-8S's notes and channel |
 | `keep.py`, `keep_window.py` | Keeping a kit: codes, names and files; its window and saving |
 | `device.py` | Reading a connected TR-8S and picking one of its kits |
 | `slot.py`, `dsp.py`, `preview.py` | One pad and its settings; the audio processing; playing one sample |

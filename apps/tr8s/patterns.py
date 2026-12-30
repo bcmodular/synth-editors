@@ -4,9 +4,7 @@ from tkinter import messagebox
 
 import groove
 import preview
-import t8k
 from config import APP, MAC
-from dsp import resample
 from look import F
 
 
@@ -26,14 +24,14 @@ class Patterns:
 
     def player(self):
         """What plays the patterns: the TR-8S while kits are auditioned on it, else this computer."""
-        return self.audition.notes if self.audition else self.groove
+        return self.audition.notes if self.on_tr8s() else self.groove
 
     def start_groove(self):
-        if self.audition:
+        if self.on_tr8s():
             self.play_notes()
             self.audition.notes.start()
             return True
-        if not any(s.audio is not None for s in self.slots):
+        if not any(s.audio is not None for s in self.sounding()):
             messagebox.showinfo(APP, 'Load some samples first. Patterns play the samples on the pads; pads with a '
                                      'built-in sound are silent, because that sound is only on the TR-8S.')
             return False
@@ -52,12 +50,11 @@ class Patterns:
         self.light_pattern()
 
     def light_pattern(self):
+        texts = {'bpm': f'{self.bpm} BPM', 'output': self.output_text(), 'midi': self.midi_text()}
         for it in self.pat_bar.items:
-            if it['key'] == 'bpm':
-                it['text'] = f'{self.bpm} BPM'
-            elif it['key'] == 'output':
-                it['text'] = self.output_text()
-        self.pat_bar.lit = ({self.pattern} if self.player().playing else set()) | ({'keep'} if self.keep_to_kit else set())
+            it['text'] = texts.get(it['key'], it['text'])
+        lit = {self.pattern: self.player().playing, 'keep': self.keep_to_kit, 'midi': self.notes_come_in()}
+        self.pat_bar.lit = {key for key, on in lit.items() if on}
         self.pat_bar.drawn = None
         self.pat_bar.lay()
 
@@ -98,31 +95,29 @@ class Patterns:
     def set_output(self, name):
         """Play through this output from now on (None: the Mac's own). A pattern that is playing starts again there."""
         preview.stop()
+        playing, midi = self.groove.playing, self.midi_in if self.live else None
+        self.groove.stop()
+        self.set_midi(None)  # both off before the new output is looked up
         preview.out.name, preview.out.missing = name, False
-        if self.groove.playing:
-            self.groove.stop()
+        if playing:
             self.start_groove()
+        if midi:
+            self.set_midi(midi)
         self.light_pattern()
-
-    @staticmethod
-    def sound(s, made):
-        """A pad's sound for the patterns: (its sample, its settings, stereo audio made from them). `made`: the one it had
-        before, or None; that one is kept if nothing changed."""
-        if made and made[0] is s.audio and made[1] == s.params():
-            return made
-        x, rate = s.render()
-        a = resample(x.astype('float32') / 32768, rate)
-        return s.audio, s.params(), a if a.shape[1] == 2 else a.repeat(2, axis=1)
 
     def update_groove(self, starting=False):
         """Bring the playing loop up to date with the pads, the pattern and the tempo. Pads are processed again only
         when their audio settings changed."""
-        if self.audition:
-            return self.play_notes()
-        if not self.groove.playing and not starting:
-            return
-        old = self.sounds
-        self.sounds = {pad: self.sound(s, old.get(pad)) for pad, s in zip(t8k.SLOTS, self.slots) if s.audio is not None}
+        plays = self.groove.playing or starting
+        if self.on_tr8s():
+            self.play_notes()
+        elif plays or self.live:
+            self.make_sounds()
+        self.update_midi()
+        if plays:
+            self.render_groove()
+
+    def render_groove(self):
         key = self.pattern, self.bpm, [id(made[2]) for made in self.sounds.values()], list(self.sounds)
         if key != self.rendered:
             self.rendered = key

@@ -146,7 +146,8 @@ class Pads:
             return not self.pads[i]['spare']  # nothing left in the kit
         if b == 'play' and self.can_press(i):
             return False
-        return self.slots[i].audio is None  # a built-in sound: it is only on the TR-8S
+        audio = self.slots[i].audio
+        return audio is None or (b == 'mono' and audio.shape[1] == 1)  # a built-in sound is only on the TR-8S
 
     def pad_click(self, i, e):
         """A click on pad i: its buttons, the header (TR-8S color), the ✕, or anywhere else = select and play."""

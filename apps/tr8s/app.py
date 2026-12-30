@@ -28,6 +28,7 @@ from device import read_device
 from files import Files
 from look import ACCENT, BG, DIM, F, FIELD, LINE, PANEL, TEXT, TOOLBAR, WARN, ZOOMS, px, theme
 from keep_window import keep_kit
+from listening import Listening
 from memory import details
 from pads import KEYS, Pads
 from patterns import Patterns
@@ -39,7 +40,7 @@ from trying import Trying
 from widgets import bind_touchpad, button, ButtonBar, Legend, wrap
 
 
-class App(Pads, Patterns, Trying, Files, Sending, Auditioning, SongChecking):
+class App(Pads, Patterns, Trying, Files, Sending, Auditioning, SongChecking, Listening):
     def __init__(self, root):
         cfg = self.load_settings()
         self.root, self.meta, self.dirty = root, {'colors': list(t8k.DEFAULT_COLORS)}, False
@@ -193,6 +194,7 @@ class App(Pads, Patterns, Trying, Files, Sending, Auditioning, SongChecking):
         pat.lit = {'keep'} if self.keep_to_kit else set()
         if MAC:
             pat.add(self.output_text(), self.output_menu, key='output', gap=px(12))
+        pat.add(self.midi_text(), self.midi_menu, key='midi')
 
     def add_pads(self, kit):
         """The pads in a scrolling area: as many columns as fit, more rows when narrow, never squeezed."""
@@ -280,6 +282,7 @@ class App(Pads, Patterns, Trying, Files, Sending, Auditioning, SongChecking):
                                audition_slot=self.audition_slot), f)
         except OSError:
             pass  # settings are a convenience; never block closing
+        self.set_midi(None)
         preview.stop()
         self.groove.stop()
         self.root.destroy()
@@ -289,6 +292,7 @@ class App(Pads, Patterns, Trying, Files, Sending, Auditioning, SongChecking):
             p['texts'], p['spare'] = self.pad_texts(i), self.has_spare(i)
             self.draw_pad(i)
         self.show_total()
+        self.pads_changed()
         self.update_groove()
         self.select(self.sel)
         self.show_memory()

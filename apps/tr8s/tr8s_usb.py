@@ -11,6 +11,7 @@ import time
 import rtmidi
 
 import t8k
+from tr8s_notes import CHANNEL, NOTE_NUMBERS
 
 MODEL = [0x00, 0x00, 0x00, 0x45]
 RQ1, DT1 = 0x11, 0x12
@@ -24,8 +25,6 @@ GET = dict(kit=0x51, tone=0x61, pcmTone=0x71, sample=0x73)    # start a data tra
 SIZE = dict(kit=1312, tone=36, pcmTone=64)
 SYSTEM, CURRENT_KIT = [0x00, 0x03, 0x00, 0x00], [0x01, 0x00, 0x00, 0x00]
 PATTERN_CHANNEL, KIT_CHANNEL, NOTES, RX_PROGRAM = 0x02, 0x03, 0x04, 0x39  # steps from SYSTEM; NOTES: 11 x 2 bytes
-NOTE_NUMBERS = [36, 38, 43, 47, 50, 37, 39, 42, 46, 49, 51]  # what plays each pad, as the TR-8S is delivered
-CHANNEL = 9             # MIDI channel 10, as delivered
 PROGRESS = [0x01, 0x10]  # utility offset where the TR-8S reports transfer progress (percent)
 SEND_GAP = 0.064        # Roland waits this long between change messages
 CHUNK_GAP = 0.05        # ... and this long between data chunks

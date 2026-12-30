@@ -30,6 +30,7 @@ import dsp
 import keep
 import keep_window
 import library as lib
+import live
 import look
 import preview
 import slot
@@ -207,7 +208,7 @@ root.withdraw()
 ui = app.App(root)
 
 
-def live(free_s, n_tones=0, user_kits=0):
+def device_state(free_s, n_tones=0, user_kits=0):
     """A TR-8S state shaped like tr8s_usb.TR8S.read_all() returns it."""
     return dict(version=('3.00', '0CB8'), storage=dict(free_bytes=int(free_s * 88200), longest_free=0),
                 tones=[dict(id=624 + i, name='x', size=10, channels=1) for i in range(n_tones)],
@@ -219,7 +220,7 @@ for i in range(11):
     ui.slots[i].set(f'long{i}', np.zeros((44100 * (10 if i < 2 else 1), 2), 'float32'))
 # 50 s left on the TR-8S; in whole 128 KB blocks the kit takes 2 x 20.8 s (10 s stereo) + 9 x 3.0 s (1 s stereo)
 # = 68.3 s; downsampling the two long pads brings it to 47.5 s
-ui.mem.state = live(50)
+ui.mem.state = device_state(50)
 name, out_slots = ui.build()
 assert [s.lo for s in ui.slots[:3]] == [True, True, False]
 assert len(out_slots[0][1]) == 220500 and out_slots[0][2] == 22050
@@ -272,7 +273,7 @@ assert lib.cost(1) == lib.cost(131072) == 131072 and lib.cost(131073) == 262144
 assert e1['bytes'] == 131072  # a 0.1 s mono sample still takes a whole block
 snap = lib.Snapshot(os.path.join(tmp, 'snap.json'))
 assert snap.usage() == (0, 0, Counter(), 0) and snap.state is None
-real = live(429.5, 82, 4)  # numbers read from the real TR-8S: 82 samples, 4 kits on them
+real = device_state(429.5, 82, 4)  # numbers read from the real TR-8S: 82 samples, 4 kits on them
 real['storage']['free_bytes'] = 37879808
 snap.update(real)
 used, n, _, k = lib.Snapshot(snap.path).usage()  # survives a restart
@@ -281,9 +282,9 @@ used, n, types, k = snap.usage([e1, e1])  # every import stores its samples agai
 assert used == 15597568 + 2 * 131072 and n == 84 and k == 5 and types['Kick'] == 2
 errors = []
 messagebox.showerror = lambda *a, **k: errors.append(a) or 'ok'
-ui.mem.state = live(500, 395)  # 395 + 11 pads > 400 samples
+ui.mem.state = device_state(500, 395)  # 395 + 11 pads > 400 samples
 assert ui.build() is None and '400 samples' in errors[-1][1]
-ui.mem.state = live(500, 0, 128)  # all 128 kits already hold user samples
+ui.mem.state = device_state(500, 0, 128)  # all 128 kits already hold user samples
 assert ui.build() is None and '128 kits' in errors[-1][1]
 ui.mem.state = None
 
@@ -391,7 +392,7 @@ assert all(body[i] == based[i] for i in kit_wide)  # outputs, effects...: everyt
 class FakeDevice:
     """Only what choosing a base kit needs: anything that writes would be an AttributeError."""
     is_playing, close = (lambda self: False), (lambda self: None)
-    read_all = lambda self, progress: live(500)
+    read_all = lambda self, progress: device_state(500)
     get_data = lambda self, kind, k: bytes([k]) * t8k.KIT_SIZE
 
 
@@ -411,7 +412,7 @@ class SlowDevice(FakeDevice):
         assert texts[0] == 'Reading the TR-8S… 50%' and ui.reading
         ui.quit()
         root.tk.call(root.protocol('WM_DELETE_WINDOW'))
-        return live(500)
+        return device_state(500)
 
 
 usb.TR8S = SlowDevice
@@ -444,14 +445,14 @@ kick = os.path.join(pack, 'Kicks', 'k1.wav')
 up = lib.Uploads(os.path.join(tmp, 'up2.json'))
 tone = dict(id=640, name='K1', size=4410 * 2, channels=1)
 up.add(kick, dict(start=10, fit=True), tone)
-state = live(500, 0)
+state = device_state(500, 0)
 state['tones'] = [dict(tone)]
 assert up.on_device(kick, state)[0]['id'] == 640 and up.on_device(kick, None)  # never read: trust what was sent
 assert lib.Uploads(up.path).on_device(kick, state)  # survives a restart
 state['tones'][0]['size'] = 99  # US 17 now holds something else (deleted + re-used slot)
 assert not up.on_device(kick, state) and not up.on_device(os.path.join(pack, 'Kicks', 'k2.wav'), state)
 ui.uploads = lib.Uploads(os.path.join(tmp, 'up3.json'))
-ui.mem.state = live(500, 0)
+ui.mem.state = device_state(500, 0)
 for s_ in ui.slots:
     s_.clear()
 ui.assign([kick], 0)
@@ -500,7 +501,7 @@ ui.browser.roots.remove(loose)
 # Kits view: your kits on the PC and on the TR-8S, and where each one is; factory kits are left out
 for f in ('Both.t8k', 'Pc only.tr8proj'):
     open(os.path.join(pack, f), 'wb').close()
-ui.mem.state = live(500, 1, 2)  # kits K0 and K1 use a user sample; K2.. are factory (built-in sounds only)
+ui.mem.state = device_state(500, 1, 2)  # kits K0 and K1 use a user sample; K2.. are factory (built-in sounds only)
 ui.mem.state['kits'][5]['name'] = 'BOTH'  # a factory-sounds kit with the name of a kit file: yours too
 ui.browser.rescan()
 ui.browser.pick(browser.KITS)
@@ -995,6 +996,11 @@ def check_grey():
     root.update()
     ui.draw_pad(0)
     assert [b for row in ui.PAD_BUTTONS for b, _ in row if not ui.dead(0, b)] == ['shuffle']
+    ui.slots[0].set('one side', np.zeros((9, 1), 'float32'))
+    assert ui.dead(0, 'mono') and not ui.dead(0, 'lo')  # already mono
+    ui.slots[0].set('two sides', np.zeros((9, 2), 'float32'))
+    assert not ui.dead(0, 'mono')
+    ui.new()
 
 
 def all_files(folder):
@@ -1082,7 +1088,7 @@ class SpareSlot:
         SpareSlot.last = self
 
     is_playing = lambda self: self.playing
-    read_kit = lambda self, k: live(500)['kits'][k]
+    read_kit = lambda self, k: device_state(500)['kits'][k]
     read_midi = lambda self: dict(channel=2, kit_channel=4, notes=list(range(60, 71)), programs=True)
     current_kit = lambda self: self.now
     get_data = lambda self, kind, k: self.kit
@@ -1121,7 +1127,7 @@ class SpareSlot:
 
 def check_audition(kits):
     # a kit goes into the spare slot while the TR-8S is on another one, then it changes to it and the pattern plays
-    ui.mem.state, usb.TR8S = live(500), SpareSlot
+    ui.mem.state, usb.TR8S = device_state(500), SpareSlot
     device.pick_kit = lambda *a, **k: 127
     ui.browser.tree.selection_set(f'backup:2|{ui.browser.backups[0]}')
     ui.toggle_audition()
@@ -1156,18 +1162,35 @@ def check_press(kits, dev):
     ui.dirty = False
 
 
+def check_switching(kits, dev, hear):
+    # a pattern goes on where the picked kit is heard: here for one with samples, on the TR-8S for built-in sounds
+    said, notes, pads = ui.browser.said, ui.audition.notes, [s.audio for s in ui.slots]
+    here = lambda: (ui.groove.playing, notes.playing)
+    notes.start()
+    hear('M1 MARS KIT')
+    assert dev.kit is None and 'heard on this computer' in said.cget('text')
+    assert here() == (True, False) and [s.audio for s in ui.slots] == pads  # the pads are left alone
+    hear('LAIN IS GONE')
+    assert dev.kit == kits[0].body and 'Lain Is Gone is in kit slot 128' in said.cget('text')
+    assert here() == (False, True)
+    ui.slots[0].set('bd', np.full((4410, 2), 0.5, 'float32'))
+    ui.refresh()  # a sample on a pad: that is what is heard now
+    assert here() == (True, False) and list(ui.sounds) == ['BD']
+    ui.play_pattern(ui.pattern)
+    hear('LAIN IS GONE')
+    assert here() == (False, False) and ui.on_tr8s()  # stopped stays stopped
+
+
 def check_kept(kits, dev):
-    # in Kits: a kept kit of built-in sounds is heard as it was; one with samples is not sent, nor a damaged file
+    # in Kits: a kept kit of built-in sounds is heard as it was; one with samples on this computer, and back; damaged: said
     b = ui.browser
     b.pick(browser.KITS)
     assert [it['text'] for it in b.backup_bar.items] == ['Audition on TR-8S'] and b.backup_bar.lit == {'audition'}
     row = {b.tree.item(i, 'text'): i for i in b.tree.get_children()}
     hear = lambda name: (b.tree.selection_set(row[name]), b.hear_selected())
     dev.kit = None
-    hear('M1 MARS KIT')
-    assert dev.kit is None and 'own samples' in b.said.cget('text')
-    hear('LAIN IS GONE')
-    assert dev.kit == kits[0].body and 'Lain Is Gone is in kit slot 128' in b.said.cget('text')
+    check_switching(kits, dev, hear)
+    ui.dirty = False
     ui.open(b.selected_file())
     ui.name.set('Other name')
     assert not ui.dead(3, 'play')  # the same sounds under another name
@@ -1193,8 +1216,8 @@ def check_end(dev):
 def check_refusals(kits, dev, notes):
     # stopped by hand: it stays off for the next kit; a kit with the user's own samples is not sent; nor while it plays
     n = len(dev.log)
-    ui.audition_kit(kits[1])
-    assert len(dev.log) == n and 'own samples' in ui.browser.said.cget('text')
+    ui.hear_kit(kits[1])
+    assert len(dev.log) == n and '9 pads with a built-in sound' in ui.browser.said.cget('text')
     dev.playing = True
     ui.audition_kit(kits[2])
     assert len(dev.log) == n and 'Stop the TR-8S' in ui.browser.said.cget('text')
@@ -1212,6 +1235,90 @@ def check_cable(kits):
     ui.audition_kit(kits[2])
     assert ui.audition is None and ui.dead(4, 'play') and 'stopped' in errors[0] and 'Kit slot 128 may still hold' in errors[1]
     assert SpareSlot.last.log[-1] == 'closed'
+
+
+def filled(sampler, now, *notes):
+    """The block of 100 frames made at frame `now`, after these (note, frame it came in)."""
+    out = np.zeros((100, 2), 'float32')
+    for number, at in notes:
+        sampler.note([0x99, number, 127], 10 + (at + 0.5) / live.RATE)
+    sampler.fill(out, 10 + now / live.RATE)
+    return out[:, 0]
+
+
+def check_sampler():
+    # a note sounds one block later, at its own place in it; hats choke with a short fade
+    s = live.Sampler()
+    s.sounds = dict(OH=np.ones((1000, 2), 'float32'), CH=np.full((30, 2), 0.5, 'float32'))
+    s.since = 10
+    out = filled(s, 100, (46, 40))
+    assert not out[:40].any() and (out[40:] == groove.HEADROOM).all()
+    assert (filled(s, 200) == groove.HEADROOM).all()
+    out = filled(s, 300, (42, 210))
+    assert (out[:10] == 0.5).all() and out[10] == 0.75 and (np.diff(out[10:40]) < 0).all() and 0 < out[89] < out[41]
+    assert not filled(s, 400)[50:].any() and not s.voices
+    assert not filled(s, 500, (36, 410)).any()  # no sound on that pad
+
+
+def check_notes():
+    # only note ons of the TR-8S's pads on its channel
+    s = live.Sampler()
+    for m in ([0x90, 46, 127], [0x99, 60, 127], [0x99, 46, 0], [0x89, 46, 64], [0xF8], [0xC9, 5]):
+        s.note(m)
+    assert not s.notes and [live.PADS[n] for n in (36, 38, 51)] == ['BD', 'SD', 'RC']
+
+
+class FakeLive:
+    """live.Live without a MIDI input or a sound output."""
+
+    def __init__(self, output, port):
+        if port == 'gone':
+            raise ValueError('gone is not connected')
+        self.sampler, self.closed = live.Sampler(), False
+
+    def close(self):
+        self.closed = True
+
+
+def check_midi_in(kits):
+    # MIDI notes play the pads, or the kit picked in the library, with no pattern playing; and say so in the bar
+    errors, real, live.Live = [], live.Live, FakeLive
+    messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
+    text = lambda: next(it['text'] for it in ui.pat_bar.items if it['key'] == 'midi')
+    ui.groove.stop()
+    ui.slots[0].set('bd', np.full((4410, 2), 0.5, 'float32'))
+    ui.refresh()
+    ui.set_midi('gone')
+    assert 'not connected' in errors[0] and text() == 'MIDI in: off ▾'
+    ui.set_midi('Port 6')
+    now = ui.live
+    assert text() == 'MIDI in: Port 6 ▾' and list(now.sampler.sounds) == ['BD'] and not ui.groove.playing
+    check_midi_there(kits, now.sampler)
+    now.sampler.note([0x99, 36, 100])
+    ui.light_pattern()
+    assert 'midi' in ui.pat_bar.lit
+    ui.set_midi(None)
+    assert now.closed and text() == 'MIDI in: off ▾' and 'midi' not in ui.pat_bar.lit
+    ui.dirty, live.Live = False, real
+
+
+def check_midi_there(kits, sampler):
+    # silent here while the TR-8S is heard: the notes play it too
+    ui.hear_kit(kits[1])
+    assert list(sampler.sounds) == ['BD', 'SD']
+    ui.hear_kit(kits[0])
+    assert 'press Audition' in ui.browser.said.cget('text')
+    ui.mem.state, usb.TR8S, device.pick_kit = device_state(500), SpareSlot, lambda *a, **k: 127
+    ui.browser.tree.selection_set(())
+    ui.toggle_audition()
+    assert sampler.sounds == {} and not ui.first  # no pattern starts by itself: the notes play
+    ui.hear_kit(kits[1])
+    assert list(sampler.sounds) == ['BD', 'SD']
+    ui.hear_kit(kits[0])
+    assert sampler.sounds == {}
+    ui.toggle_audition()
+    assert list(sampler.sounds) == ['BD']
+    usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
 
 
 class SongSlots:
@@ -1347,6 +1454,9 @@ check_other()
 in_backup = check_backup()
 check_built_in(in_backup)
 check_audition(in_backup)
+check_sampler()
+check_notes()
+check_midi_in(in_backup)
 check_songs(in_backup)
 check_factory(in_backup)
 config.KITS_DIR = kept_dir

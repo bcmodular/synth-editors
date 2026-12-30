@@ -129,6 +129,15 @@ def check_all_pads():
     assert not {p.name: left_out(p) for p in groove.PATTERNS if left_out(p)}
 
 
+class Out(output.Output):
+    def devices(self):
+        return connected
+
+    def open(self, rate, callback, device):
+        opened.append((rate, callback, device))
+        return type('S', (), dict(abort=lambda *a, **k: None, close=lambda *a, **k: None))()
+
+
 def check_player():
     # the player: seamless repeats, a new loop fades in at the same place in the bar, and stopping ends on silence
     pl = groove.Player()
@@ -148,20 +157,24 @@ def check_player():
     assert out[0, 0] == 1400 and out[-1, 0] == 7 and pl.pos == 1200 + 300  # 2400 of 1000 -> 1200 of 500: same place
     pl.stopping = True
     assert not pl.fill(out) and out[0, 0] == 7 and out[-1, 0] == 0
+    # the same through its stream: after the fade it is silent, and the stream is the window's to close
+    pl = groove.Player(Out())
+    connected['Mixer'] = 3
+    pl.set(half, half)
+    pl.start()
+    callback = opened.pop()[1]
+    callback(out, len(out), None, None)
+    assert (out == 7).all() and not pl.ended
+    pl.stopping = True
+    callback(out, len(out), None, None)
+    assert pl.ended and out[0, 0] == 7
+    callback(out, len(out), None, None)
+    assert not out.any()
 
 
 def check_labels():
     # the sound output: a picked one gets previews and patterns; not connected, sound goes to the Mac's own and says so
     assert output.label(['A', 'B', 'A']) == ['A', 'B', 'A (2)']
-
-
-class Out(output.Output):
-    def devices(self):
-        return connected
-
-    def open(self, rate, callback, device):
-        opened.append((rate, callback, device))
-        return type('S', (), dict(abort=lambda *a, **k: None, close=lambda *a, **k: None))()
 
 
 def check_output():
@@ -172,11 +185,16 @@ def check_output():
     block = np.ones((4, 2), 'float32')
     opened[0][1](block, 4, None, None)
     assert (block == 0.5).all()  # mono on both sides
-    try:
-        opened[0][1](block, 4, None, None)
-        raise AssertionError('did not end')
-    except output.sound().CallbackStop:
-        assert (block[:1] == 0.5).all() and not block[1:].any()  # the rest of the last block is silent
+    opened[0][1](block, 4, None, None)
+    assert (block[:1] == 0.5).all() and not block[1:].any()  # the rest of the last block is silent
+    # the audio thread never ends the stream, which can freeze the app: it goes on with silence, and the window closes it
+    o.let_go()
+    assert o.stream
+    rest = np.ones((22050, 2), 'float32')
+    opened[0][1](rest, len(rest), None, None)
+    assert not rest.any() and o.stream
+    o.let_go()
+    assert o.stream is None and not o.over
     connected.clear()
     assert not o.play(np.zeros((10, 2), 'float32'), 44100) and o.missing and o.stream is None
 

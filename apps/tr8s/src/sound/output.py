@@ -1,5 +1,11 @@
-"""Which sound output the app plays through: one picked by name, or the computer's own (macOS only for now)."""
+"""Which sound output the app plays through: one picked by name, or the computer's own (macOS only for now).
+
+A stream's callback must never end it (CallbackStop): on macOS that stops the output from the audio thread, and when the
+window stops the same stream at that moment, the two wait for each other for ever. After its sound a callback goes on with
+silence, until the window's thread closes the stream."""
 import numpy as np
+
+REST = 0.5  # seconds of silence after a sample: the last of it is still on its way to the output
 
 
 def sound():
@@ -18,6 +24,7 @@ class Output:
     def __init__(self, name=None):
         self.name, self.missing = name, False
         self.stream = None  # the sample now playing
+        self.over = False  # it has sounded: see let_go
         self.users = set()  # what has a stream that must survive (a pattern, live notes): the devices are not looked up again
 
     def devices(self):
@@ -60,15 +67,15 @@ class Output:
             return False
         a = a.astype('float32') / 32768 if a.dtype.kind == 'i' else a
         a = np.clip(a if a.shape[1] == 2 else a.repeat(2, axis=1), -1, 1)
-        pos = 0
+        pos, self.over = 0, False
 
         def callback(out, frames, when, status):
             nonlocal pos
             part = a[pos:pos + frames]
             out[:len(part)], out[len(part):] = part, 0
             pos += frames
-            if pos >= len(a):
-                raise sound().CallbackStop
+            if pos >= len(a) + REST * rate:
+                self.over = True
         try:
             device = self.device()
             if device is not None:
@@ -77,7 +84,13 @@ class Output:
             self.missing = True
         return self.stream is not None
 
+    def let_go(self):
+        """Close the output when the sample has sounded. Called now and then: an open output keeps the Mac awake."""
+        if self.over:
+            self.stop()
+
     def stop(self):
+        self.over = False
         if self.stream:
             stream, self.stream = self.stream, None
             stream.abort(ignore_errors=True)

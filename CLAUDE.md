@@ -132,6 +132,7 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   `App` class, made of mixins (README › Code layout): give a method a name no other part has.
 - Tags, favourites and hidden kits are in `tr8s-kit.json` in the user's kit folders (`kits/kit_marks.py`): the only file the app writes there.
 - Help goes beside the pointer or under a **?** (`window/tips.py`), never permanently in a window; what is happening now stays visible.
+- A sound stream's callback never ends its stream (`CallbackStop`): that froze the app on 2026-12-30 (`sound/output.py`).
 - Read paths as `config.NAME`, never `from config import NAME`: the tests point them elsewhere.
 
 ## Conventions

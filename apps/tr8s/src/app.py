@@ -81,6 +81,11 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.show_view(LIBRARY if cfg.get('view') == LIBRARY else BUILD)
         self.refresh()
         self.dirty = False
+        self.let_go_of_sound()
+
+    def let_go_of_sound(self):
+        preview.out.let_go()
+        self.root.after(1000, self.let_go_of_sound)
 
     # ---- the window ----
 

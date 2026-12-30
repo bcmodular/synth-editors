@@ -7,7 +7,7 @@ import time
 
 import numpy as np
 
-from sound.output import Output, sound
+from sound.output import Output
 from tr8s import t8k
 
 RATE = t8k.RATE
@@ -190,7 +190,8 @@ class Player:
     def __init__(self, output=None):
         self.output = output or Output()
         self.stream = self.next = None
-        self.now, self.pos, self.stopping = None, 0, False
+        self.now, self.pos = None, 0
+        self.stopping = self.ended = False  # asked to fade out; has done so
 
     @property
     def playing(self):
@@ -210,11 +211,13 @@ class Player:
     def start(self):
         self.stop()
         device = self.output.device()
-        self.now, self.pos, self.stopping = None, 0, False
+        self.now, self.pos, self.stopping, self.ended = None, 0, False, False
 
         def callback(out, frames, when, status):
-            if not self.fill(out):
-                raise sound().CallbackStop
+            if self.ended:
+                out[:] = 0  # never CallbackStop: see output.py
+            else:
+                self.ended = not self.fill(out)
         self.stream = self.output.open(RATE, callback, device)
         self.output.users.add(self)
 
@@ -223,7 +226,7 @@ class Player:
         if self.stream:
             self.stopping = True
             end = time.monotonic() + 0.3
-            while self.stream.active and time.monotonic() < end:
+            while not self.ended and time.monotonic() < end:
                 time.sleep(0.005)
             self.stream.stop()
             self.stream.close()

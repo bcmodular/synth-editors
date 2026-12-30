@@ -24,6 +24,7 @@ root.withdraw()
 ui = app.App(root)
 ui.groove.start = lambda: ui.groove.__dict__.update(stream=True, mark=(0, time.monotonic(), 60 / ui.bpm * 8))
 ui.groove.stop = lambda: setattr(ui.groove, 'stream', None)
+ui.groove.close = ui.groove.stop
 
 said, fields = [], {}  # what the app said; what to fill in when a kit is added to the library
 

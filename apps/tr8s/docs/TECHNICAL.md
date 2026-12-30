@@ -202,6 +202,7 @@ They take about 15 seconds. On a Mac the windows stay hidden and never take the 
 - the kit folders and what counts as a kit, tags, favourites and hidden kits, and type detection;
 - packs: reading and refusing damaged ones, their kits in the list, on the pads and in the library, and auditioning them from
   Build;
+- the sound output: kept open from kit to kit, opened again when it was unplugged, and one that never answers again;
 - hearing kits: each pad where its sound is, the TR-8S in time with the computer, borrowing the TR-8S and giving it back;
 - the samples list beside the pads: which pads they are on, loading and dragging;
 - memory accounting and limits;

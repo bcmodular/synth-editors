@@ -1,5 +1,7 @@
 """What is heard: processing samples, the patterns, the sound output and notes that come in. No window."""
+import contextlib
 import math
+import threading
 import time
 import types
 
@@ -137,7 +139,11 @@ class Out(output.Output):
 
     def open(self, rate, callback, device):
         opened.append((rate, callback, device))
-        return type('S', (), dict(abort=lambda *a, **k: None, close=lambda *a, **k: None))()
+        return object()
+
+    def close(self, stream):
+        global closed
+        closed += 1
 
 
 def check_player():
@@ -174,6 +180,57 @@ def check_player():
     assert pl.ended and out[0, 0] == 7
     callback(out, len(out), None, None)
     assert not out.any()
+
+
+def check_resting():
+    # the output stays open between kits, silent; it is opened again when another is wanted or it stopped asking for sound
+    pl, loop, out = groove.Player(Out()), np.full((500, 2), 7, 'float32'), np.zeros((300, 2), 'float32')
+    connected['Mixer'], when = 3, types.SimpleNamespace(currentTime=5, outputBufferDacTime=5.25)
+    pl.set(loop, loop)
+    opened.clear()
+    pl.start()
+    callback = opened[0][1]
+    callback(out, len(out), when, None)
+    pl.stop()  # no audio thread here to fade it out: silent all the same
+    callback(out, len(out), when, None)
+    assert not pl.playing and pl.resting and not out.any() and pl.when(0) is None
+    pl.start()
+    callback(out, len(out), when, None)
+    assert len(opened) == 1 and pl.playing and (out == 7).all() and pl.pos == 300  # from the start
+    pl.output.name = 'Mixer'
+    pl.start()
+    assert len(opened) == 2 and opened[1][2] == 3 and closed == 1
+    pl.beat -= groove.DEAD
+    pl.start()
+    assert len(opened) == 3 and closed == 2
+    pl.stop()
+    pl.let_go()
+    assert pl.resting
+    pl.rested -= groove.IDLE
+    pl.let_go()
+    assert not pl.resting and closed == 3 and not pl.output.users
+    opened.clear()
+
+
+def check_stuck():
+    # macOS never comes back from closing a stream: the window goes on, and says it at the next start
+    o, never = output.Output(), threading.Event()
+    output.LIMIT = 0.05
+    o.close(types.SimpleNamespace(abort=lambda **k: never.wait(), close=None))
+    assert o.stuck
+    began = time.monotonic()
+    pl = groove.Player(o)
+    for _ in range(3):
+        with contextlib.suppress(output.Stuck):
+            pl.start()
+            raise AssertionError('it started')
+    assert not pl.playing and time.monotonic() - began < 0.05  # it does not wait for it again
+    never.set()
+    o.stuck = False
+    with contextlib.suppress(ZeroDivisionError):
+        o.in_time(lambda: 1 / 0)
+        raise AssertionError('no problem was passed on')
+    assert o.in_time(lambda: 5) == 5
 
 
 def check_labels():
@@ -242,6 +299,9 @@ check_levels()
 check_patterns()
 check_all_pads()
 check_player()
+closed = 0
+check_resting()
+check_stuck()
 check_labels()
 check_output()
 check_sampler()

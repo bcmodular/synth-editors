@@ -11,6 +11,8 @@ LAG_STEP, LAG_MAX = 5, 100  # ms
 
 
 class Patterns:
+    told_stuck = False  # was it said that the sound output does not answer?
+
     def play_pattern(self, k):
         """Start pattern k at its own tempo (the same one again keeps the tempo set by hand), or stop it if it is
         the one playing."""
@@ -56,7 +58,9 @@ class Patterns:
             self.update_groove(starting=True)
             self.groove.start()
         except Exception as ex:  # no sounddevice, or no usable audio output
-            messagebox.showerror(APP, f'Could not play the pattern:\n{ex}')
+            if not self.told_stuck:  # once: every kit would say it again
+                messagebox.showerror(APP, f'Could not play the pattern:\n{ex}')
+            self.told_stuck = preview.out.stuck
             return False
         return True
 
@@ -123,7 +127,7 @@ class Patterns:
         """Play through this output from now on (None: the Mac's own). A pattern that is playing starts again there."""
         preview.stop()
         playing, midi = self.groove.playing, self.midi_in if self.live else None
-        self.groove.stop()
+        self.groove.close()
         self.set_midi(None)  # both off before the new output is looked up
         preview.out.name, preview.out.missing = name, False
         if playing:

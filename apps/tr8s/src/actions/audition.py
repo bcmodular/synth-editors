@@ -1,6 +1,7 @@
 """Hearing kits with built-in sounds on the TR-8S itself: each one goes into a spare kit slot, without being saved, and a
 pattern plays it over MIDI. Pads with a sample play on this computer meanwhile, in time with it. At the end the slot gets
 its own kit back."""
+import contextlib
 import math
 import threading
 import time
@@ -17,6 +18,7 @@ VELOCITY = {level: round(127 * level ** 0.8) for level in groove.LEVELS.values()
 PRESS = VELOCITY[max(groove.LEVELS.values())]  # a pad pressed in the window
 SWITCH = 0.1  # s for the TR-8S to change to another kit
 REST, RETRY = 10_000, 2_000  # ms: from the last pad that was played until the TR-8S is given back; to the next try
+HOLD = 0.3  # s that a pad pressed in the window is held
 SOON = 0.5  # s for the sound of this computer to begin
 TRIES = 5  # so many times SWITCH, before it counts as not changed
 
@@ -39,8 +41,17 @@ class Notes:
     def press(self, i):
         """Play pad i (0-10) once."""
         self.release()
-        self.held = [(self.notes[t8k.SLOTS[i]], PRESS)]
-        self.on(self.held)
+        self.held = held = [(self.notes[t8k.SLOTS[i]], PRESS)]
+        self.on(held)
+        timer = threading.Timer(HOLD, self.end_press, [held])
+        timer.daemon = True
+        timer.start()
+
+    def end_press(self, held):
+        """Let go of a pad, unless that was done: some sounds go on for as long as their note is held."""
+        if held is self.held:
+            with contextlib.suppress(Exception):  # the cable is out: the next kit says so
+                self.release()
 
     def release(self):
         held, self.held = self.held, []

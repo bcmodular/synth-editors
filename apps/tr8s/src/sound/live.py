@@ -108,5 +108,4 @@ class Live:
         self.midi.close_port()
         self.midi.delete()
         self.output.users.discard(self)
-        self.stream.stop(ignore_errors=True)
-        self.stream.close(ignore_errors=True)
+        self.output.close(self.stream)

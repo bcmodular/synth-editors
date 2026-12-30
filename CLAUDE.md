@@ -135,6 +135,8 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - Tags, favourites and hidden kits are in `tr8s-kit.json` in the user's kit folders, or beside their packs (`kits/kit_marks.py`): the only file the app writes there.
 - Help goes beside the pointer or under a **?** (`window/tips.py`), never permanently in a window; what is happening now stays visible.
 - A sound stream's callback never ends its stream (`CallbackStop`): that froze the app on 2026-12-30 (`sound/output.py`).
+  Closing one can hang inside macOS too: open and close streams only through `Output.open` / `Output.close`, which never keep the
+  window waiting, and don't stop a pattern's stream from kit to kit (`groove.Player` keeps it open, silent).
 - Read paths as `config.NAME`, never `from config import NAME`: the tests point them elsewhere.
 
 ## Conventions

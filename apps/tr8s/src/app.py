@@ -86,6 +86,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
 
     def let_go_of_sound(self):
         preview.out.let_go()
+        self.groove.let_go()
         self.root.after(1000, self.let_go_of_sound)
 
     # ---- the window ----
@@ -247,7 +248,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
             self.save_settings()
         self.set_midi(None)
         preview.stop()
-        self.groove.stop()
+        self.groove.close()
         self.root.destroy()
 
     def refresh(self):
@@ -315,3 +316,5 @@ if __name__ == '__main__':
     ui = App(root)
     root.after(1500, ui.check_songs)
     root.mainloop()
+    if preview.out.stuck:  # everything is saved, and a normal exit would wait for the sound output for ever
+        os._exit(0)

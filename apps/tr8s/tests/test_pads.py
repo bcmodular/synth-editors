@@ -121,6 +121,11 @@ def check_flashing_there():
     n.start()
     time.sleep(0.1)
     n.stop()
+    n.press(0)
+    assert sent[-1][0] == 0x99
+    n.press(1)
+    time.sleep(audition.HOLD + 0.1)  # no pad stays held: some sounds would go on for ever
+    assert [m[:2] for m in sent[-4:]] == [[0x99, 40], [0x89, 40], [0x99, 41], [0x89, 41]] and not n.held
     assert list(n.struck)[:3] == ['BD', 'CH', 'CC'] and len(sent) >= 6
     lamp = lambda: ui.strip.lamps[1].itemcget('led', 'fill')
     ui.strip.light_led(1, True)

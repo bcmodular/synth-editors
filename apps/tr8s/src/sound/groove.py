@@ -14,6 +14,8 @@ RATE = t8k.RATE
 STEPS = 32  # two bars of 16ths
 LEVELS = {'X': 1.0, 'x': 0.7, 'o': 0.35}  # accent, normal, ghost; any other character is a rest
 HEADROOM = 0.5  # pads add up: half level leaves room for several at once
+IDLE = 20  # seconds the output stays open after a stop
+DEAD = 0.5  # seconds without a request for sound: the output is gone
 CUT_MS = 3  # fade where a sound is cut by its next hit
 CHOKES = {'OH': 'CH'}  # a closed hat cuts the open one
 
@@ -184,7 +186,8 @@ def render(pattern, sounds, bpm=None):
 
 
 class Player:
-    """Repeats a rendered loop on the picked sound output. The UI thread calls set / start / stop; `fill` runs in the
+    """Repeats a rendered loop on the picked sound output. That stays open for a while after a stop, silent, for the next
+    start: going from kit to kit does not open and close it each time (see output.py). The UI thread calls set / start / stop; `fill` runs in the
     audio thread and only copies, so drawing the window does not make it stutter."""
 
     def __init__(self, output=None):
@@ -192,6 +195,9 @@ class Player:
         self.stream = self.next = None
         self.now, self.pos = None, 0
         self.stopping = self.ended = False  # asked to fade out; has done so
+        self.resting = None  # the stream, while it is open but nothing plays
+        self.opened, self.beat = None, 0  # the output it was opened for; when it last asked for sound
+        self.rested = 0  # since when it rests
         self.mark = None  # (a place, when it is heard, how long once round takes), for `when`
 
     @property
@@ -226,30 +232,57 @@ class Player:
 
     def start(self):
         self.stop()
-        device = self.output.device()
-        self.now, self.pos, self.stopping, self.ended, self.mark = None, 0, False, False, None
+        if not self.usable():
+            self.close()
+            self.resting = self.open()
+        self.now, self.pos, self.stopping, self.mark = None, 0, False, None
+        self.stream, self.resting = self.resting, None
+        self.ended = False  # from here on it sounds
+
+    def usable(self):
+        """Is the output open that is wanted now, and does it still ask for sound? It does not after it was unplugged."""
+        now = self.output.name, False
+        return self.resting is not None and self.opened == now and time.monotonic() - self.beat < DEAD
+
+    def open(self):
+        """A stream that is silent until `ended` is False."""
+        device, self.ended = self.output.device(), True
 
         def callback(out, frames, when, status):
+            self.beat = time.monotonic()
             if self.ended:
                 out[:] = 0  # never CallbackStop: see output.py
             else:
                 self.ended = not self.fill(out)
                 if self.now is not None:
                     self.note_time(frames, when)
-        self.stream = self.output.open(RATE, callback, device)
+        stream = self.output.open(RATE, callback, device)
+        self.opened, self.beat = (self.output.name, self.output.missing), time.monotonic()
         self.output.users.add(self)
+        return stream
 
     def stop(self):
-        """Fades out over one block, then closes the output."""
+        """Fades out over one block. The output stays open: see let_go."""
         if self.stream:
             self.stopping = True
             end = time.monotonic() + 0.3
             while not self.ended and time.monotonic() < end:
                 time.sleep(0.005)
-            self.stream.stop()
-            self.stream.close()
-            self.stream = None
-            self.output.users.discard(self)
+            self.ended = True
+            self.resting, self.stream, self.rested = self.stream, None, time.monotonic()
+
+    def close(self):
+        """Stop, and close the output."""
+        self.stop()
+        if self.resting:
+            self.output.close(self.resting)
+            self.resting = None
+        self.output.users.discard(self)
+
+    def let_go(self):
+        """Close the output when nothing has played for a while. Called now and then: an open output keeps the Mac awake."""
+        if self.resting and time.monotonic() - self.rested > IDLE:
+            self.close()
 
     def take(self, frames):
         """The next `frames` of the current loop; after its first time round, with the tails."""

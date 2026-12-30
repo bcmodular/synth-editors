@@ -226,7 +226,7 @@ click the lit pattern, or press **Space**, to stop.
   for the TR-8S's own notes on channel 10, so a sequencer that plays the TR-8S needs no changes, only a copy of its MIDI
   sent to the computer. The button is lit while notes come in. Turn the TR-8S down, or you hear both. The app is silent
   while you audition a built-in kit, because the notes play that on the TR-8S.
-- The patterns are plain text in `groove.py`: add your own there. They are not sent to the TR-8S.
+- The patterns are plain text in `src/sound/groove.py`: add your own there. They are not sent to the TR-8S.
 
 ### Trying kits: kit folders, Shuffle, Back
 
@@ -525,7 +525,7 @@ pip install -r requirements.txt
 ```
 
 ```bash
-python app.py
+python src/app.py
 ```
 
 ### On a Mac
@@ -538,7 +538,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m pip install numpy scipy soundfile tkinterdnd2 python-rtmidi pillow sounddevice
 ```
 
-Then double-click `run-mac.command`, or run `.venv/bin/python app.py`. Settings are kept in
+Then double-click `run-mac.command`, or run `.venv/bin/python src/app.py`. Settings are kept in
 `~/Library/Application Support/TR-8S Kit Loader/`. The first start copies them from the original app's folder, if it is there.
 
 **Base kit ▾**, in Library, chooses the kit whose settings (outputs, effects, tune, decay…) new kits start from.
@@ -564,46 +564,61 @@ To build the one-file `.exe` (written to `dist\`):
 build.bat
 ```
 
-The self-test needs no TR-8S. Pass it a `.t8k` exported from a TR-8S:
+### Tests
+
+They need no TR-8S, and take about 15 seconds:
 
 ```bash
-python selftest.py path\to\exported-kit.t8k
-python selftest.py   (made-up kit: checks the code, not a real export)
+python tests/run.py
 ```
+
+Words pick the tests to run (`python tests/run.py library pads`). The kits are made up. To check that a real export is
+read correctly too, add a `.t8k` exported from a TR-8S.
 
 ### Code layout
 
-| File | What it holds |
+The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the window: its `App` class is made of parts from
+`actions/`, and of `SongChecking`. `src/config.py` has the name, the version and where the app keeps its files.
+
+| `src/window/` | What is on screen |
 |---|---|
-| `app.py` | The window. Its `App` class is made of the parts in the next three rows, `Auditioning`, `Listening` and `SongChecking` |
 | `build_view.py`, `library_view.py` | The two views |
-| `shortcuts.py` | The keys for what the main window does often |
-| `pads.py`, `patterns.py`, `trying.py`, `files.py` | The pads on screen; playing patterns; loading samples, kit folders and Shuffle; opening and saving |
-| `sending.py`, `sd_card.py` | Kits to the TR-8S over USB; to the SD card, and the base kit |
-| `pad_kit.py` | A kit as the app works on it, whatever it was read from |
 | `tree_list.py`, `browser.py`, `kit_list.py` | What the two lists share; the kit folders in Build; the kits in Library |
-| `kit_marks.py`, `kit_samples.py` | Tags, favourites and hidden kits, in the kit folders; the list of samples in a kit |
-| `kit_strip.py`, `slot_map.py`, `sent.py` | In Library: the picked kit with its outputs; the map of kit slots; which kits were sent where |
-| `editor.py`, `memory.py`, `rules.py` | The sample editor, the TR-8S memory window and the rules window |
-| `backup.py` | Reading TR-8S backups, and the factory set |
-| `songs.py`, `song_check.py` | Copies of the song kits on the TR-8S; looking for changed ones in the background |
-| `audition.py` | Hearing kits on the TR-8S in slot 128, and patterns as MIDI notes |
-| `listening.py`, `live.py`, `tr8s_notes.py` | Whether a kit is heard on the TR-8S or the computer; playing it from MIDI notes; the TR-8S's notes and channel |
-| `keep.py`, `add_window.py` | The files of the library: codes, names and tags; adding a kit to it |
+| `kit_samples.py` | The list of samples in a kit |
+| `kit_strip.py`, `slot_map.py` | In Library: the picked kit with its outputs; the map of kit slots |
+| `editor.py`, `memory.py`, `rules.py`, `add_window.py` | The windows: the sample editor, the TR-8S memory, the rules, adding a kit to the library |
 | `device.py` | Reading a connected TR-8S and picking one of its kits |
-| `slot.py`, `dsp.py`, `preview.py` | One pad and its settings; the audio processing; playing one sample |
 | `look.py`, `widgets.py`, `waves.py` | Colors and fonts; shared controls; drawing waveforms |
-| `config.py` | Name, version and where the app keeps its files |
-| `t8k.py` | Reading and writing the `.t8k` kit format |
-| `tr8s_usb.py` | Talking to the TR-8S over USB MIDI (SysEx) |
-| `groove.py` | The audition patterns: rendering and playing the loop |
-| `flashing.py` | The flash around a pad when it sounds |
-| `output.py` | The sound output the app plays through |
-| `library.py` | The saved index of the kit folders, and memory accounting |
-| `sounds.py` | What a sample is, from its name, and which pad it suits |
-| `mac/` | Building the Mac app: `package.py`, and the program that starts it (`launcher.c`) |
-| `selftest.py` | End-to-end tests without hardware |
 | `quiet.py` | Keeps the tests' windows hidden on a Mac |
+
+| `src/actions/` | What the window can do |
+|---|---|
+| `pads.py`, `patterns.py`, `flashing.py` | The pads on screen; playing patterns; the flash around a pad when it sounds |
+| `trying.py`, `files.py`, `shortcuts.py` | Loading samples, kit folders and Shuffle; opening and saving; the keys |
+| `sending.py`, `sd_card.py` | Kits to the TR-8S over USB; to the SD card, and the base kit |
+| `audition.py`, `listening.py` | Hearing kits on the TR-8S in slot 128; whether a kit is heard there or on the computer |
+
+| `src/kits/` | Kits and samples |
+|---|---|
+| `pad_kit.py`, `slot.py` | A kit as the app works on it, whatever it was read from; one pad and its settings |
+| `library.py`, `sounds.py` | The saved index of the kit folders, and memory accounting; what a sample is, from its name, and which pad it suits |
+| `keep.py`, `kit_marks.py`, `sent.py` | The library's files; tags, favourites and hidden kits; which kits were sent where |
+
+| `src/sound/` | Sound on the computer |
+|---|---|
+| `dsp.py`, `preview.py`, `output.py` | The audio processing; playing one sample; the sound output |
+| `groove.py`, `live.py` | The audition patterns; playing a kit from MIDI notes |
+
+| `src/tr8s/` | The TR-8S and its files |
+|---|---|
+| `tr8s_usb.py`, `tr8s_notes.py` | Talking to it over USB MIDI (SysEx); its notes and channel |
+| `t8k.py`, `backup.py` | The `.t8k` kit format; reading backups, and the factory set |
+| `songs.py`, `song_check.py` | Copies of its song kits; looking for changed ones in the background |
+
+| Elsewhere | |
+|---|---|
+| `tests/` | `run.py` runs the `test_*.py` files. `simulated.py` is a TR-8S that answers over MIDI; the others set up the app and made-up kits |
+| `mac/` | Building the Mac app: `package.py`, and the program that starts it (`launcher.c`) |
 | `assets/` | The icon (`logo.png`, and `icon.ico` for Windows) |
 | `docs/TECHNICAL.md` | The file format, the USB protocol and the hardware findings |
 

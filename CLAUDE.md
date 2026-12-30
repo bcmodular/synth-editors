@@ -50,7 +50,7 @@ TB3_PORT="H12MIDI-Pro Port 4" npm run test:tb3    # Playwright against the real 
 npm run test:jv2080                               # the same against the real JV-2080 (JV_PORT, default H12 Port 5)
 npm run test:h12                                  # the read-only check on the real H12
 npm run dev:tr8s                                  # TR-8S Kit Loader (Python: setup in apps/tr8s/README.md)
-npm run test:tr8s                                 # its self-test (seconds, hidden), without a TR-8S; npm test doesn't cover it
+npm run test:tr8s                                 # its tests (15 s, hidden), without a TR-8S; npm test doesn't cover it
 npm run test:x32                                  # read-only checks on the real X32 (test:wing for the Wing)
 WING_HOST=192.168.0.192 npm run wing:set          # the Wing's named settings and their values; `-- <setting> <value>` changes one
 WING_HOST=192.168.0.192 npm run wing:setup        # what differs between the Wing and the rig file; `-- --apply` applies it (Setup's code)
@@ -117,18 +117,21 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   the original's logo.
 - On the TR-8S, reading, auditioning, and sending a kit (new or changed, with its outputs) work (2026-12-30); deleting,
   optimising and kit files are not yet tried there. Don't send, delete or optimise on it until the user has made a backup.
-- `backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one. Auditioning
-  (`audition.py`) must never save on the TR-8S, and must give slot 128, which it always uses, its own kit back.
-- `songs.py` copies changed song kits from the TR-8S at the start (works, 2026-12-30). It must only read, and never
+- `tr8s/backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one. Auditioning
+  (`actions/audition.py`) must never save on the TR-8S, and must give slot 128, which it always uses, its own kit back.
+- `tr8s/songs.py` copies changed song kits from the TR-8S at the start (works, 2026-12-30). It must only read, and never
   delete or replace a copy. Never commit the factory set or a copy (`.tr8song`).
 - `package:local` packages it with its own script, `apps/tr8s/mac/package.py`: the Python and libraries of its `.venv`
   go into the bundle, started by `mac/launcher.c`. It takes the Python files git knows. The version is in both
-  `package.json` and `config.py`.
-- The window has two views: Build (`build_view.py`: kit folders, the kit's samples, pads) and Library (`library_view.py`:
-  finished kits, outputs, the map of kit slots, sending). They pass a kit as a `PadKit` (`pad_kit.py`). `app.py` has the
+  `package.json` and `src/config.py`.
+- The code is in `src/`: `app.py`, `config.py` and five folders (`window/`, `actions/`, `kits/`, `sound/`, `tr8s/`; README › Code
+  layout). Imports start at `src/`: `from kits import library as lib`. `tests/run.py` runs every `tests/test_*.py` in its own
+  process. The tests use made-up kits only, and can't reach a real TR-8S (`bench.py` blocks MIDI).
+- The window has two views: Build (`window/build_view.py`: kit folders, the kit's samples, pads) and Library (`window/library_view.py`:
+  finished kits, outputs, the map of kit slots, sending). They pass a kit as a `PadKit` (`kits/pad_kit.py`). `app.py` has the
   `App` class, made of mixins (README › Code layout): give a method a name no other part has.
-- Tags, favourites and hidden kits are in `tr8s-kit.json` in the user's kit folders (`kit_marks.py`): the only file the app writes there.
-- Read paths as `config.NAME`, never `from config import NAME`: the self-test points them elsewhere.
+- Tags, favourites and hidden kits are in `tr8s-kit.json` in the user's kit folders (`kits/kit_marks.py`): the only file the app writes there.
+- Read paths as `config.NAME`, never `from config import NAME`: the tests point them elsewhere.
 
 ## Conventions
 

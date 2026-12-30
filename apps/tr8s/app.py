@@ -284,7 +284,9 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
 
 def check():
     """For the packaged app's build (mac/package.py): fails if a part that is only loaded when needed is missing."""
+    import quiet
     import rtmidi
+    quiet.hide()
     root = TkinterDnD.Tk()
     root.withdraw()
     Image.open(os.path.join(ASSETS, 'logo.png')).load()

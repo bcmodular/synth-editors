@@ -24,6 +24,7 @@ import soundfile as sf
 
 import add_window
 import app
+import audition
 import backup
 import browser
 import config
@@ -38,6 +39,7 @@ import live
 import look
 import pad_kit
 import preview
+import quiet
 import slot
 import songs
 import sounds
@@ -104,6 +106,7 @@ for name in ('Techno', ''):  # a sample a kit uses is never deleted, also when t
     except usb.TR8SError as ex:
         assert 'US 1 is used by' in str(ex)
 
+quiet.hide()
 tmp = tempfile.mkdtemp()
 if len(sys.argv) > 1:
     src = sys.argv[1]
@@ -1374,6 +1377,7 @@ def check_audition(kits):
     # a kit goes into the spare slot while the TR-8S is on another one, then it changes to it and the pattern plays
     ui.mem.state, usb.TR8S = device_state(500), SpareSlot
     device.pick_kit = lambda *a, **k: 127
+    audition.SWITCH = 0.001  # this one changes kits at once
     pick(kits[0])
     ui.toggle_audition()
     dev, notes = SpareSlot.last, ui.audition.notes

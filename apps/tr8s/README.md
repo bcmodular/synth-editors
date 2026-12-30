@@ -594,6 +594,7 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 | `sounds.py` | What a sample is, from its name, and which pad it suits |
 | `mac/` | Building the Mac app: `package.py`, and the program that starts it (`launcher.c`) |
 | `selftest.py` | End-to-end tests without hardware |
+| `quiet.py` | Keeps the tests' windows hidden on a Mac |
 | `assets/` | The icon (`logo.png`, and `icon.ico` for Windows) |
 | `docs/TECHNICAL.md` | The file format, the USB protocol and the hardware findings |
 

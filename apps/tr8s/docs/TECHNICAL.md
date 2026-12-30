@@ -171,6 +171,8 @@ recognized on the TR-8S.
 
 ## Self-test (`selftest.py`)
 
+It takes a few seconds. On a Mac its windows stay hidden and never take the focus (`quiet.py`); `E2E_SHOW=1` shows them.
+
 `python selftest.py some-exported-kit.t8k` checks, without hardware:
 
 - `.t8k` round-trips;

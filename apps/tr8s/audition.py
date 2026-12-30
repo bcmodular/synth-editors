@@ -10,16 +10,32 @@ import t8k
 from config import APP
 
 VELOCITY = {level: round(127 * level ** 0.8) for level in groove.LEVELS.values()}
+PRESS = VELOCITY[max(groove.LEVELS.values())]  # a pad pressed in the window
 SWITCH = 0.1  # s for the TR-8S to change to another kit
 
 
 class Notes:
-    """Plays a pattern as MIDI notes, in a thread. send(message) is only called from there and from stop()."""
+    """Plays a pattern as MIDI notes, in a thread, and single pads."""
 
     def __init__(self, send, channel, notes):
-        self.send, self.channel, self.notes = send, channel, dict(zip(t8k.SLOTS, notes))
+        self.port, self.lock, self.held = send, threading.Lock(), []  # held: the pad pressed last
+        self.channel, self.notes = channel, dict(zip(t8k.SLOTS, notes))
         self.pattern, self.bpm = groove.PATTERNS[0], groove.PATTERNS[0].bpm
         self.thread, self.ending, self.problem = None, threading.Event(), None
+
+    def send(self, message):
+        with self.lock:  # a pad can be pressed while the pattern plays
+            self.port(message)
+
+    def press(self, i):
+        """Play pad i (0-10) once."""
+        self.release()
+        self.held = [(self.notes[t8k.SLOTS[i]], PRESS)]
+        self.on(self.held)
+
+    def release(self):
+        held, self.held = self.held, []
+        self.off(held)
 
     @property
     def playing(self):
@@ -36,6 +52,7 @@ class Notes:
         self.thread.start()
 
     def stop(self):
+        self.release()
         if self.thread:
             self.ending.set()
             self.thread.join()
@@ -56,8 +73,7 @@ class Notes:
                     break
                 self.off(on)
                 on = self.step(n)
-                for note, velocity in on:
-                    self.send([0x90 | self.channel, note, velocity])
+                self.on(on)
                 at, n = max(at + length, time.monotonic() - length), n + 1  # after a hold-up: carry on, no catching up
         except Exception as ex:  # the cable was pulled out: the window says so at the next kit
             self.problem = ex
@@ -73,6 +89,10 @@ class Notes:
             time.sleep(0.0005)
         return True
 
+    def on(self, on):
+        for note, velocity in on:
+            self.send([0x90 | self.channel, note, velocity])
+
     def off(self, on):
         for note, _ in on:
             self.send([0x80 | self.channel, note, 0])
@@ -85,7 +105,7 @@ class Audition:
         self.dev, self.slot = dev, slot
         self.midi, self.was = dev.read_midi(), dev.current_kit()
         self.own = dev.get_data('kit', slot)  # the slot's own kit, to put back
-        self.port, self.used = dev.play_port(), False
+        self.port, self.used, self.kit = dev.play_port(), False, None  # kit: the one in the slot now
         self.notes = Notes(self.port.send_message, self.midi['channel'], self.midi['notes'])
 
     def select(self, slot):
@@ -110,10 +130,16 @@ class Audition:
         self.notes.stop()
         if self.notes.problem:
             raise self.notes.problem
+        self.kit = None
         self.put(kit.body, f'Kit Loader: {kit.name}')
         self.select(self.slot)
+        self.kit = kit
         if playing:
             self.notes.start()
+
+    def plays(self, i, tone, params):
+        """Does pad i of the kit in the slot play this sound, with these kit settings?"""
+        return self.kit is not None and self.kit.tones[i] == tone and self.kit.body == params
 
     def on_slot(self):
         """Did the TR-8S change to the slot? True also when it does not say."""
@@ -208,6 +234,19 @@ class Auditioning:
                          f' The TR-8S did not change to it: pick kit {slot} there, and check UTILITY > MIDI > Rx Prog '
                          f'Chg (ON) and Kit Ch ({self.audition.midi["kit_channel"] + 1}).'))
         self.light_pattern()
+        self.draw_pads()
+
+    def can_press(self, i):
+        """Is the kit on the pads the one being auditioned? Then pad i can be heard on the TR-8S."""
+        return self.audition is not None and self.audition.plays(i, self.slots[i].rom, self.meta.get('kit'))
+
+    def press(self, i):
+        """Play pad i on the TR-8S."""
+        try:
+            self.audition.notes.press(i)
+        except Exception as ex:
+            messagebox.showerror(APP, f'Auditioning stopped:\n{ex}')
+            self.toggle_audition()
 
     def end_audition(self):
         """Stop, and give the slot its own kit back. Also called before anything else uses the TR-8S."""
@@ -226,6 +265,7 @@ class Auditioning:
     def light_audition(self):
         self.browser.backup_bar.light('audition', self.audition is not None)
         self.light_pattern()
+        self.draw_pads()
 
     def play_notes(self):
         """The picked pattern and tempo, for the TR-8S."""

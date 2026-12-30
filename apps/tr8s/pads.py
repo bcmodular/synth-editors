@@ -79,6 +79,10 @@ class Pads:
             info = 'Built-in sound · no memory\n'
         return s.name or '— empty —', info, DIM, '', DIM
 
+    def draw_pads(self):
+        for i in range(len(self.pads)):
+            self.draw_pad(i)
+
     def draw_pad(self, i):
         """Draw pad i on its canvas: header, waveform, texts, buttons. Only when something it shows changed."""
         s, p = self.slots[i], self.pads[i]
@@ -86,7 +90,7 @@ class Pads:
         if w < 20 or p['texts'] is None:
             return
         color = HEX[self.meta['colors'][i]]
-        key = (w, self.zoom, color, id(s.audio), tuple(s.params().items()), p['texts'], p['spare'])
+        key = (w, self.zoom, color, id(s.audio), tuple(s.params().items()), p['texts'], p['spare'], self.dead(i, 'play'))
         if p['drawn'] == key:
             return
         p['drawn'] = key
@@ -140,6 +144,8 @@ class Pads:
         """Has button b of pad i nothing to do? Then it is grey, and a click on it is one on the pad."""
         if b == 'shuffle':
             return not self.pads[i]['spare']  # nothing left in the kit
+        if b == 'play' and self.can_press(i):
+            return False
         return self.slots[i].audio is None  # a built-in sound: it is only on the TR-8S
 
     def pad_click(self, i, e):
@@ -214,6 +220,8 @@ class Pads:
         if self.slots[i].audio is not None:
             preview.play(*self.slots[i].render())
             self.show_output()
+        elif self.can_press(i):
+            self.press(i)
 
     def edit(self, i):
         if self.slots[i].audio is not None:

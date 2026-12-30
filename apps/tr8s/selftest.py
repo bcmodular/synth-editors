@@ -1121,10 +1121,28 @@ def check_audition(kits):
     time.sleep(0.3)
     ui.play_pattern(ui.pattern)
     assert not notes.playing and dev.notes(0x92) and dev.notes(0x92) == dev.notes(0x82)  # none left on
+    check_press(kits, dev)
     check_refusals(kits, dev, notes)
     check_end(dev)
     check_cable(kits)
     usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
+
+
+def check_press(kits, dev):
+    # a pad plays on the TR-8S when its kit is the one being auditioned; a changed pad, or another kit, does not
+    ui.dirty = False
+    ui.open_backup(kits[2])
+    assert ui.dead(3, 'play') and not ui.can_press(3)
+    ui.open_backup(kits[0])
+    assert not ui.dead(3, 'play') and ui.dead(3, 'edit')
+    n = len(dev.log)
+    type(ui).play(ui, 3)  # the self-test replaced ui.play
+    type(ui).play(ui, 4)
+    ui.audition.notes.stop()
+    assert [x[:2] for x in dev.log[n:]] == [(0x92, 63), (0x82, 63), (0x92, 64), (0x82, 64)]
+    ui.clear(3)
+    assert ui.dead(3, 'play') and not ui.dead(4, 'play')
+    ui.dirty = False
 
 
 def check_end(dev):
@@ -1154,7 +1172,7 @@ def check_cable(kits):
     ui.toggle_audition()
     SpareSlot.last.wrong = True
     ui.audition_kit(kits[2])
-    assert ui.audition is None and 'stopped' in errors[0] and 'Kit slot 128 may still hold' in errors[1]
+    assert ui.audition is None and ui.dead(4, 'play') and 'stopped' in errors[0] and 'Kit slot 128 may still hold' in errors[1]
     assert SpareSlot.last.log[-1] == 'closed'
 
 

@@ -162,6 +162,7 @@ Each pad shows:
 - a line about the TR-8S when the same sample is already on it;
 - **▶** (play), **Shuffle** (another sample of the same type), **Edit** (opens the editor), and the three toggles **Mono**, **22.05 kHz** and **Fit**. A toggle is
   orange when it is on. On a pad without a sample, all but Shuffle are grey: a built-in sound is only on the TR-8S.
+  **▶** works there while you [audition](#hearing-kits-on-the-tr-8s) that kit.
 
 ### Patterns
 
@@ -319,7 +320,9 @@ reads them where they are; keep the `.txt` next to each one, as it names sounds 
 1. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
 2. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
    plays the picked pattern. The pattern buttons, the tempo and the space bar now work on the TR-8S.
-3. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on. Until
+3. Double-click the kit you are hearing to put it on the pads. **▶**, a click on a pad and the keys 1–0 and - then play its
+   sounds on the TR-8S.
+4. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on. Until
    then the slot keeps the last kit you heard, also when you pick other kits on the TR-8S.
 
 Nothing is saved on the TR-8S. It must follow program changes (**UTILITY → MIDI → Rx Prog Chg: ON**). Kits that use your own

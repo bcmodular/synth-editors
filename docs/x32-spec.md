@@ -4,7 +4,7 @@ App: `apps/x32` in this repo. Its own Electron app, shaped like `apps/h12`. Repo
 take precedence over anything here.
 
 Status (2026-12-21): phases 0–8 of the build order are built; phase 9 is not. The Wing Rack is replacing the X32 Rack
-and SD16 in the studio (the X32 was unplugged on 2026-12-19, `Wing Rack Patching.md` in the Music manuals folder on Google Drive (Music › Music manuals)), and the port to it
+and SD16 in the studio (the X32 was unplugged on 2026-12-19, `Wing Rack Patching.md` in the Music manuals folder on Google Drive (Music › Music manuals › Behringer Wing Rack)), and the port to it
 is `apps/wing` ([wing-spec.md](wing-spec.md)). **Frozen (2026-12-21):** on the assumption that the
 Wing replaces the X32, this app gets no new features, phase 9 isn't planned, and the desk checks still open in
 [x32-test-checklist.md](x32-test-checklist.md) aren't either. The assumption may be reversed, so the app and this plan

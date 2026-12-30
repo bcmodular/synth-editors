@@ -30,7 +30,7 @@ Every write is to an address on a short allowed list, and is read back.
 What differs from the X32, what is ported and what is left are in [docs/wing-spec.md](../../docs/wing-spec.md).
 On the real Rack the app has connected, read everything and applied Setup (2026-12-28, nothing plugged in); the
 spec has what was found and what is still to check. The studio's
-cabling for the Wing is in `Wing Rack Patching.md` in the Music manuals folder on Google Drive (Music › Music manuals).
+cabling for the Wing is in `Wing Rack Patching.md` in the Music manuals folder on Google Drive (Music › Music manuals › Behringer Wing Rack).
 
 Not ported from the X32 app: the live trace and meters, scenes and snippets, the extra-inputs takeover, the FX preset
 library (the Wing has none) and the prompt check against the real model, so the chat's prompt and tools have only

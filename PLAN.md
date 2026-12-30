@@ -176,7 +176,7 @@ frozen: no new features, and the checks left in [docs/x32-test-checklist.md](doc
 planned. The app stays in the repo as it is, since the assumption may be reversed. New work goes into `apps/wing`.
 
 `apps/wing` is the port to the Wing ([docs/wing-spec.md](docs/wing-spec.md); cabling in
-`Wing Rack Patching.md` in the Music manuals folder on Google Drive (Music › Music manuals)). Reading, setup, routing, sends, effects, tempo, playback and
+`Wing Rack Patching.md` in the Music manuals folder on Google Drive (Music › Music manuals › Behringer Wing Rack)). Reading, setup, routing, sends, effects, tempo, playback and
 inserts are ported, against a fake Wing only: nothing has been tried on the desk. Still to port: live trace and
 meters, effect models in the rig file, the monitor path in setup, snapshots.
 

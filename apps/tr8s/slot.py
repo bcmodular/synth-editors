@@ -1,4 +1,6 @@
 """One pad: its sample, and the settings applied to it on the way to the TR-8S."""
+import os
+
 import numpy as np
 
 import library as lib
@@ -70,6 +72,10 @@ class Slot:
         """Frames (at 44.1 kHz) that go to the TR-8S: start to end marker, shortened by Fit if it is on."""
         n = self.end - self.start
         return min(n, self.fit_frames(lo)) if self.fit else n
+
+    def no_file(self):
+        """Has it a sample that is not (or no longer) in a file?"""
+        return self.audio is not None and not os.path.exists(self.src or '')
 
     def nbytes(self, lo=None):
         """Bytes this pad takes on the TR-8S (before rounding up to whole blocks)."""

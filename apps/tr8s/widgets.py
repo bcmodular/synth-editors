@@ -2,10 +2,13 @@
 import math
 import re
 import tkinter as tk
+from tkinter import ttk
 
 from config import MAC
-from look import ACCENT, BG, DIM, F, HOVER, PANEL, RAISED, SS, TEXT, UNUSED, USED, px
+from look import ACCENT, BG, DIM, F, HOVER, PANEL, RAISED, SS, TEXT, UNABLE, UNUSED, USED, px
 from waves import smooth
+
+DRAG = 8  # pixels the pointer moves before a click is a drag
 
 
 class LabelButton(tk.Label):
@@ -62,6 +65,36 @@ def place(top, parent, size=None):
     top.deiconify()
 
 
+def dragged(start, e):
+    """Has the pointer moved since the mouse button went down at start? Then this is a drag."""
+    return bool(start) and abs(e.x_root - start[0]) + abs(e.y_root - start[1]) >= DRAG
+
+
+def ask_text(parent, title, label):
+    """Ask for a line of text in a small window over the one it belongs to. None: cancelled."""
+    top, text, out = tk.Toplevel(parent, bg=BG, padx=px(14), pady=px(12)), tk.StringVar(), []
+    top.title(title)
+    top.transient(parent.winfo_toplevel())
+
+    def done(e=None):
+        out.append(text.get())
+        top.destroy()
+    tk.Label(top, text=label, bg=BG, fg=TEXT, font=F['base'], anchor='w').pack(fill='x')
+    entry = ttk.Entry(top, font=F['base'], textvariable=text, width=28)
+    entry.pack(fill='x', pady=px(8))
+    row = tk.Frame(top, bg=BG)
+    row.pack(anchor='e')
+    button(row, 'Cancel', top.destroy).pack(side='left', padx=px(6))
+    button(row, 'OK', done).pack(side='left')
+    top.bind('<Return>', done)
+    top.bind('<Escape>', lambda e: top.destroy())
+    place(top, parent)
+    entry.focus_set()
+    top.grab_set()
+    top.wait_window()
+    return out[0] if out else None
+
+
 class ButtonBar(tk.Canvas):
     """Buttons, texts, images and widgets in a row that wraps when narrow, drawn on one canvas. Windows repaints
     every real widget on each resize step (~1.5 ms each), so groups of buttons are drawn instead of being widgets."""
@@ -69,6 +102,7 @@ class ButtonBar(tk.Canvas):
     def __init__(self, parent, bg, gap=4, font='base'):
         super().__init__(parent, bg=bg, highlightthickness=0, height=1)
         self.bg, self.gap, self.font, self.items, self.lit, self.drawn = bg, gap, font, [], set(), None
+        self.dead = set()  # the keys of buttons that have nothing to do now: grey
         self.bind('<Configure>', lambda e: self.lay())
         self.bind('<Button-1>', self.click)
         self.tag_bind('btn', '<Enter>', lambda e: self.hover(True))
@@ -87,6 +121,18 @@ class ButtonBar(tk.Canvas):
         (self.lit.add if on else self.lit.discard)(key)
         self.drawn = None
         self.lay()
+
+    def enable(self, key, on):
+        (self.dead.discard if on else self.dead.add)(key)
+        self.drawn = None
+        self.lay()
+
+    def say(self, key, text):
+        """Give an item another text."""
+        item = next(it for it in self.items if it['key'] == key)
+        if item['text'] != text:
+            item['text'], self.drawn = text, None
+            self.lay()
 
     def lay(self):
         w = self.winfo_width()
@@ -138,12 +184,12 @@ class ButtonBar(tk.Canvas):
         elif it['widget']:
             self.create_window(x, cy, window=it['widget'], anchor='w')
         elif it['cmd']:
-            on = it['key'] in self.lit
+            on, dead = it['key'] in self.lit, it['key'] in self.dead
             tag = f'b:{self.items.index(it)}'
             self.create_rectangle(x, cy - ih / 2, x + iw, cy + ih / 2, width=0, fill=ACCENT if on else RAISED,
-                                  tags=(tag, 'btn', 'face', 'lit' if on else 'off'))
-            self.create_text(x + iw / 2, cy, text=it['text'], fill='#111' if on else TEXT, font=self.font_of(it),
-                             tags=(tag, 'btn'))
+                                  tags=() if dead else (tag, 'btn', 'face', 'lit' if on else 'off'))
+            self.create_text(x + iw / 2, cy, text=it['text'], fill='#111' if on else UNABLE if dead else TEXT,
+                             font=self.font_of(it), tags=() if dead else (tag, 'btn'))
         else:
             self.create_text(x, cy, text=it['text'], fill=it['fg'], font=self.font_of(it), anchor='w')
 

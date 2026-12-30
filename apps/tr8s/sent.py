@@ -1,0 +1,60 @@
+"""Which kits of the library were sent to which kit slots of the TR-8S, and in which version. No window code."""
+import contextlib
+import json
+import os
+import zipfile
+import zlib
+
+
+def mark(path):
+    """What a kit in a file comes down to: another mark is another version."""
+    if zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as z:  # what is in it, not when it was written
+            return ' '.join(f'{e.filename}:{e.CRC:08x}' for e in z.infolist())
+    with open(path, 'rb') as f:
+        return f'{zlib.crc32(f.read()):08x}'
+
+
+class Sent:
+    def __init__(self, path):
+        self.path, self.slots, self.marks = path, {}, {}  # slots: {kit slot: its kit}; marks: {(path, time): mark}
+        with contextlib.suppress(OSError, ValueError, AttributeError), open(path, encoding='utf-8') as f:
+            self.slots = {int(k): kit for k, kit in json.load(f).items()}
+
+    def save(self):
+        os.makedirs(os.path.dirname(self.path), exist_ok=True)
+        with open(self.path + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(self.slots, f)
+        os.replace(self.path + '.tmp', self.path)
+
+    def add(self, path, kit):
+        """The kit in this file was sent. kit: what the TR-8S says is in the slot now ({id, name, tones})."""
+        self.slots[kit['id']] = dict(path=path, mark=self.mark(path), name=kit['name'], tones=kit['tones'])
+        self.save()
+
+    def moved(self, old, new):
+        """A kit's file has another name now."""
+        for kit in self.slots.values():
+            if kit['path'] == old:
+                kit['path'] = new
+        self.save()
+
+    def mark(self, path):
+        """The kit's mark now; read again only when its file changed. None: it is gone."""
+        try:
+            key = path, os.stat(path).st_mtime_ns
+            if key not in self.marks:
+                self.marks[key] = mark(path)
+            return self.marks[key]
+        except (OSError, zipfile.BadZipFile):
+            return None
+
+    def there(self, state):
+        """{kit slot: (path, is it the version of now?)} of the kits that are still where they were sent, by what the last
+        read (state) says."""
+        out = {}
+        for k in (state or {}).get('kits', []):
+            was = self.slots.get(k['id'])
+            if was and (was['name'], was['tones']) == (k['name'], k['tones']):
+                out[k['id']] = was['path'], was['mark'] == self.mark(was['path'])
+        return out

@@ -8,6 +8,7 @@ from config import MAC
 # Ableton-style dark gray theme; HEX follows t8k.COLORS (the TR-8S color order)
 BG, PANEL, RAISED, HOVER, FIELD, LINE = '#2b2b2b', '#363636', '#454545', '#525252', '#1e1e1e', '#1a1a1a'
 TEXT, DIM, ACCENT, WARN, WAVE_BG = '#d6d6d6', '#8f8f8f', '#ffab4a', '#ff5c5c', '#222222'
+UNABLE = '#747474'  # the text of a button that has nothing to do
 TOOLBAR = '#1f1f1f'  # darker box for the main actions
 USED, UNUSED = '#3fd46b', '#ffe047'  # library: on the TR-8S and used by a kit / on it but in no kit
 GHOST = '#4a4a4a'  # the untouched waveform, drawn behind the processed one

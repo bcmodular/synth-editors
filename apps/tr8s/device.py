@@ -25,6 +25,16 @@ def save_kit_params(params):
     os.replace(tmp, config.KIT_PARAMS)
 
 
+def base_params():
+    """The base kit's settings, or None if there is none yet."""
+    try:
+        with open(config.KIT_PARAMS, 'rb') as f:
+            data = f.read()
+    except OSError:
+        return None
+    return data if len(data) == t8k.KIT_SIZE else None
+
+
 class Reading:
     """The small window that shows how far reading the TR-8S is. The app keeps drawing meanwhile, but takes no clicks."""
     WIDTH = px(300)
@@ -100,8 +110,7 @@ def on_device(app, parent, work, what):
         parent.config(cursor='')
     app.mem.update(state)
     app.refresh()
-    app.browser.chips_fill()
-    app.browser.fill()
+    app.tr8s_changed()
     return state
 
 
@@ -109,19 +118,8 @@ def read_device(app, parent):
     return on_device(app, parent, lambda dev: None, 'Reading the TR-8S')
 
 
-def pick_slot(parent, state, name):
-    """Ask which of the 128 kit slots to put the kit in; returns 0-127 or None. Suggests the slot that already
-    holds a kit with this name (sending again updates it), else the last slot."""
-    start = next((k['id'] for k in state['kits'] if k['name'].upper() == name.upper()), 127)
-    return pick_kit(parent, state, 'Send to TR-8S: pick a kit slot',
-                    f'Which kit slot should "{name}" go into? The kit now in that slot is replaced (its samples stay '
-                    'on the TR-8S until you delete unused samples).', 'Send', start,
-                    lambda k, top: messagebox.askyesno(APP, f'Replace kit slot {k["id"] + 1} ({k["name"]}) with '
-                                                            f'"{name}"?', parent=top))
-
-
-def pick_kit(parent, state, title, text, action, start, confirm=lambda k, top: True):
-    """List the 128 kits on the TR-8S and return the chosen one's slot (0-127), or None. confirm(kit, window)."""
+def pick_kit(parent, state, title, text, action, start):
+    """List the 128 kits on the TR-8S and return the chosen one's slot (0-127), or None."""
     tones = {t['id'] for t in state['tones']}
     top = tk.Toplevel(parent, bg=BG, padx=12, pady=12)
     top.title(title)
@@ -140,7 +138,7 @@ def pick_kit(parent, state, title, text, action, start, confirm=lambda k, top: T
 
     def ok():
         sel = box.curselection()
-        if sel and confirm(state['kits'][sel[0]], top):
+        if sel:
             result.append(sel[0])
             top.destroy()
     row = tk.Frame(top, bg=BG)

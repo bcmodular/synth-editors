@@ -16,6 +16,7 @@ SETTINGS = os.path.join(APP_DATA, APP, 'settings.json')
 MEMORY = os.path.join(os.path.dirname(SETTINGS), 'tr8s_live.json')  # last live read of the TR-8S
 LIBRARY = os.path.join(os.path.dirname(SETTINGS), 'library_index.jsonl')  # the sample folders as last read
 UPLOADS = os.path.join(os.path.dirname(SETTINGS), 'tr8s_uploads.json')  # library files sent to the TR-8S
+SENT = os.path.join(os.path.dirname(SETTINGS), 'sent_kits.json')  # which kits of the library were sent where
 SONGS_STATE = os.path.join(os.path.dirname(SETTINGS), 'songs.json')  # what the song slots held at the last check
 FACTORY = os.path.join(os.path.dirname(SETTINGS), 'factory_set.json')  # the kits of the backup picked as factory set
 # kit parameters for brand-new kit files, copied from the user's own TR-8S (none ship with the app)

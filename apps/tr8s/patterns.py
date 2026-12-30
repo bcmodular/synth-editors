@@ -32,7 +32,7 @@ class Patterns:
             self.audition.notes.start()
             return True
         if not any(s.audio is not None for s in self.sounding()):
-            messagebox.showinfo(APP, 'Load some samples first. Patterns play the samples on the pads; pads with a '
+            messagebox.showinfo(APP, 'There are no samples to play. Patterns play the samples of the kit; pads with a '
                                      'built-in sound are silent, because that sound is only on the TR-8S.')
             return False
         try:
@@ -53,18 +53,10 @@ class Patterns:
         texts = {'bpm': f'{self.bpm} BPM', 'output': self.output_text(), 'midi': self.midi_text()}
         for it in self.pat_bar.items:
             it['text'] = texts.get(it['key'], it['text'])
-        lit = {self.pattern: self.player().playing, 'keep': self.keep_to_kit, 'midi': self.notes_come_in()}
+        lit = {self.pattern: self.player().playing, 'midi': self.notes_come_in()}
         self.pat_bar.lit = {key for key, on in lit.items() if on}
         self.pat_bar.drawn = None
         self.pat_bar.lay()
-
-    def show_kept(self):
-        """Next to Keep: the bank this kit is kept for, and whether it has changed since."""
-        item = next(it for it in self.pat_bar.items if it['key'] == 'kept')
-        text = f'Kept in {self.kept.bank}' + (', changed since' if self.dirty else '') if self.kept else ''
-        if item['text'] != text:
-            item['text'] = text
-            self.light_pattern()
 
     @staticmethod
     def output_text():

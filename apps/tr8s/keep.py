@@ -1,4 +1,5 @@
-"""Keeping a kit: the bank of the TR-8S it is for, its short code, the names it gives the sounds, and the files it is kept as. No window code.
+"""The library of finished kits: a kit's group, its short code, the names it gives the sounds, and the files it is kept as.
+No window code.
 
 The TR-8S has one list of samples for all kits and doesn't record which kit a sample came from, so the names carry the
 kit's code: '808C1 BD DECAY' is on a pad, '808C1+ COWBELL' is a spare (a sound of the kit folder that is not). A kit of
@@ -11,12 +12,14 @@ from typing import NamedTuple
 
 import sounds
 import t8k
+from config import PROJ_EXT
 from dsp import safe
 
-# the TR-8S's library banks: kits are sorted by how they sound, not by genre, as many suit several genres
+# the groups: kits are sorted by how they sound, not by genre, as many suit several genres
 BANKS = ['1 Clean machines', '2 Processed machines', '3 Real drums', '4 Everything else']
-FOR_SD = 'For SD card'  # in each bank's folder: the files to copy to the card's EXPORT/KIT
-SAMPLES = 'Kit samples'  # the app's own folder next to the banks
+FOR_SD = 'For SD card'  # in each group's folder: the files to copy to the card's EXPORT/KIT
+DRAFTS = 'Drafts'  # kits that are being built
+APART = {'Kit samples', DRAFTS, 'Songs'}  # the app's own folders next to the groups
 NAME_MAX, CODE_MAX = 16, 7  # names on the TR-8S; a code leaves room for a sound after it, with its + and space
 # words of a pack's name that say nothing about it
 PLAIN = {'from', 'mars', 'the', 'and', 'kit', 'kits', 'wav', 'samples'}
@@ -73,7 +76,7 @@ def clean_code(text):
 def clean_bank(text):
     """The bank as a folder name, or '' when it cannot be one."""
     bank = re.sub(r'[^\w &-]', '', text).strip()
-    return '' if bank in (SAMPLES, FOR_SD) else bank
+    return '' if bank in APART | {FOR_SD} else bank
 
 
 # ---- names ----
@@ -157,10 +160,31 @@ def spare_kits(files):
 # ---- files ----
 
 def banks(folder):
-    """The banks to choose from: the usual ones, and any other folder of kits there is."""
+    """The groups to choose from: the usual ones, and any other folder of kits there is."""
     mine = sorted(e.name for e in os.scandir(folder) if e.is_dir() and not e.name.startswith('.')) \
         if os.path.isdir(folder) else []
-    return BANKS + [b for b in mine if b not in BANKS and b != SAMPLES]
+    return BANKS + [b for b in mine if b not in BANKS and b not in APART]
+
+
+class Found(NamedTuple):
+    """A kit in the library. group: '' for one beside the groups."""
+    group: str
+    name: str
+    path: str
+
+
+def library(folder):
+    """The kits in the library: the projects, and the kit files that have none, such as those of the spares."""
+    found = {'.t8k': {}, PROJ_EXT: {}}
+    for d, inside, files in os.walk(folder):
+        if d == folder:
+            inside[:] = [i for i in inside if i not in APART]
+        group = '' if d == folder else os.path.relpath(d, folder).split(os.sep)[0]
+        for ending, kits in found.items():
+            names = [f[:-len(ending)] for f in files if f.endswith(ending)]
+            kits.update({(group, n): Found(group, n, os.path.join(d, n + ending)) for n in names})
+    kits = {**found['.t8k'], **found[PROJ_EXT]}  # a project takes the place of its kit file
+    return sorted(kits.values(), key=lambda k: (k.group, k.name.upper()))
 
 
 def used_codes(folder, ending):
@@ -195,6 +219,18 @@ def spares_file(folder, kept, n):
     return os.path.join(folder, kept.bank, FOR_SD, f'{spares_title(kept, n)}.t8k')
 
 
+def remove_old(folder, kept, new):
+    """A kit has moved to another group or has another name: remove its files of before, now that the new ones are there."""
+    if kept.bank != new.bank:
+        n = 0
+        while os.path.exists(spares_file(folder, kept, n)):
+            remove_kit(spares_file(folder, kept, n))
+            n += 1
+    if project_file(folder, kept, PROJ_EXT) != project_file(folder, new, PROJ_EXT):
+        remove_kit(kit_file(folder, kept))
+        remove_kit(project_file(folder, kept, PROJ_EXT))
+
+
 def write_kit(path, name, pads, **settings):
     """Write a kit file aside first, so that a failed save leaves the kit file that was there."""
     aside = os.path.splitext(path)[0] + '.part.t8k'
@@ -205,7 +241,7 @@ def write_kit(path, name, pads, **settings):
 
 
 def remove_kit(path):
-    """Remove a kit file and its .txt."""
+    """Remove a kit file and its .txt, or a project."""
     for file in (path, os.path.splitext(path)[0] + '.txt'):
         if os.path.exists(file):
             os.remove(file)

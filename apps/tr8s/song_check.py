@@ -46,13 +46,13 @@ class SongChecking:
         try:
             known = self.known_kits()
         except OSError as ex:
-            return self.browser.say_songs(str(ex))
-        self.checking = Work(self.browser.shelf, known)
+            return self.library.say_songs(str(ex))
+        self.checking = Work(self.library.shelf, known)
         self.checking.start()
         self.follow_songs()
 
     def check_later(self):
-        self.browser.say_songs('The TR-8S is in use here: the song kits are checked later.')
+        self.library.say_songs('The TR-8S is in use here: the song kits are checked later.')
         if self.later:
             self.root.after_cancel(self.later)
         self.later = self.root.after(AGAIN, self.check_songs)
@@ -60,12 +60,15 @@ class SongChecking:
     def known_kits(self):
         """What the backups and the factory set tell. The first check takes kits on the TR-8S that are the same as one of
         those as not a song, so it needs every backup."""
-        paths = self.browser.kit_sets()
-        away = [os.path.basename(p) for p in paths if not os.path.exists(p)]
-        if away and self.browser.shelf.stock is None:
+        away = [os.path.basename(p) for p in self.library.kit_sets() if not os.path.exists(p)]
+        if away and self.library.shelf.stock is None:
             raise OSError(f'For the first check, connect the drive with the backup {away[0]}, or take it off the Backups '
                           'list.')
-        sets = [self.browser.backup(p) for p in paths]
+        return self.known_sounds()
+
+    def known_sounds(self):
+        """What the backups that are connected and the factory set tell."""
+        sets = [self.library.backup(p) for p in self.library.kit_sets()]
         return songs.Known.of([k for kits in sets if not isinstance(kits, str) for k in kits])
 
     def follow_songs(self):
@@ -73,14 +76,12 @@ class SongChecking:
         if work is None:
             return
         if work.is_alive():
-            self.browser.say_songs(f'Looking for changed song kits on the TR-8S… {work.part:.0%}')
+            self.library.say_songs(f'Looking for changed song kits on the TR-8S… {work.part:.0%}')
             self.root.after(150, self.follow_songs)
             return
         self.checking = None
-        self.browser.say_songs(self.found_songs(work))
-        self.browser.chips_fill()
-        if self.browser.type == self.browser.SONGS:
-            self.browser.fill()
+        self.library.say_songs(self.found_songs(work))
+        self.library.show_changes()
 
     @staticmethod
     def found_songs(work):

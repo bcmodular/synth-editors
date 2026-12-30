@@ -6,7 +6,6 @@ from tkinter import filedialog, messagebox
 import library as lib
 import sounds
 import t8k
-from browser import Browser
 from config import APP
 from dsp import folder_hits, is_audio, load_audio, safe
 from slot import Slot
@@ -21,9 +20,6 @@ class Trying:
         known = []
         self.remember()
         for i, p in zip(free, paths):
-            if p.startswith(Browser.TR8S):  # a sample on the TR-8S: the pad plays it as it is (USB only)
-                self.use_tone(i, int(p[len(Browser.TR8S):]))
-                continue
             error = self.put(self.slots[i], p)
             if error:
                 errors.append(error)
@@ -40,12 +36,6 @@ class Trying:
 
     def free_pads(self):
         return [i for i, s in enumerate(self.slots) if s.empty()]
-
-    def use_tone(self, i, tone):
-        """Give pad i a sample that is on the TR-8S."""
-        t = next(t for t in self.mem.state['tones'] if t['id'] == tone)
-        self.slots[i].clear()
-        self.slots[i].name, self.slots[i].rom = t['name'], t['id']
 
     @staticmethod
     def warn(errors):
@@ -137,7 +127,7 @@ class Trying:
 
     def shuffle(self, pads):
         """Give these pads another sample of the same type: from the kit they came from, or with Keep to kit off, from
-        what Search shows in the library. An empty pad gets its own type; with several pads, ones that play a sound of
+        the kits in the list. An empty pad gets its own type; with several pads, ones that play a sound of
         the TR-8S are left alone. Several pads change at random; one pad steps through what there is."""
         pads, was = list(pads), self.state()
         single = len(pads) == 1
@@ -167,13 +157,12 @@ class Trying:
             self.play(i)
 
     def none_left(self, kinds):
-        q = self.browser.q.get().strip()
         if self.keep_to_kit and self.kit:
-            text = f'This kit has no other {kinds} to swap in.\n\nTurn off "Keep to kit" to shuffle from the library.'
-        elif not self.browser.lib.items:
-            text = 'Shuffle needs a kit folder or a library: add a sample folder first (+ Folder).'
+            text = f'This kit has no other {kinds} to swap in.\n\nTurn off "Keep to kit" to shuffle from the kits in the list.'
+        elif not self.browser.lib.kits:
+            text = 'Shuffle needs kits: add a folder with drum kits first (+ Folder).'
         else:
-            text = f'No other {kinds} sample could be loaded from the library' + (f' with "{q}" in Search.' if q else '.')
+            text = f'No other {kinds} sample could be loaded from the kits in the list.'
         messagebox.showinfo(APP, text)
 
     def another(self, i, step):
@@ -196,7 +185,7 @@ class Trying:
         return s.type if s.audio is not None else sounds.PAD_TYPES[t8k.SLOTS[i]]
 
     def from_library(self, i, kind):
-        """Some samples of this type for pad i, from what Search shows, that are not on a pad yet."""
+        """Some samples of this type for pad i, from the kits in the list, that are not on a pad yet."""
         pool, used = self.browser.pool().get(kind, []), {s.src for s in self.slots}
         return self.same_height(i, [p for p in random.sample(pool, min(60, len(pool))) if os.path.abspath(p) not in used])
 
@@ -221,7 +210,7 @@ class Trying:
 
     def near(self, i):
         """The kit's samples of this type that are not on a pad yet, or if there are none, of a similar type. Without a
-        kit: those next to the pad's own sample. None: take them from the library."""
+        kit: those next to the pad's own sample. None: take them from the kits in the list."""
         if not self.keep_to_kit:
             return None
         pad, spare = t8k.SLOTS[i], self.spare(i)
@@ -256,4 +245,4 @@ class Trying:
         for i, p in enumerate(self.pads):
             p['spare'] = self.has_spare(i)
             self.draw_pad(i)
-        self.light_pattern()
+        self.build_bar.light('keep', self.keep_to_kit)

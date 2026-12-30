@@ -1,4 +1,4 @@
-"""Hearing kits of built-in sounds, from a backup or kept, on the TR-8S itself: each one goes into a spare kit slot, without being saved, and a
+"""Hearing kits of built-in sounds on the TR-8S itself: each one goes into a spare kit slot, without being saved, and a
 pattern plays it over MIDI. At the end the slot gets its own kit back."""
 import threading
 import time
@@ -105,7 +105,7 @@ class Audition:
         self.dev, self.slot = dev, slot
         self.midi, self.was = dev.read_midi(), dev.current_kit()
         self.own = dev.get_data('kit', slot)  # the slot's own kit, to put back
-        self.port, self.used, self.kit = dev.play_port(), False, None  # kit: the one in the slot now
+        self.port, self.used, self.kit = dev.play_port(), False, None  # kit: the name of the one in the slot now
         self.notes = Notes(self.port.send_message, self.midi['channel'], self.midi['notes'])
 
     def select(self, slot):
@@ -123,27 +123,19 @@ class Audition:
         if self.dev.is_playing():
             raise device.Playing('Stop the TR-8S first.')
 
-    def hear(self, kit, start):
-        """Change to this kit (backup.Kit); the pattern pauses meanwhile. start: play the pattern also if it is not."""
+    def hear(self, name, body, start):
+        """Change to this kit; the pattern pauses meanwhile. start: play the pattern also if it is not."""
         self.ready()
         playing = self.notes.playing or start
         self.notes.stop()
         if self.notes.problem:
             raise self.notes.problem
         self.kit = None
-        self.put(kit.body, f'Kit Loader: {kit.name}')
+        self.put(body, f'Kit Loader: {name}')
         self.select(self.slot)
-        self.kit = kit
+        self.kit = name
         if playing:
             self.notes.start()
-
-    def plays(self, i, tone, params):
-        """Does pad i of the kit in the slot play this sound, with these kit settings?"""
-        kit = self.kit
-        if not (kit and params):
-            return False
-        same = t8k.kit_body(kit.name, kit.tones, t8k.kit_colors(kit.body), params)  # but for its name and colors
-        return kit.tones[i] == tone and same == kit.body
 
     def on_slot(self):
         """Did the TR-8S change to the slot? True also when it does not say."""
@@ -188,10 +180,10 @@ class Auditioning:
         self.listen_there()
         self.audition_slot, self.first = slot, not self.live  # MIDI notes play it already: no pattern
         self.play_notes()
-        self.browser.say(f'Click a kit to hear it on the TR-8S, in kit slot {slot + 1}. Nothing is saved.' +
-                         (' UTILITY > MIDI > Rx Prog Chg seems to be off: turn it on.'
-                          if self.audition.midi['programs'] is False else ''))
-        self.browser.hear_selected()
+        self.say(f'Click a kit to hear it on the TR-8S, in kit slot {slot + 1}. Nothing is saved.' +
+                 (' UTILITY > MIDI > Rx Prog Chg seems to be off: turn it on.'
+                  if self.audition.midi['programs'] is False else ''))
+        self.library.hear_selected()
 
     @staticmethod
     def spare_audition(slot, then):
@@ -217,32 +209,29 @@ class Auditioning:
                                'saved, and the slot gets its own kit back when you stop.', 'Use this slot', start)
 
     def audition_kit(self, kit):
-        """Hear a kit of built-in sounds (backup.Kit) on the TR-8S."""
+        """Hear a kit of built-in sounds (PadKit) on the TR-8S."""
         start = self.listen_there() or self.first
-        self.browser.say(f'Sending {kit.name}…')
+        self.say(f'Sending {kit.name}…')
         self.root.update_idletasks()
         try:
-            self.audition.hear(kit, start)
+            self.audition.hear(kit.name, kit.body(), start)
             there = self.audition.on_slot()
         except device.Playing as ex:
-            return self.browser.say(f'{ex} Then click the kit again.')
+            return self.say(f'{ex} Then click the kit again.')
         except Exception as ex:
             messagebox.showerror(APP, f'Auditioning stopped:\n{ex}')
             return self.toggle_audition()
         self.first = False
         slot = self.audition.slot + 1
-        self.browser.say(f'{kit.name} is in kit slot {slot}, not saved.' + ('' if there else
-                         f' The TR-8S did not change to it: pick kit {slot} there, and check UTILITY > MIDI > Rx Prog '
-                         f'Chg (ON) and Kit Ch ({self.audition.midi["kit_channel"] + 1}).'))
+        self.say(f'{kit.name} is in kit slot {slot}, not saved.' + ('' if there else
+                 f' The TR-8S did not change to it: pick kit {slot} there, and check UTILITY > MIDI > Rx Prog '
+                 f'Chg (ON) and Kit Ch ({self.audition.midi["kit_channel"] + 1}).'))
         self.light_pattern()
-        self.draw_pads()
-
-    def can_press(self, i):
-        """Is the kit on the pads the one being auditioned? Then pad i can be heard on the TR-8S."""
-        return self.audition is not None and self.audition.plays(i, self.slots[i].rom, self.meta.get('kit'))
 
     def press(self, i):
-        """Play pad i on the TR-8S."""
+        """Play pad i of the kit being auditioned."""
+        if not self.audition.kit:
+            return
         try:
             self.audition.notes.press(i)
         except Exception as ex:
@@ -256,7 +245,7 @@ class Auditioning:
         ending, self.audition = self.audition, None
         try:
             ending.close()
-            self.browser.say('')
+            self.say('')
         except Exception as ex:
             messagebox.showerror(APP, f'Kit slot {ending.slot + 1} may still hold the last kit you heard, because giving '
                                       f'it its own kit back failed:\n{ex}\n\nNothing was saved, so switching the TR-8S off '
@@ -264,10 +253,9 @@ class Auditioning:
         self.light_audition()
 
     def light_audition(self):
-        self.browser.backup_bar.light('audition', self.audition is not None)
+        self.kit_bar.light('audition', self.audition is not None)
         self.update_groove()
         self.light_pattern()
-        self.draw_pads()
 
     def play_notes(self):
         """The picked pattern and tempo, for the TR-8S."""

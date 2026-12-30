@@ -1,0 +1,144 @@
+"""A kit as this app works on it: a Slot for each pad, its settings, and where it is from. It can be read from a project,
+a kit file, a backup, the factory set or a copied song, and written as a project. No window code."""
+import base64
+import io
+import json
+import os
+import zipfile
+from dataclasses import dataclass
+
+import numpy as np
+
+import backup
+import keep
+import songs
+import t8k
+from config import PROJ_EXT
+from dsp import RATE, resample
+from slot import SLOT_KEYS, Slot
+
+# where each instrument goes with "Default assignments" (0 = MIX, 1-6 = ASSIGN 1-6), in the order of t8k.SLOTS
+DEFAULT_OUTPUTS = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 0]
+
+
+@dataclass(eq=False)
+class PadKit:
+    """meta: colors, and what the kit brought along: kit (its data on the TR-8S), devid, base, outputs (when set here).
+    files: the kit folder it was made from. kept: where it is in the library (keep.Kept). source: what it was read from."""
+    name: str
+    slots: list
+    meta: dict
+    files: list = None
+    kept: tuple = None
+    source: object = None
+
+    def sampled(self):
+        """The pads with a sample of the user's."""
+        return [s for s in self.slots if s.audio is not None]
+
+    def empty(self):
+        return all(s.empty() for s in self.slots)
+
+    def built_in_only(self):
+        return not any(s.audio is not None or s.on_tr8s() for s in self.slots)
+
+    def entries(self):
+        """What importing this kit adds to the TR-8S: only pads with samples; built-in sounds use no memory."""
+        return [s.entry() for s in self.sampled()]
+
+    def tr8s_name(self):
+        return (self.name.strip() or 'NEW KIT')[:16]
+
+    def outputs(self, base=None):
+        """The output of each pad. base: the kit data it starts from when it has none of its own."""
+        return self.meta.get('outputs') or t8k.kit_outputs(self.meta.get('kit') or base or bytes(t8k.KIT_SIZE))
+
+    def settings(self, base=None):
+        """The kit data for the TR-8S, before its name, colors and sounds are filled in; None without any."""
+        params = self.meta.get('kit') or base
+        return t8k.with_outputs(params, self.meta['outputs']) if params and self.meta.get('outputs') else params
+
+    def sounds(self):
+        """What goes to the TR-8S for each pad: (name, audio, rate), or (name, number, None) for a sound that is there."""
+        return [rendered(i, s) for i, s in enumerate(self.slots)]
+
+    def file_settings(self, base):
+        """What a kit file needs beside the sounds (t8k.write)."""
+        return {**{k: v for k, v in self.meta.items() if k != 'outputs'}, 'kit': self.settings(base)}
+
+    def body(self):
+        """The kit as the TR-8S holds it, for one of built-in sounds only."""
+        tones = [rom[0] if s.rom is None else s.rom for s, rom in zip(self.slots, t8k.DEFAULT_ROM)]
+        return t8k.kit_body(self.name, tones, self.meta['colors'], self.settings())
+
+    # A project is a zip: project.json (settings, every pad parameter) + the untouched source audio as .npy,
+    # so it reopens exactly as left even if the original sample files move or were never files (opened kits).
+
+    def write(self, path):
+        b64 = lambda b: base64.b64encode(b).decode() if b else None
+        doc = dict(version=2, name=self.name, colors=self.meta['colors'], outputs=self.meta.get('outputs'),
+                   kit=b64(self.meta.get('kit')), devid=b64(self.meta.get('devid')), base=self.meta.get('base'),
+                   kept=self.kept, kit_files=self.files,  # the kit folder it came from: for Shuffle and the spares
+                   slots=[{k: getattr(s, k) for k in SLOT_KEYS} for s in self.slots])
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + '.tmp'  # write aside, then swap, so a failed save never destroys the previous project
+        with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
+            z.writestr('project.json', json.dumps(doc))
+            for i, s in enumerate(self.slots):
+                if s.audio is not None:
+                    buf = io.BytesIO()
+                    np.save(buf, s.audio)
+                    z.writestr(f'pad{i}.npy', buf.getvalue())
+        os.replace(tmp, path)
+
+
+def rendered(i, s):
+    if s.audio is not None:
+        return s.name, *s.render()
+    if s.rom is not None:
+        return s.name, s.rom, None
+    rom, name = t8k.DEFAULT_ROM[i]  # the TR-8S has no silent tone; an empty pad plays the factory built-in sound
+    return name, rom, None
+
+
+def load(source):
+    """The kit in a project or kit file (a path), or one of a backup, the factory set or the songs (backup.Kit)."""
+    if isinstance(source, backup.Kit):
+        return of_sounds(source, *(songs.load if source.path.endswith(songs.EXT) else backup.load)(source))
+    return read_project(source) if source.lower().endswith(PROJ_EXT) else of_sounds(source, *t8k.read(source))
+
+
+def of_sounds(source, name, sounds, meta):
+    return PadKit(name, [slot_of(*sound) for sound in sounds], meta, source=source)
+
+
+def slot_of(name, x, rate):
+    """A pad with this sound: (name, audio, rate), or (name, number, None) for one of the TR-8S."""
+    s = Slot()
+    if rate is None:
+        s.name, s.rom = name, x
+    else:
+        s.set(name, resample(x.astype('float32') / 32768, rate), lo=rate < RATE)
+    return s
+
+
+def read_project(path):
+    with zipfile.ZipFile(path) as z:
+        doc, names = json.loads(z.read('project.json')), z.namelist()
+        slots = [project_slot(d, z.read(f'pad{i}.npy') if f'pad{i}.npy' in names else None)
+                 for i, d in enumerate(doc['slots'])]
+    unb64 = lambda s: base64.b64decode(s) if s else None
+    meta = dict(colors=doc['colors'], kit=unb64(doc.get('kit')), devid=unb64(doc.get('devid')), base=doc.get('base'),
+                outputs=doc.get('outputs'))
+    return PadKit(doc['name'], slots, {k: v for k, v in meta.items() if v is not None}, doc.get('kit_files'),
+                  keep.Kept(*doc['kept']) if doc.get('kept') else None, path)
+
+
+def project_slot(d, audio):
+    s = Slot()
+    s.audio = None if audio is None else np.load(io.BytesIO(audio), allow_pickle=False)
+    for k in SLOT_KEYS:
+        if k in d:
+            setattr(s, k, d[k])
+    s.fit = s.fit or d.get('cut', False)  # projects from before Fit had a tail Cut toggle
+    return s

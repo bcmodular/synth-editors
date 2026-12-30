@@ -139,10 +139,16 @@ def load(kit):
 
 def settings(kit):
     """What App.meta holds for this kit."""
-    body = bytearray(kit.body)
-    for i in kit.own():  # byte 4 is the TR-8S's own; 0 marks a pad that has its sample settings (t8k.kit_body keeps them)
-        body[t8k.INST_OFS + i * t8k.INST_STRIDE + 4] = 0
-    return dict(kit=bytes(body), colors=t8k.kit_colors(body))
+    return dict(kit=own_settings(kit.body), colors=t8k.kit_colors(kit.body))
+
+
+def own_settings(body):
+    """The data of a kit on a TR-8S, marked so that t8k.kit_body keeps the settings of the pads with a user's sample."""
+    out = bytearray(body)
+    for i, tone in enumerate(t8k.kit_tones(body)):
+        if tone >= t8k.USER_TONE:  # byte 4 is the TR-8S's own; 0 marks a pad that has its sample settings
+            out[t8k.INST_OFS + i * t8k.INST_STRIDE + 4] = 0
+    return bytes(out)
 
 
 def _sample(f, memory, entry):

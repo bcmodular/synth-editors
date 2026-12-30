@@ -17,7 +17,7 @@ import t8k
 from dsp import safe
 
 EXT = '.tr8song'
-SLOTS = range(16, 127)  # banks 2-8, but for the last pad (kit 128): that one is for trying kits
+SLOTS = range(16, 127)  # banks 2-8, but for the last pad (kit 128): that one is for trying kits. Bank 1: starters
 PIECE = 1 << 15  # sample audio is read in pieces of this size, so reading can stop between them
 LARGEST = 1 << 26  # bytes: the TR-8S's whole sample memory
 
@@ -178,6 +178,16 @@ class Check:
         self.shelf.stock = stock if first else self.shelf.stock
         self.shelf.save()
         return new
+
+    def keep(self, slot):
+        """Copy the kit in this slot, unless it is empty or this computer has it."""
+        body = self.get('kit', slot)
+        found = self.samples(body)
+        now = mark(body, found.values())
+        self.shelf.scan()
+        have = self.known.stock | {song.mark for song in self.shelf.songs.values()}
+        if self.is_song(body, now, {}, slot) and now not in have:
+            self.copy(slot, body, found)
 
     @staticmethod
     def is_song(body, now, stock, slot):

@@ -22,6 +22,8 @@ KIT_SIZE = 1312                        # bytes of a kit's parameters
 USER_TONE = 0x270                      # kit tone id of the file's first user sample ("US 1")
 INST_OFS, INST_STRIDE = 0x184, 0x34    # u16 tone id of each slot inside the KIT body
 COLOR_OFS = 0x2A                       # 11 bytes, one per slot: index into COLORS (verified on all 128 factory kits)
+OUTPUT_OFS = 0x16C                     # 11 bytes, one per slot: 0 = MIX, 1-6 = ASSIGN 1-6 (seen in two kits that use them)
+OUTPUTS = 7                            # MIX and the six ASSIGN outputs
 COLORS = ['Red', 'Orange', 'Yellow', 'Lime', 'Green', 'SkyBlue', 'LightBlue', 'Blue', 'Purple', 'Magenta', 'Pink', 'White']
 DEFAULT_COLORS = [0, 1, 3, 3, 3, 1, 1, 2, 2, 2, 2]
 # user sample categories (TONE entry byte 16), in the TR-8S's own order
@@ -77,6 +79,15 @@ def kit_tones(kit):
 
 def kit_colors(kit):
     return [min(c, 11) for c in kit[COLOR_OFS:COLOR_OFS + 11]]
+
+
+def kit_outputs(kit):
+    """The output of each pad: 0 = MIX, 1-6 = ASSIGN 1-6."""
+    return [o if o < OUTPUTS else 0 for o in kit[OUTPUT_OFS:OUTPUT_OFS + 11]]
+
+
+def with_outputs(kit, outputs):
+    return kit[:OUTPUT_OFS] + bytes(outputs) + kit[OUTPUT_OFS + 11:]
 
 
 def _read_chunks(d):

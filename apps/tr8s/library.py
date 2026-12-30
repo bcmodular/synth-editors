@@ -1,5 +1,4 @@
-"""Sample library (folder index, ready-made kits) and the TR-8S memory snapshot. No UI here."""
-import hashlib
+"""The kit folders (an index of their samples) and the TR-8S memory snapshot. No UI here."""
 import json
 import os
 import re
@@ -12,6 +11,7 @@ import soundfile as sf
 
 import sounds
 import t8k
+from kit_marks import Marks, read as read_marks
 from sounds import TYPE_NAMES, categorize  # noqa: F401  (used by the window)
 
 EXTS = ('.wav', '.aif', '.aiff', '.flac')
@@ -28,14 +28,10 @@ def cost(nbytes):
 
 
 class Item(NamedTuple):
-    """A library sample. `copy`: the same recording is also elsewhere in the library, and that one is listed instead
-    when searching (packs repeat their samples for each sampler and in 'essential' collections)."""
+    """A sample in the kit folders."""
     path: str
-    root: str
-    rel: str  # path inside the root
     type: str
     secs: float
-    copy: bool = False
 
 
 class KitFolder(NamedTuple):
@@ -45,66 +41,73 @@ class KitFolder(NamedTuple):
     name: str
     pack: str
     files: list
+    marks: Marks = Marks()
+
+    @property
+    def root_name(self):
+        return os.path.basename(self.root)
+
+    @property
+    def inside(self):
+        """Its path inside the root."""
+        return self.path[len(self.root):].strip(os.sep)
 
 
 class Library(NamedTuple):
     items: list = []
     kits: list = []  # KitFolder
-    kit_files: list = []  # .t8k and project files
-    folders: dict = {}  # {(root, folder inside it): [[sub-folder names], first item, end item]}, for the folder tree
 
 
-INDEX_VERSION = 1
+INDEX_VERSION = 2  # 1: also had a fingerprint of each file
 KIT_NAME = re.compile(r'\bkits?\b|\bdrum racks?\b', re.I)
 KIT_SIZES = range(5, 41)  # more files than this in one folder: several kits together, or not a kit
+KIT_LIBRARY = 0.75  # when this part of a root's folders are kits, all of them are: also those with only congas, say
 # folders with a pack's samples repeated for one sampler or program
 FOR_A_SAMPLER = re.compile(r'maschine|\bmpc ?(?:live|x|one|1000|2000|2500|5000|500)|kontakt|ableton|reason|logic|exs|battery|'
                            r'presets|elektron|sampler|\b16[ -]?bit', re.I)
-BITS = re.compile(r'[ _-]*\b(?:16|24)[ -]?bit\b', re.I)
 
 
 class Cancelled(Exception):
     """A newer scan was asked for."""
 
 
-def _probe(path, size):
-    """(length in seconds, fingerprint) of an audio file; seconds is None if it cannot be read."""
+def _probe(path):
+    """The length of an audio file in seconds, or None if it cannot be read."""
     try:
-        secs = round(sf.info(path).duration, 4)
-        with open(path, 'rb') as f:
-            f.seek(size // 2)
-            return secs, hashlib.blake2b(f.read(4096), digest_size=8).hexdigest()
+        return round(sf.info(path).duration, 4)
     except (RuntimeError, OSError):
-        return None, ''
+        return None
 
 
 class Index:
     """The library folders as last read, kept on disk: only new and changed files are opened again. `folders` is
-    {root: {folder: [[name, size, mtime, secs, fingerprint, type], ...]}}. Everything here runs outside the window's
+    {root: {folder: [[name, size, mtime, secs, type], ...]}}. Everything here runs outside the window's
     thread, so it only returns new data. It is written folder by folder: one big json.dump would hold up the
     pattern player."""
 
-    def __init__(self, path, kit_exts=()):
-        self.path, self.kit_exts, self.folders = path, kit_exts, {}
+    def __init__(self, path):
+        self.path, self.folders = path, {}
 
     def load(self):
         try:
             with open(self.path, encoding='utf-8') as f:
                 head = json.loads(next(f))
-                if head['version'] != INDEX_VERSION:
-                    return
-                self.folders = self._read(f, old_types=head['rules'] != sounds.RULES_VERSION)
+                if head['version'] in (1, INDEX_VERSION):
+                    self.folders = self._read(f, head['version'], old_types=head['rules'] != sounds.RULES_VERSION)
         except (OSError, ValueError, KeyError, IndexError, StopIteration, TypeError):
             pass  # missing or damaged: read the folders again
 
     @staticmethod
-    def _read(lines, old_types):
+    def _read(lines, version, old_types):
         """`folders` from the lines after the first; the types again if the rules for them have changed."""
         folders = {}
         for line in lines:
             root, folder, files = json.loads(line)
-            for e in files if old_types else ():
-                e[5] = sounds.categorize(os.path.join(folder, e[0]))
+            for e in files:
+                if version == 1:
+                    del e[4]
+                if old_types:
+                    e[4] = sounds.categorize(os.path.join(folder, e[0]))
             folders.setdefault(root, {})[folder] = files
         return folders
 
@@ -133,7 +136,7 @@ class Index:
     def _update_root(self, root, pool, progress, cancelled):
         """Read one root again. Returns whether anything changed."""
         old, new, changed = self.folders[root], {}, False
-        for folder, files in _walk(root, self.kit_exts):
+        for folder, files in _walk(root):
             if cancelled():
                 self.folders[root] = {**old, **new}  # keep what was read
                 self.save()
@@ -147,12 +150,10 @@ class Index:
         return changed or len(new) != len(old)
 
     def library(self, roots):
-        """What the window shows, from the last read of these roots."""
-        found = _Listing(self.kit_exts)
+        """What the window shows, from the last read of these roots and the tags in the kit folders."""
+        found = _Listing()
         for root in roots:
-            top = os.path.dirname(root) if root.lower().endswith(EXTS) else root
-            for folder, files in self.folders.get(root, {}).items():
-                found.add(_Folder(folder, root, top), files)
+            found.add_root(root, self.folders.get(root, {}))
         return found.library()
 
 
@@ -161,113 +162,81 @@ def _entries(folder, files, before, pool):
     known = {e[0]: e for e in before}
     same = {(e[0], *e[1:3]) for e in before}
     fresh = [e for e in files if e[0].lower().endswith(EXTS) and tuple(e) not in same]
-    probed = pool.map(lambda e: _probe(os.path.join(folder, e[0]), e[1]), fresh)
-    found = {e[0]: [*e, *p, sounds.categorize(os.path.join(folder, e[0]))] for e, p in zip(fresh, probed)}
-    return [found.get(e[0]) or known.get(e[0]) or e + [None, '', 'Other'] for e in files]
+    probed = pool.map(lambda e: _probe(os.path.join(folder, e[0])), fresh)
+    found = {e[0]: [*e, p, sounds.categorize(os.path.join(folder, e[0]))] for e, p in zip(fresh, probed)}
+    return [found.get(e[0]) or known.get(e[0]) or e + [None, 'Other'] for e in files]
 
 
 class _Folder:
-    """A folder of the index. top: the part of its path that says nothing about it."""
+    """A folder of the index. files: (path, seconds, type) of its samples."""
 
-    def __init__(self, path, root, top):
-        self.path, self.root, self.top = path, root, top
-        self.inside = path[len(top):]
+    def __init__(self, path, root, files):
+        self.path, self.root, self.files = path, root, files
+        self.inside = path[len(root):]
         self.sampler = bool(FOR_A_SAMPLER.search(self.inside))
-        self.pack = BITS.sub('', self.inside.strip(os.sep).split(os.sep)[0])
+
+    def kit(self):
+        """It as a KitFolder, whatever is in it."""
+        parts = self.inside.strip(os.sep).split(os.sep)
+        name = re.sub(r'^\d+\. ', '', os.path.basename(self.path))
+        return KitFolder(self.path, self.root, name, parts[0] if len(parts) > 1 else os.path.basename(self.root),
+                         [p for p, _, _ in self.files])
+
+    def found_kit(self):
+        """A KitFolder if its samples are the sounds of one kit: the folder says so, or it holds a kick, a snare or clap,
+        and a hat."""
+        hits = _Folder(self.path, self.root, [f for f in self.files if not sounds.is_loop(os.path.basename(f[0]))])
+        if len(hits.files) not in KIT_SIZES or sounds.is_loop(self.inside):
+            return None
+        kinds = {kind for _, _, kind in hits.files}
+        return hits.kit() if _whole(kinds) or _named(self.inside.strip(os.sep).split(os.sep), kinds) else None
 
 
 class _Listing:
-    """A Library in the making, folder by folder."""
+    """A Library in the making, root by root."""
 
-    def __init__(self, kit_exts):
-        self.kit_exts, self.items, self.kit_files, self.tree = kit_exts, [], [], {}
-        self.seen = set()
-        self.first = {}  # {(name, size, fingerprint): (its item, is it for a sampler?)}: where a recording is listed
-        self.kits = {}  # {names and lengths: (KitFolder, is it for a sampler?)}
-        self.plain, self.for_a_sampler = set(), []  # to pair a pack's sampler versions with its plain samples
+    def __init__(self):
+        self.items, self.kits, self.seen = [], [], set()
 
-    def add(self, folder, files):
-        start, samples = len(self.items), []
-        for path, (name, size, _, secs, mark, kind) in self._unseen(folder, files):
-            if name.lower().endswith(self.kit_exts):
-                self.kit_files.append(path)
-            if secs is not None:
-                samples.append((path, secs, kind))
-                self._add_item(folder, samples[-1], (name.lower(), size, mark))
-        if samples:
-            rel = folder.inside[1:] if folder.top == folder.root else ''
-            _add_folder(self.tree, folder.root, rel)[1:] = start, len(self.items)
-        self._add_kit(folder, samples)
+    def add_root(self, root, folders):
+        found = [_Folder(path, root, files) for path, entries in folders.items() if (files := self._unseen(path, entries))]
+        for folder in found:
+            self.items += [Item(path, kind, secs) for path, secs, kind in folder.files]
+        kits = self._kits(found)
+        self.kits += [f.kit() for f in found] if len(kits) >= KIT_LIBRARY * len(found) else kits
 
-    def _unseen(self, folder, files):
-        """(path, entry) of the files not listed yet: one in two roots (one inside the other) is listed once."""
-        for e in files:
-            path = os.path.join(folder.path, e[0])
-            if path not in self.seen:
-                self.seen.add(path)
-                yield path, e
-
-    def _add_item(self, folder, sample, key):
-        path, secs, kind = sample
-        copy = key in self.first
-        if copy and self._better(folder, self.first[key]):  # the plain copy is the one to list
-            self._is_copy(self.first[key][0])
-            copy = False
-        if not copy:
-            self.first[key] = len(self.items), folder.sampler
-        version = folder.pack, key[0], round(secs, 3)
-        if folder.sampler:
-            self.for_a_sampler.append((len(self.items), version))
-        else:
-            self.plain.add(version)
-        self.items.append(Item(path, folder.root, path[len(folder.top) + 1:], kind, secs, copy))
+    def _unseen(self, folder, entries):
+        """(path, seconds, type) of the samples not listed yet: one in two roots (one inside the other) is listed once."""
+        files = [(os.path.join(folder, name), secs, kind) for name, _, _, secs, kind in entries if secs is not None]
+        files = [f for f in files if f[0] not in self.seen]
+        self.seen.update(path for path, _, _ in files)
+        return files
 
     @staticmethod
-    def _better(folder, other):
-        """Is this folder for any sampler, and what is listed now, (what, is it for a sampler?), not?"""
-        return other[1] and not folder.sampler
-
-    def _is_copy(self, i):
-        self.items[i] = self.items[i]._replace(copy=True)
-
-    def _add_kit(self, folder, files):
-        kit = _kit(folder, files)
-        if not kit:
-            return
-        # the same names and lengths: the same kit, for another sampler or at another bit depth
-        key = tuple(sorted((os.path.basename(p).lower(), round(s, 2)) for p, s, _ in files))
-        if key not in self.kits or self._better(folder, self.kits[key]):
-            self.kits[key] = kit, folder.sampler
+    def _kits(folders):
+        """The kits among a root's folders. One that is there twice, for another sampler or at another bit depth, is listed
+        once, and then not the one for a sampler."""
+        kits = {}  # {names and lengths: (KitFolder, is it for a sampler?)}
+        for folder in folders:
+            kit = folder.found_kit()
+            key = tuple(sorted((os.path.basename(p).lower(), round(s, 2)) for p, s, _ in folder.files))
+            better = key not in kits or kits[key][1] > folder.sampler
+            if kit and better:
+                kits[key] = kit, folder.sampler
+        return [kit for kit, _ in kits.values()]
 
     def library(self):
-        for i, version in self.for_a_sampler:
-            if version in self.plain:
-                self._is_copy(i)
-        kits = sorted((k for k, _ in self.kits.values()), key=lambda k: (k.pack.lower(), k.path))
-        return Library(self.items, kits, self.kit_files, self.tree)
+        kits = [k._replace(marks=read_marks(k.path)) for k in self.kits]
+        return Library(self.items, sorted(kits, key=lambda k: (k.pack.lower(), k.path)))
 
 
-def _add_folder(tree, root, rel):
-    """The tree entry of a folder, added under its parents if it is new."""
-    if (root, rel) not in tree:
-        tree[root, rel] = [[], 0, 0]
-        if rel:
-            _add_folder(tree, root, os.path.dirname(rel))[0].append(os.path.basename(rel))
-    return tree[root, rel]
-
-
-def _walk(root, kit_exts):
-    """(folder, [[name, size, mtime], ...]) for every folder under root holding samples or kit files, in name order.
-    A root that is a single file gives just that file."""
-    if os.path.isfile(root):
-        st = os.stat(root)
-        yield os.path.dirname(root), [[os.path.basename(root), st.st_size, st.st_mtime]]
-        return
+def _walk(root):
+    """(folder, [[name, size, mtime], ...]) for every folder under root holding samples, in name order."""
     todo = [root]
     while todo:
         folder = todo.pop()
         try:
-            files, inside = _scan(folder, EXTS + tuple(kit_exts))
+            files, inside = _scan(folder)
         except OSError:
             continue  # no permission, or gone meanwhile
         todo += sorted(inside, reverse=True)
@@ -275,8 +244,8 @@ def _walk(root, kit_exts):
             yield folder, sorted(files)
 
 
-def _scan(folder, exts):
-    """([name, size, mtime] of the files with these endings, paths of the folders) directly in a folder."""
+def _scan(folder):
+    """([name, size, mtime] of the samples, paths of the folders) directly in a folder."""
     files, inside = [], []
     with os.scandir(folder) as found:
         for e in found:
@@ -284,24 +253,10 @@ def _scan(folder, exts):
                 continue
             if e.is_dir(follow_symlinks=False):
                 inside.append(e.path)
-            elif e.name.lower().endswith(exts):
+            elif e.name.lower().endswith(EXTS):
                 st = e.stat()
                 files.append([e.name, st.st_size, st.st_mtime])
     return files, inside
-
-
-def _kit(folder, files):
-    """A KitFolder if these (path, seconds, type) are the sounds of one kit: the folder says so, or it holds a kick,
-    a snare or clap, and a hat."""
-    files = [(p, kind) for p, _, kind in files if not sounds.is_loop(os.path.basename(p))]
-    if len(files) not in KIT_SIZES or sounds.is_loop(folder.inside):
-        return None
-    kinds, parts = {k for _, k in files}, folder.inside.strip(os.sep).split(os.sep)
-    if not (_whole(kinds) or _named(parts, kinds)):
-        return None
-    name = re.sub(r'^\d+\. ', '', os.path.basename(folder.path))
-    pack = parts[0] if len(parts) > 1 else os.path.basename(folder.top)
-    return KitFolder(folder.path, folder.root, name, pack, [p for p, _ in files])
 
 
 def _whole(kinds):

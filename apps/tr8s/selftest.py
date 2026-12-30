@@ -14,6 +14,7 @@ import sys
 import tempfile
 import threading
 import time
+import types as types_
 import zlib
 from tkinter import filedialog, messagebox, ttk
 from collections import Counter
@@ -21,6 +22,7 @@ from collections import Counter
 import numpy as np
 import soundfile as sf
 
+import add_window
 import app
 import backup
 import browser
@@ -28,16 +30,19 @@ import config
 import device
 import dsp
 import keep
-import keep_window
+import kit_list
+import kit_marks
 import library as lib
 import live
 import look
+import pad_kit
 import preview
 import slot
 import songs
 import sounds
 import t8k
 import waves
+import widgets
 
 with open(os.path.join(os.path.dirname(os.path.abspath(app.__file__)), 'package.json'), encoding='utf-8') as f:
     assert json.load(f)['version'] == config.VERSION  # the packaged app shows the first, the window the second
@@ -188,6 +193,7 @@ messagebox.showinfo = lambda *a, **k: None
 config.SETTINGS, config.MEMORY = os.path.join(tmp, 'settings.json'), os.path.join(tmp, 'live.json')  # never the user's
 config.UPLOADS = os.path.join(tmp, 'uploads.json')
 config.LIBRARY = os.path.join(tmp, 'library_index.jsonl')
+config.SENT = os.path.join(tmp, 'sent.json')
 config.SONGS_STATE, config.FACTORY = os.path.join(tmp, 'songs.json'), os.path.join(tmp, 'factory.json')
 config.SONGS_DIR = os.path.join(tmp, 'songs')
 config.SETTINGS, real_settings = os.path.join(tmp, 'support', config.APP, 'settings.json'), config.SETTINGS
@@ -221,13 +227,13 @@ for i in range(11):
 # 50 s left on the TR-8S; in whole 128 KB blocks the kit takes 2 x 20.8 s (10 s stereo) + 9 x 3.0 s (1 s stereo)
 # = 68.3 s; downsampling the two long pads brings it to 47.5 s
 ui.mem.state = device_state(50)
-name, out_slots = ui.build()
+name, out_slots = ui.build(ui.on_pads())
 assert [s.lo for s in ui.slots[:3]] == [True, True, False]
 assert len(out_slots[0][1]) == 220500 and out_slots[0][2] == 22050
 for s in ui.slots:
     s.lo = False
 ui.slots[0].fit = ui.slots[1].fit = True  # 2 x 1 block + 9 x 2 blocks = 29.7 s: fits without downsampling
-name, out_slots = ui.build()
+name, out_slots = ui.build(ui.on_pads())
 assert not any(s.lo for s in ui.slots) and len(out_slots[0][1]) == ui.slots[0].fit_frames()
 assert len(out_slots[2][1]) == 44100 and ui.slots[2].fit is False
 ui.mem.state = None
@@ -246,7 +252,7 @@ for path, want in [('Pack/Kicks/Big 01.wav', 'Kick'), ('x/BD_909.wav', 'Kick'), 
                    ('Synths/custom bottom.wav', 'Synth')]:
     assert sounds.categorize(path) == want, (path, lib.categorize(path))
 
-# library: scan a pack with sub-folders, type chips counted, double-click loads into the selected pad and advances
+# a pack without kits: its folder is in the list, so that it can be taken off; samples go onto the pads by dropping them
 pack = os.path.join(tmp, 'My Pack')
 for rel in ['Kicks/k1.wav', 'Kicks/k2.wav', 'Hats/Closed/ch1.wav', 'Hats/Open/oh1.wav', 'Stabs/stab1.wav', 'notes.txt']:
     os.makedirs(os.path.dirname(os.path.join(pack, rel)), exist_ok=True)
@@ -254,17 +260,14 @@ for rel in ['Kicks/k1.wav', 'Kicks/k2.wav', 'Hats/Closed/ch1.wav', 'Hats/Open/oh
         sf.write(os.path.join(pack, rel), rng.uniform(-0.1, 0.1, (4410, 1)), 44100)
     else:
         open(os.path.join(pack, rel), 'w').close()
-browser.Browser.WAIT = True  # read the library folders before going on
-ui.browser.roots = [pack]
-ui.browser.rescan()
-types = Counter(it.type for it in ui.browser.items)
-assert len(ui.browser.items) == 5 and types == {'Kick': 2, 'Closed hat': 1, 'Open hat': 1, 'Stab': 1}, types
-ui.browser.pick('Kick')
-assert len([i for i in ui.browser.tree.get_children(f'd:{pack}|Kicks')]) == 2
-ui.select(3)
-ui.browser.tree.selection_set([os.path.join(pack, 'Kicks', 'k1.wav'), os.path.join(pack, 'Kicks', 'k2.wav')])
-ui.browser.load(ui.sel)
-assert ui.slots[3].name == 'k1' and ui.slots[4].name == 'k2' and ui.slots[3].type == 'Kick' and ui.sel == 5
+browser.Browser.WAIT = True  # read the folders before going on
+ui.browser.add_roots([pack, pack, os.path.join(pack, 'Kicks', 'k1.wav')])
+assert ui.browser.roots == [pack]
+types = Counter(it.type for it in ui.browser.lib.items)
+assert types == {'Kick': 2, 'Closed hat': 1, 'Open hat': 1, 'Stab': 1}, types
+assert [ui.browser.tree.item(i, 'text') for i in ui.browser.tree.get_children()] == ['My Pack  (no kits)']
+ui.assign([os.path.join(pack, 'Kicks', 'k1.wav'), os.path.join(pack, 'Kicks', 'k2.wav')], 3)
+assert ui.slots[3].name == 'k1' and ui.slots[4].name == 'k2' and ui.slots[3].type == 'Kick'
 
 # memory snapshot: live numbers read over USB, kept between sessions; whole 128 KB blocks; limits block export
 e1 = ui.slots[3].entry()
@@ -283,9 +286,9 @@ assert used == 15597568 + 2 * 131072 and n == 84 and k == 5 and types['Kick'] ==
 errors = []
 messagebox.showerror = lambda *a, **k: errors.append(a) or 'ok'
 ui.mem.state = device_state(500, 395)  # 395 + 11 pads > 400 samples
-assert ui.build() is None and '400 samples' in errors[-1][1]
+assert ui.build(ui.on_pads()) is None and '400 samples' in errors[-1][1]
 ui.mem.state = device_state(500, 0, 128)  # all 128 kits already hold user samples
-assert ui.build() is None and '128 kits' in errors[-1][1]
+assert ui.build(ui.on_pads()) is None and '128 kits' in errors[-1][1]
 ui.mem.state = None
 
 # SD export from real source files living in the SAMPLE folder itself (worst case):
@@ -312,11 +315,11 @@ assert lib.sd_root(os.path.join(tmp, 'card')) == tr and lib.sd_root(tmp) is None
 ui.sd_dir.set(os.path.join(tmp, 'card'))  # picking the card itself is enough
 ui.name.set('sd test')
 assert not ui.save_wavs  # default: only the kit (it carries its own audio)
-ui.export_sd()
+ui.export_sd(ui.on_pads())
 assert not errors, errors
 assert sorted(os.listdir(kd)) == ['sd test.t8k', 'sd test.txt'] and len(os.listdir(sd)) == 11  # just the sources
 ui.save_wavs = True
-ui.export_sd()  # overwrite question answered yes by the stub
+ui.export_sd(ui.on_pads())  # overwrite question answered yes by the stub
 assert not errors, errors
 outs = sorted(f for f in os.listdir(sd) if f.startswith('sd test_'))
 assert len(outs) == 11 and not any(os.path.isdir(os.path.join(sd, f)) for f in os.listdir(sd))
@@ -336,7 +339,7 @@ except ValueError:
 kept = [(s.name, s.audio) for s in ui.slots]
 for s in ui.slots:
     s.clear()
-assert ui.build() is None and 'at least one sample' in errors[-1][1]
+assert ui.build(ui.on_pads()) is None and 'at least one sample' in errors[-1][1]
 for s, (nm, a) in zip(ui.slots, kept):
     if a is not None:
         s.set(nm, a)
@@ -344,9 +347,9 @@ for s, (nm, a) in zip(ui.slots, kept):
 # empty pads play the factory built-in sound: no user sample, no memory, nothing counted
 ui.slots[2].clear()
 ui.slots[9].clear()
-name, out_slots = ui.build()
+name, out_slots = ui.build(ui.on_pads())
 assert out_slots[2] == ('909 Low Tom', 33, None) and out_slots[9] == ('909 Crash Cymbal', 40, None)
-assert len(ui.entries()) == 9
+assert len(ui.on_pads().entries()) == 9
 t8k.write(os.path.join(tmp, 'rom.t8k'), name, out_slots, kit=meta['kit'])
 _, rs, _ = t8k.read(os.path.join(tmp, 'rom.t8k'))
 assert rs[2][1] == 33 and rs[2][0] == '909 LOW TOM' and sum(1 for x in rs if x[2]) == 9  # 9 user samples in the file
@@ -355,7 +358,7 @@ prev = os.path.join(sd, outs[0])
 prev_hash = hashlib.sha256(open(prev, 'rb').read()).hexdigest()
 ui.assign([prev], 0)
 ui.slots[0].name = 'src0'
-ui.export_sd()
+ui.export_sd(ui.on_pads())
 assert errors and 'original' in errors[-1][1] and digest() == before
 assert hashlib.sha256(open(prev, 'rb').read()).hexdigest() == prev_hash
 
@@ -364,7 +367,7 @@ if os.path.exists(prev.upper()):
     errors.clear()
     ui.assign([os.path.join(sd, os.path.basename(prev).upper())], 0)
     ui.slots[0].name = 'src0'
-    ui.export_sd()
+    ui.export_sd(ui.on_pads())
     assert errors and 'original' in errors[-1][1]
     assert hashlib.sha256(open(prev, 'rb').read()).hexdigest() == prev_hash
 
@@ -375,16 +378,17 @@ assert dsp.is_audio('/x/Kick.WAV') and not dsp.is_audio('/x/._Kick.wav') and not
 based = bytearray(range(256)) * 5 + bytearray(32)
 based[:16] = b'OUTPUTS'.ljust(16)
 own_kit = ui.meta.pop('kit', None)
+ui.picked = ui.on_pads()
 ui.set_base(bytes(based))
-assert ui.kit_params() == bytes(based)
+assert device.base_params() == bytes(based)
 filedialog.askopenfilename = lambda **k: src
 ui.base_from_file()
-assert ui.kit_params() == meta['kit']
+assert device.base_params() == meta['kit']
 ui.set_base(bytes(based))
 errors.clear()
 ui.set_base(b'short')
-assert errors and ui.kit_params() == bytes(based)
-body = t8k.kit_body('new', [624] * 11, [0] * 11, ui.kit_params())
+assert errors and device.base_params() == bytes(based)
+body = t8k.kit_body('new', [624] * 11, [0] * 11, ui.on_pads().settings(device.base_params()))
 kit_wide = [i for i in range(16, t8k.INST_OFS) if not t8k.COLOR_OFS <= i < t8k.COLOR_OFS + 11]
 assert all(body[i] == based[i] for i in kit_wide)  # outputs, effects...: everything outside the pads and colors
 
@@ -399,7 +403,7 @@ class FakeDevice:
 real_device, real_pick = usb.TR8S, device.pick_kit
 usb.TR8S, device.pick_kit = FakeDevice, lambda *a, **k: 56
 ui.base_from_device()
-assert ui.kit_params() == bytes([56]) * t8k.KIT_SIZE
+assert device.base_params() == bytes([56]) * t8k.KIT_SIZE
 usb.TR8S, device.pick_kit = real_device, real_pick
 
 
@@ -424,6 +428,8 @@ if own_kit:
     ui.meta['kit'] = own_kit
 open(config.KIT_PARAMS, 'wb').write(meta['kit'])
 
+ui.forget_picked()
+
 # project round-trip: every parameter and the source audio come back exactly
 proj = os.path.join(tmp, 'p.tr8proj')
 filedialog.asksaveasfilename = lambda **k: proj
@@ -434,8 +440,13 @@ want = [{k: getattr(s, k) for k in slot.SLOT_KEYS} for s in ui.slots]
 audio = [s.audio for s in ui.slots]
 for s in ui.slots:
     s.clear()
-ui.open_project(proj)
-assert [{k: getattr(s, k) for k in slot.SLOT_KEYS} for s in ui.slots] == want
+ui.dirty = False
+assert ui.edit_kit(proj)
+got = [{k: getattr(s, k) for k in slot.SLOT_KEYS} for s in ui.slots]
+for g, w in zip(got, want):
+    if not (w['src'] and os.path.exists(w['src'])):
+        w['src'] = g['src']  # a sample without a file has one now
+assert got == want, [(k, g[k], w[k]) for g, w in zip(got, want) for k in g if g[k] != w[k]]
 assert all((a is None and s.audio is None) or np.array_equal(a, s.audio) for a, s in zip(audio, ui.slots))
 assert ui.name.get() == 'proj kit' and ui.meta['colors'][5] == 9
 
@@ -470,50 +481,16 @@ ui.assign([kick], 1)  # loading the file again takes the settings it has on the 
 assert popups and 'Already on the TR-8S' in popups[-1] and 'US 27' in popups[-1] and 'near-duplicate' in popups[-1]
 messagebox.showinfo = lambda *a, **k: None
 assert ui.slots[1].end == 3000 and ui.slots[1].fade_out == 20.0 and ui.device_text(ui.slots[1])[1] == look.ACCENT
-ui.browser.fill()
 k2 = os.path.join(pack, 'Kicks', 'k2.wav')
-for folder in (f'd:{pack}|', f'd:{pack}|Kicks'):  # rows are made when a folder is opened
-    ui.browser.expand(folder)
-assert ui.browser.tree.set(kick, 'dev').startswith('US 27 · ') and ui.browser.tree.set(k2, 'dev') == ''
-ui.browser.chips_fill()
-ui.browser.pick(browser.ON_TR8S)
-assert ui.browser.tree.exists(kick) and not ui.browser.tree.exists(os.path.join(pack, 'Kicks', 'k2.wav'))
-ui.browser.pick(None)
-# library: the TR-8S folder lists every sample on it; a pad can use one as it is (USB only, no new memory)
-t27 = f'{browser.Browser.TR8S}{ui.mem.state["tones"][0]["id"]}'
-assert ui.browser.tree.exists('d:tr8s') and ui.browser.tree.exists(t27)
-ui.assign([t27], 9)
-assert ui.slots[9].rom == ui.mem.state['tones'][0]['id'] and ui.slots[9].audio is None and 'USB' in ui.pads[9]['texts'][1]
+# a pad that plays a sample which is only on the TR-8S (in copied songs): USB only, no new memory
+ui.slots[9].name, ui.slots[9].rom = 'K1', 650
+ui.refresh()
+assert 'USB' in ui.pads[9]['texts'][1]
 errors = []
 messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
-assert ui.build() is None and 'Send to TR-8S (USB)' in errors[-1]  # a kit file cannot point at TR-8S samples
+assert ui.build(ui.on_pads()) is None and 'over USB' in errors[-1]  # a kit file cannot point at TR-8S samples
 messagebox.showerror = lambda *a, **k: None
 ui.slots[9].clear()
-# library: single files can be added (e.g. dropped), and are listed at the top level
-ui.browser.add_roots([k2])  # already in a pack: still listed once, in its pack
-assert len([it for it in ui.browser.items if it.path == k2]) == 1
-loose = os.path.join(tmp, 'loose.wav')
-sf.write(loose, np.full((441, 1), 0.1, 'float32'), 44100)
-ui.browser.add_roots([loose, loose])
-assert ui.browser.roots.count(loose) == 1 and loose in ui.browser.tree.get_children('')
-ui.browser.roots.remove(os.path.normpath(k2))
-ui.browser.roots.remove(loose)
-# Kits view: your kits on the PC and on the TR-8S, and where each one is; factory kits are left out
-for f in ('Both.t8k', 'Pc only.tr8proj'):
-    open(os.path.join(pack, f), 'wb').close()
-ui.mem.state = device_state(500, 1, 2)  # kits K0 and K1 use a user sample; K2.. are factory (built-in sounds only)
-ui.mem.state['kits'][5]['name'] = 'BOTH'  # a factory-sounds kit with the name of a kit file: yours too
-ui.browser.rescan()
-ui.browser.pick(browser.KITS)
-rows = {ui.browser.tree.item(i, 'text'): ui.browser.tree.set(i, 'dev') for i in ui.browser.tree.get_children('')}
-assert rows == {'BOTH': 'Computer · TR-8S 6', 'PC ONLY': 'Computer', 'K0': 'TR-8S 1', 'K1': 'TR-8S 2'}, rows
-ui.browser.pick(None)
-# folders start closed (open only while searching or filtering); Close all folders closes opened ones again
-top = [i for i in ui.browser.tree.get_children('') if i.startswith('d:') and i != 'd:tr8s']
-assert top and not any(ui.browser.tree.item(i, 'open') for i in top)
-ui.browser.tree.item(top[0], open=True)
-ui.browser.close_all()
-assert not ui.browser.tree.item(top[0], 'open')
 ui.browser.rescan()
 ui.mem.state = None
 
@@ -537,42 +514,120 @@ for n in KIT:  # the same kit again for a sampler, as another file format
 for n in range(6):
     wav('Drums', 'Box From Mars', 'WAV', 'Hits', f'BD Hard {n}.wav')
 wav('Drums', 'Box From Mars', 'WAV', 'Loops', 'BD Loop.wav')
+hard = [wav('Drums', 'Box From Mars', 'WAV', 'Kits', '02. Hard Kit', f'{n}.wav') for n in
+        ['BD 1', 'BD 2', 'BD 3', 'BD 4', 'BD Loop', 'SD 1', 'CH 1']]
 b = ui.browser
 b.roots = [drums]
 b.rescan()
-assert len(b.items) == 2 * len(KIT) + 7 and sum(it.copy for it in b.items) == len(KIT), len(b.items)
-assert all('Maschine' in it.path for it in b.items if it.copy)  # the plain version is the one listed
-assert [(k.name, k.pack, len(k.files)) for k in b.lib.kits] == [('Dirt Kit', 'Box From Mars', len(KIT))], b.lib.kits
-# a folder's rows are made when it is opened
-b.pick(None)
-top = f'd:{drums}|'
-assert b.tree.get_children('') == (top,) and b.tree.get_children(top) == (f'd:…{top}',)
-b.tree.item(top, open=True)
-b.expand(top)
-assert b.tree.get_children(top) == (f'd:{drums}|Box From Mars',)
-b.fill()  # still open after the list is made again
-assert b.tree.item(top, 'open') and b.tree.get_children(top) == (f'd:{drums}|Box From Mars',)
-# search: every word, in names and folders, each recording once
-b.q.set('dirt cowbell')
+assert len(b.lib.items) == 2 * len(KIT) + 7 + len(hard)
+dirt, hard_kit = b.lib.kits  # the plain one of the two that are the same; loops are left out
+assert (dirt.name, dirt.pack, dirt.files) == ('Dirt Kit', 'Box From Mars', sorted(one_kit)) and hard_kit.name == 'Hard Kit'
+assert len(hard_kit.files) == 6
+
+
+def shown():
+    """The names of the kits in the list."""
+    return [k.name for k in b.lib.kits if b.tree.exists(b.KIT + k.path)]
+
+
+def is_open(iid):
+    return bool(b.tree.item(iid, 'open'))
+
+
+# search: every word, in names and folders; the folders are all open then, and afterwards as they were
+top, kits_in = f'd:{drums}|', f'd:{drums}|{os.path.join("Box From Mars", "WAV", "Kits")}'
+assert is_open(top) and is_open(kits_in) and shown() == ['Dirt Kit', 'Hard Kit']  # what is alone in its folder is open
+b.tree.item(kits_in, open=False)
+b.q.set('mars hard')
 b.fill()
-assert [it.path for it in b.found()] == [one_kit[-1]] and b.tree.exists(one_kit[-1])
+assert shown() == ['Hard Kit'] and is_open(kits_in)
+b.q.set('no such kit')
+b.fill()
+assert shown() == [] and b.tree.item('d:none', 'text') == 'No matching kits'
 b.q.set('')
 b.fill()
+assert shown() == ['Dirt Kit', 'Hard Kit'] and not is_open(kits_in)
+closer = next(w for w in b.winfo_children() if isinstance(w, widgets.LabelButton))
+b.tree.item(kits_in, open=True)
+b.tree.item(kits_in, open=False)
+b.tree.item(top, open=False)
+closer.invoke()  # back to how the list starts
+assert is_open(top) and is_open(kits_in)
+
+# a folder with a kit in almost every folder: all of them are kits, also those of congas only
+curated = os.path.join(tmp, 'Curated')
+for k_ in ('A', 'B', 'C'):
+    for n in ('BD', 'SD', 'CH', 'OH', 'Rim'):
+        wav('Curated', k_, f'{n} {k_}.wav')
+wav('Curated', 'Congas', 'Conga 1.wav')
+own_index = lib.Index(os.path.join(tmp, 'curated.jsonl'))
+own_index.update([curated])
+assert [k.name for k in own_index.library([curated]).kits] == ['A', 'B', 'C', 'Congas']
+
+# tags and favourites: in a file in the kit folder, so another computer has them too
+chips = lambda: [it['text'] for it in b.chips.items]
+marks_file = lambda kit: os.path.join(kit.path, kit_marks.FILE)
+select = lambda *kits: (b.tree.selection_set([b.KIT + k.path for k in kits]), b.show_marks())
+select()
+assert b.bar.dead == {'favourite', 'tags'} and chips() == ['All 2', '★ 0', 'Clean 0', 'Processed 0', 'Acoustic 0']
+select(dirt, hard_kit)
+b.toggle_tag('Clean')
+select(dirt)
+b.toggle_favourite()
+assert b.bar.lit == {'favourite'} and not b.bar.dead
+assert json.load(open(marks_file(dirt))) == dict(tags=['Clean'], favourite=True)
+assert b.tree.item(b.KIT + dirt.path, 'text') == f'★ Dirt Kit  ({len(KIT)})  ·  Clean'
+browser.ask_text = lambda *a: '  Lo  Fi '
+b.new_tag()
+browser.ask_text = lambda *a: 'lo fi'  # the same one
+b.new_tag()
+browser.ask_text = lambda *a: None
+b.new_tag()
+assert chips() == ['All 2', '★ 1', 'Clean 2', 'Processed 0', 'Acoustic 0', 'Lo Fi 1']
+b.rescan()  # read back from the folders
+assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True) and b.lib.kits[1].marks == (('Clean',), False)
+b.pick(kit_marks.TAGS[0])
+assert shown() == ['Dirt Kit', 'Hard Kit'] and b.chips.lit == {'Clean'}
+b.pick(browser.STAR)  # favourites with one of the tags
+assert shown() == ['Dirt Kit'] and b.chips.lit == {'Clean', '★'}
+b.pick('Clean')
+b.pick(browser.STAR)
+b.pick('Lo Fi')
+b.pick('Processed')  # either tag
+assert shown() == ['Dirt Kit']
+select(dirt)
+b.toggle_tag('Lo Fi')  # the last kit with it: it leaves the list, and the tag is gone
+assert shown() == [] and b.tags == {'Processed'}
+b.pick(None)
+assert shown() == ['Dirt Kit', 'Hard Kit'] and b.chips.lit == {'None'}
+with open(marks_file(hard_kit), 'w') as f:
+    json.dump(dict(tags=['Clean', 3], note='mine'), f)
+b.rescan()
+select(hard_kit)
+b.toggle_tag('Clean')
+assert json.load(open(marks_file(hard_kit))) == dict(note='mine')  # what else is in it stays
+select(dirt)
+b.toggle_tag('Clean')
+b.toggle_favourite()
+assert not os.path.exists(marks_file(dirt))
+with open(marks_file(hard_kit), 'w') as f:
+    f.write('not json')
+errors = []
+messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
+select(hard_kit)
+b.toggle_favourite()  # never written over
+assert 'Hard Kit' in errors[-1] and open(marks_file(hard_kit)).read() == 'not json' and not b.lib.kits[1].marks.favourite
+os.remove(marks_file(hard_kit))
+select()
 
 # a kit folder goes onto the pads that suit each sound; Back returns to what was there
 for s in ui.slots:
     s.clear()
 ui.name.set('NEW KIT')
+ui.kit = None
 ui.slots[2].set('mine', np.full((4410, 1), 0.1, 'float32'))
 ui.history.clear()
-b.pick(browser.KIT_FOLDERS)
-iid = b.KIT_FOLDER + os.path.dirname(one_kit[0])
-inside, up = os.path.relpath(os.path.dirname(iid[len(b.KIT_FOLDER):]), drums), iid
-while b.tree.parent(up):  # under every folder it is in on the disk, the outer one open
-    up = b.tree.parent(up)
-    assert up == f'd:{drums}|{"" if inside == "." else inside}', (up, inside)
-    inside = os.path.dirname(inside) or '.'
-assert up == f'd:{drums}|' and b.tree.item(up, 'open')
+iid = b.KIT + dirt.path
 b.tree.selection_set(iid)
 end = time.time() + 5
 while not ui.history and time.time() < end:  # a click is enough: it loads a moment later
@@ -581,7 +636,7 @@ while not ui.history and time.time() < end:  # a click is enough: it loads a mom
 want = dict(BD='BD A', SD='SD A', LT='Tom Lo A', MT='Tom Mid A', HT='Tom Hi A', RS='Rim A', HC='Clap A', CH='CH A', OH='OH A',
             CC='Crash A', RC='Ride A')
 assert {t8k.SLOTS[i]: s.name for i, s in enumerate(ui.slots)} == want and ui.name.get() == 'DIRT KIT'
-b.load(0)  # the second click of a double-click changes nothing
+b.load()  # the second click of a double-click changes nothing
 assert len(ui.history) == 1
 ui.back()
 assert [s.name for s in ui.slots] == ['', '', 'mine'] + [''] * 8 and ui.name.get() == 'NEW KIT' and not ui.history
@@ -593,8 +648,47 @@ time.sleep(0.2)
 root.update()
 assert ui.slots[2].name == 'mine'
 
+
+def check_samples_list():
+    # the kit's samples beside the pads: with the pads they are on; heard with a click; loaded or dragged onto a pad
+    ui.load_kit(dirt)
+    rows_, tree = ui.samples_list, ui.samples_list.tree
+    assert set(tree.get_children()) == set(one_kit) and [tree.set(p, 'type') for p in tree.get_children()][:4] == [
+        'Kick', 'Kick', 'Snare', 'Clap']
+    spare_kick = one_kit[1]
+    assert tree.set(one_kit[0], 'pad') == 'BD' and tree.set(spare_kick, 'pad') == '' and not tree.item(spare_kick, 'tags')
+    played, play = [], rows_.play_file
+    rows_.play_file = played.append
+    tree.selection_set(spare_kick)
+    root.update()
+    assert played == [spare_kick]
+    rows_.play_file = play
+    ui.select(4)
+    rows_.load()
+    assert ui.slots[4].name == 'BD B' and tree.set(spare_kick, 'pad') == 'HT' and ui.sel == 5
+    check_dragging(rows_, spare_kick)
+    for _ in range(3):
+        ui.back()
+    assert ui.slots[2].name == 'mine' and not tree.get_children()
+
+
+def check_dragging(rows_, sample):
+    drag_to = lambda x, y: types_.SimpleNamespace(x_root=x, y_root=y)
+    at, ui.pad_at = ui.pad_at, lambda x, y: 9 if x > 500 else None
+    rows_.press_at = (10, 10)
+    rows_.release(drag_to(12, 11))  # a click
+    rows_.drag(drag_to(600, 10))
+    assert ui.sel == 9 and ui.slots[9].name == 'Crash A'
+    rows_.release(drag_to(600, 10))
+    assert ui.slots[9].name == 'BD B' and rows_.tree.set(sample, 'pad') == 'HT CC'
+    rows_.release(drag_to(400, 10))  # not on a pad
+    ui.pad_at = at
+
+
+check_samples_list()
+
 # Shuffle keeps to the kit: the kit's own spare sounds of the same type, never one that is on another pad
-assert ui.keep_to_kit and 'keep' in ui.pat_bar.lit
+assert ui.keep_to_kit and 'keep' in ui.build_bar.lit
 said = []
 messagebox.showinfo = lambda *a, **k: said.append(a[1])
 three = [wav('Trio', f'{n}.wav') for n in ('BD 1', 'BD 2', 'BD 3', 'SD 1', 'SD 2', 'CH 1', 'Tom Lo 1', 'Tom Lo 2', 'Tom Hi 1')]
@@ -632,9 +726,9 @@ ui.slots[0].set('BD 1', dsp.load_audio(three[0]), src=three[0])
 ui.shuffle([0])
 assert ui.slots[0].name == 'BD 2'
 ui.toggle_keep()
-assert 'keep' not in ui.pat_bar.lit
+assert 'keep' not in ui.build_bar.lit
 
-# from the library: another sample of the same type, never the same file, a loop or a sampler copy; the pad's switches stay
+# from the kits in the list: another sample of the same type, never the same file or a loop; the pad's switches stay
 ui.slots[0].set('BD A', dsp.load_audio(one_kit[0]), src=one_kit[0])
 ui.slots[0].mono = ui.slots[0].fit = True
 seen = set()
@@ -644,12 +738,14 @@ for _ in range(40):
     s = ui.slots[0]
     assert s.type == 'Kick' and s.src != was and s.mono and s.fit and not s.lo
     seen.add(os.path.basename(s.src))
-assert len(seen) > 4 and not {'BD Loop.wav'} & seen, seen
-b.q.set('dirt kit')  # Shuffle takes only what Search shows
+assert seen == {'BD A.wav', 'BD B.wav', 'BD 1.wav', 'BD 2.wav', 'BD 3.wav', 'BD 4.wav'}, seen
+b.q.set('dirt kit')  # only from the kits that Search leaves
+b.fill()
 for _ in range(10):
     ui.shuffle([0])
     assert ui.slots[0].name in ('BD A', 'BD B')
 b.q.set('')
+b.fill()
 ui.slots[1].clear()
 ui.slots[1].rom = t8k.USER_TONE
 ui.shuffle(range(11))
@@ -658,34 +754,44 @@ assert [ui.slots[i].name for i in (2, 3, 4)] == ['Tom Lo A', 'Tom Mid A', 'Tom H
 ui.back()
 assert ui.slots[1].rom == t8k.USER_TONE and ui.slots[3].audio is None
 b.q.set('dirt kit')  # two kicks, both on a pad: none is offered twice
+b.fill()
 for k_, n_ in ((0, 0), (1, 1)):
     ui.slots[k_].set(KIT[n_], dsp.load_audio(one_kit[n_]), src=one_kit[n_])
 ui.shuffle([0])
-assert ui.slots[0].src == one_kit[0] and 'dirt kit' in said[-1]
+assert ui.slots[0].src == one_kit[0] and 'kits in the list' in said[-1]
 b.q.set('nothing like this')
+b.fill()
 before = ui.slots[0].src
 ui.shuffle([0])
-assert ui.slots[0].src == before and 'nothing like this' in said[-1]
+assert ui.slots[0].src == before
 b.q.set('')
+b.fill()
 
 # the index: unchanged files are not opened again, changes are seen, a missing drive keeps its list and its folder
 probed, probe = [], lib._probe
-lib._probe = lambda p, size: probed.append(p) or probe(p, size)
+lib._probe = lambda p: probed.append(p) or probe(p)
 again = lib.Index(config.LIBRARY)
 again.load()
 again.update([drums])
-assert not probed and len(again.library([drums]).items) == len(b.items)
+lines = open(config.LIBRARY).read().splitlines()  # an index of version 1: the same, with a fingerprint of each file
+with open(config.LIBRARY, 'w') as f:
+    f.write(json.dumps(dict(json.loads(lines[0]), version=1)) + '\n')
+    for line in map(json.loads, lines[1:]):
+        f.write(json.dumps([*line[:2], [[*x[:4], 'mark', x[4]] for x in line[2]]]) + '\n')
+older = lib.Index(config.LIBRARY)
+older.load()
+assert older.folders == again.folders
+assert not probed and len(again.library([drums]).items) == len(b.lib.items)
 extra = wav('Drums', 'Box From Mars', 'WAV', 'Hits', 'SD New.wav')
 os.remove(os.path.join(drums, 'Box From Mars', 'WAV', 'Hits', 'BD Hard 5.wav'))
 b.rescan()
-assert probed == [extra] and any(it.path == extra for it in b.items) and not any('Hard 5' in it.path for it in b.items)
-n = len(b.items)
-b.pick(None)
+assert probed == [extra] and any(it.path == extra for it in b.lib.items) and not any('Hard 5' in it.path for it in b.lib.items)
+n = len(b.lib.items)
 assert '(not connected)' not in b.tree.item(top, 'text')
 os.rename(drums, drums + ' away')
 b.rescan()
-assert len(b.items) == n and b.roots == [drums]
-assert '(not connected)' in b.tree.item(top, 'text')
+assert len(b.lib.items) == n and b.roots == [drums]
+assert '(not connected)' in b.tree.item(top, 'text') and shown() == ['Dirt Kit', 'Hard Kit']
 errors.clear()
 messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
 names = [s.name for s in ui.slots]
@@ -706,10 +812,10 @@ b.rescan()
 b.roots = [drums]
 b.rescan()
 end = time.time() + 20
-while (b.reading.cget('text') or not b.items) and time.time() < end:
+while (b.reading.cget('text') or not b.lib.items) and time.time() < end:
     root.update()
     time.sleep(0.01)
-assert {it.root for it in b.items} == {drums} and not b.reading.cget('text')
+assert all(it.path.startswith(drums) for it in b.lib.items) and not b.reading.cget('text')
 browser.Browser.WAIT = True
 b.roots = [pack]
 b.rescan()
@@ -862,7 +968,7 @@ ui.key(ev('2', ttk.Entry(root)))
 assert played == [0, 10]
 said, fields = [], {}
 messagebox.showwarning = messagebox.showinfo = lambda *a, **k: said.append(a[1])
-kept_text = lambda: next(it['text'] for it in ui.pat_bar.items if it['key'] == 'kept')
+kept_text = lambda: next(it['text'] for it in ui.build_bar.items if it['key'] == 'kept')
 folder = [wav('Mars Kit 01', f'{n}.wav') for n in ('BD 1', 'BD 2', 'BD 3', 'SD 1', 'CH 1', 'Cowbell 1', 'Cowbell 2')]
 sf.write(folder[0], np.random.default_rng(1).uniform(-.5, .5, (4410, 2)), 44100)
 mars = lib.KitFolder(os.path.dirname(folder[0]), tmp, 'Mars Kit 01', 'Mars', folder)
@@ -872,9 +978,10 @@ sd_dir = os.path.join(config.KITS_DIR, '3 Real drums', keep.FOR_SD)
 
 def answer(window):
     for k, v in fields.items():
-        getattr(window, k).set(v)
+        if k != 'new':
+            getattr(window, k).set(v)
     said.append(window.preview['text'])
-    window.ok()
+    window.ok(new=fields.get('new', False))
     return window.result
 
 
@@ -903,9 +1010,9 @@ def check_files():
     ui.shuffle([0])
     assert ui.slots[0].name == 'BD 1' and ui.slots[0].mono  # by way of mono files, so there was no choice of stereo to keep
     on_pads = [s.src for s in ui.slots if s.audio is not None]
-    assert len(keep_window.spare_files(ui)) == len(folder) - len(on_pads) > 0
+    assert len(add_window.spare_files(ui.on_pads())) == len(folder) - len(on_pads) > 0
     fields.update(bank='3 Real drums', code='m1')
-    assert keep_window.keep_kit(ui) and 'Kit:  M1 ' in said[-1], said[-1]
+    assert ui.add_to_library() and 'Kit:  M1 ' in said[-1], said[-1]
     kept = ui.kept
     project = os.path.join(config.KITS_DIR, '3 Real drums', f'{kept.title}.tr8proj')
     assert kept[:2] == ('3 Real drums', 'M1') and ui.name.get() == kept.title and os.path.exists(project) and not ui.dirty
@@ -917,10 +1024,25 @@ def check_files():
     name, pads, _ = t8k.read(keep.spares_file(config.KITS_DIR, kept, 0))
     assert name == 'M1+ SPARES' and sum(bool(p[2]) for p in pads) == len(folder) - len(on_pads)
     assert all(p[0].startswith('M1+ ') for p in pads if p[2])
-    assert kept_text() == 'Kept in 3 Real drums' and ui.bank == '3 Real drums'
-    b.pick(browser.KITS)
-    assert ui.browser.kits()[kept.title][0][0].endswith('.tr8proj') and 'M1+ SPARES' in ui.browser.kits()  # opens the project
+    assert kept_text() == 'In 3 Real drums' and ui.bank == '3 Real drums'
+    lib_ = ui.library  # in its group, with the spares inside it
+    group = 'd:group|3 Real drums'
+    row, = lib_.tree.get_children(group)
+    assert row == f'kit:{project}' and [lib_.tree.item(i, 'text') for i in lib_.tree.get_children(row)] == ['M1+ SPARES']
+    assert lib_.chips.items[0]['text'] == 'My kits 1'
     return kept, project
+
+
+def check_picked(project):
+    # picked in the library: heard there, its pads in the strip; Edit in Build puts it on the pads and shows them
+    ui.show_view(app.LIBRARY)
+    ui.library.tree.selection_set(f'kit:{project}')
+    ui.library.hear_selected()
+    assert ui.picked.source == project and ui.heard is ui.picked.slots and 'heard on this computer' in ui.said.cget('text')
+    assert ui.strip.pads[0][1].cget('text') == 'M1 BD 1' and ui.strip.pads[2][1].cget('text') == '909 Low Tom'
+    assert ui.kit_bar.dead == {'add'} and ui.slots[0].name == 'BD 1'  # the pads are left alone
+    ui.edit_picked()
+    assert ui.view == app.BUILD and ui.heard is None and ui.slots[0].name == 'M1 BD 1'
 
 
 def check_again(kept, project):
@@ -928,30 +1050,107 @@ def check_again(kept, project):
     ui.back()
     assert ui.kept is None and ui.slots[0].name == 'BD 1' and kept_text() == ''
     ui.dirty = False
-    ui.open(project)
-    assert ui.kept == kept and ui.kit == folder and not ui.dirty and kept_text() == 'Kept in 3 Real drums'
+    check_picked(project)
+    assert ui.kept == kept and ui.kit == folder and not ui.dirty and kept_text() == 'In 3 Real drums'
     ui.shuffle([0])
-    assert ui.slots[0].name == 'BD 2' and kept_text() == 'Kept in 3 Real drums, changed since'
+    assert ui.slots[0].name == 'BD 2' and kept_text() == 'In 3 Real drums, changed since'
     fields.clear()
     messagebox.askyesno = lambda *a, **k: said.append(a[1]) or False
-    assert keep_window.keep_kit(ui) and ui.kept == kept and ui.slots[0].name == 'M1 BD 2'
+    assert ui.add_to_library() and ui.kept == kept and ui.slots[0].name == 'M1 BD 2'
     names = [p[0] for p in t8k.read(keep.spares_file(config.KITS_DIR, kept, 0))[1] if p[2]]
     assert 'M1+ BD 1' in names and 'M1+ BD 2' not in names and len(os.listdir(sd_dir)) == 4
+
+
+def check_new_copy(kept, project):
+    # with another name the same kit moves; Save as a new kit gives it a code of its own and leaves the old one alone
+    fields.clear()
+    fields.update(name='OTHER NAME', bank='4 Everything else')
+    assert ui.add_to_library() and ui.kept == ('4 Everything else', 'M1', 'M1 OTHER NAME')
+    assert not os.path.exists(project) and not os.listdir(sd_dir)
+    fields.update(name='MARS KIT', bank='3 Real drums')
+    assert ui.add_to_library() and ui.kept == kept and os.path.exists(project) and len(os.listdir(sd_dir)) == 4
+    check_as_new(project)
+
+
+def check_as_new(project):
+    before = open(project, 'rb').read()
+    fields.clear()
+    fields.update(new=True)
+    assert ui.add_to_library() and ui.kept.code == 'M1B' and ui.slots[0].name.startswith('M1B ')
+    assert open(project, 'rb').read() == before and len(os.listdir(sd_dir)) == 8
+    for f in all_files(config.KITS_DIR):
+        if 'M1B' in f:
+            os.remove(f)
+    ui.dirty = fields.pop('new') is None
+    assert ui.edit_kit(project)
+
+
+def check_outputs(project):
+    # picked for each pad or all as usual; saved with the kit, also in its kit file; Build keeps them
+    ui.library.fill()
+    ui.library.tree.selection_set(f'kit:{project}')
+    ui.library.hear_selected()
+    ui.set_outputs(pad_kit.DEFAULT_OUTPUTS)
+    ui.set_pad_output(10, 6)
+    want = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 6]
+    assert [p[2].cget('text') for p in ui.strip.pads][:3] == ['Out 1 ▾', 'Out 2 ▾', 'Mix ▾']
+    assert pad_kit.load(project).outputs() == want == ui.on_pads().outputs()
+    body = t8k.read(keep.kit_file(config.KITS_DIR, ui.kept))[2]['kit']
+    assert t8k.kit_outputs(body) == want and body[0x16C:0x177] == bytes(want)
+    plain = pad_kit.PadKit('x', [], {'kit': body})
+    assert plain.outputs() == want and plain.settings() is body
+
+
+def check_slot_map(project):
+    # a kit dragged onto a slot goes there; once sent the list has its slot, and a change marks it as older there
+    m, tree, sent_, state = ui.slot_map, ui.library.tree, [], ui.mem.state
+    ui.mem.state = dict(device_state(500), kits=[dict(id=k, name='----', tones=[27] * 11) for k in range(128)])
+    m.layout, viewable = lambda: (10, 20, 50, 40), m.canvas.winfo_viewable
+    m.canvas.winfo_viewable = lambda: True
+    x, y = m.canvas.winfo_rootx(), m.canvas.winfo_rooty()
+    assert [m.at(x + a, y + b) for a, b in ((10, 20), (809, 339), (115, 61), (9, 30), (30, 19), (811, 30), (30, 341))] == [
+        0, 127, 18, None, None, None, None]
+    send, ui.send_kit = ui.send_kit, lambda kit, slot: sent_.append((kit.source, slot))
+    ui.library.fill()
+    tree.selection_set(f'kit:{project}')
+    ui.library.hear_selected()
+    ui.library.press_at = (x - 300, y)
+    ui.library.drag(types_.SimpleNamespace(x_root=x + 115, y_root=y + 61))
+    assert m.aimed == 18
+    ui.library.release(types_.SimpleNamespace(x_root=x + 115, y_root=y + 61))
+    assert sent_ == [(project, 18)] and m.selected == 18 and m.aimed is None
+    ui.library.release(types_.SimpleNamespace(x_root=x - 100, y_root=y))  # not on a slot
+    assert len(sent_) == 1
+    ui.send_kit = send
+    ui.mem.state['kits'][18]['name'] = ui.kept.title
+    ui.sent.add(project, ui.mem.state['kits'][18])
+    ui.library.fill()
+    assert tree.item(f'kit:{project}', 'values')[0] == '2-03' and m.text(18) == f'2-03  {ui.kept.title}'
+    ui.set_pad_output(10, 5)
+    ui.library.fill()
+    assert tree.item(f'kit:{project}', 'values')[0] == '2-03 (older)'
+    ui.set_pad_output(10, 6)  # as it was sent
+    ui.library.fill()
+    assert tree.item(f'kit:{project}', 'values')[0] == '2-03'
+    ui.sent.slots.clear()
+    m.canvas.winfo_viewable, ui.mem.state = viewable, state
+    del m.layout
+    m.select(None)
 
 
 def check_failures(kept):
     # a missing spare leaves the spares file from before; no spares at all removes it; a failed save changes nothing
     before = open(keep.spares_file(config.KITS_DIR, kept, 0), 'rb').read()
     ui.kit = folder + [os.path.join(tmp, 'gone', 'Rim 1.wav')]
-    assert keep_window.keep_kit(ui) and 'Rim 1.wav' in said[-1]
+    assert ui.add_to_library() and 'Rim 1.wav' in said[-1]
     assert open(keep.spares_file(config.KITS_DIR, kept, 0), 'rb').read() == before
     ui.kit = [s.src for s in ui.slots if s.src]
-    assert keep_window.keep_kit(ui) and len(os.listdir(sd_dir)) == 2
+    assert ui.add_to_library() and len(os.listdir(sd_dir)) == 2
     write, keep.t8k.write = t8k.write, lambda *a, **k: open(os.path.join(tmp, 'no', 'folder'))
     errors, was = [], [s.name for s in ui.slots]
     messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
     fields.update(code='M2')
-    assert not keep_window.keep_kit(ui) and errors and ui.kept == kept and [s.name for s in ui.slots] == was
+    assert not ui.add_to_library() and errors and ui.kept == kept and [s.name for s in ui.slots] == was
     keep.t8k.write = write
 
 
@@ -961,38 +1160,56 @@ def check_other():
     assert ui.kept is None and ui.name.get() == 'MARS KIT 01'
     fields.update(bank='3 Real drums', code='M1')
     was = len(said)
-    assert not keep_window.keep_kit(ui) and 'already the code of' in said[was] and 'Replace?' in said[-1] and ui.kept is None
+    assert not ui.add_to_library() and 'already the code of' in said[was] and 'Replace?' in said[-1] and ui.kept is None
     messagebox.askyesno = lambda *a, **k: True
     for i, s in enumerate(ui.slots):
         s.clear()
-    assert not keep_window.keep_kit(ui) and 'pads are empty' in said[-1]
+    assert not ui.add_to_library() and 'pads are empty' in said[-1]
 
 
 def check_built_in(kits):
     # a kit of built-in sounds only: a project under its own name, no code and no kit file, and sent as it was
-    ui.dirty = False
-    ui.open_backup(kits[0])
+    pick(kits[0])
+    assert 'press Audition' in ui.said.cget('text') and 'edit' in ui.kit_bar.dead and 'add' not in ui.kit_bar.dead
+    ui.edit_picked()
+    assert 'built-in sounds only' in ui.said.cget('text') and ui.view == app.LIBRARY
     before = set(all_files(config.KITS_DIR))
     fields.clear()
     fields.update(bank='4 Everything else')
     messagebox.askyesno = lambda *a, **k: said.append(a[1]) or False
-    assert keep_window.keep_kit(ui) and 'Built-in sounds only' in said[-1]
+    ui.set_pad_output(0, 5)
+    ui.add_picked()
     project = os.path.join(config.KITS_DIR, '4 Everything else', 'Lain Is Gone.tr8proj')
-    assert set(all_files(config.KITS_DIR)) - before == {project} and ui.kept == ('4 Everything else', '', 'Lain Is Gone')
+    assert set(all_files(config.KITS_DIR)) - before == {project} and ui.library.type == kit_list.MY_KITS
     assert keep.project_code(project) == '' and 'Lain Is Gone' not in keep.used_codes(config.KITS_DIR, '.tr8proj').values()
-    ui.new()
-    ui.open(project)
-    name, tones = ui.name.get(), [s.rom for s in ui.slots]
-    assert t8k.kit_body(name, tones, ui.meta['colors'], ui.meta['kit']) == kits[0].body
-    assert keep_window.keep_kit(ui)  # again: the same kit, so no question
+    kit = pad_kit.load(project)
+    assert kit.kept == ('4 Everything else', '', 'Lain Is Gone') and kit.outputs()[0] == 5
+    kit.meta['outputs'] = None
+    assert kit.body() == kits[0].body  # but for the output, just as it was
+    said.clear()
+    pick(kits[0])
+    ui.add_picked()
+    assert 'Replace?' in said[-1]
+    ui.changed.clear()
+    ui.forget_picked()
     ui.dirty = False
-    ui.open_backup(kits[0])
-    assert not keep_window.keep_kit(ui) and 'Replace?' in said[-1]
+    ui.edit_kit(project)
+    assert 'Build view is for kits of samples' in said[-1]
+    ui.new()
     check_grey()
 
 
+def pick(kit):
+    """Click a kit of a backup in the library."""
+    ui.show_view(app.LIBRARY)
+    ui.library.pick(kit_list.BACKUPS)
+    ui.library.tree.selection_set(f'backup:{kit.slot}|{kit.path}')
+    ui.library.hear_selected()
+
+
 def check_grey():
-    # pads with a built-in sound: only Shuffle and what is in the header do anything
+    # pads without a sample: only Shuffle and what is in the header do anything
+    ui.show_view(app.BUILD)
     root.update()
     ui.draw_pad(0)
     assert [b for row in ui.PAD_BUTTONS for b, _ in row if not ui.dead(0, b)] == ['shuffle']
@@ -1035,7 +1252,7 @@ def make_backup(path, kits):
 
 
 def rows(parent=''):
-    return [ui.browser.tree.item(i, 'text') for i in ui.browser.tree.get_children(parent)]
+    return [ui.library.tree.item(i, 'text') for i in ui.library.tree.get_children(parent)]
 
 
 def check_backup():
@@ -1064,16 +1281,16 @@ def show_backup(path, bad, stereo):
     # in the window: refused when damaged, listed, found by kit or sound, opened with its settings
     errors = []
     messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
-    ui.browser.add_backups([path, bad, bad + '2.bin', path])
-    assert ui.browser.backups == [path] and errors[0].count('damaged') == 2 and rows() == ['before  (3 kits)']
-    ui.browser.q.set('woodkick')
-    ui.browser.fill()
+    ui.library.add_backups([path, bad, bad + '2.bin', path])
+    assert ui.library.backups == [path] and errors[0].count('damaged') == 2 and rows() == ['before  (3 kits)']
+    ui.library.q.set('woodkick')
+    ui.library.fill()
     assert rows(f'd:backup|{path}') == ['003  Lain Is Gone']
-    ui.browser.q.set('')
-    ui.browser.fill()
+    ui.library.q.set('')
+    ui.library.fill()
     ui.dirty = False
-    ui.browser.tree.selection_set(f'backup:5|{path}')
-    ui.browser.load(0)
+    ui.library.tree.selection_set(f'backup:5|{path}')
+    ui.edit_picked()
     assert ui.name.get() == 'Mine' and ui.slots[1].type and np.array_equal(ui.slots[0].render()[0], stereo)
     assert ui.slots[3].rom == 27 and ui.meta['kit'][:4] == b'Mine' and not ui.dirty
 
@@ -1129,100 +1346,88 @@ def check_audition(kits):
     # a kit goes into the spare slot while the TR-8S is on another one, then it changes to it and the pattern plays
     ui.mem.state, usb.TR8S = device_state(500), SpareSlot
     device.pick_kit = lambda *a, **k: 127
-    ui.browser.tree.selection_set(f'backup:2|{ui.browser.backups[0]}')
+    pick(kits[0])
     ui.toggle_audition()
     dev, notes = SpareSlot.last, ui.audition.notes
     assert dev.rest() == [(0xC4, 126), 'lock', ('put', 127, kits[0].body), 'unlock', (0xC4, 127)]
-    assert notes.playing and ui.browser.backup_bar.lit == {'audition'} and 'not saved' in ui.browser.said.cget('text')
+    assert notes.playing and ui.kit_bar.lit == {'audition'} and 'not saved' in ui.said.cget('text')
     time.sleep(0.3)
     ui.play_pattern(ui.pattern)
     assert not notes.playing and dev.notes(0x92) and dev.notes(0x92) == dev.notes(0x82)  # none left on
-    check_press(kits, dev)
-    check_kept(kits, dev)
+    check_press(dev)
+    check_switching(kits, dev)
+    check_heard_outputs(kits, dev)
     check_refusals(kits, dev, notes)
     check_end(dev)
     check_cable(kits)
     usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
 
 
-def check_press(kits, dev):
-    # a pad plays on the TR-8S when its kit is the one being auditioned; a changed pad, or another kit, does not
-    ui.dirty = False
-    ui.open_backup(kits[2])
-    assert ui.dead(3, 'play') and not ui.can_press(3)
-    ui.open_backup(kits[0])
-    assert not ui.dead(3, 'play') and ui.dead(3, 'edit')
+def check_press(dev):
+    # its pads play on the TR-8S
     n = len(dev.log)
-    type(ui).play(ui, 3)  # the self-test replaced ui.play
-    type(ui).play(ui, 4)
+    ui.strip.pads[3][1].event_generate('<Button-1>')
+    type(ui).play(ui, 4)  # the self-test replaced ui.play
     ui.audition.notes.stop()
-    assert [x[:2] for x in dev.log[n:]] == [(0x92, 63), (0x82, 63), (0x92, 64), (0x82, 64)]
-    ui.clear(3)
-    assert ui.dead(3, 'play') and not ui.dead(4, 'play')
-    ui.dirty = False
+    assert [x[:2] for x in dev.log[n:]] in ([(0x92, 63), (0x82, 63), (0x92, 64), (0x82, 64)], [(0x92, 64), (0x82, 64)])
 
 
-def check_switching(kits, dev, hear):
+def check_switching(kits, dev):
     # a pattern goes on where the picked kit is heard: here for one with samples, on the TR-8S for built-in sounds
-    said, notes, pads = ui.browser.said, ui.audition.notes, [s.audio for s in ui.slots]
+    notes, pads = ui.audition.notes, [s.audio for s in ui.slots]
     here = lambda: (ui.groove.playing, notes.playing)
     notes.start()
-    hear('M1 MARS KIT')
-    assert dev.kit is None and 'heard on this computer' in said.cget('text')
+    pick(kits[1])
     assert here() == (True, False) and [s.audio for s in ui.slots] == pads  # the pads are left alone
-    hear('LAIN IS GONE')
-    assert dev.kit == kits[0].body and 'Lain Is Gone is in kit slot 128' in said.cget('text')
+    pick(kits[0])
+    assert dev.kit == kits[0].body and 'Lain Is Gone is in kit slot 128' in ui.said.cget('text')
     assert here() == (False, True)
     ui.slots[0].set('bd', np.full((4410, 2), 0.5, 'float32'))
-    ui.refresh()  # a sample on a pad: that is what is heard now
+    ui.show_view(app.BUILD)
+    ui.refresh()  # in Build the pads are what is heard, and back in the library the kit that is picked
+    assert here() == (True, False) and list(ui.sounds) == ['BD']
+    ui.show_view(app.LIBRARY)
+    assert here() == (False, True)
+    pick(kits[1])
+    assert here() == (True, False) and list(ui.sounds) == ['BD', 'SD']
+    ui.show_view(app.BUILD)
     assert here() == (True, False) and list(ui.sounds) == ['BD']
     ui.play_pattern(ui.pattern)
-    hear('LAIN IS GONE')
+    pick(kits[0])
     assert here() == (False, False) and ui.on_tr8s()  # stopped stays stopped
-
-
-def check_kept(kits, dev):
-    # in Kits: a kept kit of built-in sounds is heard as it was; one with samples on this computer, and back; damaged: said
-    b = ui.browser
-    b.pick(browser.KITS)
-    assert [it['text'] for it in b.backup_bar.items] == ['Audition on TR-8S'] and b.backup_bar.lit == {'audition'}
-    row = {b.tree.item(i, 'text'): i for i in b.tree.get_children()}
-    hear = lambda name: (b.tree.selection_set(row[name]), b.hear_selected())
-    dev.kit = None
-    check_switching(kits, dev, hear)
-    ui.dirty = False
-    ui.open(b.selected_file())
-    ui.name.set('Other name')
-    assert not ui.dead(3, 'play')  # the same sounds under another name
-    ui.dirty = False
     damaged = os.path.join(tmp, 'damaged.tr8proj')
     open(damaged, 'w').close()
-    b.tree.insert('', 'end', iid=f'{b.KIT}{damaged}')
-    b.tree.selection_set(f'{b.KIT}{damaged}')
-    b.hear_selected()
-    assert 'could not be read' in b.said.cget('text')
+    ui.pick_kit(damaged)
+    assert 'could not be read' in ui.said.cget('text')
+
+
+def check_heard_outputs(kits, dev):
+    # another output is heard at once, and never changes the backup
+    ui.set_pad_output(2, 3)
+    assert dev.kit == t8k.with_outputs(kits[0].body, [*t8k.kit_outputs(kits[0].body)[:2], 3, *t8k.kit_outputs(kits[0].body)[3:]])
+    assert ui.library.backup(kits[0].path)[0].body == kits[0].body
+    ui.changed.clear()
+    ui.forget_picked()
     ui.audition.notes.stop()
-    b.pick(browser.BACKUPS)
-    assert len(b.backup_bar.items) == 3
 
 
 def check_end(dev):
     # off: the slot has its own kit again and the TR-8S is on the kit it was on
     ui.toggle_audition()
     assert dev.kit == b'own' and dev.now == 40 and dev.log[-2:] == ['port closed', 'closed'] and ui.audition is None
-    assert not ui.browser.backup_bar.lit and ui.audition_slot == 127
+    assert not ui.kit_bar.lit and ui.audition_slot == 127
 
 
 def check_refusals(kits, dev, notes):
     # stopped by hand: it stays off for the next kit; a kit with the user's own samples is not sent; nor while it plays
     n = len(dev.log)
-    ui.hear_kit(kits[1])
-    assert len(dev.log) == n and '9 pads with a built-in sound' in ui.browser.said.cget('text')
+    pick(kits[1])
+    assert len(dev.log) == n and '9 pads with a built-in sound' in ui.said.cget('text')
     dev.playing = True
-    ui.audition_kit(kits[2])
-    assert len(dev.log) == n and 'Stop the TR-8S' in ui.browser.said.cget('text')
+    pick(kits[2])
+    assert len(dev.log) == n and 'Stop the TR-8S' in ui.said.cget('text')
     dev.playing = False
-    ui.audition_kit(kits[2])
+    ui.library.hear_selected()
     assert dev.kit == kits[2].body and not notes.playing
 
 
@@ -1232,8 +1437,8 @@ def check_cable(kits):
     messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
     ui.toggle_audition()
     SpareSlot.last.wrong = True
-    ui.audition_kit(kits[2])
-    assert ui.audition is None and ui.dead(4, 'play') and 'stopped' in errors[0] and 'Kit slot 128 may still hold' in errors[1]
+    pick(kits[0])
+    assert ui.audition is None and 'stopped' in errors[0] and 'Kit slot 128 may still hold' in errors[1]
     assert SpareSlot.last.log[-1] == 'closed'
 
 
@@ -1304,19 +1509,20 @@ def check_midi_in(kits):
 
 def check_midi_there(kits, sampler):
     # silent here while the TR-8S is heard: the notes play it too
-    ui.hear_kit(kits[1])
+    pick(kits[1])
     assert list(sampler.sounds) == ['BD', 'SD']
-    ui.hear_kit(kits[0])
-    assert 'press Audition' in ui.browser.said.cget('text')
+    pick(kits[0])
+    assert 'press Audition' in ui.said.cget('text')
     ui.mem.state, usb.TR8S, device.pick_kit = device_state(500), SpareSlot, lambda *a, **k: 127
-    ui.browser.tree.selection_set(())
+    ui.library.tree.selection_set(())
     ui.toggle_audition()
     assert sampler.sounds == {} and not ui.first  # no pattern starts by itself: the notes play
-    ui.hear_kit(kits[1])
+    pick(kits[1])
     assert list(sampler.sounds) == ['BD', 'SD']
-    ui.hear_kit(kits[0])
+    pick(kits[0])
     assert sampler.sounds == {}
     ui.toggle_audition()
+    ui.show_view(app.BUILD)
     assert list(sampler.sounds) == ['BD']
     usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
 
@@ -1344,12 +1550,12 @@ class SongSlots:
 
 def look():
     """Check the songs, and wait for it. Returns the new copies."""
-    before = set(ui.browser.shelf.songs)
+    before = set(ui.library.shelf.songs)
     ui.check_songs()
     while ui.checking:
         ui.checking.join()
         ui.follow_songs()
-    new = [s.kit for path, s in ui.browser.shelf.songs.items() if path not in before]
+    new = [s.kit for path, s in ui.library.shelf.songs.items() if path not in before]
     return sorted((k.slot, k.name) for k in new)
 
 
@@ -1360,38 +1566,37 @@ def check_songs(kits):
     dev.kits[2] = dev.kits[127] = kits[1].body  # the starters and the last pad are left out
     dev.kits[16], dev.kits[17], dev.kits[40] = kits[0].body, kits[2].body, kits[1].body
     usb.TR8S = lambda: dev
-    ui.browser.pick(browser.SONGS)
+    ui.library.pick(kit_list.SONGS)
     assert rows() == ['No songs yet: kits in banks 2-8 are copied here']
-    assert look() == [(40, 'Mine')] and rows() == ['3-09  Mine'] and 'New copies: 3-09 Mine.' in ui.browser.said.cget('text')
+    assert look() == [(40, 'Mine')] and rows() == ['3-09  Mine'] and 'New copies: 3-09 Mine.' in ui.library.said.cget('text')
     check_song_samples(kits, sounds)
     dev.asked.clear()
-    assert look() == [] and 'No song kit has changed' in ui.browser.said.cget('text')
+    assert look() == [] and 'No song kit has changed' in ui.library.said.cget('text')
     changed = bytearray(kits[2].body)
     changed[:16], changed[300] = b'Nightbus'.ljust(16), changed[300] ^ 1
     dev.kits[17], dev.kits[40] = bytes(changed), kits[1].body[:300] + b'\x7e' + kits[1].body[301:]
     assert look() == [(17, 'Nightbus'), (40, 'Mine')] and not [a for a in dev.asked if a[0] == 'sample']
-    assert rows() == ['2-02  Nightbus', '3-09  Mine'] and len(ui.browser.shelf.by_slot()[40]) == 2
+    assert rows() == ['2-02  Nightbus', '3-09  Mine'] and len(ui.library.shelf.by_slot()[40]) == 2
     check_song_list(dev, bytes(changed))
     check_song_stops(dev, kits)
     usb.TR8S = real_device
 
 
 def check_song_samples(kits, sounds):
-    name, slots, meta = songs.load(ui.browser.shelf.by_slot()[40][0].kit)
+    name, slots, meta = songs.load(ui.library.shelf.by_slot()[40][0].kit)
     assert all(np.array_equal(s[1], x) and s[2] == 22050 for s, x in zip(slots, sounds)) and slots[2] == ('909 Bass2', 27, None)
     assert t8k.kit_body(name, kits[1].tones, meta['colors'], meta['kit'])[16:0x184] == kits[1].body[16:0x184]
 
 
 def check_song_list(dev, nightbus):
     # opened as it was; no longer on the TR-8S: it stays here; what was seen is known at the next start
-    b = ui.browser
+    b = ui.library
     top = b.tree.get_children()
     assert len(b.tree.get_children(top[1])) == 1 and b.tree.set(top[1], 'dev') == 'On TR-8S'
     ui.dirty = False
     b.tree.selection_set(top[0])
-    b.load(0)
-    body = t8k.kit_body(ui.name.get(), [s.rom for s in ui.slots], ui.meta['colors'], ui.meta['kit'])
-    assert body[16:] == nightbus[16:] and ui.name.get() == 'Nightbus'
+    b.hear_selected()
+    assert ui.picked.body() == nightbus and ui.picked.name == 'Nightbus'
     dev.kits[17] = b'----'.ljust(16) + nightbus[16:]
     assert look() == [] and b.tree.set(top[0], 'dev') == 'Only here'
     again = songs.Shelf(config.SONGS_DIR, config.SONGS_STATE)
@@ -1405,7 +1610,7 @@ def check_song_list(dev, nightbus):
 
 def check_song_stops(dev, kits):
     # it plays, is not there, or is needed for something else: said in the list, and nothing half copied
-    said = lambda: ui.browser.song_text
+    said = lambda: ui.library.song_text
     dev.playing = True
     assert look() == [] and 'Stop the TR-8S first' in said()
     dev.playing = False
@@ -1415,7 +1620,7 @@ def check_song_stops(dev, kits):
     dev.get_data = lambda *a: ending.wait(0.01) or slow(*a)
     ui.check_songs()
     ui.stop_songs()
-    assert ui.checking is None and 'later' in said() and 50 not in ui.browser.shelf.by_slot()
+    assert ui.checking is None and 'later' in said() and 50 not in ui.library.shelf.by_slot()
     ui.busy = True
     ui.check_songs()
     assert ui.checking is None
@@ -1426,29 +1631,32 @@ def check_song_stops(dev, kits):
 
 def check_factory(kits):
     # a backup as factory set: its kits of built-in sounds have their own list, also when the backup is gone
-    b = ui.browser
-    b.pick(browser.BACKUPS)
+    b = ui.library
+    b.pick(kit_list.BACKUPS)
     path = b.backups[0]
     b.tree.selection_set(f'd:backup|{path}')
     b.use_as_factory()
     os.rename(path, path + '.gone')
     b.backup_kits.clear()
     b.fill()
-    assert b.type == browser.FACTORY and b.backups == [] and rows() == ['003  Lain Is Gone', '010  Techno']
+    assert b.type == kit_list.FACTORY and b.backups == [] and rows() == ['003  Lain Is Gone', '010  Techno']
     ui.dirty = False
     b.tree.selection_set(b.tree.get_children()[0])
-    b.load(0)
-    assert ui.name.get() == 'Lain Is Gone' and ui.slots[10].name == 'WoodKick' and ui.meta['kit'] == kits[0].body
+    b.hear_selected()
+    assert ui.picked.name == 'Lain Is Gone' and ui.picked.slots[10].name == 'WoodKick' and ui.picked.body() == kits[0].body
     b.q.set('woodkick')
     b.fill()
     assert rows() == ['003  Lain Is Gone']
     b.q.set('')
 
 
-keep_window.KeepWindow.ask = answer
+add_window.AddWindow.ask = answer
 check_names()
 kept_as = check_files()
 check_again(*kept_as)
+check_new_copy(*kept_as)
+check_outputs(kept_as[1])
+check_slot_map(kept_as[1])
 check_failures(kept_as[0])
 check_other()
 in_backup = check_backup()

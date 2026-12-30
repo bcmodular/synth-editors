@@ -10,8 +10,11 @@ from dsp import resample
 from look import F
 
 
+BUILD, LIBRARY = 'build', 'library'  # the two views of the window
+
+
 class Listening:
-    heard = None  # the pads (Slot) of a kit picked in the library to hear on this computer; None: the ones in the window
+    heard = None  # the pads (Slot) of the kit picked in the library, to hear on this computer; None: those in Build
     here = False  # while auditioning: is this computer heard, not the TR-8S?
     samples = ()  # the audio on the pads at the last look
     live = None  # live.Live, while MIDI notes play the kit
@@ -25,28 +28,23 @@ class Listening:
         return self.heard or self.slots
 
     def hear_kit(self, kit):
-        """Hear a kit picked in the library (backup.Kit): one with samples here, one of built-in sounds on the TR-8S."""
-        if kit.own():
+        """Hear a kit of the library (PadKit): one with samples here, one of built-in sounds on the TR-8S."""
+        if kit.sampled():
             self.hear_here(kit)
-        elif self.audition:
+        elif self.audition and kit.built_in_only():
             self.audition_kit(kit)
         else:
-            self.browser.say(f'{kit.name} has built-in sounds only: press Audition on TR-8S to hear it there.')
+            self.say(f'{kit.name} has built-in sounds only: press Audition on TR-8S to hear it there.')
 
     def hear_here(self, kit):
-        try:
-            slots = self.slots_of(kit)
-        except Exception as ex:  # any damaged file
-            return self.browser.say(f'This kit could not be read: {ex}')
         start = self.audition is not None and self.first
         self.first = False
-        self.heard = slots
+        self.heard = kit.slots
         self.listen_here(start)
-        silent = sum(s.audio is None for s in slots)
-        self.browser.say(f'{kit.name} is heard on this computer' +
-                         (f', without {silent} pad{"s" if silent > 1 else ""} with a built-in sound' if silent else '') +
-                         '. Double-click it to put it on the pads.' +
-                         ('' if self.player().playing or self.live else ' Press Space to play a pattern.'))
+        silent = len(kit.slots) - len(kit.sampled())
+        self.say(f'{kit.name} is heard on this computer' +
+                 (f', without {silent} pad{"s" if silent > 1 else ""} with a built-in sound' if silent else '') + '.' +
+                 ('' if self.player().playing or self.live else ' Press Space to play a pattern.'))
 
     def listen_here(self, start=False):
         """Hear this computer from now on. A pattern that plays on the TR-8S goes on here."""
@@ -68,13 +66,32 @@ class Listening:
         return playing
 
     def pads_changed(self):
-        """Other samples on the pads are what the user wants to hear now."""
+        """Other samples on the pads in Build are what the user wants to hear now."""
         now = [s.audio for s in self.slots if s.audio is not None]
         if len(now) == len(self.samples) and all(a is b for a, b in zip(now, self.samples)):
             return
         self.samples, self.heard = now, None
         if now and self.on_tr8s():
             self.listen_here()
+
+    def follow_view(self):
+        """Hear what the view that is shown now is about: the pads, or the kit picked in the library. A pattern goes on."""
+        picked = self.picked if self.view == LIBRARY else None
+        self.heard = picked.slots if picked and picked.sampled() else None
+        here = self.heard or picked is None and self.samples  # what this computer has to play
+        if here:
+            if self.on_tr8s():
+                self.listen_here()
+        elif picked:
+            self.back_to_tr8s()
+        self.update_groove()
+        self.light_pattern()
+
+    def back_to_tr8s(self):
+        """Hear the kit that is being auditioned again, if there is one."""
+        if self.audition and self.here:
+            if self.listen_there():
+                self.audition.notes.start()
 
     @staticmethod
     def sound(s, made):

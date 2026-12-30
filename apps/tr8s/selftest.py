@@ -387,7 +387,7 @@ assert all(body[i] == based[i] for i in kit_wide)  # outputs, effects...: everyt
 class FakeDevice:
     """Only what choosing a base kit needs: anything that writes would be an AttributeError."""
     is_playing, close = (lambda self: False), (lambda self: None)
-    read_all = lambda self: live(500)
+    read_all = lambda self, progress: live(500)
     get_data = lambda self, kind, k: bytes([k]) * t8k.KIT_SIZE
 
 
@@ -396,6 +396,24 @@ usb.TR8S, device.pick_kit = FakeDevice, lambda *a, **k: 56
 ui.base_from_device()
 assert ui.kit_params() == bytes([56]) * t8k.KIT_SIZE
 usb.TR8S, device.pick_kit = real_device, real_pick
+
+
+# reading shows how far it is; meanwhile the app does not quit, and the window it was started from does not close
+class SlowDevice(FakeDevice):
+    def read_all(self, progress):
+        progress(0.5)
+        window, = [w for w in root.winfo_children() if isinstance(w, device.tk.Toplevel)]
+        texts = [w.cget('text') for w in window.winfo_children() if isinstance(w, device.tk.Label)]
+        assert texts[0] == 'Reading the TR-8S… 50%' and ui.reading
+        ui.quit()
+        root.tk.call(root.protocol('WM_DELETE_WINDOW'))
+        return live(500)
+
+
+usb.TR8S = SlowDevice
+assert device.read_device(ui, root) and not ui.reading
+assert not [w for w in root.winfo_children() if isinstance(w, device.tk.Toplevel)]
+usb.TR8S = real_device
 ui.mem.state = None
 if own_kit:
     ui.meta['kit'] = own_kit
@@ -775,6 +793,7 @@ ui.clear(1)
 assert 'SD' not in ui.sounds
 ui.play_pattern(1)
 assert not ui.groove.playing and ui.pat_bar.lit == set()
+assert [it['key'] for it in ui.pat_bar.items if it['text'].startswith('Techno')] == [0, 1]  # a key of 0 lights up too
 ui.key(type('E', (), dict(char=' ', widget=root)))
 assert ui.groove.playing and ui.bpm == 150  # Space: same pattern, tempo kept
 ui.play_pattern(4)

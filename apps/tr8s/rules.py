@@ -3,6 +3,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from look import ACCENT, BG, F, PANEL, TEXT, px
+from widgets import place
 
 RULE_OF_THUMB = ('How the TR-8S stores samples: 400 sample slots and 408 memory blocks (1.49 s each). A short hit '
                  '(mono up to 1.48 s, stereo up to 0.74 s) takes 1 block, so with one-shots you run out of slots '
@@ -64,7 +65,7 @@ def rules(parent):
     """The TR-8S rules: everything about its memory, slots and imports in one readable window."""
     top = tk.Toplevel(parent, bg=BG, padx=12, pady=12)
     top.title('TR-8S rules')
-    top.geometry(f'{px(620)}x{px(640)}')
+    place(top, parent, (px(620), px(640)))
     text = tk.Text(top, bg=PANEL, fg=TEXT, wrap='word', relief='flat', padx=14, pady=10, font=F['text'],
                    spacing1=2, spacing3=2, highlightthickness=0)
     bar = ttk.Scrollbar(top, command=text.yview)

@@ -50,6 +50,18 @@ def button(parent, text, cmd, **kw):
     return (LabelButton if MAC else tk.Button)(parent, text=text, command=cmd, **{**look, **kw})
 
 
+def place(top, parent, size=None):
+    """Open a window over the one it belongs to: left to itself, the Mac may put it on another screen."""
+    top.withdraw()  # not seen anywhere else first
+    top.update_idletasks()
+    width, height = size or (top.winfo_reqwidth(), top.winfo_reqheight())
+    over = parent.winfo_toplevel()
+    x = over.winfo_rootx() + (over.winfo_width() - width) // 2
+    y = over.winfo_rooty() + max(0, (over.winfo_height() - height) // 3)
+    top.geometry(f'{width}x{height}+{x}+{y}')  # a screen on the left has negative places: +-900
+    top.deiconify()
+
+
 class ButtonBar(tk.Canvas):
     """Buttons, texts, images and widgets in a row that wraps when narrow, drawn on one canvas. Windows repaints
     every real widget on each resize step (~1.5 ms each), so groups of buttons are drawn instead of being widgets."""
@@ -64,7 +76,7 @@ class ButtonBar(tk.Canvas):
 
     def add(self, text='', cmd=None, key=None, image=None, widget=None, fg=TEXT, font=None, gap=None):
         """A button when cmd is given, else a text (or image / embedded widget). gap: space before it."""
-        self.items.append(dict(text=text, cmd=cmd, key=key or text, image=image, widget=widget, fg=fg,
+        self.items.append(dict(text=text, cmd=cmd, key=text if key is None else key, image=image, widget=widget, fg=fg,
                                font=font, gap=self.gap if gap is None else gap))
         self.drawn = None
 

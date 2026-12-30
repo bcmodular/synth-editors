@@ -13,7 +13,7 @@ from dsp import RATE, SLOPES, loud_range
 from look import ACCENT, BG, DIM, F, GHOST, HEX, LINE, SS, TEXT, TOOLBAR, WARN, WAVE_BG, px
 from slot import FADE_MAX, HPF_OFF, LPF_OFF
 from waves import db_to_pos, fmt_db, fmt_hz, fmt_time, magnifier_cursor, paint_waves, pos_to_db, smooth
-from widgets import button, ButtonBar, Knob, light, wrap
+from widgets import button, ButtonBar, Knob, light, place, wrap
 
 
 class Editor(tk.Toplevel):
@@ -29,7 +29,7 @@ class Editor(tk.Toplevel):
         self.v0, self.v1 = 0.0, float(len(self.s.audio))  # visible frames (zoom)
         self.proc = self.pending = self.later = None
         self.title(f'Edit {t8k.SLOTS[i]} — {self.s.name}')
-        self.geometry(f'{px(1120)}x{px(500)}')
+        place(self, app.root, (px(1120), px(500)))
         self.minsize(px(760), px(400))
         tk.Frame(self, bg=self.color, height=4).pack(fill='x')
 

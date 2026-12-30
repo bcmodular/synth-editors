@@ -57,6 +57,7 @@ class App(Pads, Patterns, Trying, Files, Sending, Auditioning):
         self.kept, self.genre = None, cfg.get('genre', keep.GENRES[0])  # where this kit is kept (keep.Kept); the last genre
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
         self.audition_slot = cfg.get('audition_slot')  # the kit slot (0-127) kits were last auditioned in
+        self.reading = False  # while the TR-8S is read (device.Reading)
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
         self.cols, self.pads, self.sel = 0, [], 0
         self.touch = 0  # trackpad pixels not yet scrolled
@@ -265,7 +266,7 @@ class App(Pads, Patterns, Trying, Files, Sending, Auditioning):
             return {}
 
     def quit(self):
-        if not self.confirm_discard():
+        if self.reading or not self.confirm_discard():
             return
         self.end_audition()
         try:

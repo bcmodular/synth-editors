@@ -8,7 +8,7 @@ import t8k
 from config import APP
 from device import on_device, read_device
 from look import BG, DIM, F, PANEL, TEXT, px
-from widgets import button
+from widgets import button, place
 
 
 def unused_tones(state):
@@ -80,7 +80,7 @@ class MemoryWindow:
         self.app = app
         self.top = top = tk.Toplevel(app.root, bg=BG, padx=12, pady=12)
         top.title('TR-8S memory')
-        top.geometry(f'{px(760)}x{px(820)}')
+        place(top, app.root, (px(760), px(820)))
         tk.Label(top, bg=BG, fg=DIM, justify='left', wraplength=670, font=F['base'],
                  text=f'The TR-8S keeps every imported sample in one shared memory: {lib.DEVICE_SECONDS:.0f} s (mono, '
                       f'44.1 kHz) and {lib.DEVICE_SAMPLES} samples for all {lib.DEVICE_KITS} kits. Every sample takes '

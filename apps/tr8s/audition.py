@@ -183,8 +183,7 @@ class Auditioning:
         start = self.audition_slot if self.audition_slot is not None else (empty or [127])[-1]
         return device.pick_kit(self.root, state, 'Audition: pick a spare kit slot',
                                'Kits you click are put in this kit slot of the TR-8S to hear them there. They are not '
-                               'saved, and the slot gets its own kit back when you stop. Pick a spare slot all the '
-                               'same: this has not been tried on a TR-8S yet.', 'Use this slot', start)
+                               'saved, and the slot gets its own kit back when you stop.', 'Use this slot', start)
 
     def audition_kit(self, kit):
         """Hear a kit of a backup."""

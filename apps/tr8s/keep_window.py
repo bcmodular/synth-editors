@@ -10,7 +10,7 @@ import t8k
 from config import APP, PROJ_EXT
 from look import ACCENT, BG, DIM, F, TEXT, WARN, px
 from slot import KIT_MAX, SLOT_MAX, Slot
-from widgets import button
+from widgets import button, place
 
 
 def keep_kit(app):
@@ -180,6 +180,7 @@ class KeepWindow:
         top.bind('<Return>', lambda e: self.ok())
         top.bind('<Escape>', lambda e: top.destroy())
         self.show()
+        place(top, app.root)
         box.focus_set()
 
     def choice(self):

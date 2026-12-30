@@ -48,7 +48,7 @@ class LibraryView:
         bar.add('Edit in Build', self.edit_picked, key='edit', gap=px(14))
         bar.add('Add to My kits…', self.add_picked, key='add')
         bar.add('Default assignments', lambda: self.set_outputs(list(pad_kit.DEFAULT_OUTPUTS)), key='outputs')
-        bar.add('Audition on TR-8S', self.toggle_audition, key='audition')
+        bar.add('Audition on TR-8S', self.press_audition, key='audition')
         bar.add('Send to TR-8S', self.send_picked, key='send')
         self.said = wrap(tk.Label(parent, bg=BG, fg=ACCENT, font=F['small'], anchor='w', justify='left', text=' '))
         self.said.pack(fill='x', pady=(px(4), 0))
@@ -112,6 +112,7 @@ class LibraryView:
         self.map_bar.say('slot', 'Drag a kit onto a slot, or click a slot and press Send' if slot is None else
                          self.slot_map.text(slot))
         self.sd_bar.enable('sd', bool(kit and kit.sampled()))
+        self.show_where()
         self.show_strip()
         self.show_memory()
 
@@ -139,6 +140,7 @@ class LibraryView:
         else:
             self.changed[self.place_of(kit)] = outputs
         self.show_strip()
+        self.show_where()  # a kit that was sent is another version now
         if self.on_tr8s() and self.audition.kit == kit.name:
             self.hear_kit(kit)
 

@@ -188,7 +188,19 @@ class Audition:
 
 class Auditioning:
     """The Audition button and what it does (part of App)."""
-    audition = None  # while it is on
+    audition = None  # while kits are auditioned on the TR-8S
+
+    def press_audition(self):
+        """The button: hear the picked kit where it can be heard, or stop."""
+        kit = self.picked_now()
+        if self.audition:
+            if self.here:
+                self.groove.stop()
+            self.toggle_audition()
+        elif kit and self.only_here(kit):
+            self.toggle_here(kit)
+        else:
+            self.toggle_audition()
 
     def toggle_audition(self):
         if self.audition:
@@ -297,8 +309,6 @@ class Auditioning:
         self.light_audition()
 
     def light_audition(self):
-        self.kit_bar.light('audition', self.audition is not None)
-        self.show_where()
         self.update_groove()
         self.light_pattern()
 

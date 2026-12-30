@@ -57,6 +57,7 @@ class Patterns:
         self.pat_bar.lit = {key for key, on in lit.items() if on}
         self.pat_bar.drawn = None
         self.pat_bar.lay()
+        self.show_where()
 
     @staticmethod
     def output_text():

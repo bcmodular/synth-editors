@@ -10,6 +10,7 @@ from dsp import resample
 from look import F
 
 
+HERE = 'Mac' if MAC else 'computer'
 BUILD, LIBRARY = 'build', 'library'  # the two views of the window
 
 
@@ -42,7 +43,14 @@ class Listening:
 
     def slot_there(self, kit):
         """While auditioning: the kit slot that has this kit with samples, just as it is in the library; or None."""
-        if not self.audition or not kit.sampled():
+        return self.sent_slot(kit) if self.audition else None
+
+    def only_here(self, kit):
+        """Can this kit be heard on this computer only? It has samples that are not on the TR-8S."""
+        return bool(kit.sampled()) and self.sent_slot(kit) is None
+
+    def sent_slot(self, kit):
+        if not kit.sampled():
             return None
         there = self.sent.there(self.mem.state).items()
         return next((slot for slot, (path, now) in there if now and path == kit.source), None)
@@ -88,11 +96,28 @@ class Listening:
         self.update_groove()
         return playing
 
+    def toggle_here(self, kit):
+        """Start or stop a pattern with this kit on this computer."""
+        if self.playing_here(kit):
+            self.groove.stop()
+            self.light_pattern()
+        else:
+            self.heard = kit.slots
+            self.listen_here(start=True)
+
+    def playing_here(self, kit):
+        return self.groove.playing and self.heard is kit.slots
+
     def show_where(self):
-        """While auditioning, the button says where the kit is heard."""
-        here = 'Auditioning on Mac' if MAC else 'Auditioning on computer'
-        self.kit_bar.say('audition', 'Audition on TR-8S' if not self.audition else here if self.here else
-                         'Auditioning on TR-8S')
+        """The Audition button says where the picked kit is heard, or would be."""
+        kit = self.picked
+        if self.audition:
+            here, on = self.here, True
+        else:
+            here = kit is not None and self.only_here(kit)
+            on = here and self.playing_here(kit)
+        self.kit_bar.say('audition', f'{"Auditioning" if on else "Audition"} on {HERE if here else "TR-8S"}')
+        self.kit_bar.light('audition', on)
 
     def pads_changed(self):
         """Other samples on the pads in Build are what the user wants to hear now."""

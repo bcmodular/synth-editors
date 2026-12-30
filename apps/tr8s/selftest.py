@@ -33,6 +33,7 @@ import keep
 import kit_list
 import kit_marks
 import library as lib
+import listening
 import live
 import look
 import pad_kit
@@ -1389,6 +1390,7 @@ def check_audition(kits):
     check_end(dev)
     check_cable(kits)
     check_stuck(kits)
+    check_button(kits)
     usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
 
 
@@ -1524,6 +1526,41 @@ def check_stuck(kits):
     ui.toggle_audition()
     assert SpareSlot.last.kit == b'own'
     SpareSlot.follows, messagebox.askokcancel = True, ask
+
+
+def pressed():
+    """After a press of the Audition button: (its text, is it lit, does a pattern play here, is the TR-8S in use)."""
+    ui.press_audition()
+    return audition_text(), 'audition' in ui.kit_bar.lit, ui.groove.playing, ui.audition is not None
+
+
+def check_button(kits):
+    # not auditioning: a kit whose samples are not on the TR-8S plays here, without asking for a slot; others play there
+    here = f'on {listening.HERE}'
+    pick(kits[1])
+    assert audition_text() == f'Audition {here}' and not ui.kit_bar.lit
+    assert pressed() == (f'Auditioning {here}', True, True, False)
+    assert pressed() == (f'Audition {here}', False, False, False)
+    ui.press_audition()
+    pick(kits[0])
+    assert audition_text() == 'Audition on TR-8S' and not ui.kit_bar.lit
+    assert pressed() == ('Auditioning on TR-8S', True, False, True)
+    pick(kits[1])
+    assert pressed() == (f'Audition {here}', False, False, False)  # stops both
+    check_button_sent()
+
+
+def check_button_sent():
+    # a kit of the user's: heard here until it is on the TR-8S, and again when it has changed since
+    path = os.path.join(tmp, 'sent.tr8proj')
+    ui.pick_kit(path)
+    assert audition_text() == f'Audition on {listening.HERE}'
+    ui.sent.add(path, ui.mem.state['kits'][20])
+    ui.tr8s_changed()
+    assert audition_text() == 'Audition on TR-8S'
+    ui.set_pad_output(0, 5)
+    assert audition_text() == f'Audition on {listening.HERE}'
+    ui.sent.slots.clear()
 
 
 def filled(sampler, now, *notes):

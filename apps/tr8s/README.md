@@ -322,7 +322,8 @@ with **Add to My kits…**.
 |---|---|
 | **Edit in Build** | Puts a kit with samples on the pads in Build. Kits of built-in sounds are changed on the TR-8S. |
 | **Add to My kits…** | Keeps a kit of the songs, the factory set or a backup with your own. One of built-in sounds has no code and no kit file: the TR-8S can't read a kit file without samples. |
-| **Audition on TR-8S** | See [Hearing kits on the TR-8S](#hearing-kits-on-the-tr-8s). |
+| **Audition on TR-8S** | For kits of built-in sounds, and kits you have sent: see [Hearing kits on the TR-8S](#hearing-kits-on-the-tr-8s). |
+| **Audition on Mac** | The same button, for a kit with samples that are not on the TR-8S: plays a pattern with it on the computer. Press it again to stop. |
 | **Send to …** | Sends the kit to the selected slot. |
 
 > Where a kit's data has the outputs was worked out from backups, and has not been tried on a TR-8S yet. Check the first kit
@@ -387,7 +388,7 @@ This is for kits of built-in sounds, in any list of the library, and for your ow
 Nothing is saved on the TR-8S.
 
 While you audition, the button is orange and says where you hear the kit: **Auditioning on TR-8S** or **Auditioning on Mac**
-(on Windows, **computer**).
+(on Windows, **computer**). Pressing it stops both.
 
 A kit with your own samples is heard on the TR-8S if you sent it there and have not changed it since: the TR-8S changes to
 the slot it is in. Change its outputs, for example, and you have to send it again to hear that.

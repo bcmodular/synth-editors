@@ -8,6 +8,7 @@ import device
 import groove
 import t8k
 from config import APP
+from sending import SCRATCH
 
 VELOCITY = {level: round(127 * level ** 0.8) for level in groove.LEVELS.values()}
 PRESS = VELOCITY[max(groove.LEVELS.values())]  # a pad pressed in the window
@@ -210,22 +211,20 @@ class Auditioning:
         self.light_audition()
 
     def start_audition(self):
-        state = self.mem.state or device.read_device(self, self.root)
-        slot = state and self.spare_slot(state)
-        if slot is None or not state:
+        if not (self.mem.state or device.read_device(self, self.root)):
             return
         self.stop_songs()
         try:
-            self.audition = self.spare_audition(slot, state['kits'][slot])
+            self.audition = self.open_audition()
         except Exception as ex:
             messagebox.showerror(APP, f'Could not start auditioning:\n{ex}')
             return
         if not self.kit_can_change():
             return self.end_audition()
         self.listen_there()
-        self.audition_slot, self.first = slot, not self.live  # MIDI notes play it already: no pattern
+        self.first = not self.live  # MIDI notes play it already: no pattern
         self.play_notes()
-        self.say(f'Click a kit to hear it on the TR-8S, in kit slot {slot + 1}. Nothing is saved.')
+        self.say(f'Click a kit to hear it on the TR-8S, in kit slot {SCRATCH + 1}. Nothing is saved.')
         self.library.hear_selected()
 
     def kit_can_change(self):
@@ -235,27 +234,14 @@ class Auditioning:
                  'On the TR-8S, set UTILITY > MIDI > Rx Prog Chg to ON. Then press OK.')
 
     @staticmethod
-    def spare_audition(slot, then):
-        """An Audition in this slot, if its kit still is the one from the last read."""
+    def open_audition():
         import tr8s_usb  # imported here so the app still starts without the MIDI library
         dev = tr8s_usb.TR8S()
         try:
-            now = dev.read_kit(slot)
-            if (now['name'], now['tones']) != (then['name'], then['tones']):
-                raise ValueError(f'Kit slot {slot + 1} now holds "{now["name"].strip()}", not "{then["name"].strip()}". '
-                                 'Press Read TR-8S (USB) first.')
-            return Audition(dev, slot)
+            return Audition(dev, SCRATCH)
         except Exception:
             dev.close()
             raise
-
-    def spare_slot(self, state):
-        """Ask which kit slot to use. Suggests the one used last time, else the last empty one ('----')."""
-        empty = [k['id'] for k in state['kits'] if not k['name'].strip(' -')]
-        start = self.audition_slot if self.audition_slot is not None else (empty or [127])[-1]
-        return device.pick_kit(self.root, state, 'Audition: pick a spare kit slot',
-                               'Kits you click are put in this kit slot of the TR-8S to hear them there. They are not '
-                               'saved, and the slot gets its own kit back when you stop.', 'Use this slot', start)
 
     def audition_kit(self, kit):
         """Hear a kit of built-in sounds (PadKit) on the TR-8S."""

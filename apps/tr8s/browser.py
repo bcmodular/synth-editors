@@ -125,17 +125,16 @@ class Browser(TreeList):
     # ---- the list ----
 
     def chips_fill(self):
-        """All, favourites, each tag and the hidden kits, with how many there are. The first three tags are always there."""
+        """All, favourites, each tag and the hidden kits, with how many there are."""
         kits = [k for k in self.lib.kits if not k.marks.hidden]
         counts = Counter(t for k in kits for t in k.marks.tags)
-        self.tags &= {*counts, *kit_marks.TAGS}
+        self.tags &= {*counts}
         self.fill_chips([(None, f'All {len(kits)}'), (STAR, f'{STAR} {sum(k.marks.favourite for k in kits)}'),
-                         *((t, f'{t} {counts[t]}') for t in self.all_tags()),
+                         *((t, f'{t} {counts[t]}') for t in self.all_tags() if counts[t]),
                          (HIDDEN, f'Hidden {len(self.lib.kits) - len(kits)}')])
 
     def all_tags(self):
-        used = {t for k in self.lib.kits for t in k.marks.tags}
-        return kit_marks.TAGS + sorted(used.difference(kit_marks.TAGS), key=str.lower)
+        return sorted({t for k in self.lib.kits for t in k.marks.tags}, key=str.lower)
 
     def lit(self):
         return {HIDDEN} if self.hidden else {*self.tags, *([STAR] if self.favourites else [])} or {None}
@@ -355,7 +354,8 @@ class Browser(TreeList):
             self.ticks.append(tk.BooleanVar(value=on))  # kept: a menu does not keep its variables
             menu.add_checkbutton(label=text, variable=self.ticks[-1], command=act)
         menu.insert_separator(2)
-        menu.add_separator()
+        if len(rows) > 2:
+            menu.add_separator()
         menu.add_command(label='New tag…', command=self.new_tag)
         menu.tk_popup(self.winfo_pointerx(), self.winfo_pointery())
 

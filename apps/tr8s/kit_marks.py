@@ -4,7 +4,6 @@ import os
 from typing import NamedTuple
 
 FILE = 'tr8s-kit.json'  # not a hidden file: those are easily lost in copying and cleaning up
-TAGS = ['Clean', 'Processed', 'Acoustic']  # to start with: any other tag can be made
 
 
 class Marks(NamedTuple):

@@ -56,14 +56,15 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
         self.mem = lib.Snapshot(config.MEMORY)
         self.uploads = lib.Uploads(config.UPLOADS)
         self.sent = Sent(config.SENT)
+        for old, new in keep.leave_groups(config.KITS_DIR):
+            self.sent.moved(old, new)
         self.groove, self.pattern, self.bpm = groove.Player(preview.out), 0, groove.PATTERNS[0].bpm
         preview.out.name, preview.out.missing = cfg.get('output'), False
         self.history, self.kit_name = [], None  # pads before each kit folder, Shuffle…; the name a kit folder gave
         self.kit, self.keep_to_kit = None, cfg.get('keep_to_kit', True)  # the files of the kit folder on the pads
-        self.kept, self.bank = None, cfg.get('bank', keep.BANKS[0])  # where the kit is in the library (keep.Kept); the last group
+        self.kept = None  # what the kit is in the library (keep.Kept)
         self.view = BUILD
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
-        self.audition_slot = cfg.get('audition_slot')  # the kit slot (0-127) kits were last auditioned in
         self.progress = None  # device.Progress, while something is done on the TR-8S
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
         self.cols, self.pads, self.sel = 0, [], 0
@@ -225,7 +226,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
             return {}
 
     def quit(self):
-        if self.progress or not self.confirm_discard():
+        if self.progress:
             return
         self.end_audition()
         self.stop_songs()
@@ -234,8 +235,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
             with open(config.SETTINGS, 'w', encoding='utf-8') as f:
                 json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), sd_dir=self.sd_dir.get(),
                                save_wavs=self.save_wavs, output=preview.out.name, keep_to_kit=self.keep_to_kit,
-                               bank=self.bank, roots=self.browser.roots, backups=self.library.backups, view=self.view,
-                               audition_slot=self.audition_slot), f)
+                               roots=self.browser.roots, backups=self.library.backups, view=self.view), f)
         except OSError:
             pass  # settings are a convenience; never block closing
         self.set_midi(None)

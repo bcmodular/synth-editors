@@ -118,8 +118,8 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - On the TR-8S, reading, auditioning, and sending a kit (new or changed, with its outputs) work (2026-12-30); deleting,
   optimising and kit files are not yet tried there. Don't send, delete or optimise on it until the user has made a backup.
 - `backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one. Auditioning
-  (`audition.py`) must never save on the TR-8S, and must give the spare slot its own kit back.
-- `songs.py` copies changed song kits from the TR-8S at the start (not yet tried there). It must only read, and never
+  (`audition.py`) must never save on the TR-8S, and must give slot 128, which it always uses, its own kit back.
+- `songs.py` copies changed song kits from the TR-8S at the start (works, 2026-12-30). It must only read, and never
   delete or replace a copy. Never commit the factory set or a copy (`.tr8song`).
 - `package:local` packages it with its own script, `apps/tr8s/mac/package.py`: the Python and libraries of its `.venv`
   go into the bundle, started by `mac/launcher.c`. It takes the Python files git knows. The version is in both

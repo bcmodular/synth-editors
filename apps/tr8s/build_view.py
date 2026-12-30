@@ -106,4 +106,4 @@ class BuildView:
     def show_kept(self):
         """Next to Add to library: the group the kit is in there, and whether it has changed since."""
         self.build_bar.say('add', 'Update in library…' if self.kept else 'Add to library…')
-        self.build_bar.say('kept', f'In {self.kept.bank}' + (', changed since' if self.dirty else '') if self.kept else '')
+        self.build_bar.say('kept', 'In the library' + (', changed since' if self.dirty else '') if self.kept else '')

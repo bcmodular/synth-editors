@@ -138,7 +138,7 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
   3. uploads only the new samples;
   4. writes the kit;
   5. reads it back to verify.
-- **Audition:** keeps a copy of the spare slot's kit. For each kit: a program change to the slot next to it, the kit data
+- **Audition:** keeps a copy of the kit in slot 128. For each kit: a program change to the slot next to it, the kit data
   without the write command, a program change to the slot, and notes on the main `TR-8S` port. At the end it puts the
   slot's own kit back the same way and checks it. After each program change the app reads which kit the TR-8S is on: with
   Rx Prog Chg off it takes the kit data but keeps playing the kit it was on. Tried on a
@@ -148,7 +148,7 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
   kit is new when a hash of those differs from the newest copy's. Left out of the hash: byte 4 of each pad and the
   addresses of the samples, which the TR-8S changes by itself. Audio is read only for samples no earlier copy
   has, each sample in one go: the TR-8S refuses to send a part from the middle of a sample (hardware test, reading at 32 KB
-  into one). No write command and no panel lock. Not yet tried on a TR-8S: whether edits that are not saved on the TR-8S are in what it sends.
+  into one). No write command and no panel lock. Tried on a TR-8S: copying changed kits. Not known yet: whether edits that are not saved on the TR-8S are in what it sends.
 - **Delete:** first re-points the pads of every kit that uses the samples to the built-in 909 tone for that pad (so
   no kit refers to a deleted sample), then deletes the samples.
 - **Optimize:** runs the TR-8S's own defragmentation and follows its progress.

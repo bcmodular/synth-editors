@@ -117,7 +117,7 @@ card.
 
 1. In **Build**, click **+ Folder** and add a folder with drum kits. Click a kit: it goes on the pads. Or drag samples onto
    the pads.
-2. Change what you like, then click **Add to library…** and choose a group.
+2. Change what you like, then click **Add to library…**.
 3. In **Library**, connect the TR-8S by USB and press **Read TR-8S (USB)**. The map shows its 128 kit slots, and the memory
    bar its real memory.
 4. Drag the kit from the list onto a slot.
@@ -170,8 +170,8 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   there. With more sounds than pads, some are left out: they are in the list next to it.
 - **Search** looks at the names of kits, their folders and their tags. All folders are open while you search, and
   afterwards as they were. **Close all folders** closes the ones you opened.
-- **Tags.** Select a kit, or several with ⌘-click or ⇧-click, and press **Tags ▾**, or right-click it. **Clean**, **Processed**
-  and **Acoustic** are there to start with; **New tag…** makes another. A tag that no kit has is gone.
+- **Tags.** Select a kit, or several with ⌘-click or ⇧-click, and press **Tags ▾**, or right-click it. **New tag…** makes one.
+  A tag that no kit has is gone. A kit you add to the library takes the tags of its folder along.
 - **★ Favourite** marks the selected kits, or unmarks them if they all are.
 - **Hide**, or the **H** key, takes the selected kits off the list, for kits you don't expect to use. The next kit is selected
   then, but not put on the pads. Nothing is deleted, and Shuffle leaves their samples out. **Hidden** in the row of filters
@@ -243,10 +243,9 @@ Start a pattern, then:
 
 ### Adding a kit to the library
 
-**Add to library…** puts a finished copy of the kit in the library. Nothing is sent to the TR-8S. Choose a group, check the
-code and the name, and press Return. The groups sort kits by how they sound, not by genre, as many suit several genres:
-**1 Clean machines**, **2 Processed machines**, **3 Real drums** and **4 Everything else**. You can also type one of your
-own. The app saves three things in `Documents/TR-8S Kit Loader/<group>/`:
+**Add to library…** puts a finished copy of the kit in the library. Nothing is sent to the TR-8S. Check the
+code and the name, and press Return. The kit keeps the tags of its kit folder, so **Search** in the library finds it by
+those. The app saves three things in `Documents/TR-8S Kit Loader/`:
 
 - the **kit** itself, to send, or to edit again;
 - in `For SD card`, a **kit file** with the sounds on the pads;
@@ -258,8 +257,9 @@ them there. Import the spares only if you want them: they use a kit slot and mem
 kit can be overwritten; its samples stay, and any kit can use them.
 
 **Changing it later.** Pick it in the library and press **Edit in Build**. The copy in the library stays as it is until you
-press **Update in library…**; then choose **Update**, or **Save as a new kit** to keep both. With another group or name, an
-updated kit moves. Next to the button you see the group the kit is in, and whether you have changed it since.
+press **Update in library…**; then choose **Update**, or **Save as a new kit** to keep both. Its tags are
+then those its kit folder has now. Next to the button you see that the kit is in the library, and whether you have changed
+it since.
 
 **The code** tells you on the TR-8S which kit a sample belongs to, as the TR-8S doesn't record that itself. It is short,
 made from the pack and the kit, and starts every name: `808C1 BD DECAY C` is on a pad of the kit `808C1 CLEAN KIT`, and
@@ -308,8 +308,8 @@ never changes.
 
 On the left the kits, on the right the one you picked and the TR-8S.
 
-- **My kits** has the kits you added, by group, with their spares inside them. **Songs**, **Factory** and **Backups** have the
-  kits of your TR-8S, see below. **Search** looks at names, and in the last three also at the sounds.
+- **My kits** has the kits you added, with their tags, and their spares inside them. **Songs**, **Factory** and **Backups** have the
+  kits of your TR-8S, see below. **Search** looks at names and tags, and in the last three also at the sounds.
 - **Click** a kit to hear it. Kits with samples play on the computer; the pads with a built-in sound are silent there. Kits
   of built-in sounds, and kits you have sent, play on the TR-8S while you [audition](#hearing-kits-on-the-tr-8s).
   **Double-click** a kit with samples to edit it.
@@ -379,8 +379,8 @@ This is for kits of built-in sounds, in any list of the library, and for your ow
 
 1. On the TR-8S, set **UTILITY → MIDI → Rx Prog Chg** to **ON**. With it off, the TR-8S keeps playing the kit it is on;
    the app asks you to turn it on. The TR-8S forgets this when it is switched off, unless you write its system settings.
-2. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
-3. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
+2. Stop the TR-8S, and press **Audition on TR-8S**. It uses kit slot 128, the scratch slot.
+3. Click a kit, or go through the list with the arrow keys. Each one is put in slot 128, and the TR-8S changes to it and
    plays the picked pattern. The pattern buttons, the tempo and the space bar now work on the TR-8S.
 4. Click an instrument in the row, or use the keys 1–0 and -, to play its sound on the TR-8S.
 5. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on. Until
@@ -466,7 +466,7 @@ during an upload, delete or optimize.
 | `*.t8k` | A TR-8S kit file, the same format the TR-8S exports. |
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, SD folder, kit folders), the last TR-8S read, which kits were sent to which slot, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
 | `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite or hidden. |
-| `Documents\TR-8S Kit Loader\<group>\` | The kits in the library, and kit files in `For SD card`. |
+| `Documents\TR-8S Kit Loader\` | The kits in the library, and kit files in `For SD card`. Older versions sorted them into groups; the app moves those kits here when it starts. |
 | `Documents\TR-8S Kit Loader\Drafts\` | Drafts. |
 | `Documents\TR-8S Kit Loader\Songs\` | Copies of the song kits on the TR-8S (`.tr8song`): one file for each version of a kit, with its samples. |
 | `Documents\TR-8S Kit Loader\Kit samples\` | The samples of kits you opened, as WAV files. |
@@ -581,9 +581,9 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 | `editor.py`, `memory.py`, `rules.py` | The sample editor, the TR-8S memory window and the rules window |
 | `backup.py` | Reading TR-8S backups, and the factory set |
 | `songs.py`, `song_check.py` | Copies of the song kits on the TR-8S; looking for changed ones in the background |
-| `audition.py` | Hearing the kits of a backup on the TR-8S: the spare slot, and patterns as MIDI notes |
+| `audition.py` | Hearing kits on the TR-8S in slot 128, and patterns as MIDI notes |
 | `listening.py`, `live.py`, `tr8s_notes.py` | Whether a kit is heard on the TR-8S or the computer; playing it from MIDI notes; the TR-8S's notes and channel |
-| `keep.py`, `add_window.py` | The files of the library: codes, names and groups; adding a kit to it |
+| `keep.py`, `add_window.py` | The files of the library: codes, names and tags; adding a kit to it |
 | `device.py` | Reading a connected TR-8S and picking one of its kits |
 | `slot.py`, `dsp.py`, `preview.py` | One pad and its settings; the audio processing; playing one sample |
 | `look.py`, `widgets.py`, `waves.py` | Colors and fonts; shared controls; drawing waveforms |

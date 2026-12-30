@@ -585,7 +585,7 @@ marks_file = lambda kit: os.path.join(kit.path, kit_marks.FILE)
 select = lambda *kits: (b.tree.selection_set([b.KIT + k.path for k in kits]), b.show_marks())
 select()
 assert b.bar.dead == {'favourite', 'hide', 'tags'}
-assert chips() == ['All 2', '★ 0', 'Clean 0', 'Processed 0', 'Acoustic 0', 'Hidden 0']
+assert chips() == ['All 2', '★ 0', 'Hidden 0']  # no tags but the user's own
 select(dirt, hard_kit)
 b.toggle_tag('Clean')
 select(dirt)
@@ -599,21 +599,23 @@ browser.ask_text = lambda *a: 'lo fi'  # the same one
 b.new_tag()
 browser.ask_text = lambda *a: None
 b.new_tag()
-assert chips() == ['All 2', '★ 1', 'Clean 2', 'Processed 0', 'Acoustic 0', 'Lo Fi 1', 'Hidden 0']
+assert chips() == ['All 2', '★ 1', 'Clean 2', 'Lo Fi 1', 'Hidden 0']
 b.rescan()  # read back from the folders
 assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True, False) and b.lib.kits[1].marks == (('Clean',), False, False)
-b.pick(kit_marks.TAGS[0])
+b.pick('Clean')
 assert shown() == ['Dirt Kit', 'Hard Kit'] and b.chips.lit == {'Clean'}
 b.pick(browser.STAR)  # favourites with one of the tags
 assert shown() == ['Dirt Kit'] and b.chips.lit == {'Clean', '★'}
 b.pick('Clean')
 b.pick(browser.STAR)
 b.pick('Lo Fi')
-b.pick('Processed')  # either tag
 assert shown() == ['Dirt Kit']
+b.pick('Clean')  # either tag
+assert shown() == ['Dirt Kit', 'Hard Kit']
+b.pick('Clean')
 select(dirt)
 b.toggle_tag('Lo Fi')  # the last kit with it: it leaves the list, and the tag is gone
-assert shown() == [] and b.tags == {'Processed'}
+assert shown() == [] and not b.tags
 b.pick(None)
 assert shown() == ['Dirt Kit', 'Hard Kit'] and b.chips.lit == {'None'}
 with open(marks_file(hard_kit), 'w') as f:
@@ -647,7 +649,7 @@ def check_hiding():
     b.hide_key(types_.SimpleNamespace(state=0))
     assert shown() == ['Hard Kit'] and b.tree.selection() == (b.KIT + hard_kit.path,)
     assert json.load(open(marks_file(dirt))) == dict(hidden=True)  # no longer a favourite
-    assert chips() == ['All 1', '★ 0', 'Clean 0', 'Processed 0', 'Acoustic 0', 'Hidden 1']
+    assert chips() == ['All 1', '★ 0', 'Hidden 1']
     b.toggle_hidden()  # the last one: the folder says so, also when the list is filled again
     said = [b.tree.item(i, 'text') for i in b.tree.get_children()]
     b.fill()
@@ -1065,7 +1067,7 @@ folder = [wav('Mars Kit 01', f'{n}.wav') for n in ('BD 1', 'BD 2', 'BD 3', 'SD 1
 sf.write(folder[0], np.random.default_rng(1).uniform(-.5, .5, (4410, 2)), 44100)
 mars = lib.KitFolder(os.path.dirname(folder[0]), tmp, 'Mars Kit 01', 'Mars', folder)
 kept_dir, config.KITS_DIR = config.KITS_DIR, os.path.join(tmp, 'keep')
-sd_dir = os.path.join(config.KITS_DIR, '3 Real drums', keep.FOR_SD)
+sd_dir = os.path.join(config.KITS_DIR, keep.FOR_SD)
 
 
 def answer(window):
@@ -1103,11 +1105,11 @@ def check_files():
     assert ui.slots[0].name == 'BD 1' and ui.slots[0].mono  # by way of mono files, so there was no choice of stereo to keep
     on_pads = [s.src for s in ui.slots if s.audio is not None]
     assert len(add_window.spare_files(ui.on_pads())) == len(folder) - len(on_pads) > 0
-    fields.update(bank='3 Real drums', code='m1')
+    fields.update(code='m1')
     assert ui.add_to_library() and 'Kit:  M1 ' in said[-1], said[-1]
     kept = ui.kept
-    project = os.path.join(config.KITS_DIR, '3 Real drums', f'{kept.title}.tr8proj')
-    assert kept[:2] == ('3 Real drums', 'M1') and ui.name.get() == kept.title and os.path.exists(project) and not ui.dirty
+    project = os.path.join(config.KITS_DIR, f'{kept.title}.tr8proj')
+    assert kept.code == 'M1' and ui.name.get() == kept.title and os.path.exists(project) and not ui.dirty
     assert sorted(os.listdir(sd_dir)) == sorted(f'{n}.{e}' for n in (kept.title, 'M1+ SPARES') for e in ('t8k', 'txt'))
     name, pads, _ = t8k.read(keep.kit_file(config.KITS_DIR, kept))
     mine = [p for p in pads if p[2]]
@@ -1116,10 +1118,9 @@ def check_files():
     name, pads, _ = t8k.read(keep.spares_file(config.KITS_DIR, kept, 0))
     assert name == 'M1+ SPARES' and sum(bool(p[2]) for p in pads) == len(folder) - len(on_pads)
     assert all(p[0].startswith('M1+ ') for p in pads if p[2])
-    assert kept_text() == 'In 3 Real drums' and ui.bank == '3 Real drums'
-    lib_ = ui.library  # in its group, with the spares inside it
-    group = 'd:group|3 Real drums'
-    row, = lib_.tree.get_children(group)
+    assert kept_text() == 'In the library'
+    lib_ = ui.library  # with the spares inside it
+    row, = lib_.tree.get_children()
     assert row == f'kit:{project}' and [lib_.tree.item(i, 'text') for i in lib_.tree.get_children(row)] == ['M1+ SPARES']
     assert lib_.chips.items[0]['text'] == 'My kits 1'
     return kept, project
@@ -1143,9 +1144,9 @@ def check_again(kept, project):
     assert ui.kept is None and ui.slots[0].name == 'BD 1' and kept_text() == ''
     ui.dirty = False
     check_picked(project)
-    assert ui.kept == kept and ui.kit == folder and not ui.dirty and kept_text() == 'In 3 Real drums'
+    assert ui.kept == kept and ui.kit == folder and not ui.dirty and kept_text() == 'In the library'
     ui.shuffle([0])
-    assert ui.slots[0].name == 'BD 2' and kept_text() == 'In 3 Real drums, changed since'
+    assert ui.slots[0].name == 'BD 2' and kept_text() == 'In the library, changed since'
     fields.clear()
     messagebox.askyesno = lambda *a, **k: said.append(a[1]) or False
     assert ui.add_to_library() and ui.kept == kept and ui.slots[0].name == 'M1 BD 2'
@@ -1154,12 +1155,12 @@ def check_again(kept, project):
 
 
 def check_new_copy(kept, project):
-    # with another name the same kit moves; Save as a new kit gives it a code of its own and leaves the old one alone
+    # with another name the same kit gets that; Save as a new kit gives it a code of its own and leaves the old one alone
     fields.clear()
-    fields.update(name='OTHER NAME', bank='4 Everything else')
-    assert ui.add_to_library() and ui.kept == ('4 Everything else', 'M1', 'M1 OTHER NAME')
-    assert not os.path.exists(project) and not os.listdir(sd_dir)
-    fields.update(name='MARS KIT', bank='3 Real drums')
+    fields.update(name='OTHER NAME')
+    assert ui.add_to_library() and ui.kept == ('M1', 'M1 OTHER NAME')
+    assert not os.path.exists(project) and len(os.listdir(sd_dir)) == 4
+    fields.update(name='MARS KIT')
     assert ui.add_to_library() and ui.kept == kept and os.path.exists(project) and len(os.listdir(sd_dir)) == 4
     check_as_new(project)
 
@@ -1250,13 +1251,61 @@ def check_other():
     # another kit: its own code, a warning about a code in use, and nothing replaced without asking
     ui.load_kit(mars)
     assert ui.kept is None and ui.name.get() == 'MARS KIT 01'
-    fields.update(bank='3 Real drums', code='M1')
+    fields.update(code='M1')
     was = len(said)
     assert not ui.add_to_library() and 'already the code of' in said[was] and 'Replace?' in said[-1] and ui.kept is None
     messagebox.askyesno = lambda *a, **k: True
     for i, s in enumerate(ui.slots):
         s.clear()
     assert not ui.add_to_library() and 'pads are empty' in said[-1]
+
+
+def check_tags(project):
+    # the kit in the library has the tags of its kit folder: shown, and found by Search
+    lib_, row = ui.library, f'kit:{project}'
+    texts = lambda: [lib_.tree.item(i, 'text') for i in lib_.tree.get_children()]
+    was, b.lib = b.lib, b.lib._replace(kits=[mars._replace(marks=kit_marks.Marks(('Dusty', 'Lo Fi')))])
+    ui.edit_kit(project)
+    fields.clear()
+    ui.kit = folder
+    assert ui.add_to_library() and texts() == [f'{ui.kept.title}  ·  Dusty, Lo Fi']
+    b.lib = was
+    assert ui.add_to_library() and pad_kit.load(project).meta['tags'] == ['Dusty', 'Lo Fi']  # its folder is not there now
+    for words, found in (('dusty', 1), ('nothing', 0)):
+        lib_.q.set(words)
+        lib_.fill()
+        assert lib_.tree.exists(row) == bool(found)
+    lib_.q.set('')
+    lib_.fill()
+
+
+def check_closing():
+    # closing the app saves the settings, and does not ask about the pads
+    was, ui.dirty, messagebox.askyesnocancel, closed = ui.dirty, True, None, []
+    destroy, root.destroy = root.destroy, lambda: closed.append(json.load(open(config.SETTINGS)))
+    ui.quit()
+    root.destroy, ui.dirty = destroy, was
+    assert closed and not {'bank', 'audition_slot'} & set(closed[0])
+
+
+def check_leaving_groups():
+    # kits of an older version, sorted into groups: moved beside each other, but never over one that is there
+    top = os.path.join(tmp, 'grouped')
+    group, sd = os.path.join(top, '3 Real drums'), os.path.join(top, '3 Real drums', keep.FOR_SD)
+    os.makedirs(sd)
+    os.makedirs(os.path.join(top, 'Songs'))
+    kit = pad_kit.PadKit('AB ONE', [slot.Slot() for _ in range(11)], {'colors': [1] * 11}, kept=('3 Real drums', 'AB', 'AB ONE'))
+    kit.write(os.path.join(group, 'AB ONE.tr8proj'))
+    for path in (os.path.join(sd, 'AB ONE.t8k'), os.path.join(sd, 'AB+ SPARES.t8k'), os.path.join(sd, '.DS_Store'),
+                 os.path.join(group, 'TWO.tr8proj'), os.path.join(top, 'TWO.tr8proj')):
+        with open(path, 'w') as f:
+            f.write(path)
+    moved = keep.leave_groups(top)
+    assert (os.path.join(group, 'AB ONE.tr8proj'), os.path.join(top, 'AB ONE.tr8proj')) in moved and len(moved) == 3
+    assert os.listdir(group) == ['TWO.tr8proj'] and open(os.path.join(top, 'TWO.tr8proj')).read().startswith(top)
+    assert [k.name for k in keep.library(top)] == ['AB ONE', 'AB+ SPARES', 'TWO', 'TWO']
+    assert pad_kit.load(os.path.join(top, 'AB ONE.tr8proj')).kept == ('AB', 'AB ONE') and not keep.leave_groups(top)
+    assert keep.used_codes(top, '.tr8proj') == {'AB': 'AB ONE'}
 
 
 def check_built_in(kits):
@@ -1267,15 +1316,14 @@ def check_built_in(kits):
     assert 'built-in sounds only' in ui.said.cget('text') and ui.view == app.LIBRARY
     before = set(all_files(config.KITS_DIR))
     fields.clear()
-    fields.update(bank='4 Everything else')
     messagebox.askyesno = lambda *a, **k: said.append(a[1]) or False
     ui.set_pad_output(0, 5)
     ui.add_picked()
-    project = os.path.join(config.KITS_DIR, '4 Everything else', 'Lain Is Gone.tr8proj')
+    project = os.path.join(config.KITS_DIR, 'Lain Is Gone.tr8proj')
     assert set(all_files(config.KITS_DIR)) - before == {project} and ui.library.type == kit_list.MY_KITS
-    assert keep.project_code(project) == '' and 'Lain Is Gone' not in keep.used_codes(config.KITS_DIR, '.tr8proj').values()
+    assert keep.code_and_tags(project)[0] == '' and 'Lain Is Gone' not in keep.used_codes(config.KITS_DIR, '.tr8proj').values()
     kit = pad_kit.load(project)
-    assert kit.kept == ('4 Everything else', '', 'Lain Is Gone') and kit.outputs()[0] == 5
+    assert kit.kept == ('', 'Lain Is Gone') and kit.outputs()[0] == 5
     kit.meta['outputs'] = None
     assert kit.body() == kits[0].body  # but for the output, just as it was
     said.clear()
@@ -1439,7 +1487,7 @@ class SpareSlot:
 def check_audition(kits):
     # a kit goes into the spare slot while the TR-8S is on another one, then it changes to it and the pattern plays
     ui.mem.state, usb.TR8S = device_state(500), SpareSlot
-    device.pick_kit = lambda *a, **k: 127
+    device.pick_kit = None  # always kit slot 128: it does not ask
     audition.SWITCH = 0.001  # this one changes kits at once
     pick(kits[0])
     ui.toggle_audition()
@@ -1548,7 +1596,7 @@ def check_end(dev):
     # off: the slot has its own kit again and the TR-8S is on the kit it was on
     ui.toggle_audition()
     assert dev.kit == b'own' and dev.now == 40 and dev.log[-2:] == ['port closed', 'closed'] and ui.audition is None
-    assert not ui.kit_bar.lit and ui.audition_slot == 127
+    assert not ui.kit_bar.lit
     assert audition_text() == 'Audition on TR-8S'
 
 
@@ -1701,7 +1749,7 @@ def check_midi_there(kits, sampler):
     assert list(sampler.sounds) == ['BD', 'SD']
     pick(kits[0])
     assert 'press Audition' in ui.said.cget('text')
-    ui.mem.state, usb.TR8S, device.pick_kit = device_state(500), SpareSlot, lambda *a, **k: 127
+    ui.mem.state, usb.TR8S = device_state(500), SpareSlot
     ui.library.tree.selection_set(())
     ui.toggle_audition()
     assert sampler.sounds == {} and not ui.first  # no pattern starts by itself: the notes play
@@ -1847,6 +1895,9 @@ check_new_copy(*kept_as)
 check_outputs(kept_as[1])
 check_slot_map(kept_as[1])
 check_failures(kept_as[0])
+check_tags(kept_as[1])
+check_leaving_groups()
+check_closing()
 check_other()
 in_backup = check_backup()
 check_built_in(in_backup)

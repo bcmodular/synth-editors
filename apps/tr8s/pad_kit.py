@@ -23,7 +23,7 @@ DEFAULT_OUTPUTS = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 0]
 
 @dataclass(eq=False)
 class PadKit:
-    """meta: colors, and what the kit brought along: kit (its data on the TR-8S), devid, base, outputs (when set here).
+    """meta: colors, and what the kit brought along: kit (its data on the TR-8S), devid, base, outputs (when set here), tags (of its kit folder).
     files: the kit folder it was made from. kept: where it is in the library (keep.Kept). source: what it was read from."""
     name: str
     slots: list
@@ -64,7 +64,7 @@ class PadKit:
 
     def file_settings(self, base):
         """What a kit file needs beside the sounds (t8k.write)."""
-        return {**{k: v for k, v in self.meta.items() if k != 'outputs'}, 'kit': self.settings(base)}
+        return {**{k: v for k, v in self.meta.items() if k not in ('outputs', 'tags')}, 'kit': self.settings(base)}
 
     def body(self):
         """The kit as the TR-8S holds it, for one of built-in sounds only."""
@@ -80,6 +80,8 @@ class PadKit:
                    kit=b64(self.meta.get('kit')), devid=b64(self.meta.get('devid')), base=self.meta.get('base'),
                    kept=self.kept, kit_files=self.files,  # the kit folder it came from: for Shuffle and the spares
                    slots=[{k: getattr(s, k) for k in SLOT_KEYS} for s in self.slots])
+        if self.meta.get('tags'):
+            doc['tags'] = self.meta['tags']
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + '.tmp'  # write aside, then swap, so a failed save never destroys the previous project
         with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
@@ -129,9 +131,9 @@ def read_project(path):
                  for i, d in enumerate(doc['slots'])]
     unb64 = lambda s: base64.b64decode(s) if s else None
     meta = dict(colors=doc['colors'], kit=unb64(doc.get('kit')), devid=unb64(doc.get('devid')), base=doc.get('base'),
-                outputs=doc.get('outputs'))
+                outputs=doc.get('outputs'), tags=doc.get('tags'))
     return PadKit(doc['name'], slots, {k: v for k, v in meta.items() if v is not None}, doc.get('kit_files'),
-                  keep.Kept(*doc['kept']) if doc.get('kept') else None, path)
+                  keep.of_doc(doc) if doc.get('kept') else None, path)
 
 
 def project_slot(d, audio):

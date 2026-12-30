@@ -1,4 +1,4 @@
-"""Add to library: saves a kit in a group of the library, as a project and as kit files for the SD card, with the kit's code in
+"""Add to library: saves a kit in the library, as a project and as kit files for the SD card, with the kit's code in
 every name (keep.py). A kit of built-in sounds only becomes just a project. Nothing here touches the TR-8S."""
 import os
 import tkinter as tk
@@ -16,7 +16,7 @@ from widgets import button, place
 
 
 def add_kit(app, kit):
-    """Ask for the group and code, then put the kit (PadKit) in the library. True when it is there."""
+    """Ask for the code and name, then put the kit (PadKit) in the library. True when it is there."""
     problem = why_not(app, kit)
     if problem:
         messagebox.showinfo(APP, problem)
@@ -65,13 +65,26 @@ def choose_base(app):
     return bool(base_params())
 
 
+def kit_folder(app, kit):
+    """The kit folder (library.KitFolder) the kit was made from, or None if it is not in the list now."""
+    folder = os.path.dirname(kit.files[0]) if kit.files else None
+    return next((k for k in app.browser.lib.kits if k.path == folder), None)
+
+
 def source(app, kit):
     """(pack, name) of the kit folder the kit was made from. Without one: no pack, and the name given to the kit."""
-    if kit.files:
-        folder = os.path.dirname(kit.files[0])
-        found = next((k for k in app.browser.lib.kits if k.path == folder), None)
-        return (found.pack, found.name) if found else ('', os.path.basename(folder))
-    return '', kit.name
+    found = kit_folder(app, kit)
+    if found:
+        return found.pack, found.name
+    return '', os.path.basename(os.path.dirname(kit.files[0])) if kit.files else kit.name
+
+
+def tags(app, kit):
+    """The tags the kit has in the library: those of its kit folder now, or without that, those it had."""
+    found = kit_folder(app, kit)
+    if found:
+        return list(found.marks.tags)
+    return kit.meta.get('tags') if kit.kept else None
 
 
 def same_kit(old, new):
@@ -88,7 +101,7 @@ def may_replace(kit, kept):
     if kept.code:
         files += keep.kit_file(folder, kept), keep.spares_file(folder, kept, 0)
     there = [os.path.basename(f) for f in files if os.path.exists(f)]
-    return not there or messagebox.askyesno(APP, f'{kept.bank} already has {" and ".join(there)}. Replace?')
+    return not there or messagebox.askyesno(APP, f'The library already has {" and ".join(there)}. Replace?')
 
 
 def spare_files(kit):
@@ -124,6 +137,7 @@ def save(app, kit, kept):
     """Write the files, and give the kit the names it has in the library. Returns what is wrong with the spares that were
     left out. When it fails, the kit and the library are as they were."""
     was = kit.name, kit.kept, [s.name for s in kit.slots]
+    kit.meta['tags'] = tags(app, kit)
     left_out = []
     try:
         if kept.code:
@@ -145,7 +159,7 @@ def save(app, kit, kept):
 
 
 def replace_old(app, old, kept):
-    """The kit's files of before are gone when it has another name or group now."""
+    """The kit's files of before are gone when it has another name now."""
     if old == kept or old is None:
         return
     if same_kit(old, kept):
@@ -186,23 +200,22 @@ def save_again(kit):
 
 
 class AddWindow:
-    """Asks for the group, code and name, filled in from the kit, and shows the names they give."""
+    """Asks for the code and name, filled in from the kit, and shows the names they give."""
 
     def __init__(self, app, kit):
         self.app, self.kit, self.kept, self.result = app, kit, kit.kept, None
         self.samples = bool(kit.sampled())  # without them there is nothing to give a code
         self.codes = keep.used_codes(config.KITS_DIR, PROJ_EXT)
-        self.bank = tk.StringVar(value=self.kept.bank if self.kept else app.bank)
         code, name = self.suggestion() if self.samples else ('', kit.name)
         self.code, self.name = tk.StringVar(value=code), tk.StringVar(value=name)
         top = self.top = tk.Toplevel(app.root, bg=BG, padx=px(16), pady=px(14))
         top.title('Add to library')
         top.resizable(False, False)
         top.transient(app.root)
-        box = ttk.Combobox(top, textvariable=self.bank, values=keep.banks(config.KITS_DIR), width=22, font=F['base'])
-        fields = [('Group', box), ('Name', ttk.Entry(top, textvariable=self.name, width=24, font=F['base']))]
+        name = ttk.Entry(top, textvariable=self.name, width=24, font=F['base'])
+        fields = [('Name', name)]
         if self.samples:
-            fields.insert(1, ('Code', ttk.Entry(top, textvariable=self.code, width=10, font=F['base'])))
+            fields.insert(0, ('Code', ttk.Entry(top, textvariable=self.code, width=10, font=F['base'])))
         for row, (text, field) in enumerate(fields):
             tk.Label(top, text=text, bg=BG, fg=DIM, font=F['base']).grid(row=row, column=0, sticky='w', pady=px(3))
             field.grid(row=row, column=1, sticky='w', padx=(px(10), 0), pady=px(3))
@@ -216,13 +229,14 @@ class AddWindow:
         if again:
             button(row, 'Save as a new kit', lambda: self.ok(new=True)).pack(side='right', padx=(px(6), 0))
         button(row, 'Update' if again else 'Add', self.ok, bg=ACCENT, fg='#111').pack(side='right', padx=px(6))
-        for var in (self.bank, self.code, self.name):
+        for var in (self.code, self.name):
             var.trace_add('write', lambda *_: self.show())
         top.bind('<Return>', lambda e: self.ok())
         top.bind('<Escape>', lambda e: top.destroy())
         self.show()
         place(top, app.root)
-        box.focus_set()
+        name.focus_set()
+        name.select_range(0, 'end')
 
     def suggestion(self):
         """(code, name without it) for a kit with samples."""
@@ -235,9 +249,9 @@ class AddWindow:
 
     def choice(self):
         """What the fields say, or None while one is empty."""
-        bank, code = keep.clean_bank(self.bank.get()), keep.clean_code(self.code.get())
+        code = keep.clean_code(self.code.get())
         title = keep.title(code, self.name.get()) if self.samples else self.name.get().strip()[:keep.NAME_MAX].strip()
-        return keep.Kept(bank, code, title) if bank and title and (code or not self.samples) else None
+        return keep.Kept(code, title) if title and (code or not self.samples) else None
 
     def show(self):
         new = self.choice()
@@ -246,7 +260,7 @@ class AddWindow:
 
     def problem(self, new):
         if not new:
-            return 'Give a group and a code.' if self.samples else 'Give a group and a name.'
+            return 'Give a code and a name.' if self.samples else 'Give a name.'
         mine = self.kept.code if self.kept else None
         if new.code != mine and new.code in self.codes:
             return (f'{new.code} is already the code of {self.codes[new.code]}. With the same code you cannot tell '
@@ -273,7 +287,6 @@ class AddWindow:
             self.code.set(keep.unused_code(self.kept.code, {*self.codes, self.kept.code}))
         self.result = self.choice()
         if self.result:
-            self.app.bank = self.result.bank
             self.top.destroy()
 
     def ask(self):

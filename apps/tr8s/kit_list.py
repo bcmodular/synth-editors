@@ -95,16 +95,17 @@ class KitList(TreeList):
         return keep.library(config.KITS_DIR)
 
     def fill_kits(self, words):
-        """The kits by group, and under each one the kits of its spare sounds."""
+        """The kits, and under each one the kits of its spare sounds."""
         on, there, rows = self.kits_on_tr8s(), self.app.sent.there(self.app.mem.state), {}
         for kit in self.my_kits():
-            if not self.matches_words(f'{kit.group} {kit.name}', words):
+            if not self.matches_words(f'{kit.name} {" ".join(kit.tags)}', words):
                 continue
             code = kit.name.partition('+ ')[0] if self.is_spares(kit) else None
-            parent = rows.get((kit.group, code)) or self.group(kit.group)
+            parent = rows.get(code, '')
             text, tag = self.status(kit, there, on)
-            row = self.tree.insert(parent, 'end', iid=f'{self.KIT}{kit.path}', text=kit.name, values=(text,), tags=tag)
-            rows.setdefault((kit.group, kit.name.partition(' ')[0]), row)
+            row = self.tree.insert(parent, 'end', iid=f'{self.KIT}{kit.path}', text='  ·  '.join([kit.name, *([', '.join(kit.tags)] if kit.tags else [])]),
+                                   values=(text,), tags=tag)
+            rows.setdefault(kit.name.partition(' ')[0], row)
         if not self.tree.get_children():
             self.tree.insert('', 'end', iid='d:none', text='No matching kits' if words else
                              'No kits yet: make one in Build, then Add to library')
@@ -112,12 +113,6 @@ class KitList(TreeList):
     @staticmethod
     def is_spares(kit):
         return '+ ' in kit.name
-
-    def group(self, name):
-        iid = f'd:group|{name}'
-        if name and not self.tree.exists(iid):
-            self.tree.insert('', 'end', iid=iid, text=name, open=True)
-        return iid if name else ''
 
     @staticmethod
     def status(kit, there, on):

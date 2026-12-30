@@ -6,7 +6,7 @@ the setup apply and one FX library load into FX 8 (22 Nov), a snippet save, load
 defaults (29 Nov). Tick items as you go and note
 anything odd: a screenshot of the chat or the panel is enough.
 
-**Not planned any more (2026-12-21).** The X32 was unplugged on 2026-12-19 for the Wing (docs/wing-patching.md), and
+**Not planned any more (2026-12-21).** The X32 was unplugged on 2026-12-19 for the Wing (`Wing Rack Patching.md` in the Music manuals folder on Google Drive (Music › Music manuals)), and
 the app is frozen on the assumption that the Wing replaces it. The unticked items below are kept as the record of
 what was never tried on the desk, in case that is reversed.
 

@@ -74,7 +74,7 @@ describe("desiredTargets", () => {
   it("puts the speakers and the phones on the monitor path, with both paths switched on", () => {
     expect([valueAt("/io/out/LCL/1/grp"), valueAt("/io/out/LCL/1/in"), valueAt("/io/out/LCL/2/in")]).toEqual(["MON", 3, 4]);
     expect([valueAt("/io/out/AUX/7/grp"), valueAt("/io/out/AUX/7/in"), valueAt("/io/out/AUX/8/in")]).toEqual(["MON", 1, 2]);
-    expect([valueAt("/cfg/mon/2/lvl"), valueAt("/cfg/solo/mon")]).toEqual([0, "PH+SPK"]);
+    expect([valueAt("/cfg/mon/2/lvl"), valueAt("/cfg/solo/mon")]).toEqual([-20, "PH+SPK"]);
   });
 
   it("puts the main mix straight on XLR outs when the file asks, and leaves the monitor switch alone", () => {

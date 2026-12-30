@@ -37,7 +37,7 @@ for (const protocol of ["native", "osc"] as const) {
     expect([r.fake!.get("/fx/16/mdl"), r.fake!.get("/fx/16/egrp"), r.fake!.get("/fx/16/ein"), r.fake!.get("/fx/16/emode")]).toEqual(["EXT", "LCL", 23, "M"]);
     expect(r.fake!.get("/io/in/LCL/23/name")).toBe("King Rat");
     expect(r.fake!.writes.filter((w) => w.address.endsWith("/icon"))).toEqual([]);
-    expect([r.fake!.get("/io/out/LCL/1/grp"), r.fake!.get("/io/out/LCL/2/in"), r.fake!.get("/cfg/mon/2/lvl"), r.fake!.get("/cfg/solo/mon")]).toEqual(["MON", 4, 0, "PH+SPK"]);
+    expect([r.fake!.get("/io/out/LCL/1/grp"), r.fake!.get("/io/out/LCL/2/in"), r.fake!.get("/cfg/mon/2/lvl"), r.fake!.get("/cfg/solo/mon")]).toEqual(["MON", 4, -20, "PH+SPK"]);
     expect(r.fake!.get("/bus/4/preins/ins")).toBe("FX4");
     expect([r.fake!.get("/io/out/USB/33/grp"), r.fake!.get("/io/out/USB/34/in")]).toEqual(["LCL", 2]);
     expect([r.fake!.get("/ch/9/in/conn/altgrp"), r.fake!.get("/ch/9/in/conn/altin")]).toEqual(["USB", 33]);

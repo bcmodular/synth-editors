@@ -14,9 +14,9 @@ separate from his: please don't report its problems to him. It adds:
 - sorting samples by what their names say, and a saved index for large libraries;
 - a base kit for new kit files;
 - a Build view for making kits and a Library view for the finished ones and the TR-8S's kit slots;
-- tags and favourites for kit folders, and an output for each instrument.
+- tags and favourites for kit folders, hiding the ones you don't want, and an output for each instrument.
 
-> **Only partly tested with a TR-8S.** Reading it, auditioning kits and sending a new kit work. Deleting, optimizing and kit files
+> **Only partly tested with a TR-8S.** Reading it, auditioning kits, and sending kits with their outputs work. Deleting, optimizing and kit files
 > come from the original, which was tested on one, but have not been tried in this version. Make a backup on the TR-8S
 > (**UTILITY → Backup**) and copy its SD card before you send, delete or optimize anything.
 
@@ -173,9 +173,13 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
 - **Tags.** Select a kit, or several with ⌘-click or ⇧-click, and press **Tags ▾**, or right-click it. **Clean**, **Processed**
   and **Acoustic** are there to start with; **New tag…** makes another. A tag that no kit has is gone.
 - **★ Favourite** marks the selected kits, or unmarks them if they all are.
+- **Hide**, or the **H** key, takes the selected kits off the list, for kits you don't expect to use. The next kit is selected
+  then, but not put on the pads. Nothing is deleted, and Shuffle leaves their samples out. **Hidden** in the row of filters
+  lists them: select one there and press **Unhide**. Search says how many hidden kits match. A kit is a favourite or
+  hidden, not both.
 - **The row of filters** has **★** and every tag, with how many kits have them. With several tags on, you see the kits that
   have any of them; with ★ as well, only the favourites among those. **All** turns the filters off.
-- Tags and favourites are saved in `tr8s-kit.json` in the kit's own folder, so they go along when you copy or move it. It is
+- Tags, favourites and what is hidden are saved in `tr8s-kit.json` in the kit's own folder, so they go along when you copy or move it. It is
   the only file the app writes there.
 - **What counts as a kit:** a folder with 5 to 40 single hits that is called a kit, or has a kick, a snare or clap, and a
   hat. Kits repeated for several samplers are listed once. If at least three quarters of the folders with samples in a
@@ -326,9 +330,6 @@ with **Add to My kits…**.
 | **Audition on Mac** | The same button, for a kit with samples that are not on the TR-8S: plays a pattern with it on the computer. Press it again to stop. |
 | **Send to …** | Sends the kit to the selected slot. |
 
-> Where a kit's data has the outputs was worked out from backups, and has not been tried on a TR-8S yet. Check the first kit
-> you send.
-
 ### The kit slots
 
 After **Read TR-8S (USB)**, the map shows what is in the 128 kit slots, 16 to a row as in the TR-8S's pattern banks: bank 1
@@ -377,7 +378,7 @@ that are new or have changed, with their samples. **Check TR-8S now** does it ag
 This is for kits of built-in sounds, in any list of the library, and for your own kits that you have sent.
 
 1. On the TR-8S, set **UTILITY → MIDI → Rx Prog Chg** to **ON**. With it off, the TR-8S keeps playing the kit it is on;
-   the app asks you to turn it on.
+   the app asks you to turn it on. The TR-8S forgets this when it is switched off, unless you write its system settings.
 2. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
 3. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
    plays the picked pattern. The pattern buttons, the tempo and the space bar now work on the TR-8S.
@@ -464,7 +465,7 @@ during an upload, delete or optimize.
 | `*.tr8proj` | A kit in the library, or a draft: kit name, colors, every pad's settings and a copy of its untouched sample, so it opens without the original files. |
 | `*.t8k` | A TR-8S kit file, the same format the TR-8S exports. |
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, SD folder, kit folders), the last TR-8S read, which kits were sent to which slot, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
-| `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite. |
+| `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite or hidden. |
 | `Documents\TR-8S Kit Loader\<group>\` | The kits in the library, and kit files in `For SD card`. |
 | `Documents\TR-8S Kit Loader\Drafts\` | Drafts. |
 | `Documents\TR-8S Kit Loader\Songs\` | Copies of the song kits on the TR-8S (`.tr8song`): one file for each version of a kit, with its samples. |
@@ -481,7 +482,8 @@ Nothing is sent anywhere except to your TR-8S over USB. The app never connects t
 | Drag files or a folder onto a pad | Load them: the first goes on that pad, the rest on the pads after it |
 | Drag files onto an empty part of the window | Load them onto the free pads |
 | Mouse wheel over the pads | Scroll the pads |
-| Kit folder: click / ⌘-click, ⇧-click / right-click | Put it on the pads / select several / tags and favourite |
+| Kit folder: click / ⌘-click, ⇧-click / right-click | Put it on the pads / select several / tags, favourite and hide |
+| Kit folder: H | Hide the selected kits, or in the list of hidden ones, show them again |
 | Sample in this kit: click / double-click / drag | Hear it / load it into the selected pad / load it into that instrument |
 | Kit in the library: click / double-click / drag onto a slot | Hear it / edit it in Build / send it |
 | Editor knobs: drag, wheel, arrows, double-click | Change / fine-tune / reset |
@@ -574,7 +576,7 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 | `sending.py`, `sd_card.py` | Kits to the TR-8S over USB; to the SD card, and the base kit |
 | `pad_kit.py` | A kit as the app works on it, whatever it was read from |
 | `tree_list.py`, `browser.py`, `kit_list.py` | What the two lists share; the kit folders in Build; the kits in Library |
-| `kit_marks.py`, `kit_samples.py` | Tags and favourites, in the kit folders; the list of samples in a kit |
+| `kit_marks.py`, `kit_samples.py` | Tags, favourites and hidden kits, in the kit folders; the list of samples in a kit |
 | `kit_strip.py`, `slot_map.py`, `sent.py` | In Library: the picked kit with its outputs; the map of kit slots; which kits were sent where |
 | `editor.py`, `memory.py`, `rules.py` | The sample editor, the TR-8S memory window and the rules window |
 | `backup.py` | Reading TR-8S backups, and the factory set |

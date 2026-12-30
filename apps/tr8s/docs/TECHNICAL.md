@@ -36,8 +36,8 @@ bytes.
 
 - A file can hold more samples than its pads use, but the TR-8S imports only those a pad uses (tested on hardware with 16
   samples: the 11 on pads arrived, the other 5 did not).
-- The outputs were found by comparing kits in backups: a factory demo of the trigger outputs has 1–6 there, on RS to RC. Not
-  yet tried on a TR-8S.
+- The outputs were found by comparing kits in backups: a factory demo of the trigger outputs has 1–6 there, on RS to RC. Tried
+  on a TR-8S: a kit sent with outputs set here plays through them, also after switching it off and on.
 - Audio is 16-bit, stored **planar** (all left samples, then all right), and padded to whole 128 KB blocks.
 - Tone ids 0–521 are the built-in ROM tones. User samples are 624–1023 (the TR-8S shows them as US 1–400).
 - In factory kits, a byte of 0xFF in a pad means "default". Byte 4 of each pad struct is derived by the TR-8S itself
@@ -178,7 +178,7 @@ It takes a few seconds. On a Mac its windows stay hidden and never take the focu
 - `.t8k` round-trips;
 - the block maths, Fit and de-click;
 - the fades;
-- the kit folders and what counts as a kit, tags and favourites, and type detection;
+- the kit folders and what counts as a kit, tags, favourites and hidden kits, and type detection;
 - the samples list beside the pads: which pads they are on, loading and dragging;
 - memory accounting and limits;
 - that SD export leaves the source files untouched;

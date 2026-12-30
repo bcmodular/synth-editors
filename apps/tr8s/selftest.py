@@ -584,7 +584,8 @@ chips = lambda: [it['text'] for it in b.chips.items]
 marks_file = lambda kit: os.path.join(kit.path, kit_marks.FILE)
 select = lambda *kits: (b.tree.selection_set([b.KIT + k.path for k in kits]), b.show_marks())
 select()
-assert b.bar.dead == {'favourite', 'tags'} and chips() == ['All 2', '★ 0', 'Clean 0', 'Processed 0', 'Acoustic 0']
+assert b.bar.dead == {'favourite', 'hide', 'tags'}
+assert chips() == ['All 2', '★ 0', 'Clean 0', 'Processed 0', 'Acoustic 0', 'Hidden 0']
 select(dirt, hard_kit)
 b.toggle_tag('Clean')
 select(dirt)
@@ -598,9 +599,9 @@ browser.ask_text = lambda *a: 'lo fi'  # the same one
 b.new_tag()
 browser.ask_text = lambda *a: None
 b.new_tag()
-assert chips() == ['All 2', '★ 1', 'Clean 2', 'Processed 0', 'Acoustic 0', 'Lo Fi 1']
+assert chips() == ['All 2', '★ 1', 'Clean 2', 'Processed 0', 'Acoustic 0', 'Lo Fi 1', 'Hidden 0']
 b.rescan()  # read back from the folders
-assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True) and b.lib.kits[1].marks == (('Clean',), False)
+assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True, False) and b.lib.kits[1].marks == (('Clean',), False, False)
 b.pick(kit_marks.TAGS[0])
 assert shown() == ['Dirt Kit', 'Hard Kit'] and b.chips.lit == {'Clean'}
 b.pick(browser.STAR)  # favourites with one of the tags
@@ -634,6 +635,68 @@ b.toggle_favourite()  # never written over
 assert 'Hard Kit' in errors[-1] and open(marks_file(hard_kit)).read() == 'not json' and not b.lib.kits[1].marks.favourite
 os.remove(marks_file(hard_kit))
 select()
+
+
+def check_hiding():
+    # a hidden kit leaves the list, and the next one is selected without being put on the pads
+    loaded, load = [], b.load
+    b.load = lambda: loaded.append(1)
+    select(dirt)
+    b.toggle_favourite()
+    b.tree.event_generate('<Key-h>', state=8 if config.MAC else 4)  # \u2318H is not for the kit
+    b.hide_key(types_.SimpleNamespace(state=0))
+    assert shown() == ['Hard Kit'] and b.tree.selection() == (b.KIT + hard_kit.path,)
+    assert json.load(open(marks_file(dirt))) == dict(hidden=True)  # no longer a favourite
+    assert chips() == ['All 1', '★ 0', 'Clean 0', 'Processed 0', 'Acoustic 0', 'Hidden 1']
+    b.toggle_hidden()  # the last one: the folder says so, also when the list is filled again
+    said = [b.tree.item(i, 'text') for i in b.tree.get_children()]
+    b.fill()
+    assert shown() == [] and said == [b.tree.item(i, 'text') for i in b.tree.get_children()] and 'all hidden' in said[0]
+    assert not b.pool()
+    check_hidden_found()
+    check_unhiding()
+    end = time.time() + 0.2
+    while time.time() < end:
+        root.update()
+    assert not loaded
+    b.load = load
+
+
+def check_hidden_found():
+    # Search says that hidden kits match, and does not list them
+    for words, note in (('kit', '2 hidden kits also match'), ('dirt', '1 hidden kit also matches')):
+        b.q.set(words)
+        b.fill()
+        assert shown() == [] and b.tree.item(browser.ALSO, 'text') == note
+    b.q.set('')
+    b.fill()
+
+
+def check_unhiding():
+    # the filter for hidden kits is on alone; Unhide brings a kit back
+    b.pick('Clean')
+    b.pick(browser.HIDDEN)
+    assert shown() == ['Dirt Kit', 'Hard Kit'] and b.chips.lit == {browser.HIDDEN} and not b.tags
+    select(dirt)
+    assert [it['text'] for it in b.bar.items if it['key'] == 'hide'] == ['Unhide']
+    b.toggle_hidden()
+    assert shown() == ['Hard Kit'] and not os.path.exists(marks_file(dirt)) and b.selected() == [b.lib.kits[1]]
+    check_starring()
+
+
+def check_starring():
+    # marking a hidden kit as a favourite brings it back too
+    b.toggle_favourite()
+    b.pick(browser.STAR)
+    assert shown() == ['Hard Kit'] and not b.hidden and json.load(open(marks_file(hard_kit))) == dict(favourite=True)
+    select(hard_kit)
+    b.toggle_favourite()
+    b.pick(None)
+    assert shown() == ['Dirt Kit', 'Hard Kit'] and b.bar.items[1]['text'] == 'Hide'
+    select()
+
+
+check_hiding()
 
 # a kit folder goes onto the pads that suit each sound; Back returns to what was there
 for s in ui.slots:

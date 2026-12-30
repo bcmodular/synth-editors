@@ -115,7 +115,7 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 
 - Keep the credit and licence: `apps/tr8s/LICENSE` has Luka Margiani's MIT notice and covers only that folder. Never add
   the original's logo.
-- On the TR-8S, reading, auditioning and sending a new kit work (2026-12-30); sending a kit again, its outputs, deleting,
+- On the TR-8S, reading, auditioning, and sending a kit (new or changed, with its outputs) work (2026-12-30); deleting,
   optimising and kit files are not yet tried there. Don't send, delete or optimise on it until the user has made a backup.
 - `backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one. Auditioning
   (`audition.py`) must never save on the TR-8S, and must give the spare slot its own kit back.
@@ -127,7 +127,7 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - The window has two views: Build (`build_view.py`: kit folders, the kit's samples, pads) and Library (`library_view.py`:
   finished kits, outputs, the map of kit slots, sending). They pass a kit as a `PadKit` (`pad_kit.py`). `app.py` has the
   `App` class, made of mixins (README › Code layout): give a method a name no other part has.
-- Tags and favourites are in `tr8s-kit.json` in the user's kit folders (`kit_marks.py`): the only file the app writes there.
+- Tags, favourites and hidden kits are in `tr8s-kit.json` in the user's kit folders (`kit_marks.py`): the only file the app writes there.
 - Read paths as `config.NAME`, never `from config import NAME`: the self-test points them elsewhere.
 
 ## Conventions

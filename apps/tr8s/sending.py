@@ -7,7 +7,6 @@ import songs
 import t8k
 from config import APP
 from device import base_params, on_device, read_device
-from look import ACCENT
 from memory import details, unused_tones
 from slot import KIT_MAX, SLOT_MAX
 
@@ -109,7 +108,7 @@ class Sending:
             self.keep_copy(dev, slot)
             with dev.locked(f'Kit Loader: sending {name}'):
                 ids = [self.send_pad(dev, i, (pad, s), sent) for i, (pad, s) in enumerate(zip(pads, kit.slots))]
-                self.status(f'Writing {name} into kit slot {songs.place(slot)}…')
+                self.progress.show(f'Writing {name} into kit slot {songs.place(slot)}…', 1)
                 params = self.settings_for(kit, dev.get_data('kit', slot), self.is_update(kit, state['kits'][slot]))
                 dev.write_kit(slot, t8k.kit_body(name, ids, kit.meta['colors'], params))
         if on_device(self, self.root, work, 'Sending the kit') is None:
@@ -160,7 +159,7 @@ class Sending:
         for trying things is not copied."""
         if slot == SCRATCH:
             return
-        self.status(f'Keeping a copy of kit slot {songs.place(slot)}…')
+        self.progress.show(f'Keeping a copy of kit slot {songs.place(slot)}…')
         songs.Check(dev, self.library.shelf, self.known_sounds()).keep(slot)
 
     def is_sent(self, name, slot, sent, built_in):
@@ -173,22 +172,19 @@ class Sending:
                                       f'{"are" if unused > 1 else "is"} not used by any kit. Open TR-8S memory to clean up?'):
             details(self)
 
-    def status(self, text):
-        self.mem_text.show(text, fg=ACCENT)
-        self.root.update()
-
     def send_pad(self, dev, i, pad, sent):
         """Make sure pad i's sample is on the TR-8S. pad: what it plays (PadKit.sounds) and its Slot. Returns its number
         there; keeps in `sent` what that took, and the samples there are now."""
         ((name, x, rate), s), tones = pad, sent['tones']
         if rate is None:  # a sound that is on the TR-8S
             return x
-        self.status(f'{t8k.SLOTS[i]}: is {name} already on the TR-8S?')
+        done = lambda pct, text: self.progress.show(f'{t8k.SLOTS[i]}: {text}', (i + pct / 100) / len(t8k.SLOTS))
+        done(0, f'is {name} already on the TR-8S?')
         t = dev.find_sample(x, rate, tones)
         sent['new' if t is None else 'reused'] += 1
         if t is None:
             record = t8k.sample_record(name, x, rate, 0, category=TR8S_CATEGORY.get(s.type, 0))
-            t = dev.upload_sample(*record, lambda pct: self.status(f'{t8k.SLOTS[i]}: uploading {name}… {pct}%'))
+            t = dev.upload_sample(*record, lambda pct: done(pct, f'uploading {name}… {pct}%'))
             tones.append(dev.read_tone(t))  # a second pad with the same sample re-uses this one
         if s.src:
             self.uploads.add(s.src, s.params(), next(x for x in tones if x['id'] == t))

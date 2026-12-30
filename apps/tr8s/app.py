@@ -64,7 +64,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
         self.view = BUILD
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
         self.audition_slot = cfg.get('audition_slot')  # the kit slot (0-127) kits were last auditioned in
-        self.reading = False  # while the TR-8S is read (device.Reading)
+        self.progress = None  # device.Progress, while something is done on the TR-8S
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
         self.cols, self.pads, self.sel = 0, [], 0
         self.touch = 0  # trackpad pixels not yet scrolled
@@ -225,7 +225,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
             return {}
 
     def quit(self):
-        if self.reading or not self.confirm_discard():
+        if self.progress or not self.confirm_discard():
             return
         self.end_audition()
         self.stop_songs()

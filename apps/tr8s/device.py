@@ -35,9 +35,10 @@ def base_params():
     return data if len(data) == t8k.KIT_SIZE else None
 
 
-class Reading:
-    """The small window that shows how far reading the TR-8S is. The app keeps drawing meanwhile, but takes no clicks."""
-    WIDTH = px(300)
+class Progress:
+    """The small window that shows how far work on the TR-8S is. The app keeps drawing meanwhile, but takes no clicks: nothing
+    else may use the TR-8S, or change a kit that is being sent."""
+    WIDTH = px(380)
 
     def __init__(self, app, parent):
         self.app, self.parent = app, parent
@@ -45,14 +46,15 @@ class Reading:
         top.title('TR-8S')
         top.resizable(False, False)
         top.protocol('WM_DELETE_WINDOW', lambda: None)
-        self.text = tk.Label(top, text='Reading the TR-8S…', bg=BG, fg=TEXT, font=F['base'], anchor='w')
+        self.text = tk.Label(top, text='Connecting to the TR-8S…', bg=BG, fg=TEXT, font=F['base'], anchor='w')
         self.text.pack(fill='x')
         self.bar = tk.Canvas(top, width=self.WIDTH, height=px(10), bg=FIELD, highlightthickness=0)
         self.bar.pack(pady=(px(8), px(8)))
-        tk.Label(top, text='Nothing on the TR-8S changes.', bg=BG, fg=DIM, font=F['small'], anchor='w').pack(fill='x')
+        self.note = tk.Label(top, bg=BG, fg=DIM, font=F['small'], anchor='w')
+        self.note.pack(fill='x')
 
     def __enter__(self):
-        self.app.reading = True  # no quitting either
+        self.app.progress = self  # no quitting either
         self.closing = self.parent.protocol('WM_DELETE_WINDOW')
         self.parent.protocol('WM_DELETE_WINDOW', lambda: None)
         place(self.top, self.parent)
@@ -60,28 +62,38 @@ class Reading:
         if self.top.winfo_viewable():
             self.top.grab_set()
         self.top.focus_set()
-        return self.show
+        return self
 
     def __exit__(self, *_):
-        self.app.reading = False
+        self.app.progress = None
         self.parent.protocol('WM_DELETE_WINDOW', self.closing)
         self.top.destroy()
 
-    def show(self, part):
-        """part: 0-1."""
-        self.text.config(text=f'Reading the TR-8S… {part:.0%}')
+    def reading(self, part):
+        self.show(f'Reading the TR-8S… {part:.0%}', part, 'Nothing on the TR-8S changes.')
+
+    def show(self, text, part=0, note='Leave the TR-8S on and connected until this is done.'):
+        """part: 0-1, how much is done."""
+        self.text.config(text=text)
+        self.note.config(text=note)
         self.bar.delete('all')
         self.bar.create_rectangle(0, 0, self.WIDTH * part, px(10), fill=ACCENT, width=0)
         self.top.update()
 
 
-def read_everything(app, parent, dev):
-    with Reading(app, parent) as show:
-        return dev.read_all(show)
+def run_on(dev, app, parent, work):
+    """Run work(dev), and read the whole TR-8S back."""
+    with Progress(app, parent) as progress:
+        work(dev)
+        state = dev.read_all(progress.reading)
+        if not os.path.exists(config.KIT_PARAMS):  # one-time copy from the user's own TR-8S (an empty "----" kit if any)
+            k = next((k['id'] for k in state['kits'] if k['name'].strip('-') == ''), 0)
+            save_kit_params(dev.get_data('kit', k))
+        return state
 
 
 def on_device(app, parent, work, what):
-    """Open the TR-8S over USB, run work(dev), read the whole machine back and keep that as the memory snapshot.
+    """Open the TR-8S over USB, run work(dev), which can report with app.progress.show, read the whole machine back and keep that as the memory snapshot.
     Problems are reported, never raised. Returns the live state, or None."""
     app.end_audition()  # one at a time, and with the audition slot's own kit back in it
     app.stop_songs()
@@ -95,11 +107,7 @@ def on_device(app, parent, work, what):
             if dev.is_playing():
                 messagebox.showerror(APP, 'Stop the TR-8S first.', parent=parent)
                 return None
-            work(dev)
-            state = read_everything(app, parent, dev)
-            if not os.path.exists(config.KIT_PARAMS):  # one-time copy from the user's own TR-8S (an empty "----" kit if any)
-                k = next((k['id'] for k in state['kits'] if k['name'].strip('-') == ''), 0)
-                save_kit_params(dev.get_data('kit', k))
+            state = run_on(dev, app, parent, work)
         finally:
             dev.close()
     except Exception as ex:

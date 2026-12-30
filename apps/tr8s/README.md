@@ -401,6 +401,8 @@ Drag a kit from the library onto a [kit slot](#the-kit-slots). The app:
 3. uploads only the samples that are not on the TR-8S yet;
 4. writes the kit into the slot and checks that it arrived.
 
+A small window shows how far it is. Until it is done, the rest of the app takes no clicks.
+
 Afterwards it says how many samples no kit uses any more, and offers to open the memory window.
 
 A kit made from samples starts from the settings (effects, tune, decay…) of the **base kit**. Send it again to the slot it is

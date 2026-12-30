@@ -134,9 +134,8 @@ class MemoryWindow:
 
     # ---- what it shows ----
 
-    def status(self, text):
-        self.report.config(text=text)
-        self.top.update()
+    def status(self, text, part=0):
+        self.app.progress.show(text, part)
 
     def show(self):
         st = self.app.mem.state
@@ -199,7 +198,7 @@ class MemoryWindow:
             kits = [dev.read_kit(k) for k in range(128)]  # fresh: respects a kit changed on the TR-8S since
             with dev.locked('Kit Loader: deleting samples'):
                 for k, t in enumerate(unused, 1):
-                    self.status(f'Deleting {k} / {len(unused)}: US {t["us"]} {t["name"]}…')
+                    self.status(f'Deleting {k} / {len(unused)}: US {t["us"]} {t["name"]}…', (k - 1) / len(unused))
                     dev.delete_tone(t['id'], kits)  # refuses any sample a kit uses
         self.delete(work)
 
@@ -235,6 +234,6 @@ class MemoryWindow:
 
         def work(dev):
             with dev.locked('Kit Loader: optimizing'):
-                dev.optimize(lambda pct: self.status(f'Optimizing… {pct}%  (do not switch the TR-8S off)'))
+                dev.optimize(lambda pct: self.status(f'Optimizing… {pct}%', pct / 100))
         on_device(self.app, self.top, work, 'Optimize')
         self.show()

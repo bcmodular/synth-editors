@@ -407,20 +407,31 @@ assert device.base_params() == bytes([56]) * t8k.KIT_SIZE
 usb.TR8S, device.pick_kit = real_device, real_pick
 
 
-# reading shows how far it is; meanwhile the app does not quit, and the window it was started from does not close
+# work on the TR-8S and reading it show how far they are; meanwhile the app takes no clicks and does not quit, and the
+# window it was started from does not close
+def check_progress(text, note):
+    window, = [w for w in root.winfo_children() if isinstance(w, device.tk.Toplevel)]
+    texts = [w.cget('text') for w in window.winfo_children() if isinstance(w, device.tk.Label)]
+    assert texts[0] == text and note in texts[1] and ui.progress
+    assert root.grab_current() is window or not window.winfo_viewable()
+    ui.quit()
+    root.tk.call(root.protocol('WM_DELETE_WINDOW'))
+
+
 class SlowDevice(FakeDevice):
     def read_all(self, progress):
         progress(0.5)
-        window, = [w for w in root.winfo_children() if isinstance(w, device.tk.Toplevel)]
-        texts = [w.cget('text') for w in window.winfo_children() if isinstance(w, device.tk.Label)]
-        assert texts[0] == 'Reading the TR-8S… 50%' and ui.reading
-        ui.quit()
-        root.tk.call(root.protocol('WM_DELETE_WINDOW'))
+        check_progress('Reading the TR-8S… 50%', 'Nothing on the TR-8S changes')
         return device_state(500)
 
 
+def slow_work(dev):
+    ui.progress.show('BD: uploading', 0.1)
+    check_progress('BD: uploading', 'Leave the TR-8S on')
+
+
 usb.TR8S = SlowDevice
-assert device.read_device(ui, root) and not ui.reading
+assert device.on_device(ui, root, slow_work, 'Sending') and not ui.progress and not root.grab_current()
 assert not [w for w in root.winfo_children() if isinstance(w, device.tk.Toplevel)]
 usb.TR8S = real_device
 ui.mem.state = None

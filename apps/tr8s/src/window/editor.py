@@ -12,8 +12,14 @@ from kits.slot import FADE_MAX, HPF_OFF, LPF_OFF
 from sound.dsp import RATE, SLOPES, loud_range
 from tr8s import t8k
 from window.look import ACCENT, BG, DIM, F, GHOST, HEX, LINE, SS, TEXT, TOOLBAR, WARN, WAVE_BG, px
+from window.tips import mark, Tip
 from window.waves import db_to_pos, fmt_db, fmt_hz, fmt_time, magnifier_cursor, paint_waves, pos_to_db, smooth
 from window.widgets import button, ButtonBar, Knob, light, place, wrap
+
+HELP = """Drag on the waveform to move the nearest marker: S is the start, E the end.
+Drag up or down on the time ruler to zoom, sideways to scroll. Double-click it to see all.
+Knobs: drag up or down, or use the wheel or the arrow keys. Double-click: back to normal.
+Your sample file never changes."""
 
 
 class Editor(tk.Toplevel):
@@ -33,28 +39,8 @@ class Editor(tk.Toplevel):
         self.minsize(px(760), px(400))
         tk.Frame(self, bg=self.color, height=4).pack(fill='x')
 
-        top = ttk.Frame(self, padding=8)
-        top.pack(fill='x')
-        ttk.Label(top, text='Sample name').pack(side='left')
-        self.nm = tk.StringVar(value=self.s.name)
-        ttk.Entry(top, font=F['base'], textvariable=self.nm, width=18).pack(side='left', padx=4)
-        self.nm.trace_add('write', lambda *_: self.rename())
-        self.info = ttk.Label(top)
-        self.info.pack(side='right')
-        bar = tk.Frame(self, bg=BG)
-        bar.pack(fill='x', padx=8, pady=(0, 6))
-        self.dev = wrap(tk.Label(bar, bg=BG, fg=DIM, font=F['base'], anchor='w', justify='left'))
-        self.dev.pack(side='left', fill='x', expand=True)
-        self.dev_btn = button(bar, 'Use TR-8S settings', self.use_device)
-
-        try:
-            self.ruler = tk.Canvas(self, height=px(22), bg=TOOLBAR, highlightthickness=0, cursor=magnifier_cursor())
-        except tk.TclError:
-            self.ruler = tk.Canvas(self, height=px(22), bg=TOOLBAR, highlightthickness=0, cursor='sizing')
-        self.ruler.pack(fill='x', padx=8)
-        self.ruler.bind('<Button-1>', self.zoom_press)
-        self.ruler.bind('<B1-Motion>', self.zoom_drag)
-        self.ruler.bind('<Double-Button-1>', lambda e: self.zoom_to(0, len(self.s.audio)))
+        self.add_head()
+        self.add_ruler()
         self.cv = tk.Canvas(self, height=150, bg=WAVE_BG, highlightthickness=0, cursor='sb_h_double_arrow')
         self.cv.pack(fill='both', expand=True, padx=8)
         self.cv.bind('<Configure>', lambda e: self.schedule())
@@ -82,6 +68,8 @@ class Editor(tk.Toplevel):
         self.fbar.add('HPF', lambda: self.slope('hpf_slope'), key='hpf')
         self.fbar.add('LPF', lambda: self.slope('lpf_slope'), key='lpf')
         self.fbar.add('Linear phase', self.toggle_linear, key='linear')
+        self.fbar.explain(hpf='How steep the high-pass filter is.', lpf='How steep the low-pass filter is.',
+                          linear='The filters do not shift the phase of the sound.')
         self.fbar.pack(fill='x')
         self.filter_bar()
         # the sample's own spectrum (gray), so the graph shows what the filters take away
@@ -89,18 +77,48 @@ class Editor(tk.Toplevel):
         f, psd = signal.welch(m, RATE, nperseg=min(4096, len(m)))
         db = 10 * np.log10(np.interp(self.FREQS, f, psd) + 1e-12)
         self.spectrum = db - db.max()
-        for text, cmd in [('Reset', self.reset), ('Trim silence', self.trim), ('▶ Play', self.play)]:
-            button(ctl, text, cmd, padx=12, pady=4).pack(side='right', padx=(6, 0))
+        self.add_buttons(ctl)
+        self.update_device()
+        self.grab_set()
+
+    def add_head(self):
+        top = ttk.Frame(self, padding=8)
+        top.pack(fill='x')
+        mark(top, HELP).pack(side='left', padx=(0, 10))
+        ttk.Label(top, text='Sample name').pack(side='left')
+        self.nm = tk.StringVar(value=self.s.name)
+        ttk.Entry(top, font=F['base'], textvariable=self.nm, width=18).pack(side='left', padx=4)
+        self.nm.trace_add('write', lambda *_: self.rename())
+        self.info = ttk.Label(top)
+        self.info.pack(side='right')
+        bar = tk.Frame(self, bg=BG)
+        bar.pack(fill='x', padx=8, pady=(0, 6))
+        self.dev = wrap(tk.Label(bar, bg=BG, fg=DIM, font=F['base'], anchor='w', justify='left'))
+        self.dev.pack(side='left', fill='x', expand=True)
+        self.dev_btn = button(bar, 'Use TR-8S settings', self.use_device)
+
+    def add_ruler(self):
+        try:
+            self.ruler = tk.Canvas(self, height=px(22), bg=TOOLBAR, highlightthickness=0, cursor=magnifier_cursor())
+        except tk.TclError:
+            self.ruler = tk.Canvas(self, height=px(22), bg=TOOLBAR, highlightthickness=0, cursor='sizing')
+        self.ruler.pack(fill='x', padx=8)
+        self.ruler.bind('<Button-1>', self.zoom_press)
+        self.ruler.bind('<B1-Motion>', self.zoom_drag)
+        self.ruler.bind('<Double-Button-1>', lambda e: self.zoom_to(0, len(self.s.audio)))
+        self.ruler.tip = Tip(self.ruler, 'Drag up or down to zoom, sideways to scroll. Double-click: see all.')
+
+    def add_buttons(self, ctl):
+        for text, cmd, tip in [('Reset', self.reset, 'The sample as it was, without any changes.'),
+                               ('Trim silence', self.trim, 'Move the markers to where the sound starts and ends.'),
+                               ('▶ Play', self.play, 'Hear the pad as it goes to the TR-8S.')]:
+            b = button(ctl, text, cmd, padx=12, pady=4)
+            b.pack(side='right', padx=(6, 0))
+            b.tip = Tip(b, tip)
         self.norm = button(ctl, 'Normalize', self.toggle_norm, padx=12, pady=4)
         self.norm.pack(side='right', padx=(6, 0))
         light(self.norm, self.s.norm)
-        wrap(ttk.Label(self, padding=(10, 0, 10, 8), style='Dim.TLabel',
-                  text='Drag on the waveform to move the nearest marker (S = start, E = end). Drag up/down on the '
-                       'time ruler to zoom, sideways to scroll, double-click it to see all. Knobs: drag up/down, '
-                       'wheel or arrow keys · double-click resets. Normalize = peak to 0 dB, before Volume.')
-             ).pack(fill='x')
-        self.update_device()
-        self.grab_set()
+        self.norm.tip = Tip(self.norm, 'Peak to 0 dB, before Volume.')
 
     # ---- view: frames <-> pixels through the zoom window ----
 
@@ -194,10 +212,10 @@ class Editor(tk.Toplevel):
             r.create_text(x + 3, 9, text=fmt_time(t) if t else '0', anchor='w', fill=DIM, font=F['small'])
             t += step
         zoomed = self.v1 - self.v0 < len(self.s.audio) - 1
-        hint = r.create_text(w - 6, px(11), anchor='e', fill=ACCENT if zoomed else DIM, font=F['small'],
-                             text=f'zoom {len(self.s.audio) / (self.v1 - self.v0):.0f}x · double-click: all' if zoomed
-                             else 'drag up/down here to zoom')
-        r.tag_lower(r.create_rectangle(r.bbox(hint)[0] - 10, 0, w, px(22), fill=TOOLBAR, outline=''), hint)
+        hint = r.create_text(w - 6, px(11), anchor='e', fill=ACCENT, font=F['small'],
+                             text=f'zoom {len(self.s.audio) / (self.v1 - self.v0):.0f}x' if zoomed else '')
+        if zoomed:
+            r.tag_lower(r.create_rectangle(r.bbox(hint)[0] - 10, 0, w, px(22), fill=TOOLBAR, outline=''), hint)
 
     def draw_filter(self):
         """HPF/LPF response (white) over the sample's spectrum: gray = before, color = after the filters."""

@@ -5,7 +5,8 @@ import tkinter as tk
 from tkinter import ttk
 
 from config import MAC
-from window.look import ACCENT, BG, DIM, F, HOVER, PANEL, RAISED, SS, TEXT, UNABLE, UNUSED, USED, px
+from window.look import ACCENT, BG, DIM, F, HOVER, PANEL, RAISED, SS, TEXT, UNABLE, px
+from window.tips import Tip
 from window.waves import smooth
 
 DRAG = 8  # pixels the pointer moves before a click is a drag
@@ -115,16 +116,26 @@ class ButtonBar(tk.Canvas):
         super().__init__(parent, bg=bg, highlightthickness=0, height=1)
         self.bg, self.gap, self.font, self.items, self.lit, self.drawn = bg, gap, font, [], set(), None
         self.dead = set()  # the keys of buttons that have nothing to do now: grey
+        self.tips, self.placed = {}, []  # {key: what the item does}; the items and where they are
         self.bind('<Configure>', lambda e: self.lay())
         self.bind('<Button-1>', self.click)
         self.tag_bind('btn', '<Enter>', lambda e: self.hover(True))
         self.tag_bind('btn', '<Leave>', lambda e: self.hover(False))
+        self.tip = Tip(self, self.tip_at)
 
     def add(self, text='', cmd=None, key=None, image=None, widget=None, fg=TEXT, font=None, gap=None):
         """A button when cmd is given, else a text (or image / embedded widget). gap: space before it."""
         self.items.append(dict(text=text, cmd=cmd, key=text if key is None else key, image=image, widget=widget, fg=fg,
                                font=font, gap=self.gap if gap is None else gap))
         self.drawn = None
+
+    def explain(self, **tips):
+        """What the items with these keys do: shown when the pointer rests on them."""
+        self.tips.update(tips)
+
+    def tip_at(self, x, y):
+        return next((self.tips.get(str(it['key'])) for it, (left, top, w, h) in self.placed
+                     if left <= x < left + w and top <= y < top + h), None)
 
     def clear(self):
         self.items, self.drawn = [], None
@@ -154,6 +165,7 @@ class ButtonBar(tk.Canvas):
         self.drawn = state
         self.delete('all')
         placed, rows = self.flow(w), {}
+        self.placed = placed
         for _, (_, y, _, ih) in placed:
             rows[y] = max(rows.get(y, 0), ih)
         for it, (x, y, iw, ih) in placed:
@@ -239,27 +251,20 @@ def put(w, **kw):
 
 
 class Legend(tk.Text):
-    """Wrapping text whose color words show their color: {green}, {yellow} and {orange-text} as text in that color,
-    {orange} like a lit (orange) button. Read-only; as many lines tall as the text needs at the current width."""
+    """Wrapping text, with what is in {braces} in orange. Read-only; as many lines tall as it needs at the current width."""
 
     def __init__(self, parent, bg, fg=DIM, font='base', text=''):
         super().__init__(parent, bg=bg, fg=fg, font=F[font], wrap='word', relief='flat', bd=0, highlightthickness=0,
                          height=1, cursor='arrow', takefocus=0, padx=0, pady=0)
-        self.tag_configure('green', foreground=USED)
-        self.tag_configure('yellow', foreground=UNUSED)
-        self.tag_configure('orange', background=ACCENT, foreground='#111')
-        self.tag_configure('orange-text', foreground=ACCENT)
+        self.tag_configure('orange', foreground=ACCENT)
         self.bind('<Configure>', lambda e: self.fit())
         self.show(text)
 
     def show(self, text, fg=None):
         self.config(state='normal', **({'fg': fg} if fg else {}))
         self.delete('1.0', 'end')
-        for k, part in enumerate(re.split(r'\{(green|yellow|orange|orange-text)\}', text)):
-            if k % 2 == 0:
-                self.insert('end', part)
-            else:  # plain spaces around the lit word: Tk 9 breaks the line at others
-                self.insert('end', ' orange ' if part == 'orange' else part.split('-')[0], (part,))
+        for k, part in enumerate(re.split(r'\{(.*?)\}', text)):
+            self.insert('end', part, ('orange',) if k % 2 else ())
         self.config(state='disabled')
         self.fit()
 
@@ -306,6 +311,7 @@ class Knob(tk.Canvas):
         bind_touchpad(self.bind, lambda e, dy: self.turn(self.to_pos(self.get()) + dy / 300))
         for key, d in (('<Up>', .02), ('<Right>', .02), ('<Down>', -.02), ('<Left>', -.02)):
             self.bind(key, lambda e, d=d: self.turn(self.to_pos(self.get()) + d))
+        self.tip = Tip(self, 'Drag up or down, or use the wheel or the arrow keys. Double-click: back to normal.')
         self.draw()
 
     def press(self, e):

@@ -7,6 +7,8 @@ project.
 
 ## The `.t8k` kit file (`src/tr8s/t8k.py`)
 
+The app only reads these. The tests write them (`tests/kit_files.py`).
+
 All numbers are little-endian unless noted.
 
 ### Header (0x40 bytes)
@@ -157,7 +159,7 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
 
 ## Audio processing (`src/kits/slot.py`, `Slot.process` and `Slot.render`)
 
-The same chain runs for the `.t8k`, the USB upload and the optional WAV copies:
+What goes to the TR-8S, and what is heard on the computer:
 
 1. **start/end trim** → **mono** → **HPF/LPF** (4th-order Butterworth) → **normalize** → **volume**;
 2. **Fit:** cut to one block with a 30 ms fade;
@@ -182,14 +184,14 @@ They take about 15 seconds. On a Mac the windows stay hidden and never take the 
 - the kit folders and what counts as a kit, tags, favourites and hidden kits, and type detection;
 - the samples list beside the pads: which pads they are on, loading and dragging;
 - memory accounting and limits;
-- that SD export leaves the source files untouched;
+- that adding a kit leaves the source files untouched;
 - project save/load;
-- the library: codes, names, the kit and spares files, updating a kit or saving it as a new one, a kit of built-in sounds as
+- the library: codes, names, updating a kit or saving it as a new one, a kit of built-in sounds as
   just a project, outputs, and what is heard when the view changes;
 - copies of song kits: what counts as changed, stopping halfway, and a TR-8S that plays; the factory set;
 - upload tracking and the "already on the TR-8S" warnings;
-- the keyboard shortcuts;
+- the keyboard shortcuts, and the help beside the pointer;
 - that empty pads fall back to ROM tones;
-- that invalid kits (no kit parameters, no samples) are refused;
+- that a kit without kit parameters is refused;
 - over the real MIDI messages, with a simulated TR-8S (`tests/simulated.py`): sending kits, copying songs and auditioning,
   also when it refuses, runs full, or its replies get lost or damaged.

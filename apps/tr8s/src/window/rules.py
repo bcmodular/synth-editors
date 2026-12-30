@@ -7,13 +7,13 @@ from window.widgets import place
 
 RULE_OF_THUMB = ('How the TR-8S stores samples: 400 sample slots and 408 memory blocks (1.49 s each). A short hit '
                  '(mono up to 1.48 s, stereo up to 0.74 s) takes 1 block, so with one-shots you run out of slots '
-                 'before you run out of memory. Longer or stereo sounds take more blocks.   ? = all the rules')
+                 'before you run out of memory. Longer or stereo sounds take more blocks.')
 
 # (heading, text) for the TR-8S rules window; every number here was measured on the hardware or is Roland's own
 RULES = [
     ('Sample memory', 'The TR-8S has one shared memory for all user samples: 408 blocks of 128 KB, 606 seconds in '
      'total (mono, 44.1 kHz). Every kit uses this same pool.'),
-    ('Sample slots', 'There are 400 sample slots (US 1 to US 400), also shared by all kits. Each imported sample '
+    ('Sample slots', 'There are 400 sample slots (US 1 to US 400), also shared by all kits. Each sample '
      'takes one slot, however short it is.'),
     ('Blocks: what one sample costs', 'Every sample takes whole blocks, rounded up:\n'
      '• mono up to 1.48 s = 1 block\n• stereo up to 0.74 s = 1 block\n• 22.05 kHz mono up to 2.97 s = 1 block\n'
@@ -31,17 +31,12 @@ RULES = [
      'ends on zero and that you leave untouched is sent bit-for-bit, so the TR-8S can recognise it.'),
     ('Kits', 'There are 128 kit slots. A kit is just 11 pads pointing at sounds. Built-in sounds (the 808, 909, '
      '707… voices) use no sample memory at all. An empty pad here plays the built-in 909 sound for that pad.'),
-    ('Sending kits over USB (best)', 'Send to TR-8S (USB) puts the kit straight into the kit slot you pick and '
+    ('Sending kits', 'Send to TR-8S (USB) puts the kit straight into the kit slot you pick and '
      'saves it, no WRITE needed. Before uploading a pad, the app checks whether an identical sample is already on '
      'the TR-8S (it compares the audio) and re-uses it, so a sample used in many kits is stored once. Only new '
      'samples are uploaded (about 9 s per 1.49 s block). Over USB a kit may use built-in sounds only. A new kit '
      'keeps the kit settings (effects, tune, decay…) of the slot it goes into; an opened kit keeps its own.'),
-    ('Importing kits (.t8k from the SD card)', 'Importing a kit always stores all of its samples again, even if '
-     'the TR-8S already has identical ones (tested on the hardware). Importing the same kit twice uses the memory '
-     'twice. A kit file needs at least one sample: a kit with only built-in sounds gives "Read Error!".'),
-    ('After importing: WRITE', 'An imported kit only lives in the edit buffer. Hold [WRITE] and press [KIT], pick '
-     'the slot, OK. Without that the kit is lost at power-off, but its samples stay in memory unused.'),
-    ('File limits', 'Up to 4 MB per pad and 12 MB per kit file. The TR-8S takes samples up to about 180 s '
+    ('Limits of a kit', 'Up to 4 MB per pad and 12 MB per kit. The TR-8S takes samples up to about 180 s '
      '(mono, 44.1 kHz) each.'),
     ('Unused samples and Optimize', 'Samples no kit uses still take memory. Delete them (TR-8S memory → Delete '
      'unused samples, or UTILITY → SAMPLE:Delete, by number). TR-8S memory also lists every sample: select any and '
@@ -55,9 +50,6 @@ RULES = [
      'before this check existed are not marked until they are sent again.'),
     ('USB connection', 'Connect the TR-8S by USB normally (not Storage mode), stopped, with no other program using '
      'its MIDI ports. Device ID must match (default 17). Reading the TR-8S changes nothing on it.'),
-    ('SD card', 'Format the card in the TR-8S (UTILITY → SD CARD FORMAT). Kits go in ROLAND/TR-8S/EXPORT/KIT. '
-     'SAMPLE holds up to 256 loose files, or folders of up to 256 files each (no deeper folders). Eject the card on '
-     'your computer before unplugging Storage mode.'),
 ]
 
 

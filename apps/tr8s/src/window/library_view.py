@@ -15,8 +15,16 @@ from window.device import base_params, read_device
 from window.kit_list import KitList, MY_KITS
 from window.kit_strip import KitStrip
 from window.look import ACCENT, BG, DIM, F, LINE, px
-from window.slot_map import SlotMap
+from window.slot_map import HELP, SlotMap
+from window.tips import mark
 from window.widgets import ButtonBar, wrap
+
+KIT_TIPS = dict(edit='Put the kit on the pads in the Build view.', add='Put a copy of this kit with your own.',
+                outputs='Kick to output 1, snare to 2, clap to 3, hats to 4, and the rest to the mix.',
+                audition='Hear the kit with the pattern, without saving it. On the TR-8S it goes into kit slot 128.',
+                send='Save the kit in the selected kit slot of the TR-8S, over USB.')
+MAP_TIPS = dict(read='Read what is on the TR-8S. Connect it by USB, not in Storage mode. Nothing on it changes.',
+                base='The kit whose effects, tune and decay new kits start from.')
 
 
 class LibraryView:
@@ -33,9 +41,11 @@ class LibraryView:
         self.map_bar = ButtonBar(right, BG)
         self.map_bar.pack(fill='x', pady=(0, px(4)))
         self.map_bar.add('KIT SLOTS ON THE TR-8S', fg=DIM, font='small_bold')
+        self.map_bar.add(widget=mark(self.map_bar, HELP), gap=px(6))
         self.map_bar.add('', key='slot', gap=px(12))
-        self.map_bar.add('Read TR-8S (USB)', lambda: read_device(self, self.root), gap=px(12))
-        self.map_bar.add('Base kit ▾', self.base_menu)
+        self.map_bar.add('Read TR-8S (USB)', lambda: read_device(self, self.root), key='read', gap=px(12))
+        self.map_bar.add('Base kit ▾', self.base_menu, key='base')
+        self.map_bar.explain(**MAP_TIPS)
         self.add_memory_bar(right)  # at the bottom: packed before the map, which gets what is left
         self.slot_map = SlotMap(right, self)
         self.slot_map.pack(fill='both', expand=True)
@@ -53,6 +63,7 @@ class LibraryView:
         bar.add('Default assignments', lambda: self.set_outputs(list(pad_kit.DEFAULT_OUTPUTS)), key='outputs')
         bar.add('Audition on TR-8S', self.press_audition, key='audition')
         bar.add('Send to TR-8S', self.send_picked, key='send')
+        bar.explain(**KIT_TIPS)
         self.said = wrap(tk.Label(parent, bg=BG, fg=ACCENT, font=F['small'], anchor='w', justify='left', text=' '))
         self.said.pack(fill='x', pady=(px(4), 0))
 
@@ -112,8 +123,7 @@ class LibraryView:
         for key, on in dict(edit=kit and kit.sampled(), add=kit and not self.is_mine(kit), outputs=kit, send=kit).items():
             self.kit_bar.enable(key, bool(on))
         self.kit_bar.say('send', 'Send to TR-8S' if slot is None else f'Send to {self.slot_map.text(slot).split()[0]}')
-        self.map_bar.say('slot', 'Drag a kit onto a slot, or click a slot and press Send' if slot is None else
-                         self.slot_map.text(slot))
+        self.map_bar.say('slot', '' if slot is None else self.slot_map.text(slot))
         self.show_where()
         self.show_strip()
         self.show_memory()

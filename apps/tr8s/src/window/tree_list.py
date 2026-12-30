@@ -4,11 +4,12 @@ import tkinter as tk
 from tkinter import ttk
 
 from window.look import ACCENT, BG, DIM, F, UNUSED, USED, px
+from window.tips import mark
 from window.widgets import button, ButtonBar, dragged
 
 
 class TreeList(tk.Frame):
-    TITLE = ''
+    TITLE = HELP = ''
     COLUMNS = {}  # {column: (heading, width)}, the one to go last first
 
     def __init__(self, parent, app):
@@ -20,8 +21,9 @@ class TreeList(tk.Frame):
         self.head = tk.Frame(self, bg=BG)
         self.head.pack(fill='x', pady=(0, 6))
         tk.Label(self.head, text=self.TITLE, bg=BG, fg=DIM, font=F['small_bold']).pack(side='left')
+        mark(self.head, self.HELP).pack(side='left', padx=6)
         self.reading = tk.Label(self.head, bg=BG, fg=ACCENT, font=F['small'])
-        self.reading.pack(side='left', padx=6)
+        self.reading.pack(side='left')
         self.q = tk.StringVar()
         self.q.trace_add('write', lambda *_: self.search())
         search = tk.Frame(self, bg=BG)

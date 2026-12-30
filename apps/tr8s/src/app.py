@@ -35,10 +35,11 @@ from tr8s import t8k
 from tr8s.song_check import SongChecking
 from window.build_view import BuildView
 from window.library_view import LibraryView
-from window.look import ACCENT, BG, DIM, F, FIELD, LINE, PANEL, TEXT, TOOLBAR, WARN, ZOOMS, px, theme
+from window.look import ACCENT, DIM, F, FIELD, LINE, PANEL, TEXT, TOOLBAR, WARN, ZOOMS, px, theme
 from window.memory import details
 from window.rules import RULE_OF_THUMB, rules
-from window.widgets import bind_touchpad, button, ButtonBar, Legend, wrap
+from window.tips import Tip
+from window.widgets import bind_touchpad, button, ButtonBar, Legend
 
 VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
 
@@ -127,6 +128,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
                                            command=lambda z=z: self.set_zoom(z))
         bar.add('Size', lambda: self.size_menu.tk_popup(root.winfo_pointerx(), root.winfo_pointery()), key='size',
                 gap=px(20))
+        bar.explain(build='Make a kit from samples (⌘1).' if MAC else 'Make a kit from samples (Ctrl+1).')
         self.add_pattern_bar(box)
 
     def add_pattern_bar(self, box):
@@ -152,15 +154,15 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.follow_view()
 
     def add_memory_bar(self, parent):
-        wrap(tk.Label(parent, bg=BG, fg=DIM, font=F['base'], anchor='w', justify='left', text=RULE_OF_THUMB)).pack(
-            side='bottom', fill='x', pady=(0, 8))
         mem = tk.Frame(parent, bg=PANEL, highlightthickness=1, highlightbackground=LINE)
-        mem.pack(side='bottom', fill='x', pady=(0, 4))
+        mem.pack(side='bottom', fill='x', pady=8)
         tk.Label(mem, text='TR-8S MEMORY', bg=PANEL, fg=DIM, font=F['small_bold']).pack(side='left', padx=(8, 6))
         self.mem_bar = tk.Canvas(mem, width=180, height=12, bg=FIELD, highlightthickness=0)
         self.mem_bar.pack(side='left', pady=8)
         button(mem, 'Details…', lambda: details(self)).pack(side='right', padx=6, pady=4)
-        button(mem, '?', lambda: rules(self.root), padx=8).pack(side='right', padx=(0, 6), pady=4)
+        more = button(mem, '?', lambda: rules(self.root), padx=8)
+        more.pack(side='right', padx=(0, 6), pady=4)
+        self.mem_bar.tip, more.tip = Tip(self.mem_bar, RULE_OF_THUMB), Tip(more, RULE_OF_THUMB + ' Click for all the rules.')
         self.mem_text = Legend(mem, PANEL, TEXT)  # packed after the buttons: it wraps instead of pushing them out
         self.mem_text.pack(side='left', padx=8, fill='x', expand=True)
 
@@ -256,11 +258,11 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.mem_bar.create_rectangle(w * min(1, (used - add) / cap), 0, w * min(1, used / cap), 12,
                                       fill=WARN if over else ACCENT, width=0)
         read = (time.strftime('read %d %b %H:%M', time.localtime(self.mem.read_at)) if self.mem.state else
-                'not read yet: connect it by USB and press Read TR-8S')
+                'not read yet')
         self.mem_text.show(fg=WARN if over else TEXT,
                            text=f'{used / lib.BYTES_PER_SECOND:.1f} / {lib.DEVICE_SECONDS:.0f} s   ·   {count} / '
                                   f'{lib.DEVICE_SAMPLES} samples   ·   {kits} / {lib.DEVICE_KITS} kits   ·   '
-                                  f'the picked kit adds {add / lib.BYTES_PER_SECOND:.1f} s ({{orange-text}})   ·   {read}')
+                                  f'{{the picked kit adds {add / lib.BYTES_PER_SECOND:.1f} s}}   ·   {read}')
 
     def memory(self, extra=None):
         """TR-8S totals if the picked kit were sent now: (bytes, samples, type Counter, kits, bytes it adds)."""

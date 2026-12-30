@@ -4,13 +4,21 @@ import tkinter as tk
 from actions.sending import SCRATCH
 from tr8s import songs
 from window.look import ACCENT, BG, DIM, F, LINE, PANEL, RAISED, TEXT, px
+from window.tips import Tip
 
 BANKS, PADS = 8, 16
 STARTERS = range(PADS)  # bank 1
-# what a kit slot is for or holds: (its text in the legend, its color)
-KINDS = dict(starter=('Starters', '#2f4a63'), song=('Songs', '#52406b'), other=('Other kits', RAISED), free=('Empty', PANEL),
-             scratch=('Scratch', '#66522a'))
+# what a kit slot is for or holds: (its text, its color)
+KINDS = dict(starter=('A starter', '#2f4a63'), song=('A song: there is a copy in Songs', '#52406b'),
+             other=('Another kit: there is no copy in Songs', RAISED), free=('', PANEL),
+             scratch=('For auditioning: replaced without asking', '#66522a'))
 OLDER = '↑'  # a kit whose version in the library is newer
+HELP = f"""Drag a kit onto a slot, or click a slot and press Send.
+Blue: starters, in bank 1
+Purple: songs
+Gray: other kits, or empty when dark
+Brown: slot 128, for auditioning
+{OLDER} The library has a newer version"""
 
 
 def cut(text, width):
@@ -26,8 +34,8 @@ class SlotMap(tk.Frame):
         self.app, self.selected, self.aimed = app, None, None  # aimed: the slot a kit is dragged over
         self.canvas = tk.Canvas(self, bg=BG, highlightthickness=0, height=px(300), cursor='hand2')
         self.canvas.pack(fill='both', expand=True)
-        self.legend = tk.Canvas(self, bg=BG, highlightthickness=0, height=px(20))
-        self.legend.pack(fill='x', pady=(px(4), 0))
+        self.kinds, self.older = {}, set()  # {slot: its kind} and the slots with an older version, as shown
+        self.canvas.tip = Tip(self.canvas, self.tip_at)
         self.canvas.bind('<Configure>', lambda e: self.show())
         self.canvas.bind('<Button-1>', lambda e: self.select(self.at(e.x_root, e.y_root)))
         self.canvas.bind('<Double-1>', lambda e: self.app.send_picked())
@@ -78,13 +86,12 @@ class SlotMap(tk.Frame):
         left, top, w, h = self.layout()
         shelf = self.app.library.shelf
         copied = {slot for slot, copies in shelf.by_slot().items() if any(map(shelf.there, copies))}
-        older = {slot for slot, (_, now) in self.app.sent.there(self.app.mem.state).items() if not now}
+        self.older = {slot for slot, (_, now) in self.app.sent.there(self.app.mem.state).items() if not now}
         self.show_numbers()
         for slot, name in enumerate([k['name'].strip() for k in self.kits()] or [''] * BANKS * PADS):
-            kind = self.kind(slot, name, copied)
+            kind = self.kinds[slot] = self.kind(slot, name, copied)
             box = left + slot % PADS * w, top + slot // PADS * h, w, h
-            self.cell(slot, box, KINDS[kind][1], (f'{OLDER} ' if slot in older else '') + name.strip('-'))
-        self.show_legend()
+            self.cell(slot, box, KINDS[kind][1], (f'{OLDER} ' if slot in self.older else '') + name.strip('-'))
 
     def show_numbers(self):
         left, top, w, h = self.layout()
@@ -112,12 +119,10 @@ class SlotMap(tk.Frame):
                 lines.append(word)
         return [cut(text, width) for text in lines[:rows]]
 
-    def show_legend(self):
-        self.legend.delete('all')
-        x, y = px(2), px(10)
-        for text, color in KINDS.values():
-            self.legend.create_rectangle(x, y - px(5), x + px(10), y + px(5), fill=color, outline=LINE)
-            self.legend.create_text(x + px(15), y, anchor='w', text=text, fill=DIM, font=F['small'])
-            x += px(27) + F['small'].measure(text)
-        self.legend.create_text(x, y, anchor='w', fill=DIM, font=F['small'],
-                                text=f'{OLDER} = the library has a newer version')
+    def tip_at(self, x, y):
+        """What is in the kit slot at this place: the map cuts long names."""
+        slot = self.at(self.canvas.winfo_rootx() + x, self.canvas.winfo_rooty() + y)
+        if slot is None:
+            return None
+        older = '\nThe library has a newer version.' if slot in self.older else ''
+        return '\n'.join(filter(None, (self.text(slot), KINDS[self.kinds[slot]][0]))) + older if slot in self.kinds else None

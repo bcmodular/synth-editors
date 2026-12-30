@@ -11,17 +11,23 @@ from kits import sounds
 from sound import preview
 from tr8s import t8k
 from window.look import BG, DIM, F, USED, px
-from window.widgets import cut_middle, dragged, Legend
+from window.tips import mark
+from window.widgets import cut_middle, dragged
+
+HELP = """Click: hear it
+Drag it onto a pad
+Double-click or Enter: load it into the selected pad
+Green: it is on a pad"""
 
 
 class KitSamples(tk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent, bg=BG)
         self.app, self.press_at, self.shown = app, None, ()  # shown: the selection last played
-        tk.Label(self, text='SAMPLES IN THIS KIT', bg=BG, fg=DIM, font=F['small_bold'], anchor='w').pack(fill='x', pady=(0, 6))
-        Legend(self, BG, font='small', text='Click = hear it · drag it onto an instrument · double-click / Enter = load into '
-                                            'the selected pad · {green} = on a pad'
-               ).pack(side='bottom', fill='x', pady=(4, 8))
+        head = tk.Frame(self, bg=BG)
+        head.pack(fill='x', pady=(0, 6))
+        tk.Label(head, text='SAMPLES IN THIS KIT', bg=BG, fg=DIM, font=F['small_bold']).pack(side='left')
+        mark(head, HELP).pack(side='left', padx=6)
         box = tk.Frame(self, bg=BG)
         box.pack(fill='both', expand=True)
         tree = self.tree = ttk.Treeview(box, columns=('type', 'pad'), selectmode='extended', show=('tree', 'headings'))

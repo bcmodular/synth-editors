@@ -65,7 +65,9 @@ def check_files():
     assert ui.slots[0].name == 'BD 1' and ui.slots[0].mono  # by way of mono files, so there was no choice of stereo to keep
     on_pads = [s.src for s in ui.slots if s.audio is not None]
     fields.update(code='m1')
-    assert ui.add_to_library() and 'Kit:  M1 ' in said[-1], said[-1]
+    before = [open(f, 'rb').read() for f in folder]
+    assert ui.add_to_library() and [open(f, 'rb').read() for f in folder] == before
+    assert 'Kit:  M1 ' in said[-1], said[-1]
     kept = ui.kept
     project = os.path.join(config.KITS_DIR, f'{kept.title}.tr8proj')
     assert kept.code == 'M1' and ui.name.get() == kept.title and os.path.exists(project) and not ui.dirty

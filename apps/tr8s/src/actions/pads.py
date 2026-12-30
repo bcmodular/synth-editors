@@ -66,6 +66,19 @@ class Pads:
     PAD_BUTTONS = [[('play', '▶'), ('shuffle', 'Shuffle'), ('edit', 'Edit')],
                    [('mono', 'Mono'), ('lo', '22.05 kHz'), ('fit', 'Fit')]]
 
+    TIPS = dict(clear='Empty the pad.', head='Pick the color of this pad on the TR-8S.', play='Hear the pad.',
+                shuffle='Another sample of the same type from the kit, one that is on no pad.',
+                edit='Start, end, fades, filters and volume.', mono='One channel: half the memory.',
+                lo='Half the memory, but no treble above 11 kHz: for long, dark sounds.',
+                fit='Shorten the sample to what fits in one memory block, with a smooth fade.')
+
+    def pad_tip(self, i, x, y):
+        """What the thing at this place of pad i does."""
+        cv = self.pads[i]['cv']
+        tags = {t.rpartition(':')[2] for item in cv.find_overlapping(x, y, x, y) for t in cv.gettags(item)}
+        found = next((text for key, text in self.TIPS.items() if key in tags), None)
+        return found or (None if self.slots[i].name else 'Drop a sample here to replace the built-in sound.')
+
     def pad_texts(self, i):
         """What pad i says: (name, info, the info's color, what the TR-8S has of it, that text's color)."""
         s = self.slots[i]
@@ -135,7 +148,7 @@ class Pads:
             dead = self.dead(i, b)
             lit = not dead and b in ('mono', 'lo', 'fit') and getattr(s, b)
             cv.create_rectangle(x0, y, x0 + bw, y + bh, width=0, fill=ACCENT if lit else RAISED,
-                                tags=() if dead else (f'b:{b}', 'btn', 'face', 'lit' if lit else 'off'))
+                                tags=f'dead:{b}' if dead else (f'b:{b}', 'btn', 'face', 'lit' if lit else 'off'))
             if F['base'].measure(text) > bw - px(6):
                 text = self.SHORT.get(text, text)
             cv.create_text(x0 + bw / 2, y + bh / 2, text=text, font=F['base'],

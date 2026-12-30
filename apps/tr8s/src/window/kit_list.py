@@ -21,6 +21,19 @@ BACKUPS = 'Backups'  # library filter: the kits in backups of a TR-8S
 
 class KitList(TreeList):
     TITLE = 'KIT LIBRARY'
+    HELP = """Click: hear the kit
+Drag it onto a kit slot to send it
+Double-click: edit it in Build
+TR-8S column: the kit slots it is in. Green is the same version, yellow an older one.
+My kits: those you added from Build
+Songs: copies of the kits in banks 2 to 8 of the TR-8S
+Factory: the kits the TR-8S came with
+Backups: the kits in backup files of a TR-8S"""
+    TIPS = {'Delete…': 'Move the selected kits to the Trash. Your samples stay.',
+            'Check TR-8S now': 'Copy the song kits that have changed on the TR-8S. Nothing on it changes.',
+            '+ Backup…': 'Add a backup file (.bin) from the SD card of the TR-8S.',
+            '− Remove': 'Take the backup off this list. Its file stays.',
+            'Use as factory set': 'Show the kits of this backup under Factory instead.'}
     COLUMNS = dict(dev=('TR-8S', 110))
     KIT = 'kit:'  # tree id prefix of one of the user's kits: its file
     BACKUP = 'backup:'  # tree id prefix of a kit in a set: its slot (0-127), '|' and the set's path
@@ -34,6 +47,7 @@ class KitList(TreeList):
         self.shelf.scan()
         self.bar_box = tk.Frame(self, bg=BG)  # the buttons of the list that is shown
         self.bar = ButtonBar(self.bar_box, BG)
+        self.bar.explain(**self.TIPS)
         self.said = wrap(tk.Label(self.bar_box, bg=BG, fg=ACCENT, font=F['small'], anchor='w', justify='left'))
         self.add_tree('Kit')
         self.tree.bind('<Double-1>', lambda e: self.app.edit_picked() if self.files() else None)

@@ -8,7 +8,13 @@ from kits import library as lib
 from tr8s import t8k
 from window.device import on_device, read_device
 from window.look import BG, DIM, F, PANEL, TEXT, px
+from window.rules import rules
+from window.tips import Tip
 from window.widgets import button, place
+
+# of the buttons beside the report
+TIPS = ('Connect the TR-8S by USB, not in Storage mode. Nothing on it changes.', 'Delete the samples that no kit uses.',
+        'Join the gaps in the memory. Make a backup first, and leave the TR-8S on until it is done.')
 
 
 def unused_tones(state):
@@ -81,12 +87,6 @@ class MemoryWindow:
         self.top = top = tk.Toplevel(app.root, bg=BG, padx=12, pady=12)
         top.title('TR-8S memory')
         place(top, app.root, (px(760), px(820)))
-        tk.Label(top, bg=BG, fg=DIM, justify='left', wraplength=670, font=F['base'],
-                 text=f'The TR-8S keeps every imported sample in one shared memory: {lib.DEVICE_SECONDS:.0f} s (mono, '
-                      f'44.1 kHz) and {lib.DEVICE_SAMPLES} samples for all {lib.DEVICE_KITS} kits. Every sample takes '
-                      'whole 1.49 s blocks: up to 1.48 s mono (or 0.74 s stereo) is one block. Importing a kit stores '
-                      'its samples again even if the TR-8S already has them. Connect the TR-8S by USB (not Storage '
-                      'mode) to read it; reading changes nothing.').pack(fill='x')
         self.add_report()
         self.add_kits()
         self.add_samples()
@@ -101,11 +101,15 @@ class MemoryWindow:
         self.report.pack(side='left', fill='both', expand=True)
         acts = tk.Frame(usb, bg=PANEL)
         acts.pack(side='right', anchor='n')
-        button(acts, 'Read TR-8S (USB)', self.read).pack(fill='x', pady=1)
+        read = button(acts, 'Read TR-8S (USB)', self.read)
+        read.pack(fill='x', pady=1)
         self.tools = [button(acts, 'Delete unused samples…', self.delete_unused),
                       button(acts, 'Optimize…', self.optimize)]  # only when the TR-8S has been read
         for b in self.tools:
             b.pack(fill='x', pady=1)
+        button(acts, 'Memory rules…', lambda: rules(self.top)).pack(fill='x', pady=1)
+        for b, text in zip((read, *self.tools), TIPS):
+            b.tip = Tip(b, text)
 
     def add_kits(self):
         box = tk.Frame(self.top, bg=BG)
@@ -117,10 +121,11 @@ class MemoryWindow:
     def add_samples(self):
         head = tk.Frame(self.top, bg=BG)
         head.pack(fill='x', pady=(10, 2))
-        tk.Label(head, bg=BG, fg=DIM, font=F['small_bold'], text='SAMPLES ON THE TR-8S  (select one or more)').pack(
+        tk.Label(head, bg=BG, fg=DIM, font=F['small_bold'], text='SAMPLES ON THE TR-8S').pack(
             side='left')
         self.tools.append(button(head, 'Delete selected…', self.delete_selected))
         self.tools[-1].pack(side='right')
+        self.tools[-1].tip = Tip(self.tools[-1], 'Select one or more samples in the list first.')
         box = tk.Frame(self.top, bg=BG)
         box.pack(fill='both', expand=True)
         self.samples = table(box, [('#0', 'Sample', 230), ('mem', 'Memory', 110), ('kits', 'Used by', 340)],
@@ -144,7 +149,7 @@ class MemoryWindow:
         for b in self.tools:
             b.config(state='normal' if st else 'disabled')
         if not st:
-            self.report.config(text='Not read yet. Connect the TR-8S by USB and press Read TR-8S.')
+            self.report.config(text='Not read yet.')
             self.types.config(text='')
             return
         self.report.config(text=summary(self.app.mem))

@@ -10,13 +10,14 @@ from tkinter import filedialog, messagebox, ttk
 from tkinterdnd2 import DND_FILES
 
 import config
-from config import APP
+from config import APP, MAC
 from actions.shortcuts import plain
 from kits import kit_marks
 from kits import library as lib
 from window.look import BG, DIM, F, px
 from window.tree_list import TreeList
-from window.widgets import ask_text, button, ButtonBar, Legend
+from window.tips import Tip
+from window.widgets import ask_text, button, ButtonBar
 
 STAR = '★'
 ALSO = 'd:also'  # the row that says how many hidden kits match the search
@@ -26,6 +27,11 @@ class Browser(TreeList):
     """Kit folders in the folders they are in on the disk. A click puts a kit on the pads. The row of filters: favourites,
     and the kits with any of the tags that are on. Hidden kits are left out, or grey. Drop folders here to add them."""
     TITLE = 'KIT FOLDERS'
+    HELP = f"""Click: put the kit on the pads and hear it
+{'⌘' if MAC else 'Ctrl'}-click or ⇧-click: select more than one
+F: favourite · H: hide
+Right-click: favourite, hide and tags
+Drop folders here to add them"""
     KIT = 'kit:'  # tree id prefix of a kit: its folder
 
     def __init__(self, parent, app, roots, hide_hidden=True):
@@ -47,10 +53,11 @@ class Browser(TreeList):
         self.bar.add('Tags ▾', self.menu, key='tags')
         self.hide_box = ttk.Checkbutton(self.bar, variable=self.hide_hidden, command=self.refill, takefocus=False)
         self.bar.add(widget=self.hide_box, key='hidden', gap=px(12))
-        Legend(self, BG, font='small',
-               text='Click = put the kit on the pads and hear it · Favourite (F), Hide (H) and Tags are for the selected kits '
-                    '(⌘-click or ⇧-click for more than one), also with a right-click · drop folders here to add them'
-               ).pack(side='bottom', fill='x', pady=(4, 8))
+        self.bar.explain(favourite='Mark the selected kits as favourites, or not (F).',
+                         hide='Hide the selected kits, or show them again (H).',
+                         tags='Tags for the selected kits, such as Clean or Acoustic.',
+                         hidden='On: hidden kits are left out. Off: they are in the list, in gray.')
+        Tip(self.hide_box, self.bar.tips['hidden'])
         self.add_tree('Kit')
         self.tree.tag_configure('hidden', foreground=DIM)
         self.tree.bind('<Double-1>', lambda e: self.load())

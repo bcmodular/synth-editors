@@ -11,7 +11,21 @@ from window.add_window import add_kit
 from window.browser import Browser
 from window.kit_samples import KitSamples
 from window.look import BG, DIM, F, LINE, PANEL, TEXT, WARN, px
-from window.widgets import ButtonBar, Legend
+from window.tips import Tip, mark
+from window.widgets import ButtonBar
+
+PADS_HELP = """Click a pad: select it and hear it
+1 to 0, and -: play the pads
+Space: play or stop the pattern, which follows your changes
+Drop samples on a pad, or drag them there from the list
+Click the colored header: the pad's color on the TR-8S"""
+BAR_TIPS = {
+    'New kit': 'Empty the pads.',
+    'Open…': 'A draft, a kit of the library, or a .t8k file.',
+    'Load folder…': 'Put the samples of a folder on the pads, by type.',
+    'Save draft…': 'Save the kit to go on with later. It is not in the library.',
+    '← Back': 'Undo the last kit, Shuffle or load.',
+    'add': 'Put the finished kit in the Library view, from where it goes to the TR-8S.'}
 
 
 class BuildView:
@@ -25,13 +39,14 @@ class BuildView:
         panes.add(self.browser, minsize=240, width=320)
         panes.add(self.samples_list, minsize=150, width=px(290))
         panes.add(kit, minsize=360)
-        self.total = ttk.Label(kit, padding=(8, 0, 10, 0), anchor='e')
-        self.total.pack(fill='x')
-        scroller = self.add_pads(kit)
-        Legend(kit, BG, text='Click a pad to select + preview (keys 1–0, -) · Space = play / stop the pattern, which follows '
-                             'your changes · Shuffle = another sample of the same type from the kit · click the colored '
-                             'header for the TR-8S color · {orange} = on: Mono, 22.05 kHz (half the memory), Fit (shorten to fit 1 memory block, with a smooth fade)'
-               ).pack(side='bottom', fill='x', padx=8, pady=(0, 6), before=scroller)  # packed first: never squeezed out
+        head = ttk.Frame(kit, padding=(8, 0, 10, 0))
+        head.pack(fill='x')
+        mark(head, PADS_HELP).pack(side='left')
+        self.total = ttk.Label(head, anchor='e')
+        self.total.pack(side='right')
+        self.total.tip = Tip(self.total, 'What the kit takes in the memory of the TR-8S. Each sample takes whole blocks of '
+                                         '1.49 s.')
+        self.add_pads(kit)
 
     def add_build_bar(self, parent):
         bar = self.build_bar = ButtonBar(parent, BG)
@@ -44,6 +59,7 @@ class BuildView:
         bar.add('← Back', self.back, gap=px(14))
         bar.add('Add to library…', self.add_to_library, key='add', gap=px(14))
         bar.add('', key='kept', fg=DIM)
+        bar.explain(**BAR_TIPS)
 
     def add_pads(self, kit):
         """The pads in a scrolling area: as many columns as fit, more rows when narrow, never squeezed."""
@@ -66,10 +82,10 @@ class BuildView:
             cv.bind('<Button-1>', lambda e, i=i: self.pad_click(i, e))
             cv.tag_bind('btn', '<Enter>', lambda e, cv=cv: self.pad_hover(cv, True))
             cv.tag_bind('btn', '<Leave>', lambda e, cv=cv: self.pad_hover(cv, False))
+            cv.tip = Tip(cv, lambda x, y, i=i: self.pad_tip(i, x, y))
             cv.drop_target_register(DND_FILES)
             cv.dnd_bind('<<Drop>>', lambda e, i=i: self.drop(e, i))
             self.pads.append(dict(frame=cv, cv=cv, texts=None, spare=True, drawn=None))
-        return scroller
 
     def pad_at(self, x_root, y_root):
         """The number of the pad under this point of the screen, or None."""
@@ -80,7 +96,7 @@ class BuildView:
         sizes = [s.nbytes() for s in self.slots if s.audio is not None]
         total, ram = sum(sizes), sum(map(lib.cost, sizes))
         self.total['text'] = (f'This kit {total / 2 ** 20:.2f} / 12 MB   ·   '
-                              f'RAM {ram / lib.BYTES_PER_SECOND:.1f} s (whole 1.49 s blocks)')
+                              f'RAM {ram / lib.BYTES_PER_SECOND:.1f} s')
         self.total['foreground'] = WARN if total > KIT_MAX else TEXT
 
     def add_to_library(self):

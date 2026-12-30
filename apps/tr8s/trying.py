@@ -125,6 +125,9 @@ class Trying:
         """What is on the pads, to compare."""
         return [(s.src, s.rom, s.params()) for s in slots]
 
+    def shuffle_all(self):
+        self.shuffle(range(len(self.slots)))
+
     def shuffle(self, pads):
         """Give these pads another sample of the same type: from the kit they came from, or with Keep to kit off, from
         the kits in the list. An empty pad gets its own type; with several pads, ones that play a sound of

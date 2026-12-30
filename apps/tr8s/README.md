@@ -172,7 +172,7 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   afterwards as they were. **Close all folders** closes the ones you opened.
 - **Tags.** Select a kit, or several with ⌘-click or ⇧-click, and press **Tags ▾**, or right-click it. **New tag…** makes one.
   A tag that no kit has is gone. A kit you add to the library takes the tags of its folder along.
-- **★ Favourite** marks the selected kits, or unmarks them if they all are.
+- **★ Favourite**, or the **F** key, marks the selected kits, or unmarks them if they all are.
 - **Hide**, or the **H** key, takes the selected kits off the list, for kits you don't expect to use. The next kit is selected
   then, but not put on the pads. Nothing is deleted, and Shuffle leaves their samples out. **Hidden** in the row of filters
   lists them: select one there and press **Unhide**. Search says how many hidden kits match. A kit is a favourite or
@@ -483,7 +483,12 @@ Nothing is sent anywhere except to your TR-8S over USB. The app never connects t
 | Drag files onto an empty part of the window | Load them onto the free pads |
 | Mouse wheel over the pads | Scroll the pads |
 | Kit folder: click / ⌘-click, ⇧-click / right-click | Put it on the pads / select several / tags, favourite and hide |
+| Kit folder: F | Mark the selected kits as favourites, or unmark them if they all are |
 | Kit folder: H | Hide the selected kits, or in the list of hidden ones, show them again |
+| S (in Build) | Shuffle all |
+| ⌘Z (in Build) | Back: undo the last kit folder, Shuffle, sample load or ✕ |
+| ⌘F | Search in the list; Enter goes from there to the list |
+| ⌘1 / ⌘2 | Build / Library (on Windows, all of these are with Ctrl) |
 | Sample in this kit: click / double-click / drag | Hear it / load it into the selected pad / load it into that instrument |
 | Kit in the library: click / double-click / drag onto a slot | Hear it / edit it in Build / send it |
 | Editor knobs: drag, wheel, arrows, double-click | Change / fine-tune / reset |
@@ -572,6 +577,7 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 |---|---|
 | `app.py` | The window. Its `App` class is made of the parts in the next three rows, `Auditioning`, `Listening` and `SongChecking` |
 | `build_view.py`, `library_view.py` | The two views |
+| `shortcuts.py` | The keys for what the main window does often |
 | `pads.py`, `patterns.py`, `trying.py`, `files.py` | The pads on screen; playing patterns; loading samples, kit folders and Shuffle; opening and saving |
 | `sending.py`, `sd_card.py` | Kits to the TR-8S over USB; to the SD card, and the base kit |
 | `pad_kit.py` | A kit as the app works on it, whatever it was read from |

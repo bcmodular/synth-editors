@@ -35,6 +35,7 @@ from rules import RULE_OF_THUMB, rules
 from sd_card import SdCard
 from sending import Sending
 from sent import Sent
+from shortcuts import Shortcuts
 from slot import Slot
 from song_check import SongChecking
 from trying import Trying
@@ -43,7 +44,8 @@ from widgets import bind_touchpad, button, ButtonBar, Legend, wrap
 VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
 
 
-class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard, Auditioning, SongChecking, Listening):
+class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard, Auditioning, SongChecking, Listening,
+          Shortcuts):
     def __init__(self, root):
         cfg = self.load_settings()
         self.root, self.meta, self.dirty = root, {'colors': list(t8k.DEFAULT_COLORS)}, False
@@ -105,6 +107,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
         root.drop_target_register(DND_FILES)
         root.dnd_bind('<<Drop>>', self.drop_files)
         root.bind_all('<Key>', self.key)
+        self.add_shortcuts()
 
     def add_top(self):
         """What both views share, in a darker box: the choice of view, the patterns, and where the sound goes."""

@@ -42,7 +42,7 @@ class BuildView:
             bar.add(text, act)
         bar.add('Kit name', gap=px(14))
         bar.add(widget=ttk.Entry(bar, font=F['base'], textvariable=self.name, width=18))
-        bar.add('Shuffle all', lambda: self.shuffle(range(len(t8k.SLOTS))), gap=px(14))
+        bar.add('Shuffle all', self.shuffle_all, gap=px(14))
         bar.add('Keep to kit', self.toggle_keep, key='keep')
         bar.add('← Back', self.back)
         bar.add('Add to library…', self.add_to_library, key='add', gap=px(14))

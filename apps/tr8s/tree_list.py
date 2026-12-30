@@ -27,7 +27,9 @@ class TreeList(tk.Frame):
         search = tk.Frame(self, bg=BG)
         search.pack(fill='x')
         ttk.Label(search, text='Search').pack(side='left', padx=(0, 6))
-        ttk.Entry(search, font=F['base'], textvariable=self.q).pack(side='left', fill='x', expand=True)
+        self.search_box = ttk.Entry(search, font=F['base'], textvariable=self.q)
+        self.search_box.bind('<Return>', lambda e: self.to_list())
+        self.search_box.pack(side='left', fill='x', expand=True)
         self.chips = ButtonBar(self, BG, gap=px(2), font='small')
         self.chips.pack(fill='x', pady=6)
 
@@ -49,6 +51,13 @@ class TreeList(tk.Frame):
         tree.pack(fill='both', expand=True)
         tree.bind('<<TreeviewSelect>>', lambda e: self.preview())
         tree.bind('<ButtonPress-1>', lambda e: setattr(self, 'press_at', (e.x_root, e.y_root)))
+
+    def to_list(self):
+        """From Search to what it found, for the arrow keys."""
+        rows = self.tree.selection() or self.tree.get_children()
+        if rows:
+            self.tree.focus(rows[0])
+        self.tree.focus_set()
 
     def columns(self):
         """The columns to show, if there is room."""

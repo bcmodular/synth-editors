@@ -13,14 +13,14 @@ import config
 import kit_marks
 import library as lib
 import sounds
-from config import APP, MAC
+from config import APP
 from look import BG, F
+from shortcuts import plain
 from tree_list import TreeList
 from widgets import ask_text, button, ButtonBar, Legend
 
 STAR = '★'
 HIDDEN = '(hidden)'  # the filter for hidden kits
-HELD = 0xC if MAC else 0x4  # an event's state with Control or ⌘ held
 ALSO = 'd:also'  # the row that says how many hidden kits match the search
 
 
@@ -47,14 +47,15 @@ class Browser(TreeList):
         self.bar.add('Hide', self.toggle_hidden, key='hide')
         self.bar.add('Tags ▾', self.menu, key='tags')
         Legend(self, BG, font='small',
-               text='Click = put the kit on the pads and hear it · Favourite, Hide (H) and Tags are for the selected kits '
+               text='Click = put the kit on the pads and hear it · Favourite (F), Hide (H) and Tags are for the selected kits '
                     '(⌘-click or ⇧-click for more than one), also with a right-click · drop folders here to add them'
                ).pack(side='bottom', fill='x', pady=(4, 8))
         self.add_tree('Kit')
         self.tree.bind('<Double-1>', lambda e: self.load())
         self.tree.bind('<Return>', lambda e: self.load())
-        for key in ('h', 'H'):
-            self.tree.bind(f'<Key-{key}>', self.hide_key)
+        for keys, act in (('hH', self.toggle_hidden), ('fF', self.toggle_favourite)):
+            for key in keys:
+                self.tree.bind(f'<Key-{key}>', plain(act))
         for right in ('<Button-2>', '<Button-3>'):  # which one a right-click is depends on the system and its Tk
             self.tree.bind(right, self.right_click)
         self.tree.bind('<<TreeviewSelect>>', lambda e: self.show_marks(), add='+')
@@ -270,10 +271,6 @@ class Browser(TreeList):
     def toggle_hidden(self):
         """Hide the selected kits, or in the list of hidden ones, show them again."""
         self.mark(lambda m: m.hide(not self.hidden))
-
-    def hide_key(self, e):
-        if not e.state & HELD:  # ⌘H hides the app
-            self.toggle_hidden()
 
     def toggle_tag(self, tag):
         """Give the selected kits this tag, or if they all have it, take it off."""

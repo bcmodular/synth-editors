@@ -643,10 +643,15 @@ def check_hiding():
     # a hidden kit leaves the list, and the next one is selected without being put on the pads
     loaded, load = [], b.load
     b.load = lambda: loaded.append(1)
+    b.shown = (b.KIT + dirt.path,)  # so this is not a click, which would load it
     select(dirt)
     b.toggle_favourite()
-    b.tree.event_generate('<Key-h>', state=8 if config.MAC else 4)  # \u2318H is not for the kit
-    b.hide_key(types_.SimpleNamespace(state=0))
+    quiet.press(b.tree, '<Command-Key-h>' if config.MAC else '<Control-Key-h>')  # \u2318H is not for the kit
+    quiet.press(b.tree, '<Key-f>')
+    assert not b.lib.kits[0].marks.favourite
+    quiet.press(b.tree, '<Key-F>')
+    assert b.lib.kits[0].marks.favourite and not b.lib.kits[0].marks.hidden
+    quiet.press(b.tree, '<Key-h>')
     assert shown() == ['Hard Kit'] and b.tree.selection() == (b.KIT + hard_kit.path,)
     assert json.load(open(marks_file(dirt))) == dict(hidden=True)  # no longer a favourite
     assert chips() == ['All 1', '★ 0', 'Hidden 1']
@@ -1279,6 +1284,34 @@ def check_tags(project):
     lib_.fill()
 
 
+def check_shortcuts():
+    # S, Back, Search and the views by key; not while typing, in another window or with ⌘ held where that means something else
+    did, held = [], 'Command' if config.MAC else 'Control'
+    ui.shuffle_all, ui.back = lambda: did.append('shuffle'), lambda: did.append('back')
+    ui.add_shortcuts()
+    ui.show_view(app.BUILD)
+    for widget in (b.tree, b.search_box):
+        quiet.press(widget, '<Key-s>', f'<{held}-Key-s>', f'<{held}-Key-z>')
+    assert did == ['shuffle', 'back']
+    other = device.tk.Toplevel(root)
+    quiet.press(other, '<Key-s>')
+    other.destroy()
+    b.q.set('')
+    quiet.press(b.tree, f'<{held}-Key-2>')
+    assert ui.view == app.LIBRARY and ui.list_shown() is ui.library
+    quiet.press(ui.library.tree, '<Key-s>')
+    quiet.press(ui.library.tree, f'<{held}-Key-1>')
+    assert ui.view == app.BUILD and did == ['shuffle', 'back']
+    focused = []
+    b.search_box.focus_set = lambda: focused.append('search')
+    quiet.press(b.tree, f'<{held}-Key-f>')
+    b.tree.focus_set = lambda: focused.append('list')
+    quiet.press(b.search_box, '<Return>')
+    assert focused == ['search', 'list']
+    del b.search_box.focus_set, b.tree.focus_set, ui.shuffle_all, ui.back
+    ui.add_shortcuts()
+
+
 def check_closing():
     # closing the app saves the settings, and does not ask about the pads
     was, ui.dirty, messagebox.askyesnocancel, closed = ui.dirty, True, None, []
@@ -1898,6 +1931,7 @@ check_failures(kept_as[0])
 check_tags(kept_as[1])
 check_leaving_groups()
 check_closing()
+check_shortcuts()
 check_other()
 in_backup = check_backup()
 check_built_in(in_backup)

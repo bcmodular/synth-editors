@@ -11,14 +11,14 @@ import re
 import zipfile
 from typing import NamedTuple
 
-from config import PROJ_EXT
+from config import PROJ_EXT, SAMPLES, SONGS
 from sound.dsp import safe
 from tr8s import t8k
 
 # folders that older versions sorted the kits into
 OLD_GROUPS = ['1 Clean machines', '2 Processed machines', '3 Real drums', '4 Everything else']
 DRAFTS = 'Drafts'  # kits that are being built
-APART = {'Kit samples', DRAFTS, 'Songs'}  # the app's own folders of other things
+APART = {SAMPLES, DRAFTS, SONGS}  # the app's own folders of other things
 NAME_MAX, CODE_MAX = 16, 7  # names on the TR-8S; a code leaves room for a sound after it
 # words of a pack's name that say nothing about it
 PLAIN = {'from', 'mars', 'the', 'and', 'kit', 'kits', 'wav', 'samples'}

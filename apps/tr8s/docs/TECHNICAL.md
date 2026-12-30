@@ -188,6 +188,7 @@ They take about 15 seconds. On a Mac the windows stay hidden and never take the 
 - project save/load;
 - the library: codes, names, updating a kit or saving it as a new one, a kit of built-in sounds as
   just a project, outputs, and what is heard when the view changes;
+- moving the library: what goes along, a copy that fails or comes out different, and a drive that is not connected;
 - copies of song kits: what counts as changed, stopping halfway, and a TR-8S that plays; the factory set;
 - upload tracking and the "already on the TR-8S" warnings;
 - the keyboard shortcuts, and the help beside the pointer;

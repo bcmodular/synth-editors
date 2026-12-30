@@ -290,6 +290,15 @@ class Uploads:
         versions.append(dict(params=params, id=tone['id'], name=tone['name'], size=tone['size'],
                              channels=tone['channels']))
         self.files[self.key(src)] = versions
+        self.save()
+
+    def moved(self, old, new):
+        """The samples in a folder are in another one now."""
+        old, new = self.key(old) + os.sep, self.key(new) + os.sep
+        self.files = {new + p[len(old):] if p.startswith(old) else p: v for p, v in self.files.items()}
+        self.save()
+
+    def save(self):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         tmp = self.path + '.tmp'
         with open(tmp, 'w', encoding='utf-8') as f:

@@ -39,6 +39,7 @@ folder = [wav('Mars Kit 01', f'{n}.wav') for n in ('BD 1', 'BD 2', 'BD 3', 'SD 1
 sf.write(folder[0], np.random.default_rng(1).uniform(-.5, .5, (4410, 2)), 44100)
 mars = lib.KitFolder(os.path.dirname(folder[0]), tmp, 'Mars Kit 01', 'Mars', folder)
 kept_dir, config.KITS_DIR = config.KITS_DIR, os.path.join(tmp, 'keep')
+os.mkdir(config.KITS_DIR)
 
 
 def check_names():
@@ -280,6 +281,7 @@ def check_closing():
 def check_deleting():
     # a kit goes after a question; files that are not the app's stay
     folder, config.KITS_DIR = config.KITS_DIR, os.path.join(tmp, 'deleting')
+    os.mkdir(config.KITS_DIR)
     asked, ask = [], messagebox.askyesno
     blank = lambda title, code: pad_kit.PadKit(title, [slot.Slot() for _ in range(11)], {'colors': [1] * 11}, kept=(code, title))
     for title, code in (('AB ONE', 'AB'), ('ABC TWO', 'ABC'), ('PLAIN', '')):

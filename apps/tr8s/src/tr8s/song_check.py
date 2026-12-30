@@ -3,6 +3,7 @@ import os
 import threading
 import time
 
+import config
 from tr8s import songs
 from tr8s.songs import place
 
@@ -67,7 +68,9 @@ class SongChecking:
         return self.known_sounds()
 
     def known_sounds(self):
-        """What the backups that are connected and the factory set tell."""
+        """What the backups that are connected and the factory set tell. The copies that are compared with them need the
+        library, so without it this fails."""
+        config.need_library()
         sets = [self.library.backup(p) for p in self.library.kit_sets()]
         return songs.Known.of([k for kits in sets if not isinstance(kits, str) for k in kits])
 

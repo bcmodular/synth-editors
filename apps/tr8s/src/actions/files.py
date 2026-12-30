@@ -72,6 +72,7 @@ class Files:
             return
         d = os.path.join(config.KIT_SAMPLES, safe(kit.name))
         try:
+            config.need_library()
             os.makedirs(d, exist_ok=True)
             for i, s in pads:
                 s.src = self.as_file(s, os.path.join(d, f'{i + 1:02d} {t8k.SLOTS[i]} {safe(s.name)}.wav'))
@@ -91,7 +92,8 @@ class Files:
 
     def save_project(self):
         """Save the kit as it is now, to go on with later. The library only has kits that are finished."""
-        os.makedirs(self.drafts(), exist_ok=True)
+        if config.library_there():  # else the draft can go somewhere else
+            os.makedirs(self.drafts(), exist_ok=True)
         p = filedialog.asksaveasfilename(title='Save draft', defaultextension=PROJ_EXT, initialdir=self.drafts(),
                                          filetypes=[('Kit Loader project', f'*{PROJ_EXT}')],
                                          initialfile=f'{safe(self.name.get())}{PROJ_EXT}')

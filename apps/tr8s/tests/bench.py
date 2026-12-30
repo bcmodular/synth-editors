@@ -39,6 +39,7 @@ config.SENT = os.path.join(tmp, 'sent.json')
 config.SONGS_STATE, config.FACTORY = os.path.join(tmp, 'songs.json'), os.path.join(tmp, 'factory.json')
 config.SONGS_DIR = os.path.join(tmp, 'songs')
 config.KITS_DIR, config.KIT_SAMPLES = os.path.join(tmp, 'kits'), os.path.join(tmp, 'kits', 'Kit samples')
+os.mkdir(config.KITS_DIR)  # as chosen by the user: the app doesn't make that one
 config.KIT_PARAMS = os.path.join(tmp, 'kit_params.bin')  # as if copied from a TR-8S
 
 if len(sys.argv) > 1:

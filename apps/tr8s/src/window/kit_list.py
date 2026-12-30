@@ -30,6 +30,7 @@ Songs: copies of the kits in banks 2 to 8 of the TR-8S
 Factory: the kits the TR-8S came with
 Backups: the kits in backup files of a TR-8S"""
     TIPS = {'Delete…': 'Move the selected kits to the Trash. Your samples stay.',
+            'Library folder…': '',  # it says where that is: see show_bar
             'Check TR-8S now': 'Copy the song kits that have changed on the TR-8S. Nothing on it changes.',
             '+ Backup…': 'Add a backup file (.bin) from the SD card of the TR-8S.',
             '− Remove': 'Take the backup off this list. Its file stays.',
@@ -57,7 +58,8 @@ Backups: the kits in backup files of a TR-8S"""
         self.tree.bind('<ButtonRelease-1>', self.release)
         self.pick(self.type)
 
-    BUTTONS = {MY_KITS: [('Delete…', lambda self: self.app.delete_kits())],
+    BUTTONS = {MY_KITS: [('Delete…', lambda self: self.app.delete_kits()),
+                         ('Library folder…', lambda self: self.app.choose_library())],
                SONGS: [('Check TR-8S now', lambda self: self.app.check_songs())],
                BACKUPS: [('+ Backup…', lambda self: self.add_backup()), ('− Remove', lambda self: self.remove_backup()),
                          ('Use as factory set', lambda self: self.use_as_factory())]}
@@ -74,6 +76,7 @@ Backups: the kits in backup files of a TR-8S"""
         self.bar.pack_forget()
         for text, act in self.BUTTONS.get(self.type, []):
             self.bar.add(text, lambda act=act: act(self))
+        self.bar.explain(**{'Library folder…': f'Move your kits, songs and drafts to another folder. Now: {config.KITS_DIR}'})
         if self.bar.items:
             self.bar.pack(fill='x')
             self.bar.lay()
@@ -119,8 +122,8 @@ Backups: the kits in backup files of a TR-8S"""
             name = '  ·  '.join([kit.name, *([', '.join(kit.tags)] if kit.tags else [])])
             self.tree.insert('', 'end', iid=f'{self.KIT}{kit.path}', text=name, values=(text,), tags=tag)
         if not self.tree.get_children():
-            self.tree.insert('', 'end', iid='d:none', text='No matching kits' if words else
-                             'No kits yet: make one in Build, then Add to library')
+            self.tree.insert('', 'end', iid='d:none', text='The library folder is not connected' if not config.library_there()
+                             else 'No matching kits' if words else 'No kits yet: make one in Build, then Add to library')
 
     @staticmethod
     def status(kit, there, on):

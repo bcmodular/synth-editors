@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+import config
 from config import PROJ_EXT
 from kits import keep
 from kits.slot import SLOT_KEYS, Slot
@@ -126,7 +127,8 @@ def read_project(path):
     unb64 = lambda s: base64.b64decode(s) if s else None
     meta = dict(colors=doc['colors'], kit=unb64(doc.get('kit')), devid=unb64(doc.get('devid')), base=doc.get('base'),
                 outputs=doc.get('outputs'), tags=doc.get('tags'))
-    return PadKit(doc['name'], slots, {k: v for k, v in meta.items() if v is not None}, doc.get('kit_files'),
+    files = doc.get('kit_files') and [config.sample_now(p) for p in doc['kit_files']]
+    return PadKit(doc['name'], slots, {k: v for k, v in meta.items() if v is not None}, files,
                   keep.of_doc(doc) if doc.get('kept') else None, path)
 
 
@@ -136,5 +138,6 @@ def project_slot(d, audio):
     for k in SLOT_KEYS:
         if k in d:
             setattr(s, k, d[k])
+    s.src = config.sample_now(s.src)
     s.fit = s.fit or d.get('cut', False)  # projects from before Fit had a tail Cut toggle
     return s

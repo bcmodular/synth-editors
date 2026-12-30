@@ -1,5 +1,6 @@
 """TR-8S Kit Loader: build Roland TR-8S kits from WAV/AIFF/FLAC samples.
 Source sample files are only ever read; all processing is applied to what goes to the TR-8S."""
+import contextlib
 import ctypes
 import json
 import os
@@ -20,6 +21,7 @@ from actions.audition import Auditioning
 from actions.base_kit import BaseKit
 from actions.files import Files
 from actions.flashing import Flashing
+from actions.library_folder import LibraryFolder
 from actions.listening import BUILD, LIBRARY, Listening
 from actions.pads import KEYS, Pads
 from actions.patterns import Patterns
@@ -45,9 +47,11 @@ VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
 
 
 class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKit, Auditioning, SongChecking, Listening,
-          Flashing, Shortcuts):
+          Flashing, Shortcuts, LibraryFolder):
     def __init__(self, root):
         cfg = self.load_settings()
+        if cfg.get('library'):
+            config.use_library(cfg['library'])
         self.root, self.meta, self.dirty = root, {'colors': list(t8k.DEFAULT_COLORS)}, False
         self.slots = [Slot() for _ in t8k.SLOTS]
         self.name = tk.StringVar(value='NEW KIT')
@@ -216,19 +220,22 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         except (OSError, ValueError):
             return {}
 
+    def save_settings(self):
+        library = None if config.KITS_DIR == config.USUAL_KITS_DIR else config.KITS_DIR
+        os.makedirs(os.path.dirname(config.SETTINGS), exist_ok=True)
+        with open(config.SETTINGS + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), output=preview.out.name,
+                           roots=self.browser.roots, hide_hidden=self.browser.hide_hidden.get(),
+                           backups=self.library.backups, view=self.view, library=library), f)
+        os.replace(config.SETTINGS + '.tmp', config.SETTINGS)
+
     def quit(self):
         if self.progress:
             return
         self.end_audition()
         self.stop_songs()
-        try:
-            os.makedirs(os.path.dirname(config.SETTINGS), exist_ok=True)
-            with open(config.SETTINGS, 'w', encoding='utf-8') as f:
-                json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), output=preview.out.name,
-                               roots=self.browser.roots, hide_hidden=self.browser.hide_hidden.get(),
-                               backups=self.library.backups, view=self.view), f)
-        except OSError:
-            pass  # settings are a convenience; never block closing
+        with contextlib.suppress(OSError):  # settings are a convenience; never block closing
+            self.save_settings()
         self.set_midi(None)
         preview.stop()
         self.groove.stop()

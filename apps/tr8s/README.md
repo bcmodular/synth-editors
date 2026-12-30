@@ -295,6 +295,10 @@ On the left the kits, on the right the one you picked and the TR-8S.
 - **Delete…** in **My kits**, or the Delete key, moves the selected kits to the Trash. It asks
   first. Your samples stay, and so does what is on the TR-8S. (Without macOS 15 or later there is no Trash: it says so, and
   the files are deleted for good.)
+- **Library folder…** in **My kits** moves the library, with its songs and drafts, to a folder you pick; normally it is
+  `Documents/TR-8S Kit Loader`. Everything is copied and compared before the old files go. If the folder you pick has a
+  library already, the app offers to use that one instead. On a drive that isn't connected, the library shows as not
+  connected, and nothing can be added until it is back. Don't move the folder in the Finder: the app wouldn't find it.
 - **The TR-8S column** has the slots a kit is in. **(older)** means you have changed the kit since you sent it.
 
 ### The picked kit
@@ -440,7 +444,7 @@ during an upload, delete or optimize.
 | `*.t8k` | A TR-8S kit file, the same format the TR-8S exports. |
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, kit folders), the last TR-8S read, which kits were sent to which slot, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
 | `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite or hidden. |
-| `Documents\TR-8S Kit Loader\` | The kits in the library. Older versions also wrote kit files in `For SD card`, which the app doesn't use any more. Older versions sorted them into groups; the app moves those kits here when it starts. |
+| `Documents\TR-8S Kit Loader\` | The kits in the library. **Library folder…** moves this folder and the ones below. Older versions also wrote kit files in `For SD card`, which the app doesn't use any more. Older versions sorted them into groups; the app moves those kits here when it starts. |
 | `Documents\TR-8S Kit Loader\Drafts\` | Drafts. |
 | `Documents\TR-8S Kit Loader\Songs\` | Copies of the song kits on the TR-8S (`.tr8song`): one file for each version of a kit, with its samples. |
 | `Documents\TR-8S Kit Loader\Kit samples\` | The samples of kits you opened, as WAV files. |
@@ -560,6 +564,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 |---|---|
 | `pads.py`, `patterns.py`, `flashing.py` | The pads on screen; playing patterns; the flash around a pad when it sounds |
 | `trying.py`, `files.py`, `shortcuts.py` | Loading samples, kit folders and Shuffle; opening and saving; the keys |
+| `library_folder.py` | Choosing the library's folder, and moving it there |
 | `sending.py`, `base_kit.py` | Kits to the TR-8S over USB; the kit whose settings new ones start from |
 | `audition.py`, `listening.py` | Hearing kits on the TR-8S in slot 128; whether a kit is heard there or on the computer |
 
@@ -567,7 +572,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 |---|---|
 | `pad_kit.py`, `slot.py` | A kit as the app works on it, whatever it was read from; one pad and its settings |
 | `library.py`, `sounds.py` | The saved index of the kit folders, and memory accounting; what a sample is, from its name, and which pad it suits |
-| `keep.py`, `kit_marks.py`, `sent.py`, `trash.py` | The library's files; tags, favourites and hidden kits; which kits were sent where; the Trash |
+| `keep.py`, `relocate.py`, `kit_marks.py`, `sent.py`, `trash.py` | The library's files; copying them to another folder; tags, favourites and hidden kits; which kits were sent where; the Trash |
 
 | `src/sound/` | Sound on the computer |
 |---|---|

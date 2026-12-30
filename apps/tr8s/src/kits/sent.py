@@ -34,9 +34,12 @@ class Sent:
 
     def moved(self, old, new):
         """A kit's file has another name now."""
+        self.moved_all({old: new})
+
+    def moved_all(self, paths):
+        """paths: {old: new}"""
         for kit in self.slots.values():
-            if kit['path'] == old:
-                kit['path'] = new
+            kit['path'] = paths.get(kit['path'], kit['path'])
         self.save()
 
     def forget(self, paths):
@@ -55,11 +58,12 @@ class Sent:
             return None
 
     def there(self, state):
-        """{kit slot: (path, is it the version of now?)} of the kits that are still where they were sent, by what the last
-        read (state) says."""
+        """{kit slot: (path, is it the version of now?)} of the kits that are still where they were sent, by what the
+        last read (state) says. Without those whose file is not there now."""
         out = {}
         for k in (state or {}).get('kits', []):
             was = self.slots.get(k['id'])
-            if was and (was['name'], was['tones']) == (k['name'], k['tones']):
+            same = was and (was['name'], was['tones']) == (k['name'], k['tones'])
+            if same and os.path.exists(was['path']):
                 out[k['id']] = was['path'], was['mark'] == self.mark(was['path'])
         return out

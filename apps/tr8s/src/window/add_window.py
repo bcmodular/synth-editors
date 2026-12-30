@@ -16,6 +16,9 @@ def add_kit(app, kit):
     if kit.empty():
         messagebox.showinfo(APP, 'The pads are empty: put a kit on them first.')
         return False
+    if not config.library_there():
+        messagebox.showinfo(APP, f'The library folder is not connected: {config.KITS_DIR}')
+        return False
     kept = AddWindow(app, kit).ask()
     if not kept or not may_replace(kit, kept):
         return False

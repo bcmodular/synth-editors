@@ -154,7 +154,7 @@ class Pads:
         elif act == 'edit':
             self.edit(i)
         elif act == 'shuffle':
-            self.shuffle([i])
+            self.shuffle(i)
         elif act:
             self.toggle(i, act)
         elif 'head' in tags:

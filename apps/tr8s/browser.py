@@ -5,7 +5,7 @@ import queue
 import threading
 import tkinter as tk
 from collections import Counter
-from tkinter import filedialog, messagebox
+from tkinter import filedialog, messagebox, ttk
 
 from tkinterdnd2 import DND_FILES
 
@@ -14,23 +14,22 @@ import kit_marks
 import library as lib
 import sounds
 from config import APP
-from look import BG, F
+from look import BG, DIM, F, px
 from shortcuts import plain
 from tree_list import TreeList
 from widgets import ask_text, button, ButtonBar, Legend
 
 STAR = '★'
-HIDDEN = '(hidden)'  # the filter for hidden kits
 ALSO = 'd:also'  # the row that says how many hidden kits match the search
 
 
 class Browser(TreeList):
     """Kit folders in the folders they are in on the disk. A click puts a kit on the pads. The row of filters: favourites,
-    the kits with any of the tags that are on, or only the hidden ones. Drop folders here to add them."""
+    and the kits with any of the tags that are on. Hidden kits are left out, or grey. Drop folders here to add them."""
     TITLE = 'KIT FOLDERS'
     KIT = 'kit:'  # tree id prefix of a kit: its folder
 
-    def __init__(self, parent, app, roots):
+    def __init__(self, parent, app, roots, hide_hidden=True):
         super().__init__(parent, app)
         # a folder that is not there now (a drive not plugged in) stays in the list; older versions had single files too
         self.roots = [r for r in map(os.path.normpath, roots) if not r.lower().endswith(lib.EXTS)]
@@ -38,7 +37,8 @@ class Browser(TreeList):
         self.scan, self.scanning, self.read = 0, threading.Lock(), 0  # number of the latest scan; files it has read
         self.away, self.pooled = None, None  # away: folders that were not there at the last scan
         self.marked = {}  # {kit folder: Marks} given since the last scan began: it may have read the ones before
-        self.tags, self.favourites, self.hidden = set(), False, False  # the filters that are on; hidden is on alone
+        self.tags, self.favourites = set(), False  # the filters that are on
+        self.hide_hidden = tk.BooleanVar(value=hide_hidden)  # off: they are in the list, in grey
         button(self.head, '+ Folder', self.add).pack(side='right')
         button(self.head, '− Remove', self.remove).pack(side='right', padx=4)
         self.bar = ButtonBar(self, BG)
@@ -46,11 +46,14 @@ class Browser(TreeList):
         self.bar.add(f'{STAR} Favourite', self.toggle_favourite, key='favourite')
         self.bar.add('Hide', self.toggle_hidden, key='hide')
         self.bar.add('Tags ▾', self.menu, key='tags')
+        self.hide_box = ttk.Checkbutton(self.bar, variable=self.hide_hidden, command=self.refill, takefocus=False)
+        self.bar.add(widget=self.hide_box, key='hidden', gap=px(12))
         Legend(self, BG, font='small',
                text='Click = put the kit on the pads and hear it · Favourite (F), Hide (H) and Tags are for the selected kits '
                     '(⌘-click or ⇧-click for more than one), also with a right-click · drop folders here to add them'
                ).pack(side='bottom', fill='x', pady=(4, 8))
         self.add_tree('Kit')
+        self.tree.tag_configure('hidden', foreground=DIM)
         self.tree.bind('<Double-1>', lambda e: self.load())
         self.tree.bind('<Return>', lambda e: self.load())
         for keys, act in (('hH', self.toggle_hidden), ('fF', self.toggle_favourite)):
@@ -126,37 +129,44 @@ class Browser(TreeList):
     # ---- the list ----
 
     def chips_fill(self):
-        """All, favourites, each tag and the hidden kits, with how many there are."""
-        kits = [k for k in self.lib.kits if not k.marks.hidden]
+        """All, favourites and each tag, with how many there are."""
+        kits = [k for k in self.lib.kits if self.may_show(k)]
         counts = Counter(t for k in kits for t in k.marks.tags)
         self.tags &= {*counts}
         self.fill_chips([(None, f'All {len(kits)}'), (STAR, f'{STAR} {sum(k.marks.favourite for k in kits)}'),
-                         *((t, f'{t} {counts[t]}') for t in self.all_tags() if counts[t]),
-                         (HIDDEN, f'Hidden {len(self.lib.kits) - len(kits)}')])
+                         *((t, f'{t} {counts[t]}') for t in self.all_tags() if counts[t])])
+        self.hide_box.config(text=f'Hide hidden ({sum(k.marks.hidden for k in self.lib.kits)})')
+        self.bar.drawn = None  # the box has another width
+        self.bar.lay()
 
     def all_tags(self):
         return sorted({t for k in self.lib.kits for t in k.marks.tags}, key=str.lower)
 
     def lit(self):
-        return {HIDDEN} if self.hidden else {*self.tags, *([STAR] if self.favourites else [])} or {None}
+        return {*self.tags, *([STAR] if self.favourites else [])} or {None}
 
     def pick(self, t):
-        """Turn a filter on or off; All turns off all of them, and so does the one for hidden kits."""
-        self.hidden = t == HIDDEN and not self.hidden
-        if t in (None, HIDDEN):
+        """Turn a filter on or off; All turns off all of them."""
+        if t is None:
             self.tags, self.favourites = set(), False
         elif t == STAR:
             self.favourites = not self.favourites
         else:
             self.tags ^= {t}
+        self.refill()
+
+    def refill(self):
         self.chips_fill()
         self.fill()
 
     def narrowed(self):
-        return super().narrowed() or bool(self.tags) or self.favourites or self.hidden
+        return super().narrowed() or bool(self.tags) or self.favourites
+
+    def may_show(self, kit):
+        return not (kit.marks.hidden and self.hide_hidden.get())
 
     def is_listed(self, kit, words):
-        return kit.marks.hidden == self.hidden and self.passes(kit.marks) and self.found(kit, words)
+        return self.may_show(kit) and self.passes(kit.marks) and self.found(kit, words)
 
     def passes(self, marks):
         """Do the filters for favourites and tags leave a kit with these Marks?"""
@@ -178,7 +188,7 @@ class Browser(TreeList):
         """The kits in the folders they are in on the disk: those often say more about a kit than its name."""
         for k in self.listed():
             parent = self.folder(k.root, os.path.dirname(k.inside), self.narrowed())
-            self.tree.insert(parent, 'end', iid=f'{self.KIT}{k.path}', text=self.text(k))
+            self.tree.insert(parent, 'end', iid=f'{self.KIT}{k.path}', **self.look(k))
         self.add_notes(words)
 
     def add_notes(self, words):
@@ -187,7 +197,7 @@ class Browser(TreeList):
             self.add_empty_roots()
         elif not self.tree.get_children():
             self.tree.insert('', 'end', iid='d:none', text='No matching kits')
-        also = 0 if self.hidden or not words else sum(k.marks.hidden and self.found(k, words) for k in self.lib.kits)
+        also = sum(not self.may_show(k) and self.found(k, words) for k in self.lib.kits) if words else 0
         if also:
             self.tree.insert('', 'end', iid=ALSO, text=f'{also} hidden kit{"s" if also > 1 else ""} also match'
                                                        f'{"" if also > 1 else "es"}')
@@ -204,9 +214,11 @@ class Browser(TreeList):
         return os.path.basename(root) + ('  (not connected)' if root in (self.away or ()) else note)
 
     @staticmethod
-    def text(kit):
+    def look(kit):
+        """The text of a kit's row, and its color."""
         tags = f'  ·  {", ".join(kit.marks.tags)}' if kit.marks.tags else ''
-        return f'{STAR + " " if kit.marks.favourite else ""}{kit.name}  ({len(kit.files)}){tags}'
+        star = f'{STAR} ' if kit.marks.favourite else ''
+        return dict(text=f'{star}{kit.name}  ({len(kit.files)}){tags}', tags=('hidden',) if kit.marks.hidden else ())
 
     def folder(self, root, rel, open_all):
         iid = f'd:{root}|{rel}'
@@ -230,9 +242,9 @@ class Browser(TreeList):
             self.open_only(i)
 
     def pool(self):
-        """{type: paths} of the single hits in the listed kits, for Shuffle."""
+        """{type: paths} of the single hits in the listed kits, for Shuffle: never of hidden ones."""
         if self.pooled is None:
-            self.pooled, folders = {}, {k.path for k in self.listed()}
+            self.pooled, folders = {}, {k.path for k in self.listed() if not k.marks.hidden}
             for it in self.lib.items:
                 if os.path.dirname(it.path) in folders and self.is_hit(it):
                     self.pooled.setdefault(it.type, []).append(it.path)
@@ -262,15 +274,20 @@ class Browser(TreeList):
         for key in ('favourite', 'hide', 'tags'):
             self.bar.enable(key, bool(kits))
         self.bar.light('favourite', bool(kits) and all(k.marks.favourite for k in kits))
-        self.bar.say('hide', 'Unhide' if self.hidden else 'Hide')
+        self.bar.say('hide', 'Unhide' if self.all_hidden() else 'Hide')
 
     def toggle_favourite(self):
         on = not all(k.marks.favourite for k in self.selected())
         self.mark(lambda m: m.starred(on))
 
+    def all_hidden(self):
+        kits = self.selected()
+        return bool(kits) and all(k.marks.hidden for k in kits)
+
     def toggle_hidden(self):
-        """Hide the selected kits, or in the list of hidden ones, show them again."""
-        self.mark(lambda m: m.hide(not self.hidden))
+        """Hide the selected kits, or if they all are, bring them back."""
+        on = not self.all_hidden()
+        self.mark(lambda m: m.hide(on))
 
     def toggle_tag(self, tag):
         """Give the selected kits this tag, or if they all have it, take it off."""
@@ -304,7 +321,7 @@ class Browser(TreeList):
         words, self.pooled = self.words(), None
         gone = [k for k in self.selected() if not self.is_listed(k, words)]
         for k in self.selected():
-            self.tree.item(f'{self.KIT}{k.path}', text=self.text(k))
+            self.tree.item(f'{self.KIT}{k.path}', **self.look(k))
         if gone:
             self.take_off([f'{self.KIT}{k.path}' for k in gone])
             self.add_notes(words)
@@ -345,7 +362,7 @@ class Browser(TreeList):
             return
         menu, self.ticks = tk.Menu(self, tearoff=0, font=F['base']), []
         rows = [(f'{STAR} Favourite', all(k.marks.favourite for k in kits), self.toggle_favourite),
-                ('Hidden', self.hidden, self.toggle_hidden)]
+                ('Hidden', self.all_hidden(), self.toggle_hidden)]
         rows += [(t, all(t in k.marks.tags for k in kits), lambda t=t: self.toggle_tag(t)) for t in self.all_tags()]
         for text, on, act in rows:
             self.ticks.append(tk.BooleanVar(value=on))  # kept: a menu does not keep its variables

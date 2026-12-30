@@ -585,7 +585,7 @@ marks_file = lambda kit: os.path.join(kit.path, kit_marks.FILE)
 select = lambda *kits: (b.tree.selection_set([b.KIT + k.path for k in kits]), b.show_marks())
 select()
 assert b.bar.dead == {'favourite', 'hide', 'tags'}
-assert chips() == ['All 2', '★ 0', 'Hidden 0']  # no tags but the user's own
+assert chips() == ['All 2', '★ 0'] and b.hide_box.cget('text') == 'Hide hidden (0)'  # no tags but the user's own
 select(dirt, hard_kit)
 b.toggle_tag('Clean')
 select(dirt)
@@ -599,7 +599,7 @@ browser.ask_text = lambda *a: 'lo fi'  # the same one
 b.new_tag()
 browser.ask_text = lambda *a: None
 b.new_tag()
-assert chips() == ['All 2', '★ 1', 'Clean 2', 'Lo Fi 1', 'Hidden 0']
+assert chips() == ['All 2', '★ 1', 'Clean 2', 'Lo Fi 1']
 b.rescan()  # read back from the folders
 assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True, False) and b.lib.kits[1].marks == (('Clean',), False, False)
 b.pick('Clean')
@@ -645,16 +645,10 @@ def check_hiding():
     b.load = lambda: loaded.append(1)
     b.shown = (b.KIT + dirt.path,)  # so this is not a click, which would load it
     select(dirt)
-    b.toggle_favourite()
-    quiet.press(b.tree, '<Command-Key-h>' if config.MAC else '<Control-Key-h>')  # \u2318H is not for the kit
-    quiet.press(b.tree, '<Key-f>')
-    assert not b.lib.kits[0].marks.favourite
-    quiet.press(b.tree, '<Key-F>')
-    assert b.lib.kits[0].marks.favourite and not b.lib.kits[0].marks.hidden
-    quiet.press(b.tree, '<Key-h>')
+    check_list_keys()
     assert shown() == ['Hard Kit'] and b.tree.selection() == (b.KIT + hard_kit.path,)
     assert json.load(open(marks_file(dirt))) == dict(hidden=True)  # no longer a favourite
-    assert chips() == ['All 1', '★ 0', 'Hidden 1']
+    assert chips() == ['All 1', '★ 0'] and b.hide_box.cget('text') == 'Hide hidden (1)'
     b.toggle_hidden()  # the last one: the folder says so, also when the list is filled again
     said = [b.tree.item(i, 'text') for i in b.tree.get_children()]
     b.fill()
@@ -669,6 +663,17 @@ def check_hiding():
     b.load = load
 
 
+def check_list_keys():
+    # F and H for the selected kit
+    b.toggle_favourite()
+    quiet.press(b.tree, '<Command-Key-h>' if config.MAC else '<Control-Key-h>')  # \u2318H is not for the kit
+    quiet.press(b.tree, '<Key-f>')
+    assert not b.lib.kits[0].marks.favourite
+    quiet.press(b.tree, '<Key-F>')
+    assert b.lib.kits[0].marks.favourite and not b.lib.kits[0].marks.hidden
+    quiet.press(b.tree, '<Key-h>')
+
+
 def check_hidden_found():
     # Search says that hidden kits match, and does not list them
     for words, note in (('kit', '2 hidden kits also match'), ('dirt', '1 hidden kit also matches')):
@@ -679,26 +684,45 @@ def check_hidden_found():
     b.fill()
 
 
+def grey():
+    return [row for row in b.kit_rows() if 'hidden' in b.tree.item(row, 'tags')]
+
+
 def check_unhiding():
-    # the filter for hidden kits is on alone; Unhide brings a kit back
-    b.pick('Clean')
-    b.pick(browser.HIDDEN)
-    assert shown() == ['Dirt Kit', 'Hard Kit'] and b.chips.lit == {browser.HIDDEN} and not b.tags
+    # with the box off the hidden kits are in the list, in grey, but not for Shuffle; H brings one back, also for a new list
+    b.hide_box.invoke()
+    assert len(grey()) == 2 and shown() == ['Dirt Kit', 'Hard Kit'] and chips()[0] == 'All 2' and not b.pool()
     select(dirt)
-    assert [it['text'] for it in b.bar.items if it['key'] == 'hide'] == ['Unhide']
-    b.toggle_hidden()
-    assert shown() == ['Hard Kit'] and not os.path.exists(marks_file(dirt)) and b.selected() == [b.lib.kits[1]]
+    hide_text = lambda: next(it['text'] for it in b.bar.items if it['key'] == 'hide')
+    assert hide_text() == 'Unhide'
+    quiet.press(b.tree, '<Key-h>')
+    assert hide_text() == 'Hide' and len(grey()) == 1 and not os.path.exists(marks_file(dirt)) and b.pool()
+    assert b.selected() == [b.lib.kits[0]]  # it stays where it is
+    check_hiding_both()
+    select(hard_kit)
     check_starring()
+
+
+def check_hiding_both():
+    select(dirt, hard_kit)  # one of them is hidden: hide both
+    b.toggle_hidden()
+    assert len(grey()) == 2 and shown() == ['Dirt Kit', 'Hard Kit']
+    select(dirt)
+    b.toggle_hidden()
+    b.hide_box.invoke()
+    assert shown() == ['Dirt Kit'] and not grey()
+    b.hide_box.invoke()
 
 
 def check_starring():
     # marking a hidden kit as a favourite brings it back too
     b.toggle_favourite()
     b.pick(browser.STAR)
-    assert shown() == ['Hard Kit'] and not b.hidden and json.load(open(marks_file(hard_kit))) == dict(favourite=True)
+    assert shown() == ['Hard Kit'] and json.load(open(marks_file(hard_kit))) == dict(favourite=True)
     select(hard_kit)
     b.toggle_favourite()
     b.pick(None)
+    b.hide_box.invoke()
     assert shown() == ['Dirt Kit', 'Hard Kit'] and b.bar.items[1]['text'] == 'Hide'
     select()
 
@@ -795,34 +819,28 @@ ui.load_kit(lib.KitFolder(os.path.dirname(three[0]), tmp, 'Trio', 'Trio', three)
 names = lambda: {t8k.SLOTS[i]: s.name for i, s in enumerate(ui.slots) if s.audio is not None}
 assert names() == dict(BD='BD 1', SD='SD 1', HC='SD 2', CH='CH 1', LT='Tom Lo 1', HT='Tom Hi 1', MT='Tom Lo 2'), names()
 ui.slots[0].mono = True
-steps = [(ui.shuffle([0]), ui.slots[0].name)[1] for _ in range(4)]
+steps = [(ui.shuffle(0), ui.slots[0].name)[1] for _ in range(4)]
 assert steps == ['BD 2', 'BD 3', 'BD 1', 'BD 2'] and ui.slots[0].mono  # one pad steps through all of them
 was = names()
-ui.shuffle([1])  # its only other snare is on the clap pad
+ui.shuffle(1)  # its only other snare is on the clap pad
 assert names() == was and 'no other snare' in said[-1] and 'Keep to kit' in said[-1]
-ui.shuffle([t8k.SLOTS.index('HT')])
+ui.shuffle(t8k.SLOTS.index('HT'))
 assert names() == was  # the kit has no other high tom
 assert [p for p, x in zip(t8k.SLOTS, ui.pads) if x['spare']] == ['BD']  # the only one with something left to offer
 ui.toggle_keep()
 assert all(x['spare'] for x in ui.pads)
 ui.toggle_keep()
 ui.kit = ui.kit + [wav('Trio', 'Rim 1.wav')]  # a similar sound when there is no other of the type, and back again
-ui.shuffle([1])
+ui.shuffle(1)
 assert ui.slots[1].name == 'Rim 1'
-ui.shuffle([1])
+ui.shuffle(1)
 assert ui.slots[1].name == 'SD 1'
-steps = len(ui.history)
-for _ in range(10):
-    ui.shuffle(range(11))
-    now = names()
-    assert len(set(now.values())) == len(now) >= 7 and now['CH'] == 'CH 1'  # lone sounds stay, nothing twice
-assert len(ui.history) == steps + 10
-for _ in range(steps + 10):
+while ui.history:
     ui.back()
 assert ui.slots[2].name == 'mine' and ui.kit is None
 # no kit: the folder the pad's own sample is in
 ui.slots[0].set('BD 1', dsp.load_audio(three[0]), src=three[0])
-ui.shuffle([0])
+ui.shuffle(0)
 assert ui.slots[0].name == 'BD 2'
 ui.toggle_keep()
 assert 'keep' not in ui.build_bar.lit
@@ -833,7 +851,7 @@ ui.slots[0].mono = ui.slots[0].fit = True
 seen = set()
 for _ in range(40):
     was = ui.slots[0].src
-    ui.shuffle([0])
+    ui.shuffle(0)
     s = ui.slots[0]
     assert s.type == 'Kick' and s.src != was and s.mono and s.fit and not s.lo
     seen.add(os.path.basename(s.src))
@@ -841,27 +859,26 @@ assert seen == {'BD A.wav', 'BD B.wav', 'BD 1.wav', 'BD 2.wav', 'BD 3.wav', 'BD 
 b.q.set('dirt kit')  # only from the kits that Search leaves
 b.fill()
 for _ in range(10):
-    ui.shuffle([0])
+    ui.shuffle(0)
     assert ui.slots[0].name in ('BD A', 'BD B')
 b.q.set('')
 b.fill()
-ui.slots[1].clear()
-ui.slots[1].rom = t8k.USER_TONE
-ui.shuffle(range(11))
-assert ui.slots[1].rom == t8k.USER_TONE and ui.slots[1].audio is None  # a sound of the TR-8S is left alone
+for i in (2, 3, 4):
+    ui.shuffle(i)
 assert [ui.slots[i].name for i in (2, 3, 4)] == ['Tom Lo A', 'Tom Mid A', 'Tom Hi A']  # low, mid and high stay apart
 ui.back()
-assert ui.slots[1].rom == t8k.USER_TONE and ui.slots[3].audio is None
+ui.back()
+assert ui.slots[3].audio is None and ui.slots[2].name == 'Tom Lo A'
 b.q.set('dirt kit')  # two kicks, both on a pad: none is offered twice
 b.fill()
 for k_, n_ in ((0, 0), (1, 1)):
     ui.slots[k_].set(KIT[n_], dsp.load_audio(one_kit[n_]), src=one_kit[n_])
-ui.shuffle([0])
+ui.shuffle(0)
 assert ui.slots[0].src == one_kit[0] and 'kits in the list' in said[-1]
 b.q.set('nothing like this')
 b.fill()
 before = ui.slots[0].src
-ui.shuffle([0])
+ui.shuffle(0)
 assert ui.slots[0].src == before
 b.q.set('')
 b.fill()
@@ -1104,9 +1121,9 @@ def check_files():
     ui.load_kit(mars)
     assert ui.slots[0].mono and ui.slots[0].channels() == 1 and not ui.slots[1].mono  # stereo files start as mono
     ui.slots[0].mono = False
-    ui.shuffle([0])
-    ui.shuffle([0])
-    ui.shuffle([0])
+    ui.shuffle(0)
+    ui.shuffle(0)
+    ui.shuffle(0)
     assert ui.slots[0].name == 'BD 1' and ui.slots[0].mono  # by way of mono files, so there was no choice of stereo to keep
     on_pads = [s.src for s in ui.slots if s.audio is not None]
     assert len(add_window.spare_files(ui.on_pads())) == len(folder) - len(on_pads) > 0
@@ -1150,7 +1167,7 @@ def check_again(kept, project):
     ui.dirty = False
     check_picked(project)
     assert ui.kept == kept and ui.kit == folder and not ui.dirty and kept_text() == 'In the library'
-    ui.shuffle([0])
+    ui.shuffle(0)
     assert ui.slots[0].name == 'BD 2' and kept_text() == 'In the library, changed since'
     fields.clear()
     messagebox.askyesno = lambda *a, **k: said.append(a[1]) or False
@@ -1285,30 +1302,30 @@ def check_tags(project):
 
 
 def check_shortcuts():
-    # S, Back, Search and the views by key; not while typing, in another window or with ⌘ held where that means something else
+    # Back, Search and the views by key; not while typing, or in another window
     did, held = [], 'Command' if config.MAC else 'Control'
-    ui.shuffle_all, ui.back = lambda: did.append('shuffle'), lambda: did.append('back')
+    ui.back = lambda: did.append('back')
     ui.add_shortcuts()
     ui.show_view(app.BUILD)
     for widget in (b.tree, b.search_box):
-        quiet.press(widget, '<Key-s>', f'<{held}-Key-s>', f'<{held}-Key-z>')
-    assert did == ['shuffle', 'back']
+        quiet.press(widget, f'<{held}-Key-z>')
+    assert did == ['back']
     other = device.tk.Toplevel(root)
-    quiet.press(other, '<Key-s>')
+    quiet.press(other, f'<{held}-Key-z>')
     other.destroy()
     b.q.set('')
     quiet.press(b.tree, f'<{held}-Key-2>')
     assert ui.view == app.LIBRARY and ui.list_shown() is ui.library
-    quiet.press(ui.library.tree, '<Key-s>')
+    quiet.press(ui.library.tree, f'<{held}-Key-z>')
     quiet.press(ui.library.tree, f'<{held}-Key-1>')
-    assert ui.view == app.BUILD and did == ['shuffle', 'back']
+    assert ui.view == app.BUILD and did == ['back']
     focused = []
     b.search_box.focus_set = lambda: focused.append('search')
     quiet.press(b.tree, f'<{held}-Key-f>')
     b.tree.focus_set = lambda: focused.append('list')
     quiet.press(b.search_box, '<Return>')
     assert focused == ['search', 'list']
-    del b.search_box.focus_set, b.tree.focus_set, ui.shuffle_all, ui.back
+    del b.search_box.focus_set, b.tree.focus_set, ui.back
     ui.add_shortcuts()
 
 
@@ -1318,7 +1335,7 @@ def check_closing():
     destroy, root.destroy = root.destroy, lambda: closed.append(json.load(open(config.SETTINGS)))
     ui.quit()
     root.destroy, ui.dirty = destroy, was
-    assert closed and not {'bank', 'audition_slot'} & set(closed[0])
+    assert closed and not {'bank', 'audition_slot'} & set(closed[0]) and closed[0]['hide_hidden'] is True
 
 
 def check_leaving_groups():

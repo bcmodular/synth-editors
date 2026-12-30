@@ -75,7 +75,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
         self.add_top()
         self.frames = {view: ttk.Frame(root) for view in VIEWS}
         self.add_library(self.frames[LIBRARY], cfg.get('backups', []))
-        self.add_build(self.frames[BUILD], cfg.get('roots', []))
+        self.add_build(self.frames[BUILD], cfg.get('roots', []), cfg.get('hide_hidden', True))
         self.light_size()
         self.show_view(LIBRARY if cfg.get('view') == LIBRARY else BUILD)
         self.refresh()
@@ -238,7 +238,8 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
             with open(config.SETTINGS, 'w', encoding='utf-8') as f:
                 json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), sd_dir=self.sd_dir.get(),
                                save_wavs=self.save_wavs, output=preview.out.name, keep_to_kit=self.keep_to_kit,
-                               roots=self.browser.roots, backups=self.library.backups, view=self.view), f)
+                               roots=self.browser.roots, hide_hidden=self.browser.hide_hidden.get(),
+                               backups=self.library.backups, view=self.view), f)
         except OSError:
             pass  # settings are a convenience; never block closing
         self.set_midi(None)

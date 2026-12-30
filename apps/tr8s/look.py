@@ -55,6 +55,8 @@ def theme(root, zoom=1.0):
                 darkcolor=BG, insertcolor=TEXT, font=F['base'])
     s.configure('TEntry', padding=3)
     s.configure('Dim.TLabel', foreground=DIM)
+    s.configure('TCheckbutton', indicatorbackground=FIELD, indicatorforeground=ACCENT, indicatorsize=px(12 * zoom))
+    s.map('TCheckbutton', background=[('active', BG)], indicatorbackground=[('active', FIELD)])
     s.configure('Treeview', background=PANEL, fieldbackground=PANEL, foreground=TEXT, rowheight=px(22 * zoom),
                 indent=px(13 * zoom),
                 borderwidth=0)

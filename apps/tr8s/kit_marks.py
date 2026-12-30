@@ -9,7 +9,7 @@ FILE = 'tr8s-kit.json'  # not a hidden file: those are easily lost in copying an
 class Marks(NamedTuple):
     tags: tuple = ()
     favourite: bool = False
-    hidden: bool = False  # left out of the list; never a favourite too
+    hidden: bool = False  # left out of the list, or grey; never a favourite too
 
     def starred(self, on):
         return self._replace(favourite=on, hidden=self.hidden and not on)

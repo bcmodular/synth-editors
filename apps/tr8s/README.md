@@ -159,7 +159,7 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
 | **Load folder…** | Loads the samples in a folder onto the free pads that suit them: kicks on BD, snares on SD, and so on. |
 | **Save draft…** | Saves the kit to go on with later. The library doesn't list drafts. |
 | **Kit name** | Up to 16 characters, shown on the TR-8S display. |
-| **Shuffle all**, **Keep to kit**, **← Back** | See [Trying kits](#trying-kits-kit-folders-shuffle-back). |
+| **Keep to kit**, **← Back** | See [Trying kits](#trying-kits-kit-folders-shuffle-back). |
 | **Add to library…** | Puts a finished copy of the kit in the [library](#adding-a-kit-to-the-library). |
 
 ### Kit folders
@@ -174,9 +174,9 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   A tag that no kit has is gone. A kit you add to the library takes the tags of its folder along.
 - **★ Favourite**, or the **F** key, marks the selected kits, or unmarks them if they all are.
 - **Hide**, or the **H** key, takes the selected kits off the list, for kits you don't expect to use. The next kit is selected
-  then, but not put on the pads. Nothing is deleted, and Shuffle leaves their samples out. **Hidden** in the row of filters
-  lists them: select one there and press **Unhide**. Search says how many hidden kits match. A kit is a favourite or
-  hidden, not both.
+  then, but not put on the pads. Nothing is deleted, and Shuffle leaves their samples out. Untick **Hide hidden** to see them
+  in grey: select one and press **Unhide**, or **H** again. While they are off the list, Search says how many of them match.
+  A kit is a favourite or hidden, not both.
 - **The row of filters** has **★** and every tag, with how many kits have them. With several tags on, you see the kits that
   have any of them; with ★ as well, only the favourites among those. **All** turns the filters off.
 - Tags, favourites and what is hidden are saved in `tr8s-kit.json` in the kit's own folder, so they go along when you copy or move it. It is
@@ -231,11 +231,11 @@ Start a pattern, then:
 
 - **Click a kit folder**, or move through them with the arrow keys.
 - **Shuffle** on a pad swaps its sample for another of the same type from the same kit folder, stepping through the ones
-  not on a pad yet; low toms stay low where the names say so. **Shuffle all** does it for every pad, at random, and
-  fills empty ones. Where the kit has no spare one of the
+  not on a pad yet; low toms stay low where the names say so. On an empty pad
+  it finds one for that instrument. Where the kit has no spare one of the
   same type, a similar one takes its place (clap and snare, rim and percussion, crash and ride), and with none of those
   either the sound stays and the pad's Shuffle is grey. Without a kit folder, a pad's samples come
-  from the folder its own sample is in. Pads set to a sound of the TR-8S are left alone.
+  from the folder its own sample is in.
 - **Keep to kit** off makes Shuffle pick at random from all the kits in the list instead: search or filter there to shuffle
   only from those. Either way it never offers a sample that is already on a pad.
 - **← Back** undoes the last kit folder, Shuffle, sample load or ✕, up to 100 steps. Changes made with Edit, Mono, 22.05 kHz
@@ -484,8 +484,7 @@ Nothing is sent anywhere except to your TR-8S over USB. The app never connects t
 | Mouse wheel over the pads | Scroll the pads |
 | Kit folder: click / ⌘-click, ⇧-click / right-click | Put it on the pads / select several / tags, favourite and hide |
 | Kit folder: F | Mark the selected kits as favourites, or unmark them if they all are |
-| Kit folder: H | Hide the selected kits, or in the list of hidden ones, show them again |
-| S (in Build) | Shuffle all |
+| Kit folder: H | Hide the selected kits, or bring them back if they all are |
 | ⌘Z (in Build) | Back: undo the last kit folder, Shuffle, sample load or ✕ |
 | ⌘F | Search in the list; Enter goes from there to the list |
 | ⌘1 / ⌘2 | Build / Library (on Windows, all of these are with Ctrl) |

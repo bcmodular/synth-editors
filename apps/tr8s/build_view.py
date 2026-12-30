@@ -15,11 +15,11 @@ from widgets import ButtonBar, Legend
 
 
 class BuildView:
-    def add_build(self, parent, roots):
+    def add_build(self, parent, roots, hide_hidden):
         self.add_build_bar(parent)
         panes = tk.PanedWindow(parent, orient='horizontal', bg=LINE, sashwidth=5, bd=0)
         panes.pack(fill='both', expand=True, padx=(10, 0))
-        self.browser = Browser(panes, self, roots)
+        self.browser = Browser(panes, self, roots, hide_hidden)
         kit = ttk.Frame(panes)
         self.samples_list = KitSamples(panes, self)
         panes.add(self.browser, minsize=240, width=320)
@@ -42,8 +42,7 @@ class BuildView:
             bar.add(text, act)
         bar.add('Kit name', gap=px(14))
         bar.add(widget=ttk.Entry(bar, font=F['base'], textvariable=self.name, width=18))
-        bar.add('Shuffle all', self.shuffle_all, gap=px(14))
-        bar.add('Keep to kit', self.toggle_keep, key='keep')
+        bar.add('Keep to kit', self.toggle_keep, key='keep', gap=px(14))
         bar.add('← Back', self.back)
         bar.add('Add to library…', self.add_to_library, key='add', gap=px(14))
         bar.add('', key='kept', fg=DIM)

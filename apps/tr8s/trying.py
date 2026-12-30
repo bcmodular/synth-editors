@@ -125,33 +125,16 @@ class Trying:
         """What is on the pads, to compare."""
         return [(s.src, s.rom, s.params()) for s in slots]
 
-    def shuffle_all(self):
-        self.shuffle(range(len(self.slots)))
-
-    def shuffle(self, pads):
-        """Give these pads another sample of the same type: from the kit they came from, or with Keep to kit off, from
-        the kits in the list. An empty pad gets its own type; with several pads, ones that play a sound of
-        the TR-8S are left alone. Several pads change at random; one pad steps through what there is."""
-        pads, was = list(pads), self.state()
-        single = len(pads) == 1
-        if not single:
-            pads = [i for i in pads if self.slots[i].rom is None]
-        none = [kind for i in pads if (kind := self.swap(i, single))]
-        if len(none) < len(pads):
-            self.remember(was)
-            self.refresh()
-            if single:
-                self.hear(pads[0])
-        elif none:
-            self.none_left(', '.join(dict.fromkeys(none)).lower())
-
-    def swap(self, i, step):
-        """Give pad i another sample, at once: the next pad must not take the same one. Returns the type there was no
-        other sample of, or None."""
-        new, kind = self.another(i, step)
+    def shuffle(self, i):
+        """Give pad i another sample of its type: the next one of the kit it came from, or with Keep to kit off, one from the
+        kits in the list. An empty pad gets the type it is for."""
+        new, kind = self.another(i)
         if not new:
-            return kind
+            return self.none_left(kind.lower())
+        self.remember()
         self.slots[i].__dict__.update(new.__dict__)
+        self.refresh()
+        self.hear(i)
 
     def hear(self, i):
         """Select a pad that changed, and play it unless a pattern does."""
@@ -159,27 +142,25 @@ class Trying:
         if not self.groove.playing:
             self.play(i)
 
-    def none_left(self, kinds):
+    def none_left(self, kind):
         if self.keep_to_kit and self.kit:
-            text = f'This kit has no other {kinds} to swap in.\n\nTurn off "Keep to kit" to shuffle from the kits in the list.'
+            text = f'This kit has no other {kind} to swap in.\n\nTurn off "Keep to kit" to shuffle from the kits in the list.'
         elif not self.browser.lib.kits:
             text = 'Shuffle needs kits: add a folder with drum kits first (+ Folder).'
         else:
-            text = f'No other {kinds} sample could be loaded from the kits in the list.'
+            text = f'No other {kind} sample could be loaded from the kits in the list.'
         messagebox.showinfo(APP, text)
 
-    def another(self, i, step):
+    def another(self, i):
         """(a slot with another sample for pad i, or None; its type). Keeps the pad's 22.05 kHz, Fit and,
         if its own sample is in stereo, its choice of Mono."""
         near, kind = self.near(i), self.kind(i)
         if near is None:
             kind = kind if kind != 'Other' else sounds.PAD_TYPES[t8k.SLOTS[i]]
             near = self.from_library(i, kind)
-        elif step:  # on from the one it has, so that every one comes by
+        else:  # on from the one it has, so that every one comes by
             src = self.slots[i].src or ''
             near.sort(key=lambda p: (p <= src, p))
-        else:
-            random.shuffle(near)
         return self.first_good(near[:5], self.slots[i]), kind
 
     def kind(self, i):

@@ -12,7 +12,6 @@ from tkinterdnd2 import DND_FILES
 import config
 import kit_marks
 import library as lib
-import sounds
 from config import APP
 from look import BG, DIM, F, px
 from shortcuts import plain
@@ -35,7 +34,7 @@ class Browser(TreeList):
         self.roots = [r for r in map(os.path.normpath, roots) if not r.lower().endswith(lib.EXTS)]
         self.lib, self.index = lib.Library(), lib.Index(config.LIBRARY)
         self.scan, self.scanning, self.read = 0, threading.Lock(), 0  # number of the latest scan; files it has read
-        self.away, self.pooled = None, None  # away: folders that were not there at the last scan
+        self.away = None  # folders that were not there at the last scan
         self.marked = {}  # {kit folder: Marks} given since the last scan began: it may have read the ones before
         self.tags, self.favourites = set(), False  # the filters that are on
         self.hide_hidden = tk.BooleanVar(value=hide_hidden)  # off: they are in the list, in grey
@@ -180,10 +179,6 @@ class Browser(TreeList):
         words = self.words()
         return [k for k in self.lib.kits if self.is_listed(k, words)]
 
-    def fill(self):
-        self.pooled = None
-        super().fill()
-
     def add_rows(self, words):
         """The kits in the folders they are in on the disk: those often say more about a kit than its name."""
         for k in self.listed():
@@ -240,19 +235,6 @@ class Browser(TreeList):
             if len(self.tree.get_children(folder)) == 1:
                 self.tree.item(i, open=True)
             self.open_only(i)
-
-    def pool(self):
-        """{type: paths} of the single hits in the listed kits, for Shuffle: never of hidden ones."""
-        if self.pooled is None:
-            self.pooled, folders = {}, {k.path for k in self.listed() if not k.marks.hidden}
-            for it in self.lib.items:
-                if os.path.dirname(it.path) in folders and self.is_hit(it):
-                    self.pooled.setdefault(it.type, []).append(it.path)
-        return self.pooled
-
-    @staticmethod
-    def is_hit(it):
-        return it.secs <= 4 and not sounds.is_loop(os.path.basename(it.path))
 
     # ---- the selected kits ----
 
@@ -318,7 +300,7 @@ class Browser(TreeList):
     def show_marked(self):
         """Only the rows of the selected kits change: the list stays where it is. When they leave it, the next kit is
         selected, but not put on the pads."""
-        words, self.pooled = self.words(), None
+        words = self.words()
         gone = [k for k in self.selected() if not self.is_listed(k, words)]
         for k in self.selected():
             self.tree.item(f'{self.KIT}{k.path}', **self.look(k))

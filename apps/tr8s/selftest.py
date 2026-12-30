@@ -653,7 +653,6 @@ def check_hiding():
     said = [b.tree.item(i, 'text') for i in b.tree.get_children()]
     b.fill()
     assert shown() == [] and said == [b.tree.item(i, 'text') for i in b.tree.get_children()] and 'all hidden' in said[0]
-    assert not b.pool()
     check_hidden_found()
     check_unhiding()
     end = time.time() + 0.2
@@ -689,14 +688,14 @@ def grey():
 
 
 def check_unhiding():
-    # with the box off the hidden kits are in the list, in grey, but not for Shuffle; H brings one back, also for a new list
+    # with the box off the hidden kits are in the list, in grey; H brings one back, also for a new list
     b.hide_box.invoke()
-    assert len(grey()) == 2 and shown() == ['Dirt Kit', 'Hard Kit'] and chips()[0] == 'All 2' and not b.pool()
+    assert len(grey()) == 2 and shown() == ['Dirt Kit', 'Hard Kit'] and chips()[0] == 'All 2'
     select(dirt)
     hide_text = lambda: next(it['text'] for it in b.bar.items if it['key'] == 'hide')
     assert hide_text() == 'Unhide'
     quiet.press(b.tree, '<Key-h>')
-    assert hide_text() == 'Hide' and len(grey()) == 1 and not os.path.exists(marks_file(dirt)) and b.pool()
+    assert hide_text() == 'Hide' and len(grey()) == 1 and not os.path.exists(marks_file(dirt))
     assert b.selected() == [b.lib.kits[0]]  # it stays where it is
     check_hiding_both()
     select(hard_kit)
@@ -811,7 +810,6 @@ def check_dragging(rows_, sample):
 check_samples_list()
 
 # Shuffle keeps to the kit: the kit's own spare sounds of the same type, never one that is on another pad
-assert ui.keep_to_kit and 'keep' in ui.build_bar.lit
 said = []
 messagebox.showinfo = lambda *a, **k: said.append(a[1])
 three = [wav('Trio', f'{n}.wav') for n in ('BD 1', 'BD 2', 'BD 3', 'SD 1', 'SD 2', 'CH 1', 'Tom Lo 1', 'Tom Lo 2', 'Tom Hi 1')]
@@ -823,13 +821,10 @@ steps = [(ui.shuffle(0), ui.slots[0].name)[1] for _ in range(4)]
 assert steps == ['BD 2', 'BD 3', 'BD 1', 'BD 2'] and ui.slots[0].mono  # one pad steps through all of them
 was = names()
 ui.shuffle(1)  # its only other snare is on the clap pad
-assert names() == was and 'no other snare' in said[-1] and 'Keep to kit' in said[-1]
+assert names() == was and 'No other snare' in said[-1]
 ui.shuffle(t8k.SLOTS.index('HT'))
 assert names() == was  # the kit has no other high tom
 assert [p for p, x in zip(t8k.SLOTS, ui.pads) if x['spare']] == ['BD']  # the only one with something left to offer
-ui.toggle_keep()
-assert all(x['spare'] for x in ui.pads)
-ui.toggle_keep()
 ui.kit = ui.kit + [wav('Trio', 'Rim 1.wav')]  # a similar sound when there is no other of the type, and back again
 ui.shuffle(1)
 assert ui.slots[1].name == 'Rim 1'
@@ -842,46 +837,20 @@ assert ui.slots[2].name == 'mine' and ui.kit is None
 ui.slots[0].set('BD 1', dsp.load_audio(three[0]), src=three[0])
 ui.shuffle(0)
 assert ui.slots[0].name == 'BD 2'
-ui.toggle_keep()
-assert 'keep' not in ui.build_bar.lit
-
-# from the kits in the list: another sample of the same type, never the same file or a loop; the pad's switches stay
-ui.slots[0].set('BD A', dsp.load_audio(one_kit[0]), src=one_kit[0])
+ui.shuffle(8)  # an empty pad with nothing beside it: nothing to offer
+assert ui.slots[8].audio is None and not ui.has_spare(8)
+# the pad's switches stay; low, mid and high toms stay apart
+ui.kit = [wav('Toms', f'{n}.wav') for n in ('Tom Lo A', 'Tom Mid A', 'Tom Hi A', 'BD 8', 'BD 9')]
 ui.slots[0].mono = ui.slots[0].fit = True
-seen = set()
-for _ in range(40):
-    was = ui.slots[0].src
-    ui.shuffle(0)
-    s = ui.slots[0]
-    assert s.type == 'Kick' and s.src != was and s.mono and s.fit and not s.lo
-    seen.add(os.path.basename(s.src))
-assert seen == {'BD A.wav', 'BD B.wav', 'BD 1.wav', 'BD 2.wav', 'BD 3.wav', 'BD 4.wav'}, seen
-b.q.set('dirt kit')  # only from the kits that Search leaves
-b.fill()
-for _ in range(10):
-    ui.shuffle(0)
-    assert ui.slots[0].name in ('BD A', 'BD B')
-b.q.set('')
-b.fill()
+ui.shuffle(0)
+assert ui.slots[0].name == 'BD 8' and ui.slots[0].mono and ui.slots[0].fit and not ui.slots[0].lo
 for i in (2, 3, 4):
+    ui.slots[i].clear()
     ui.shuffle(i)
-assert [ui.slots[i].name for i in (2, 3, 4)] == ['Tom Lo A', 'Tom Mid A', 'Tom Hi A']  # low, mid and high stay apart
+assert [ui.slots[i].name for i in (2, 3, 4)] == ['Tom Lo A', 'Tom Mid A', 'Tom Hi A']
 ui.back()
 ui.back()
 assert ui.slots[3].audio is None and ui.slots[2].name == 'Tom Lo A'
-b.q.set('dirt kit')  # two kicks, both on a pad: none is offered twice
-b.fill()
-for k_, n_ in ((0, 0), (1, 1)):
-    ui.slots[k_].set(KIT[n_], dsp.load_audio(one_kit[n_]), src=one_kit[n_])
-ui.shuffle(0)
-assert ui.slots[0].src == one_kit[0] and 'kits in the list' in said[-1]
-b.q.set('nothing like this')
-b.fill()
-before = ui.slots[0].src
-ui.shuffle(0)
-assert ui.slots[0].src == before
-b.q.set('')
-b.fill()
 
 # the index: unchanged files are not opened again, changes are seen, a missing drive keeps its list and its folder
 probed, probe = [], lib._probe
@@ -1117,7 +1086,6 @@ def check_names():
 def check_files():
     # Keep a kit folder with one stereo sound and four spares: a project, a kit of the pads and a kit of the spares
     ui.name.set('NEW KIT')
-    ui.keep_to_kit = True
     ui.load_kit(mars)
     assert ui.slots[0].mono and ui.slots[0].channels() == 1 and not ui.slots[1].mono  # stereo files start as mono
     ui.slots[0].mono = False
@@ -1398,11 +1366,11 @@ def pick(kit):
 
 
 def check_grey():
-    # pads without a sample: only Shuffle and what is in the header do anything
+    # pads without a sample or a kit: only what is in the header does anything
     ui.show_view(app.BUILD)
     root.update()
     ui.draw_pad(0)
-    assert [b for row in ui.PAD_BUTTONS for b, _ in row if not ui.dead(0, b)] == ['shuffle']
+    assert [b for row in ui.PAD_BUTTONS for b, _ in row if not ui.dead(0, b)] == []
     ui.slots[0].set('one side', np.zeros((9, 1), 'float32'))
     assert ui.dead(0, 'mono') and not ui.dead(0, 'lo')  # already mono
     ui.slots[0].set('two sides', np.zeros((9, 2), 'float32'))

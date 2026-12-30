@@ -29,9 +29,8 @@ class BuildView:
         self.total.pack(fill='x')
         scroller = self.add_pads(kit)
         Legend(kit, BG, text='Click a pad to select + preview (keys 1–0, -) · Space = play / stop the pattern, which follows '
-                             'your changes · Shuffle = another sample of the same type from the kit, or with Keep to kit off, '
-                             'from the kits in the list · click the colored header for the TR-8S color · {orange} = on: Mono, '
-                             '22.05 kHz (half the memory), Fit (shorten to fit 1 memory block, with a smooth fade)'
+                             'your changes · Shuffle = another sample of the same type from the kit · click the colored '
+                             'header for the TR-8S color · {orange} = on: Mono, 22.05 kHz (half the memory), Fit (shorten to fit 1 memory block, with a smooth fade)'
                ).pack(side='bottom', fill='x', padx=8, pady=(0, 6), before=scroller)  # packed first: never squeezed out
 
     def add_build_bar(self, parent):
@@ -42,11 +41,9 @@ class BuildView:
             bar.add(text, act)
         bar.add('Kit name', gap=px(14))
         bar.add(widget=ttk.Entry(bar, font=F['base'], textvariable=self.name, width=18))
-        bar.add('Keep to kit', self.toggle_keep, key='keep', gap=px(14))
-        bar.add('← Back', self.back)
+        bar.add('← Back', self.back, gap=px(14))
         bar.add('Add to library…', self.add_to_library, key='add', gap=px(14))
         bar.add('', key='kept', fg=DIM)
-        bar.light('keep', self.keep_to_kit)
 
     def add_pads(self, kit):
         """The pads in a scrolling area: as many columns as fit, more rows when narrow, never squeezed."""

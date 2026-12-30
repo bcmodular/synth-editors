@@ -159,7 +159,7 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
 | **Load folder…** | Loads the samples in a folder onto the free pads that suit them: kicks on BD, snares on SD, and so on. |
 | **Save draft…** | Saves the kit to go on with later. The library doesn't list drafts. |
 | **Kit name** | Up to 16 characters, shown on the TR-8S display. |
-| **Keep to kit**, **← Back** | See [Trying kits](#trying-kits-kit-folders-shuffle-back). |
+| **← Back** | See [Trying kits](#trying-kits-kit-folders-shuffle-back). |
 | **Add to library…** | Puts a finished copy of the kit in the [library](#adding-a-kit-to-the-library). |
 
 ### Kit folders
@@ -174,7 +174,7 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   A tag that no kit has is gone. A kit you add to the library takes the tags of its folder along.
 - **★ Favourite**, or the **F** key, marks the selected kits, or unmarks them if they all are.
 - **Hide**, or the **H** key, takes the selected kits off the list, for kits you don't expect to use. The next kit is selected
-  then, but not put on the pads. Nothing is deleted, and Shuffle leaves their samples out. Untick **Hide hidden** to see them
+  then, but not put on the pads. Nothing is deleted. Untick **Hide hidden** to see them
   in grey: select one and press **Unhide**, or **H** again. While they are off the list, Search says how many of them match.
   A kit is a favourite or hidden, not both.
 - **The row of filters** has **★** and every tag, with how many kits have them. With several tags on, you see the kits that
@@ -204,8 +204,9 @@ Each pad shows:
 - the sample name and type, and its length, size and memory blocks;
 - a line about the TR-8S when the same sample is already on it. A sample that is on it already gets the same settings when
   you load it, so that the copy there can be re-used, and the app warns you about a *similar* one (other settings);
-- **▶** (play), **Shuffle** (another sample of the same type), **Edit** (opens the editor), and the three toggles **Mono**, **22.05 kHz** and **Fit**. A toggle is
+- **▶** (play), **Shuffle** (another sample of the same type from the kit), **Edit** (opens the editor), and the three toggles **Mono**, **22.05 kHz** and **Fit**. A toggle is
   orange when it is on. On a pad without a sample, all but Shuffle are grey: a built-in sound is only on the TR-8S.
+  Shuffle is grey when the kit has no other sample for the pad.
   Mono is grey for a sample that is mono already.
 
 ### Patterns
@@ -236,8 +237,6 @@ Start a pattern, then:
   same type, a similar one takes its place (clap and snare, rim and percussion, crash and ride), and with none of those
   either the sound stays and the pad's Shuffle is grey. Without a kit folder, a pad's samples come
   from the folder its own sample is in.
-- **Keep to kit** off makes Shuffle pick at random from all the kits in the list instead: search or filter there to shuffle
-  only from those. Either way it never offers a sample that is already on a pad.
 - **← Back** undoes the last kit folder, Shuffle, sample load or ✕, up to 100 steps. Changes made with Edit, Mono, 22.05 kHz
   or Fit since that step go too.
 

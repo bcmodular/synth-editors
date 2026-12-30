@@ -63,7 +63,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
         self.groove, self.pattern, self.bpm = groove.Player(preview.out), 0, groove.PATTERNS[0].bpm
         preview.out.name, preview.out.missing = cfg.get('output'), False
         self.history, self.kit_name = [], None  # pads before each kit folder, Shuffle…; the name a kit folder gave
-        self.kit, self.keep_to_kit = None, cfg.get('keep_to_kit', True)  # the files of the kit folder on the pads
+        self.kit = None  # the files of the kit folder on the pads
         self.kept = None  # what the kit is in the library (keep.Kept)
         self.view = BUILD
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
@@ -237,7 +237,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
             os.makedirs(os.path.dirname(config.SETTINGS), exist_ok=True)
             with open(config.SETTINGS, 'w', encoding='utf-8') as f:
                 json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), sd_dir=self.sd_dir.get(),
-                               save_wavs=self.save_wavs, output=preview.out.name, keep_to_kit=self.keep_to_kit,
+                               save_wavs=self.save_wavs, output=preview.out.name,
                                roots=self.browser.roots, hide_hidden=self.browser.hide_hidden.get(),
                                backups=self.library.backups, view=self.view), f)
         except OSError:

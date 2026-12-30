@@ -1,6 +1,5 @@
 """Putting samples and kit folders on the pads, Shuffle and Back."""
 import os
-import random
 from tkinter import filedialog, messagebox
 
 import library as lib
@@ -126,11 +125,10 @@ class Trying:
         return [(s.src, s.rom, s.params()) for s in slots]
 
     def shuffle(self, i):
-        """Give pad i another sample of its type: the next one of the kit it came from, or with Keep to kit off, one from the
-        kits in the list. An empty pad gets the type it is for."""
+        """Give pad i another sample of its type: the next one of the kit. An empty pad gets the type it is for."""
         new, kind = self.another(i)
         if not new:
-            return self.none_left(kind.lower())
+            return messagebox.showinfo(APP, f'No other {kind.lower()} of this kit could be loaded. Is its drive connected?')
         self.remember()
         self.slots[i].__dict__.update(new.__dict__)
         self.refresh()
@@ -142,36 +140,17 @@ class Trying:
         if not self.groove.playing:
             self.play(i)
 
-    def none_left(self, kind):
-        if self.keep_to_kit and self.kit:
-            text = f'This kit has no other {kind} to swap in.\n\nTurn off "Keep to kit" to shuffle from the kits in the list.'
-        elif not self.browser.lib.kits:
-            text = 'Shuffle needs kits: add a folder with drum kits first (+ Folder).'
-        else:
-            text = f'No other {kind} sample could be loaded from the kits in the list.'
-        messagebox.showinfo(APP, text)
-
     def another(self, i):
         """(a slot with another sample for pad i, or None; its type). Keeps the pad's 22.05 kHz, Fit and,
         if its own sample is in stereo, its choice of Mono."""
-        near, kind = self.near(i), self.kind(i)
-        if near is None:
-            kind = kind if kind != 'Other' else sounds.PAD_TYPES[t8k.SLOTS[i]]
-            near = self.from_library(i, kind)
-        else:  # on from the one it has, so that every one comes by
-            src = self.slots[i].src or ''
-            near.sort(key=lambda p: (p <= src, p))
-        return self.first_good(near[:5], self.slots[i]), kind
+        src = self.slots[i].src or ''
+        near = sorted(self.near(i), key=lambda p: (p <= src, p))  # on from the one it has, so that every one comes by
+        return self.first_good(near[:5], self.slots[i]), self.kind(i)
 
     def kind(self, i):
         """The type of sound on pad i, or if it has no sample, the type the pad is for."""
         s = self.slots[i]
         return s.type if s.audio is not None else sounds.PAD_TYPES[t8k.SLOTS[i]]
-
-    def from_library(self, i, kind):
-        """Some samples of this type for pad i, from the kits in the list, that are not on a pad yet."""
-        pool, used = self.browser.pool().get(kind, []), {s.src for s in self.slots}
-        return self.same_height(i, [p for p in random.sample(pool, min(60, len(pool))) if os.path.abspath(p) not in used])
 
     def first_good(self, paths, s):
         """A slot with the first of these samples that loads (a file may be gone or damaged), for the pad `s`, or None."""
@@ -189,19 +168,16 @@ class Trying:
         new.mono, new.lo, new.fit = s.mono if stereo else s.mono or new.mono, s.lo, s.fit
 
     def has_spare(self, i):
-        """Can Shuffle offer this pad anything? Only a kit folder runs out."""
-        return not (self.keep_to_kit and self.kit) or bool(self.near(i))
+        """Can Shuffle offer this pad anything?"""
+        return bool(self.near(i))
 
     def near(self, i):
         """The kit's samples of this type that are not on a pad yet, or if there are none, of a similar type. Without a
-        kit: those next to the pad's own sample. None: take them from the kits in the list."""
-        if not self.keep_to_kit:
-            return None
+        kit: those next to the pad's own sample."""
         pad, spare = t8k.SLOTS[i], self.spare(i)
         same = dict.fromkeys((self.kind(i), sounds.PAD_TYPES[pad]))
         near = [p for k in same for p in self.same_height(i, spare.get(k, []))]
-        near = near or [p for k in sounds.SIMILAR.get(pad, ()) for p in spare.get(k, [])]
-        return near if near or self.kit else None
+        return near or [p for k in sounds.SIMILAR.get(pad, ()) for p in spare.get(k, [])]
 
     def spare(self, i):
         """{type: paths} of the kit's samples that are not on a pad, or without a kit, of those next to pad i's own."""
@@ -223,10 +199,3 @@ class Trying:
         want = s.src and sounds.height(s.src) or pad
         height = {p: sounds.height(p) if lib.categorize(p) == 'Tom' else want for p in paths}
         return [p for p in paths if height[p] == want] or [p for p in paths if height[p] is None]
-
-    def toggle_keep(self):
-        self.keep_to_kit = not self.keep_to_kit
-        for i, p in enumerate(self.pads):
-            p['spare'] = self.has_spare(i)
-            self.draw_pad(i)
-        self.build_bar.light('keep', self.keep_to_kit)

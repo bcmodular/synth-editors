@@ -92,9 +92,11 @@ class Browser(tk.Frame, BackupList):
 
     def fit_columns(self, width):
         """Columns never show cut-off text: when the list is narrow, whole columns are hidden (Type first, then
-        TR-8S, then Length) and the names get the rest of the width. Backups only need the TR-8S column."""
+        TR-8S, then Length) and the names get the rest of the width. Backups only need the TR-8S column, and kit
+        folders none: they are many levels deep."""
         rest, shown = width - px(110), []
-        columns = dict(dev=px(100)) if self.type == BACKUPS else dict(len=px(56), dev=px(100), type=px(70))
+        columns = {BACKUPS: dict(dev=px(100)), KIT_FOLDERS: {}}.get(
+            self.type, dict(len=px(56), dev=px(100), type=px(70)))
         for col, w in columns.items():
             if w <= rest:
                 shown.append(col)
@@ -260,13 +262,23 @@ class Browser(tk.Frame, BackupList):
                              values=('Project' if paths and paths[0].endswith(PROJ_EXT) else 'Kit', '', where))
 
     def fill_kit_folders(self, words):
+        """The kits in the folders they are in on the disk: those often say more about a kit than its name."""
         for k in self.lib.kits:
-            if all(w in f'{k.pack} {k.path[len(k.root):]}'.lower() for w in words):
-                pack = f'd:kits|{k.root}|{k.pack}'
-                if not self.tree.exists(pack):
-                    self.tree.insert('', 'end', iid=pack, text=k.pack, open=bool(words))
-                self.tree.insert(pack, 'end', iid=f'{self.KIT_FOLDER}{k.path}', text=k.name,
-                                 values=('Kit', f'{len(k.files)} hits', ''))
+            rel = k.path[len(k.root):].strip(os.sep)
+            if self.matches_words(f'{k.pack} {rel}', words):
+                parent = self.folder(k.root, os.path.dirname(rel), bool(words))
+                self.tree.insert(parent, 'end', iid=f'{self.KIT_FOLDER}{k.path}', text=f'{k.name}  ({len(k.files)})')
+        for root in self.tree.get_children():
+            self.tree.item(root, open=True)
+            self.open_only(root)
+
+    def open_only(self, folder):
+        """Open what is alone in its folder, at every level: opening the outer one then shows where there is a choice."""
+        inside = [i for i in self.tree.get_children(folder) if i.startswith('d:')]
+        for i in inside:
+            if len(self.tree.get_children(folder)) == 1:
+                self.tree.item(i, open=True)
+            self.open_only(i)
 
     def fill(self):
         self.typing = None

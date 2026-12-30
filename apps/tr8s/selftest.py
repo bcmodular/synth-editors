@@ -562,6 +562,12 @@ ui.slots[2].set('mine', np.full((4410, 1), 0.1, 'float32'))
 ui.history.clear()
 b.pick(browser.KIT_FOLDERS)
 iid = b.KIT_FOLDER + os.path.dirname(one_kit[0])
+inside, up = os.path.relpath(os.path.dirname(iid[len(b.KIT_FOLDER):]), drums), iid
+while b.tree.parent(up):  # under every folder it is in on the disk, the outer one open
+    up = b.tree.parent(up)
+    assert up == f'd:{drums}|{"" if inside == "." else inside}', (up, inside)
+    inside = os.path.dirname(inside) or '.'
+assert up == f'd:{drums}|' and b.tree.item(up, 'open')
 b.tree.selection_set(iid)
 end = time.time() + 5
 while not ui.history and time.time() < end:  # a click is enough: it loads a moment later

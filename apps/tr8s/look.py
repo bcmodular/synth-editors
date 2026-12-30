@@ -55,6 +55,7 @@ def theme(root, zoom=1.0):
     s.configure('TEntry', padding=3)
     s.configure('Dim.TLabel', foreground=DIM)
     s.configure('Treeview', background=PANEL, fieldbackground=PANEL, foreground=TEXT, rowheight=px(22 * zoom),
+                indent=px(13 * zoom),
                 borderwidth=0)
     s.map('Treeview', background=[('selected', ACCENT)], foreground=[('selected', '#111')])
     s.configure('Treeview.Heading', background=RAISED, foreground=DIM, relief='flat', font=F['small_bold'])

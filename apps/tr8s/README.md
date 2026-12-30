@@ -181,10 +181,11 @@ click the lit pattern, or press **Space**, to stop.
 
 Start a pattern, then:
 
-- **Kit folders** (a chip in the library) lists the folders in your sample packs that hold one kit. Click one, or move
-  with the arrow keys, to put its sounds on the pads that suit them. It replaces the kit on the pads. A folder counts
-  as a kit when it has 5 to 40 single hits and is called a kit, or has a kick, a snare or clap, and a hat. Kits
-  repeated for several samplers are listed once. With more sounds than pads, some are left out.
+- **Kit folders** (a chip in the library) lists the folders in your sample packs that hold one kit, inside the folders
+  they are in on the disk, with the number of hits after the name. Click one, or move with the arrow keys, to put its
+  sounds on the pads that suit them. It replaces the kit on the pads. A folder counts as a kit when it has 5 to 40
+  single hits and is called a kit, or has a kick, a snare or clap, and a hat. Kits repeated for several samplers are
+  listed once. With more sounds than pads, some are left out.
 - **Shuffle** on a pad swaps its sample for another of the same type from the same kit folder, stepping through the ones
   not on a pad yet; low toms stay low where the names say so. **Shuffle all** does it for every pad, at random, and
   fills empty ones. Where the kit has no spare one of the

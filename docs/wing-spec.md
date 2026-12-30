@@ -156,6 +156,13 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
    sets the speakers' level, `/cfg/mon/2/lvl`, and keeps both paths switched on, `/cfg/solo/mon`.)*
 4. **Snapshots:** a backup before setup and recall by name, if a way to save one over either protocol turns up.
 
+## Setup from a terminal
+
+`WING_HOST=<address> npm run wing:setup` is the Setup panel's check without the window: it reads the desk over the
+native protocol and lists every setting that differs from the rig file (exit code 1 if any does). With `-- --apply`
+it applies them all through the applier with Setup's allowed list, each read back, and checks again
+(`src/cli/setup.ts`). There is no snapshot tick-box here: save one on the desk first if it has work on it.
+
 ## One setting by name
 
 `WING_HOST=<address> npm run wing:set` lists the desk settings that can be changed one at a time, with what the desk

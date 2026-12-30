@@ -53,6 +53,7 @@ npm run dev:tr8s                                  # TR-8S Kit Loader (Python: se
 npm run test:tr8s                                 # its self-test, without a TR-8S; npm test doesn't cover it
 npm run test:x32                                  # read-only checks on the real X32 (test:wing for the Wing)
 WING_HOST=192.168.0.192 npm run wing:set          # the Wing's named settings and their values; `-- <setting> <value>` changes one
+WING_HOST=192.168.0.192 npm run wing:setup        # what differs between the Wing and the rig file; `-- --apply` applies it (Setup's code)
 ```
 
 The four editors, the H12 app and the TR-8S Kit Loader are also installed in `/Applications` as packaged apps (TB-3

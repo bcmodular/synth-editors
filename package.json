@@ -32,6 +32,7 @@
     "test:wing": "npm run e2e:hw -w @synth-editors/wing",
     "fake:wing": "npm run fake -w @synth-editors/wing",
     "wing:set": "npm run set -w @synth-editors/wing --",
+    "wing:setup": "npm run setup -w @synth-editors/wing --",
     "test:tr8s": "npm run selftest -w @synth-editors/tr8s",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "package:tb3": "npm run package -w @synth-editors/tb3",

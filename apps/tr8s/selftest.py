@@ -30,6 +30,7 @@ import browser
 import config
 import device
 import dsp
+import flashing
 import keep
 import kit_list
 import kit_marks
@@ -949,7 +950,18 @@ at = round(13.5 * step)  # step 13 is swung half a 16th late
 assert not first[:at].any() and first[at, 0] == 0.25
 assert loop[0, 0] == 0.25 and first[0, 0] == 0  # the last kick still rings over the loop's start, not the first time
 assert abs(groove.render(groove.PATTERNS[0], {p: np.ones((9000, 2), 'float32') for p in t8k.SLOTS})[1]).max() <= 1
-assert {n.split()[0] for n in (p.name for p in groove.PATTERNS)} == {'Techno', 'House', 'DnB', 'Garage'}
+assert {n.split()[0] for n in (p.name for p in groove.PATTERNS)} == {
+    'Techno', 'House', 'DnB', 'Garage', 'Reggae', 'Electro', 'Reggaeton', 'Ambient'}
+
+
+def left_out(pattern):
+    """The pads this pattern does not let hear well: with no hit at normal level that has at most two others on it."""
+    steps = {pad: dict(pattern.hits(pad)) for pad in t8k.SLOTS}
+    return [pad for pad, hits in steps.items() if not any(
+        level >= groove.LEVELS['x'] and sum(i in other for other in steps.values()) <= 3 for i, level in hits.items())]
+
+
+assert not {p.name: left_out(p) for p in groove.PATTERNS if left_out(p)}
 
 # the player: seamless repeats, a new loop fades in at the same place in the bar, and stopping ends on silence
 pl = groove.Player()
@@ -1000,6 +1012,61 @@ ui.key(type('E', (), dict(char=' ', widget=root)))
 assert ui.groove.playing and ui.bpm == 150  # Space: same pattern, tempo kept
 ui.play_pattern(4)
 assert ui.groove.playing and ui.bpm == 174
+
+
+def check_flashing():
+    # the pattern that plays here flashes the pads it hits when they are heard: later than they are made, by the output's delay
+    seen, outline = [], ui.outline
+    ui.outline = lambda i, on: (seen.append((i, on)), outline(i, on))
+    step = len(ui.groove.next[1]) / groove.STEPS
+    ui.groove.now, ui.groove.stream = ui.groove.next, types_.SimpleNamespace(latency=step / groove.RATE)
+    ui.pattern, ui.heard_to = 0, flashing.START
+    ui.sounds = dict.fromkeys(('BD', 'CH', 'RS'), (0, 0, 0))
+    for at, hits in ((0.5, []), (1.5, ['BD', 'CH']), (2, []), (4.5, ['CH', 'RS']), (33.5, None), (34, [])):
+        ui.groove.pos, seen[:] = round(at * step), []
+        ui.look_at_pads()
+        assert hits is None or [t8k.SLOTS[i] for i, on in seen if on] == hits, (at, seen)
+    ui.groove.pos = round(1.2 * step)  # started again
+    assert ui.pattern_hits() == ['BD', 'CH', 'CC']
+    del ui.outline
+
+
+def check_flash_ends():
+    # a flash ends by itself, and with nothing playing the app stops looking
+    color = lambda i: ui.pads[i]['cv'].itemcget('sel', 'outline')
+    ui.pads[0]['cv'].create_rectangle(0, 0, 9, 9, tags='sel')  # hidden windows are not drawn
+    ui.flash(0)
+    assert color(0) == look.FLASH
+    ui.groove.stream = None
+    end = time.time() + 2
+    while ui.flashes and time.time() < end:
+        root.update()
+    assert not ui.flashes and color(0) != look.FLASH and ui.looking is None and ui.heard_to == flashing.START
+    ui.groove.stream, ui.sounds = True, {}  # as before: the pads are made again
+    ui.update_groove()
+
+
+def check_flashing_there():
+    # notes that come in flash the pads too, and Library shows it around the instruments of the picked kit
+    s = live.Sampler()
+    s.begin('SD', 100, 0)
+    assert flashing.taken(s.struck) == ['SD'] and not s.struck
+    sent = []
+    n = audition.Notes(sent.append, 9, range(40, 51))
+    n.set(groove.PATTERNS[0], 134)
+    assert n.step(0) == {p: (40 + t8k.SLOTS.index(p), 127 if p != 'CH' else n.step(0)['CH'][1]) for p in ('BD', 'CH', 'CC')}
+    n.start()
+    time.sleep(0.1)
+    n.stop()
+    assert list(n.struck)[:3] == ['BD', 'CH', 'CC'] and len(sent) >= 6
+    ui.library.app.strip.outline(1, True)
+    assert ui.strip.boxes[1].cget('highlightbackground') == look.FLASH
+    ui.strip.outline(1, False)
+
+
+check_flashing()
+check_flash_ends()
+check_flashing_there()
 
 # the sound output: a picked one gets previews and patterns; not connected, sound goes to the Mac's own and says so
 import output  # noqa: E402

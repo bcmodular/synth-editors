@@ -10,6 +10,7 @@ BG, PANEL, RAISED, HOVER, FIELD, LINE = '#2b2b2b', '#363636', '#454545', '#52525
 TEXT, DIM, ACCENT, WARN, WAVE_BG = '#d6d6d6', '#8f8f8f', '#ffab4a', '#ff5c5c', '#222222'
 UNABLE = '#747474'  # the text of a button that has nothing to do
 TOOLBAR = '#1f1f1f'  # darker box for the main actions
+FLASH = '#ffffff'  # around a pad while it sounds
 USED, UNUSED = '#3fd46b', '#ffe047'  # library: on the TR-8S and used by a kit / on it but in no kit
 GHOST = '#4a4a4a'  # the untouched waveform, drawn behind the processed one
 SS = 4  # supersampling for smooth (anti-aliased) knobs and graphs

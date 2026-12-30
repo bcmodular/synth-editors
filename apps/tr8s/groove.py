@@ -2,6 +2,7 @@
 
 A pattern is rendered to one loop in memory (render); Player repeats it and swaps in a new one at the same place in
 the bar when a pad, the pattern or the tempo changes, so kits can be changed while they play."""
+import math
 import time
 
 import numpy as np
@@ -32,22 +33,38 @@ class Pattern:
         """[(step, level), ...]"""
         return [(i, LEVELS[c]) for i, c in enumerate(self.pads.get(pad, '')) if c in LEVELS]
 
+    def struck(self, since, until):
+        """The pads hit between these two places, in times round the loop from its first start (Player.place)."""
+        at = lambda i: (i + self.swing * (i % 2)) / STEPS
+        return [pad for pad in self.pads
+                if any(until >= at(i) and math.floor(until - at(i)) > math.floor(since - at(i)) for i, _ in self.hits(pad))]
 
+
+# every pattern hits all 11 pads, each at least once at full or normal level and with no more than two others, so that an
+# audition leaves none out
 PATTERNS = [
     Pattern('Techno 1', 134,
             BD='X... X... X... X...',
+            SD='.... .... .... .... .... .... .... .x.X',
             CH='x.o. x.o. x.o. x.o.',
             OH='..x. ..x. ..x. ..x.',
             HC='.... X... .... X...',
             RS='...x ..x. .... .x.. ...x ..x. ..x. .x..',
-            LT='.... .... .... .... .... .... .... ..xx'),
+            LT='.... .... .... .... .... .... ...x ....',
+            MT='.... .... .... ...x .... .... .... ....',
+            HT='.... .... .x.. .... .... .... .x.. ....',
+            CC='X... .... .... .... .... .... .... ....',
+            RC='.... .... .... .... .x.. .x.. .... ....'),
     Pattern('Techno 2', 140,
             BD='X... X... X... X...',
             LT='..x. .... ..x. ...o',
             MT='...x .... .x.. ....',
             HT='.... ..x. .... .x..',
-            CH='oxox oxox oxox oxox',
-            RC='..X. ..X. ..X. ..X.',
+            CH='oxox oxox oxox ox.. oxox oxox oxox oxox',
+            RC='..X. ..X. ..X. .... ..X. ..X. ..X. ..X.',
+            OH='.... .... .... ..X. .... .... .... ....',
+            HC='.... .... .... .... .... X... .... x...',
+            RS='.... ...x .... .... .... ...x ...x ....',
             SD='.... .... .... .... .... .... .... o.xX',
             CC='X... .... .... .... .... .... .... ....'),
     Pattern('House 1', 124, 0.1,
@@ -57,22 +74,34 @@ PATTERNS = [
             CH='xo.o xo.o xo.o xo.o',
             OH='..X. ..X. ..X. ..X.',
             RS='...x ..x. ...x ....',
+            LT='.... .... .... .... .... .... .... .x..',
+            MT='.... .... .... .... .... .... ...x ....',
+            HT='.... .... .... ...x .... .... .x.. ....',
+            CC='X... .... .... .... .... .... .... ....',
             RC='.... .... .... .... ..x. ..x. ..x. ..x.'),
     Pattern('House 2', 121, 0.2,
             BD='X... X... X... X...',
             HC='.... x... .... x...',
             RS='X..x ..x. ..x. x...',
+            SD='.... .... .... .... .... .... .... .x.x',
             CH='..xo ..xo ..xo ..xo',
             LT='.... ...x .... .... .... ...x .... ..x.',
             MT='.... .... .... .x.. .... .... .... ....',
             HT='.... .... ..x. .... .... .... ..x. ...x',
-            OH='.... .... .... ..x.'),
+            OH='.... .... .... ..x.',
+            CC='.... .... .... .... X... .... .... ....',
+            RC='.... .... .... .... .x.. .x.. .x.. ....'),
     Pattern('DnB 1', 174,
             BD='X... .... ..X. ....',
             SD='.... X..o .o.. X..o',
             CH='x.o. x.o. x.o. x.o.',
             OH='.... .... .... .... .... .... .... ..x.',
-            RC='X.x. X.x. X.x. X.x.',
+            RC='..x. X.x. X.x. X.x. X.x. ..x. X.x. X.x.',
+            RS='...x .... .... .... ...x .... .... ....',
+            HC='.... .... .... .... .... X... .... ....',
+            HT='.... .... .... .... .... .... .x.. ....',
+            MT='.... .... .... .... .... .... ...x ....',
+            LT='.... .... .... .... .... .... .... .x.x',
             CC='X... .... .... .... .... .... .... ....'),
     Pattern('DnB 2', 172, 0.08,
             BD='X.x. .... ..xx .... X.x. .... ..X. ....',
@@ -80,14 +109,24 @@ PATTERNS = [
             CH='x.x. x.x. x.x. x.x.',
             OH='.... .... .... ..x. .... .... .... ....',
             RS='.... .... .... .... ...x .... .... x...',
-            HT='.... .... .... .... .... .... .... ...x'),
+            HC='.... .... .... X... .... .... .... ....',
+            HT='.... .... .... .... .... .... .... ...x',
+            MT='.... .... .... .... .... .... .... .x..',
+            LT='.... .... .... .... .... .... ...x ....',
+            CC='X... .... .... .... .... .... .... ....',
+            RC='.... .... .... .... .... ..x. x... ....'),
     Pattern('Garage 1', 132, 0.3,
             BD='X... .... ..X. .... X..x .... ..X. ....',
             SD='.... X... .... X...',
             HC='.... x... .... x... .... x... .... x..o',
             CH='..xo ..x. x.xo ..xo',
             OH='.... .... .... .... .... ..x. .... ....',
-            RS='...x .... .x.. ...x ...x ..x. .x.. ....'),
+            RS='...x .... .x.. ...x ...x ..x. .x.. ....',
+            HT='.... .... .... .... .... .... ...x ....',
+            MT='.... .... .... .... .... .... .... .x..',
+            LT='.... ...x .... .... .... .... .... ...x',
+            CC='X... .... .... .... .... .... .... ....',
+            RC='.... .... .... .... x... .... x... ....'),
     Pattern('Garage 2', 130, 0.25,
             BD='X... X... X... X...',
             HC='.... X... .... X...',
@@ -95,7 +134,59 @@ PATTERNS = [
             CH='.x.o .x.o .x.o .x.o',
             OH='..X. ..X. ..X. ..X.',
             RS='...x ..x. .... x... ...x ..x. ..x. ....',
-            MT='.... .... .... .... .... .... ...x .x..'),
+            MT='.... .... .... .... .... .... ...x .x..',
+            HT='.... .... ...x .... .... .... .... ....',
+            LT='.... .... .... ...x .... .... .... ....',
+            CC='X... .... .... .... .... .... .... ....',
+            RC='.... .... .... .... x... .... x... ....'),
+    Pattern('Reggae', 74, 0.15,  # one drop: nothing on 1, kick and rim together on 3
+            BD='.... .... X... ....',
+            RS='.... .... X... .... .... .... X..x ....',
+            CH='o.x. o.x. o.x. o.x. o.x. o.x. o.x. ....',
+            OH='.... .... .... ..x. .... .... .... ....',
+            RC='.... .... .... .... x... x... .... ....',
+            HC='.... .... .... .... .... ..x. .... ....',
+            SD='.... .... .... .... .... .... .... X...',
+            HT='.... .... .... .... .... .... .... .x..',
+            MT='.... .... .... .... .... .... .... ..x.',
+            LT='.... .... .... .... .... .... .... ...X',
+            CC='X... .... .... .... .... .... .... ....'),
+    Pattern('Electro', 126,  # the broken 808 kick of early electro, with a run of toms
+            BD='X... ..X. ..X. .... X... ..X. ...X ..X.',
+            SD='.... X... .... X...',
+            HC='.... .... .... .... .... X... .... X.x.',
+            CH='x.xx ..xx x.xx ..x. x.xx ..xx x.xx ..x.',
+            OH='.... .x.. .... .... .... .x.. .... ....',
+            RS='...x .... .x.. .x.. ...x .... .x.. ....',
+            HT='.... .... .... ...x .... .... x... ....',
+            MT='.... .... .... .... .x.. .... ..x. ....',
+            LT='.... .... .... .... .... .... .... .x.x',
+            CC='X... .... .... .... .... .... .... ....',
+            RC='.... .... x... .... .... ...x .... ....'),
+    Pattern('Reggaeton', 94,  # dembow: 3-3-2 over a kick on every beat
+            BD='X... X... X... X...',
+            SD='...X ..X. ...X ..X. ...X ..X. ...X ....',
+            HC='.... .... .... .... .... .... .... ..X.',
+            CH='x.x. x.x. x.x. x... x.x. x.x. x.x. x...',
+            OH='.... .... .... .... .... ...x .... ....',
+            RS='.x.. .... .x.. .... .x.. .... .... ....',
+            HT='.... .... .... .x.. .... .... .... .x..',
+            MT='.... .... .... ...x .... .... .... ....',
+            LT='.... .... .... .... .... .... .... ...X',
+            CC='X... .... .... .... .... .... .... ....',
+            RC='.... .... .... .... x... x... .... ....'),
+    Pattern('Ambient', 80, 0.1,  # sparse: nearly every sound is on its own, and rings
+            BD='X... .... ..x. .... X... .... .... ....',
+            SD='.... .... .... .... .... .... X... ....',
+            HC='.... .... x... .... .... .... .... ....',
+            RS='...x .... .... .... .... .... .... .x..',
+            CH='.... .... .... .x.o ...x .... ..x. ....',
+            OH='.... .... .... .... .... .x.. .... ....',
+            LT='.... ..x. .... .... .... .... .... ....',
+            MT='.... .... .... x... .... .... .... ....',
+            HT='.... .... .... .... ..x. .... .... ....',
+            RC='.... x... .... .... .... ...x .... ....',
+            CC='.... .... .... .... .... .... .... ..X.'),
 ]
 
 
@@ -140,6 +231,13 @@ class Player:
     @property
     def playing(self):
         return self.stream is not None
+
+    def place(self):
+        """How far the sound that is heard now is: 1.25 is a quarter into the second time round, less than 0 not heard yet.
+        None while nothing plays."""
+        if not self.playing or self.now is None:
+            return None
+        return (self.pos - getattr(self.stream, 'latency', 0) * RATE) / len(self.now[1])
 
     def set(self, first, loop):
         """Play this from now on, from the same place in the bar."""

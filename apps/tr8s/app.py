@@ -25,6 +25,7 @@ from audition import Auditioning
 from build_view import BuildView
 from config import APP, ASSETS, MAC, VERSION, take_over_settings
 from files import Files
+from flashing import Flashing
 from library_view import LibraryView
 from listening import BUILD, LIBRARY, Listening
 from look import ACCENT, BG, DIM, F, FIELD, LINE, PANEL, TEXT, TOOLBAR, WARN, ZOOMS, px, theme
@@ -45,7 +46,7 @@ VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
 
 
 class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard, Auditioning, SongChecking, Listening,
-          Shortcuts):
+          Flashing, Shortcuts):
     def __init__(self, root):
         cfg = self.load_settings()
         self.root, self.meta, self.dirty = root, {'colors': list(t8k.DEFAULT_COLORS)}, False

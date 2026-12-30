@@ -2,7 +2,7 @@
 import tkinter as tk
 
 import t8k
-from look import BG, DIM, F, HEX, PANEL, TEXT, px
+from look import BG, DIM, F, FLASH, HEX, PANEL, TEXT, px
 from widgets import button, light, put
 
 
@@ -15,10 +15,10 @@ class KitStrip(tk.Frame):
 
     def __init__(self, parent, play, assign):
         super().__init__(parent, bg=BG)
-        self.assign, self.pads, self.now = assign, [], [0] * len(t8k.SLOTS)
+        self.assign, self.pads, self.boxes, self.now = assign, [], [], [0] * len(t8k.SLOTS)
         for i, pad in enumerate(t8k.SLOTS):
             self.columnconfigure(i, weight=1, uniform='pad')
-            box = tk.Frame(self, bg=PANEL)
+            box = tk.Frame(self, bg=PANEL, highlightthickness=px(3), highlightbackground=PANEL)
             box.grid(row=0, column=i, sticky='nsew', padx=(0 if i == 0 else px(3), 0))
             head = tk.Label(box, text=pad, fg='#111', font=F['small_bold'], cursor='hand2')
             sound = tk.Label(box, bg=PANEL, fg=TEXT, font=F['small'], cursor='hand2', height=2, width=1, anchor='n')
@@ -30,7 +30,12 @@ class KitStrip(tk.Frame):
             for w in (head, sound):
                 w.bind('<Button-1>', lambda e, i=i: play(i))
             self.pads.append((head, sound, output))
+            self.boxes.append(box)
         self.show(None, self.now)
+
+    def outline(self, i, on):
+        """The flash around an instrument that sounds."""
+        put(self.boxes[i], highlightbackground=FLASH if on else PANEL)
 
     def show(self, kit, outputs):
         """kit: a PadKit, or None. outputs: of each pad."""

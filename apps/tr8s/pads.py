@@ -7,7 +7,7 @@ import preview
 import t8k
 from dsp import RATE
 from editor import Editor
-from look import ACCENT, DIM, F, HEX, HOVER, LINE, RAISED, TEXT, UNABLE, WARN, WAVE_BG, px
+from look import ACCENT, DIM, F, FLASH, HEX, HOVER, LINE, RAISED, TEXT, UNABLE, WARN, WAVE_BG, px
 from slot import PARAM_DEFAULTS, SLOT_MAX
 from waves import paint_waves, smooth
 from widgets import Knob
@@ -54,8 +54,13 @@ class Pads:
 
     def select(self, i):
         self.sel = i
-        for k, p in enumerate(self.pads):
-            p['cv'].itemconfig('sel', outline=ACCENT if k == i else LINE, width=px(2) if k == i else 1)
+        for k in range(len(self.pads)):
+            self.outline(k, False)
+
+    def outline(self, i, on):
+        """The line around pad i: bright while it flashes, or else whether it is selected."""
+        color, width = (FLASH, px(8)) if on else (ACCENT, px(2)) if i == self.sel else (LINE, 1)
+        self.pads[i]['cv'].itemconfig('sel', outline=color, width=width)
 
     SHORT = {'22.05 kHz': '22k', 'Shuffle': '↻'}  # for narrow pads
     PAD_BUTTONS = [[('play', '▶'), ('shuffle', 'Shuffle'), ('edit', 'Edit')],
@@ -115,8 +120,8 @@ class Pads:
             self.draw_buttons(i, row, y, bh)
             y += bh + px(2)
         h = round(y + g)
-        sel = i == self.sel
-        cv.create_rectangle(0, 0, w - 1, h - 1, outline=ACCENT if sel else LINE, width=px(2) if sel else 1, tags='sel')
+        cv.create_rectangle(0, 0, w - 1, h - 1, tags='sel')
+        self.outline(i, False)
         if int(cv.cget('height')) != h:
             cv.config(height=h)
 
@@ -216,8 +221,10 @@ class Pads:
         s = self.sounding()[i]
         if self.on_tr8s():
             self.press(i)
+            self.flash(i)
         elif s.audio is not None:
             preview.play(*s.render())
+            self.flash(i)
             self.show_output()
 
     def edit(self, i):

@@ -211,8 +211,11 @@ Each pad shows:
 
 ### Patterns
 
-**Play pattern** loops a two-bar beat with the kit on the pads, or in Library with the kit you picked: two each of techno, house, DnB and garage. It keeps
-playing while you load other samples or change pads, so you hear each change in context. **−** / **+** set the tempo;
+**Play pattern** loops a two-bar beat with the kit on the pads, or in Library with the kit you picked: two each of
+techno, house, DnB and garage, and one each of reggae, electro, reggaeton and ambient. Every pattern plays all 11
+instruments, so you hear the whole kit each time round. It keeps
+playing while you load other samples or change pads, so you hear each change in context. A pad flashes white around its
+edge when it sounds; in Library, the instrument in the row above the kit slots does. **−** / **+** set the tempo;
 click the lit pattern, or press **Space**, to stop.
 
 - Pads with a built-in sound are silent: those sounds are only on the TR-8S.
@@ -595,6 +598,7 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 | `t8k.py` | Reading and writing the `.t8k` kit format |
 | `tr8s_usb.py` | Talking to the TR-8S over USB MIDI (SysEx) |
 | `groove.py` | The audition patterns: rendering and playing the loop |
+| `flashing.py` | The flash around a pad when it sounds |
 | `output.py` | The sound output the app plays through |
 | `library.py` | The saved index of the kit folders, and memory accounting |
 | `sounds.py` | What a sample is, from its name, and which pad it suits |

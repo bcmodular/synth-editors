@@ -58,6 +58,7 @@ class Patterns:
         self.pat_bar.drawn = None
         self.pat_bar.lay()
         self.show_where()
+        self.watch_pads()
 
     @staticmethod
     def output_text():

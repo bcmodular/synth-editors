@@ -43,6 +43,7 @@ class Sampler:
 
     def __init__(self):
         self.sounds, self.notes, self.voices = {}, deque(), []
+        self.struck = deque(maxlen=64)  # the pads that were hit, for the window
         self.since, self.heard = time.monotonic(), 0  # when the last block was made; when the last note came in
 
     def note(self, message, now=None):
@@ -64,6 +65,7 @@ class Sampler:
         np.clip(out, -1, 1, out=out)
 
     def begin(self, pad, velocity, at):
+        self.struck.append(pad)
         for v in self.voices:
             if pad in (v.pad, groove.CHOKES.get(v.pad)):
                 v.cut(at)

@@ -2,6 +2,7 @@
 pattern plays it over MIDI. At the end the slot gets its own kit back."""
 import threading
 import time
+from collections import deque
 from tkinter import messagebox
 
 import device
@@ -24,6 +25,7 @@ class Notes:
         self.channel, self.notes = channel, dict(zip(t8k.SLOTS, notes))
         self.pattern, self.bpm = groove.PATTERNS[0], groove.PATTERNS[0].bpm
         self.thread, self.ending, self.problem = None, threading.Event(), None
+        self.struck = deque(maxlen=64)  # the pads the pattern hit, for the window
 
     def send(self, message):
         with self.lock:  # a pad can be pressed while the pattern plays
@@ -61,9 +63,9 @@ class Notes:
             self.thread = None
 
     def step(self, n):
-        """[(note, velocity), ...] of step n."""
-        return [(self.notes[pad], VELOCITY[level]) for pad in self.pattern.pads for i, level in self.pattern.hits(pad)
-                if i == n % groove.STEPS]
+        """{pad: (note, velocity)} of step n."""
+        return {pad: (self.notes[pad], VELOCITY[level]) for pad in self.pattern.pads for i, level in self.pattern.hits(pad)
+                if i == n % groove.STEPS}
 
     def run(self):
         on, at, n = [], time.monotonic(), 0
@@ -74,8 +76,10 @@ class Notes:
                 if not self.until(at + late):
                     break
                 self.off(on)
-                on = self.step(n)
+                step = self.step(n)
+                on = list(step.values())
                 self.on(on)
+                self.struck.extend(step)
                 at, n = max(at + length, time.monotonic() - length), n + 1  # after a hold-up: carry on, no catching up
         except Exception as ex:  # the cable was pulled out: the window says so at the next kit
             self.problem = ex

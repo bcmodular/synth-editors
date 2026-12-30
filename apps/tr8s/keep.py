@@ -1,25 +1,31 @@
-"""Keeping a kit: its short code, the names it gives the sounds, and the files it is kept as. No window code.
+"""Keeping a kit: the bank of the TR-8S it is for, its short code, the names it gives the sounds, and the files it is kept as. No window code.
 
 The TR-8S has one list of samples for all kits and doesn't record which kit a sample came from, so the names carry the
-kit's code: '808C1 BD DECAY' is on a pad, '808C1+ COWBELL' is a spare (a sound of the kit folder that is not)."""
+kit's code: '808C1 BD DECAY' is on a pad, '808C1+ COWBELL' is a spare (a sound of the kit folder that is not). A kit of
+built-in sounds only has no code: it is kept as a project under its own name."""
+import json
 import os
 import re
+import zipfile
 from typing import NamedTuple
 
 import sounds
 import t8k
+from dsp import safe
 
-GENRES = ['Techno', 'House', 'Garage', 'DnB', 'Reggae', 'Hip-hop', 'Other']
-FOR_SD = 'For SD card'  # in each genre's folder: the files to copy to the card's EXPORT/KIT
-SAMPLES = 'Kit samples'  # the app's own folder next to the genres
+# the TR-8S's library banks: kits are sorted by how they sound, not by genre, as many suit several genres
+BANKS = ['1 Clean machines', '2 Processed machines', '3 Real drums', '4 Everything else']
+FOR_SD = 'For SD card'  # in each bank's folder: the files to copy to the card's EXPORT/KIT
+SAMPLES = 'Kit samples'  # the app's own folder next to the banks
 NAME_MAX, CODE_MAX = 16, 7  # names on the TR-8S; a code leaves room for a sound after it, with its + and space
 # words of a pack's name that say nothing about it
 PLAIN = {'from', 'mars', 'the', 'and', 'kit', 'kits', 'wav', 'samples'}
 
 
 class Kept(NamedTuple):
-    """Where a kit is kept and as what. title: the kit's name on the TR-8S, starting with its code."""
-    genre: str
+    """Where a kit is kept and as what. title: the kit's name on the TR-8S, starting with its code.
+    code '': a kit of built-in sounds only."""
+    bank: str
     code: str
     title: str
 
@@ -64,10 +70,10 @@ def clean_code(text):
     return ''.join(words(text))[:CODE_MAX]
 
 
-def clean_genre(text):
-    """The genre as a folder name, or '' when it cannot be one."""
-    genre = re.sub(r'[^\w &-]', '', text).strip()
-    return '' if genre in (SAMPLES, FOR_SD) else genre
+def clean_bank(text):
+    """The bank as a folder name, or '' when it cannot be one."""
+    bank = re.sub(r'[^\w &-]', '', text).strip()
+    return '' if bank in (SAMPLES, FOR_SD) else bank
 
 
 # ---- names ----
@@ -150,24 +156,35 @@ def spare_kits(files):
 
 # ---- files ----
 
-def genres(folder):
-    """The genres to choose from: the usual ones, and any other folder of kits there is."""
+def banks(folder):
+    """The banks to choose from: the usual ones, and any other folder of kits there is."""
     mine = sorted(e.name for e in os.scandir(folder) if e.is_dir() and not e.name.startswith('.')) \
         if os.path.isdir(folder) else []
-    return GENRES + [g for g in mine if g not in GENRES and g != SAMPLES]
+    return BANKS + [b for b in mine if b not in BANKS and b != SAMPLES]
 
 
 def used_codes(folder, ending):
     """{code: kit name} of the projects kept so far."""
-    return {f.split(' ')[0]: f[:-len(ending)] for _, _, files in os.walk(folder) for f in files if f.endswith(ending)}
+    projects = [os.path.join(d, f) for d, _, files in os.walk(folder) for f in files if f.endswith(ending)]
+    codes = {project_code(p): os.path.basename(p)[:-len(ending)] for p in projects}
+    return {code: name for code, name in codes.items() if code}
+
+
+def project_code(path):
+    """The code a project was kept with, or '' without one."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            return (json.loads(z.read('project.json')).get('kept') or ['', ''])[1]
+    except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+        return ''  # damaged: no reason to stop the next kit
 
 
 def project_file(folder, kept, ending):
-    return os.path.join(folder, kept.genre, kept.title + ending)
+    return os.path.join(folder, kept.bank, safe(kept.title) + ending)
 
 
 def kit_file(folder, kept):
-    return os.path.join(folder, kept.genre, FOR_SD, f'{kept.title}.t8k')
+    return os.path.join(folder, kept.bank, FOR_SD, f'{kept.title}.t8k')
 
 
 def spares_title(kept, n):
@@ -175,7 +192,7 @@ def spares_title(kept, n):
 
 
 def spares_file(folder, kept, n):
-    return os.path.join(folder, kept.genre, FOR_SD, f'{spares_title(kept, n)}.t8k')
+    return os.path.join(folder, kept.bank, FOR_SD, f'{spares_title(kept, n)}.t8k')
 
 
 def write_kit(path, name, pads, **settings):

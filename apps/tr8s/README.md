@@ -13,7 +13,7 @@ separate from his: please don't report its problems to him. It adds:
 - kit folders, Shuffle and Back, for trying kits quickly;
 - sorting samples by what their names say, and a saved index for large libraries;
 - a base kit for new kit files;
-- Keep, which saves a kit you like under its genre, with a code in its sample names.
+- Keep, which saves a kit you like under the TR-8S bank it suits, with a code in its sample names.
 
 > **Only partly tested with a TR-8S.** Reading it and auditioning kits work. Sending, deleting, optimizing and kit files
 > come from the original, which was tested on one, but have not been tried in this version. Make a backup on the TR-8S
@@ -161,7 +161,7 @@ Each pad shows:
 - the sample name and type, and its length, size and memory blocks;
 - a line about the TR-8S when the same sample is already on it;
 - **▶** (play), **Shuffle** (another sample of the same type), **Edit** (opens the editor), and the three toggles **Mono**, **22.05 kHz** and **Fit**. A toggle is
-  orange when it is on.
+  orange when it is on. On a pad without a sample, all but Shuffle are grey: a built-in sound is only on the TR-8S.
 
 ### Patterns
 
@@ -197,8 +197,10 @@ Start a pattern, then:
 
 ### Keeping a kit
 
-**Keep this kit…** saves the kit on the pads for later. Nothing is sent to the TR-8S. Choose a genre, check the code and
-the name, and press Return. It saves three things in `Documents/TR-8S Kit Loader/<genre>/`:
+**Keep this kit…** saves the kit on the pads for later. Nothing is sent to the TR-8S. Choose a bank, check the code
+and the name, and press Return. The banks sort kits by how they sound, not by genre, as many suit several genres:
+**1 Clean machines**, **2 Processed machines**, **3 Real drums** and **4 Everything else**. You can also type one of your
+own. Keep saves three things in `Documents/TR-8S Kit Loader/<bank>/`:
 
 - a **project**, to go on editing here;
 - in `For SD card`, a **kit file** with the sounds on the pads;
@@ -209,12 +211,15 @@ To put them on the TR-8S, copy the files from `For SD card` to `ROLAND/TR-8S/EXP
 there. Import the spares only if you want them: they use a kit slot and memory like any kit. Once imported, the spares'
 kit can be overwritten; its samples stay, and any kit can use them.
 
+A kit of **built-in sounds only**, such as most kits from a backup, is kept as just a project, under its own name and
+without a code: the TR-8S can't read a kit file without samples. Open it and use **Send to TR-8S (USB)…**.
+
 **The code** tells you on the TR-8S which kit a sample belongs to, as the TR-8S doesn't record that itself. It is short,
 made from the pack and the kit, and starts every name: `808C1 BD DECAY C` is on a pad of the kit `808C1 CLEAN KIT`, and
 `808C1+ COWBELL A` is one of its spares. You can change it in the window, which warns when another kept kit has it.
 
 Next to the button you see where the kit is kept, and whether it has changed since. Keep it again to update its files.
-With another genre, name or code you get new files, and the old ones stay. In the library, **Kits** lists them all; a
+With another bank, name or code you get new files, and the old ones stay. In the library, **Kits** lists them all; a
 kept kit opens as its project, with its spares still there for Shuffle.
 
 ### Memory bar
@@ -383,7 +388,7 @@ during an upload, delete or optimize.
 | `*.t8k` | A TR-8S kit file, the same format the TR-8S exports. |
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, SD folder, library folders), the last TR-8S read, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
 | `Documents\TR-8S Kit Loader\` | Default folder for projects and kits. |
-| `Documents\TR-8S Kit Loader\<genre>\` | Kits saved with **Keep this kit…**: projects, and kit files in `For SD card`. |
+| `Documents\TR-8S Kit Loader\<bank>\` | Kits saved with **Keep this kit…**: projects, and kit files in `For SD card`. |
 | `Documents\TR-8S Kit Loader\Kit samples\` | The samples of kits you opened, as WAV files, so the library can use them. |
 
 Nothing is sent anywhere except to your TR-8S over USB. The app never connects to the internet.

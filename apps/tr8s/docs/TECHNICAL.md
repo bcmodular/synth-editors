@@ -170,7 +170,7 @@ recognized on the TR-8S.
 - memory accounting and limits;
 - that SD export leaves the source files untouched;
 - project save/load;
-- Keep: codes, names, the kit and spares files, and keeping a kit again;
+- Keep: codes, names, the kit and spares files, keeping a kit again, and a kit of built-in sounds as just a project;
 - upload tracking and the "already on the TR-8S" warnings;
 - the keyboard shortcuts;
 - that empty pads fall back to ROM tones;

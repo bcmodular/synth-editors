@@ -856,7 +856,7 @@ folder = [wav('Mars Kit 01', f'{n}.wav') for n in ('BD 1', 'BD 2', 'BD 3', 'SD 1
 sf.write(folder[0], np.random.default_rng(1).uniform(-.5, .5, (4410, 2)), 44100)
 mars = lib.KitFolder(os.path.dirname(folder[0]), tmp, 'Mars Kit 01', 'Mars', folder)
 kept_dir, config.KITS_DIR = config.KITS_DIR, os.path.join(tmp, 'keep')
-sd_dir = os.path.join(config.KITS_DIR, 'House', keep.FOR_SD)
+sd_dir = os.path.join(config.KITS_DIR, '3 Real drums', keep.FOR_SD)
 
 
 def answer(window):
@@ -893,11 +893,11 @@ def check_files():
     assert ui.slots[0].name == 'BD 1' and ui.slots[0].mono  # by way of mono files, so there was no choice of stereo to keep
     on_pads = [s.src for s in ui.slots if s.audio is not None]
     assert len(keep_window.spare_files(ui)) == len(folder) - len(on_pads) > 0
-    fields.update(genre='House', code='m1')
+    fields.update(bank='3 Real drums', code='m1')
     assert keep_window.keep_kit(ui) and 'Kit:  M1 ' in said[-1], said[-1]
     kept = ui.kept
-    project = os.path.join(config.KITS_DIR, 'House', f'{kept.title}.tr8proj')
-    assert kept[:2] == ('House', 'M1') and ui.name.get() == kept.title and os.path.exists(project) and not ui.dirty
+    project = os.path.join(config.KITS_DIR, '3 Real drums', f'{kept.title}.tr8proj')
+    assert kept[:2] == ('3 Real drums', 'M1') and ui.name.get() == kept.title and os.path.exists(project) and not ui.dirty
     assert sorted(os.listdir(sd_dir)) == sorted(f'{n}.{e}' for n in (kept.title, 'M1+ SPARES') for e in ('t8k', 'txt'))
     name, pads, _ = t8k.read(keep.kit_file(config.KITS_DIR, kept))
     mine = [p for p in pads if p[2]]
@@ -906,7 +906,7 @@ def check_files():
     name, pads, _ = t8k.read(keep.spares_file(config.KITS_DIR, kept, 0))
     assert name == 'M1+ SPARES' and sum(bool(p[2]) for p in pads) == len(folder) - len(on_pads)
     assert all(p[0].startswith('M1+ ') for p in pads if p[2])
-    assert kept_text() == 'Kept in House' and ui.genre == 'House'
+    assert kept_text() == 'Kept in 3 Real drums' and ui.bank == '3 Real drums'
     b.pick(browser.KITS)
     assert ui.browser.kits()[kept.title][0][0].endswith('.tr8proj') and 'M1+ SPARES' in ui.browser.kits()  # opens the project
     return kept, project
@@ -918,9 +918,9 @@ def check_again(kept, project):
     assert ui.kept is None and ui.slots[0].name == 'BD 1' and kept_text() == ''
     ui.dirty = False
     ui.open(project)
-    assert ui.kept == kept and ui.kit == folder and not ui.dirty and kept_text() == 'Kept in House'
+    assert ui.kept == kept and ui.kit == folder and not ui.dirty and kept_text() == 'Kept in 3 Real drums'
     ui.shuffle([0])
-    assert ui.slots[0].name == 'BD 2' and kept_text() == 'Kept in House, changed since'
+    assert ui.slots[0].name == 'BD 2' and kept_text() == 'Kept in 3 Real drums, changed since'
     fields.clear()
     messagebox.askyesno = lambda *a, **k: said.append(a[1]) or False
     assert keep_window.keep_kit(ui) and ui.kept == kept and ui.slots[0].name == 'M1 BD 2'
@@ -948,13 +948,47 @@ def check_other():
     # another kit: its own code, a warning about a code in use, and nothing replaced without asking
     ui.load_kit(mars)
     assert ui.kept is None and ui.name.get() == 'MARS KIT 01'
-    fields.update(genre='House', code='M1')
+    fields.update(bank='3 Real drums', code='M1')
     was = len(said)
     assert not keep_window.keep_kit(ui) and 'already the code of' in said[was] and 'Replace?' in said[-1] and ui.kept is None
     messagebox.askyesno = lambda *a, **k: True
     for i, s in enumerate(ui.slots):
         s.clear()
-    assert not keep_window.keep_kit(ui) and 'at least one sample' in said[-1]
+    assert not keep_window.keep_kit(ui) and 'pads are empty' in said[-1]
+
+
+def check_built_in(kits):
+    # a kit of built-in sounds only: a project under its own name, no code and no kit file, and sent as it was
+    ui.dirty = False
+    ui.open_backup(kits[0])
+    before = set(all_files(config.KITS_DIR))
+    fields.clear()
+    fields.update(bank='4 Everything else')
+    messagebox.askyesno = lambda *a, **k: said.append(a[1]) or False
+    assert keep_window.keep_kit(ui) and 'Built-in sounds only' in said[-1]
+    project = os.path.join(config.KITS_DIR, '4 Everything else', 'Lain Is Gone.tr8proj')
+    assert set(all_files(config.KITS_DIR)) - before == {project} and ui.kept == ('4 Everything else', '', 'Lain Is Gone')
+    assert keep.project_code(project) == '' and 'Lain Is Gone' not in keep.used_codes(config.KITS_DIR, '.tr8proj').values()
+    ui.new()
+    ui.open(project)
+    name, tones = ui.name.get(), [s.rom for s in ui.slots]
+    assert t8k.kit_body(name, tones, ui.meta['colors'], ui.meta['kit']) == kits[0].body
+    assert keep_window.keep_kit(ui)  # again: the same kit, so no question
+    ui.dirty = False
+    ui.open_backup(kits[0])
+    assert not keep_window.keep_kit(ui) and 'Replace?' in said[-1]
+    check_grey()
+
+
+def check_grey():
+    # pads with a built-in sound: only Shuffle and what is in the header do anything
+    root.update()
+    ui.draw_pad(0)
+    assert [b for row in ui.PAD_BUTTONS for b, _ in row if not ui.dead(0, b)] == ['shuffle']
+
+
+def all_files(folder):
+    return [os.path.join(d, f) for d, _, files in os.walk(folder) for f in files]
 
 
 def make_backup(path, kits):
@@ -1130,7 +1164,9 @@ kept_as = check_files()
 check_again(*kept_as)
 check_failures(kept_as[0])
 check_other()
-check_audition(check_backup())
+in_backup = check_backup()
+check_built_in(in_backup)
+check_audition(in_backup)
 config.KITS_DIR = kept_dir
 
 root.destroy()

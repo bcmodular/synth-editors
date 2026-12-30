@@ -127,14 +127,20 @@ class Pads:
         bw = (w - 2 * g - px(2) * (len(row) - 1)) / len(row)
         for k, (b, text) in enumerate(row):
             x0 = g + k * (bw + px(2))
-            lit = b in ('mono', 'lo', 'fit') and getattr(s, b)
-            dead = b == 'shuffle' and not p['spare']  # nothing left in the kit: grey, a click is one on the pad
+            dead = self.dead(i, b)
+            lit = not dead and b in ('mono', 'lo', 'fit') and getattr(s, b)
             cv.create_rectangle(x0, y, x0 + bw, y + bh, width=0, fill=ACCENT if lit else RAISED,
                                 tags=() if dead else (f'b:{b}', 'btn', 'face', 'lit' if lit else 'off'))
             if F['base'].measure(text) > bw - px(6):
                 text = self.SHORT.get(text, text)
             cv.create_text(x0 + bw / 2, y + bh / 2, text=text, font=F['base'],
                            fill='#111' if lit else '#747474' if dead else TEXT, tags=() if dead else (f'b:{b}', 'btn'))
+
+    def dead(self, i, b):
+        """Has button b of pad i nothing to do? Then it is grey, and a click on it is one on the pad."""
+        if b == 'shuffle':
+            return not self.pads[i]['spare']  # nothing left in the kit
+        return self.slots[i].audio is None  # a built-in sound: it is only on the TR-8S
 
     def pad_click(self, i, e):
         """A click on pad i: its buttons, the header (TR-8S color), the ✕, or anywhere else = select and play."""

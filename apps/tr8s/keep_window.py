@@ -1,5 +1,5 @@
-"""Keep kit: saves the kit on the pads under its genre, as a project and as kit files for the SD card, with the kit's
-code in every name (keep.py). Nothing here touches the TR-8S."""
+"""Keep kit: saves the kit on the pads under the TR-8S bank it is for, as a project and as kit files for the SD card, with
+the kit's code in every name (keep.py). A kit of built-in sounds only becomes just a project. Nothing here touches the TR-8S."""
 import os
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -14,12 +14,12 @@ from widgets import button, place
 
 
 def keep_kit(app):
-    """Ask for the genre and code, then keep the kit. True when it was kept."""
+    """Ask for the bank and code, then keep the kit. True when it was kept."""
     problem = why_not(app)
     if problem:
         messagebox.showinfo(APP, problem)
         return False
-    if not app.kit_params() and not choose_base(app):
+    if not has_base(app):
         return False
     kept = KeepWindow(app).ask()
     if not kept or not may_replace(app, kept):
@@ -37,12 +37,31 @@ def keep_kit(app):
     return True
 
 
+def has_samples(app):
+    return any(s.audio is not None for s in app.slots)
+
+
 def why_not(app):
-    """What stops this kit from being a kit file, or None."""
-    used = [s for s in app.slots if s.audio is not None]
-    if any(s.nbytes() > SLOT_MAX for s in used) or sum(s.nbytes() for s in used) > KIT_MAX:
+    """What stops this kit from being kept, or None."""
+    if all(s.empty() for s in app.slots):
+        return 'The pads are empty: put a kit on them first.'
+    if built_in_only(app):
+        return None  # a project only: the TR-8S cannot read a kit file without samples
+    return too_big([s.nbytes() for s in app.slots if s.audio is not None]) or app.cannot_be_file()
+
+
+def built_in_only(app):
+    return not any(s.audio is not None or s.on_tr8s() for s in app.slots)
+
+
+def too_big(sizes):
+    if sum(sizes) > KIT_MAX or max(sizes, default=0) > SLOT_MAX:
         return 'The kit is too big for a kit file (4 MB per pad, 12 MB per kit). Turn on Fit or Mono for long pads.'
-    return app.cannot_be_file()
+
+
+def has_base(app):
+    """Is there a base kit, or none needed? Offers to choose one."""
+    return not has_samples(app) or bool(app.kit_params()) or choose_base(app)
 
 
 def choose_base(app):
@@ -62,14 +81,21 @@ def source(app):
     return '', app.name.get()
 
 
+def same_kit(old, new):
+    """Is this the kit from before, kept again? Its code tells, or without one, all of it."""
+    return old == new or bool(old and new.code) and old.code == new.code
+
+
 def may_replace(app, kept):
     """Another kit's files are only replaced when the user says so."""
-    if app.kept and app.kept.code == kept.code:
+    if same_kit(app.kept, kept):
         return True
     folder = config.KITS_DIR
-    files = keep.project_file(folder, kept, PROJ_EXT), keep.kit_file(folder, kept), keep.spares_file(folder, kept, 0)
+    files = [keep.project_file(folder, kept, PROJ_EXT)]
+    if kept.code:
+        files += keep.kit_file(folder, kept), keep.spares_file(folder, kept, 0)
     there = [os.path.basename(f) for f in files if os.path.exists(f)]
-    return not there or messagebox.askyesno(APP, f'{kept.genre} already has {" and ".join(there)}. Replace?')
+    return not there or messagebox.askyesno(APP, f'{kept.bank} already has {" and ".join(there)}. Replace?')
 
 
 def spare_files(app):
@@ -102,21 +128,33 @@ def too_long(slot, kit, path):
 
 
 def save(app, kept):
-    """Name the pads and write the files. Returns what is wrong with the spares that were left out."""
-    names = keep.Names(kept.code, source(app)[0])
-    name_pads(app, names)
-    spares, left_out = spare_slots(app, names)
-    app.name.set(kept.title)
-    app.kit_name, app.kept = kept.title, kept
-    files = [keep.project_file(config.KITS_DIR, kept, PROJ_EXT), keep.kit_file(config.KITS_DIR, kept)]
-    os.makedirs(os.path.dirname(files[0]), exist_ok=True)
-    app.write_project(files[0])
-    write_kit(app, files[1], kept.title, app.slots)
-    app.browser.add_kit_files(files + save_spares(app, kept, spares, left_out))
+    """Write the files. Returns what is wrong with the spares that were left out."""
+    files, left_out = save_with_samples(app, kept) if kept.code else (save_project(app, kept), [])
+    app.browser.add_kit_files(files)
     app.refresh()
     app.dirty = False
     app.show_kept()
     return left_out
+
+
+def save_project(app, kept):
+    """Returns the project's path, in a list."""
+    app.name.set(kept.title)
+    app.kit_name, app.kept = kept.title, kept
+    path = keep.project_file(config.KITS_DIR, kept, PROJ_EXT)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    app.write_project(path)
+    return [path]
+
+
+def save_with_samples(app, kept):
+    """Name the pads, and write the project and the kit files. Returns (their paths, the spares left out)."""
+    names = keep.Names(kept.code, source(app)[0])
+    name_pads(app, names)
+    spares, left_out = spare_slots(app, names)
+    files = [*save_project(app, kept), keep.kit_file(config.KITS_DIR, kept)]
+    write_kit(app, files[1], kept.title, app.slots)
+    return files + save_spares(app, kept, spares, left_out), left_out
 
 
 def name_pads(app, names):
@@ -146,26 +184,24 @@ def write_kit(app, path, name, slots):
 
 
 class KeepWindow:
-    """Asks for the genre, code and name, filled in from the kit, and shows the names they give."""
+    """Asks for the bank, code and name, filled in from the kit, and shows the names they give."""
 
     def __init__(self, app):
         self.app, self.kept, self.result = app, app.kept, None
+        self.samples = has_samples(app)  # without them there is nothing to give a code
         self.codes = keep.used_codes(config.KITS_DIR, PROJ_EXT)
-        pack, name = source(app)
-        code = self.kept.code if self.kept else keep.unused_code(keep.kit_code(pack, name), self.codes)
-        if self.kept or app.name.get() not in ('NEW KIT', '', app.kit_name):  # typed: not the kit folder's
-            name = app.name.get()
-        self.genre = tk.StringVar(value=self.kept.genre if self.kept else app.genre)
-        self.code = tk.StringVar(value=code)
-        self.name = tk.StringVar(value=keep.without_code(keep.title(code, name), code))
+        self.bank = tk.StringVar(value=self.kept.bank if self.kept else app.bank)
+        code, name = self.suggestion() if self.samples else ('', app.name.get())
+        self.code, self.name = tk.StringVar(value=code), tk.StringVar(value=name)
         top = self.top = tk.Toplevel(app.root, bg=BG, padx=px(16), pady=px(14))
         top.title('Keep kit')
         top.resizable(False, False)
         top.transient(app.root)
-        box = ttk.Combobox(top, textvariable=self.genre, values=keep.genres(config.KITS_DIR), width=22, font=F['base'])
-        code_box = ttk.Entry(top, textvariable=self.code, width=10, font=F['base'])
-        for row, (text, field) in enumerate([('Genre', box), ('Code', code_box),
-                                             ('Name', ttk.Entry(top, textvariable=self.name, width=24, font=F['base']))]):
+        box = ttk.Combobox(top, textvariable=self.bank, values=keep.banks(config.KITS_DIR), width=22, font=F['base'])
+        fields = [('Bank', box), ('Name', ttk.Entry(top, textvariable=self.name, width=24, font=F['base']))]
+        if self.samples:
+            fields.insert(1, ('Code', ttk.Entry(top, textvariable=self.code, width=10, font=F['base'])))
+        for row, (text, field) in enumerate(fields):
             tk.Label(top, text=text, bg=BG, fg=DIM, font=F['base']).grid(row=row, column=0, sticky='w', pady=px(3))
             field.grid(row=row, column=1, sticky='w', padx=(px(10), 0), pady=px(3))
         self.preview = tk.Label(top, bg=BG, fg=TEXT, font=F['base'], justify='left', anchor='nw', width=46, height=5,
@@ -175,7 +211,7 @@ class KeepWindow:
         row.grid(row=4, column=0, columnspan=2, sticky='e')
         button(row, 'Cancel', top.destroy).pack(side='right')
         button(row, 'Keep', self.ok, bg=ACCENT, fg='#111').pack(side='right', padx=px(6))
-        for var in (self.genre, self.code, self.name):
+        for var in (self.bank, self.code, self.name):
             var.trace_add('write', lambda *_: self.show())
         top.bind('<Return>', lambda e: self.ok())
         top.bind('<Escape>', lambda e: top.destroy())
@@ -183,11 +219,20 @@ class KeepWindow:
         place(top, app.root)
         box.focus_set()
 
+    def suggestion(self):
+        """(code, name without it) for a kit with samples."""
+        pack, name = source(self.app)
+        code = self.kept.code if self.kept else ''
+        code = code or keep.unused_code(keep.kit_code(pack, name), self.codes)
+        if self.kept or self.app.name.get() not in ('NEW KIT', '', self.app.kit_name):  # typed: not the kit folder's
+            name = self.app.name.get()
+        return code, keep.without_code(keep.title(code, name), code)
+
     def choice(self):
         """What the fields say, or None while one is empty."""
-        genre = keep.clean_genre(self.genre.get())
-        code = keep.clean_code(self.code.get())
-        return keep.Kept(genre, code, keep.title(code, self.name.get())) if genre and code else None
+        bank, code = keep.clean_bank(self.bank.get()), keep.clean_code(self.code.get())
+        title = keep.title(code, self.name.get()) if self.samples else self.name.get().strip()[:keep.NAME_MAX].strip()
+        return keep.Kept(bank, code, title) if bank and title and (code or not self.samples) else None
 
     def show(self):
         new = self.choice()
@@ -196,13 +241,16 @@ class KeepWindow:
 
     def problem(self, new):
         if not new:
-            return 'Give a genre and a code.'
+            return 'Give a bank and a code.' if self.samples else 'Give a bank and a name.'
         mine = self.kept.code if self.kept else None
         if new.code != mine and new.code in self.codes:
             return (f'{new.code} is already the code of {self.codes[new.code]}. With the same code you cannot tell '
                     'their samples apart on the TR-8S.')
 
     def names(self, new):
+        if not self.samples:
+            return (f'Kit:  {new.title}\nBuilt-in sounds only: kept as a project, to open here and send over USB. The TR-8S '
+                    'cannot read a kit file without samples.')
         first = next(s for s in self.app.slots if s.audio is not None)
         sound = keep.Names(new.code, source(self.app)[0]).pad(first.name)
         return f'Kit:  {new.title}\nSounds:  {sound} …\n{self.spares(new.code)}'
@@ -218,7 +266,7 @@ class KeepWindow:
     def ok(self):
         self.result = self.choice()
         if self.result:
-            self.app.genre = self.result.genre
+            self.app.bank = self.result.bank
             self.top.destroy()
 
     def ask(self):

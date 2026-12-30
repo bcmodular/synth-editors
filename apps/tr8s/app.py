@@ -54,7 +54,7 @@ class App(Pads, Patterns, Trying, Files, Sending, Auditioning):
         preview.out.name, preview.out.missing = cfg.get('output'), False
         self.history, self.kit_name = [], None  # pads before each kit folder, Shuffle…; the name a kit folder gave
         self.kit, self.keep_to_kit = None, cfg.get('keep_to_kit', True)  # the files of the kit folder on the pads
-        self.kept, self.genre = None, cfg.get('genre', keep.GENRES[0])  # where this kit is kept (keep.Kept); the last genre
+        self.kept, self.bank = None, cfg.get('bank', keep.BANKS[0])  # where this kit is kept (keep.Kept); the last bank
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
         self.audition_slot = cfg.get('audition_slot')  # the kit slot (0-127) kits were last auditioned in
         self.reading = False  # while the TR-8S is read (device.Reading)
@@ -274,7 +274,7 @@ class App(Pads, Patterns, Trying, Files, Sending, Auditioning):
             with open(config.SETTINGS, 'w', encoding='utf-8') as f:
                 json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), sd_dir=self.sd_dir.get(),
                                save_wavs=self.save_wavs, output=preview.out.name, keep_to_kit=self.keep_to_kit,
-                               genre=self.genre, roots=self.browser.roots, backups=self.browser.backups,
+                               bank=self.bank, roots=self.browser.roots, backups=self.browser.backups,
                                audition_slot=self.audition_slot), f)
         except OSError:
             pass  # settings are a convenience; never block closing

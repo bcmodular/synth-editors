@@ -65,6 +65,18 @@ def place(top, parent, size=None):
     top.deiconify()
 
 
+def cut_middle(text, width, font):
+    """The text, without some of its middle if it is wider than this."""
+    if font.measure(text) <= width:
+        return text
+    for keep in range(len(text) - 1, 1, -1):
+        end = keep // 2
+        short = f'{text[:keep - end].rstrip()}…{text[-end:].lstrip()}'
+        if font.measure(short) <= width:
+            return short
+    return text[:1]
+
+
 def dragged(start, e):
     """Has the pointer moved since the mouse button went down at start? Then this is a drag."""
     return bool(start) and abs(e.x_root - start[0]) + abs(e.y_root - start[1]) >= DRAG

@@ -18,7 +18,6 @@ from dsp import safe
 
 EXT = '.tr8song'
 SLOTS = range(16, 127)  # banks 2-8, but for the last pad (kit 128): that one is for trying kits. Bank 1: starters
-PIECE = 1 << 15  # sample audio is read in pieces of this size, so reading can stop between them
 LARGEST = 1 << 26  # bytes: the TR-8S's whole sample memory
 
 
@@ -215,14 +214,20 @@ class Check:
         return self.shelf.add(backup.Kit('', slot, backup.ascii_text(body[:16]), tones, sounds, body), found, audio)
 
     def audio(self, tone, pcmt):
-        """The audio of a sample: from an earlier copy that has it, else from the TR-8S. None: it is not there."""
+        """The audio of a sample: from an earlier copy that has it, else from the TR-8S. None: it is not there. It is read in
+        one go: the TR-8S refuses to send a part from the middle of a sample (hardware test)."""
         left, right, _, _, end, _, _, ch = struct.unpack_from('<7IB', pcmt)
         if ch not in (1, 2) or (end + 1) * 2 > LARGEST:
             return None
         copied = self.copied((tone + pcmt).hex())
         if copied is not None:
             return copied
-        return np.stack([np.frombuffer(self.memory(at, (end + 1) * 2), '<i2') for at in (left, right)[:ch]], axis=1)
+        size = (end + 1) * 2
+        if ch == 1 or right == left + size:
+            data = self.get('sample', left, size * ch)
+        else:
+            data = self.get('sample', left, size) + self.get('sample', right, size)
+        return np.frombuffer(data, '<i2').reshape(ch, -1).T.copy()
 
     def copied(self, entry):
         for path, song in list(self.shelf.songs.items()):  # the window may add to them meanwhile
@@ -231,6 +236,3 @@ class Check:
                     with zipfile.ZipFile(path) as z:
                         return np.load(io.BytesIO(z.read(f'{t}.npy')), allow_pickle=False)
         return None
-
-    def memory(self, at, size):
-        return b''.join(self.get('sample', at + k, min(PIECE, size - k)) for k in range(0, size, PIECE))

@@ -649,6 +649,20 @@ root.update()
 assert ui.slots[2].name == 'mine'
 
 
+def check_long_names():
+    # the number at the end stays: on the TR-8S, and in a narrow list
+    names = keep.Names('ABLE', 'Golden Era Hip-Hop')
+    assert [names.pad(f'Kick Boomer Era {n}') for n in ('09', '10')] == ['ABLE KICK BOO 09', 'ABLE KICK BOO 10']
+    assert t8k.short_name('Kick Golden Era 09') == 'Kick Golden E 09' and t8k.short_name('Tom 1') == 'Tom 1'
+    assert t8k.short_name('Hihat Closed Golden') == 'Hihat Closed Gol'
+    font = look.F['base']
+    a, b = (widgets.cut_middle(f'Snare Golden Era {n}', font.measure('Snare Golden'), font) for n in ('07', '08'))
+    assert a != b and a.endswith('07') and '…' in a and font.measure(a) <= font.measure('Snare Golden')
+
+
+check_long_names()
+
+
 def check_samples_list():
     # the kit's samples beside the pads: with the pads they are on; heard with a click; loaded or dragged onto a pad
     ui.load_kit(dirt)
@@ -993,7 +1007,7 @@ def check_names():
     assert keep.title('808C1', '808 Clean Kit 01') == '808C1 CLEAN KIT' and keep.title('808C1', 'Clean Kit 01') == '808C1 CLEAN KIT'
     names = keep.Names('808C1', '808 From Mars')
     assert [names.pad(n) for n in ('BD A 808 Decay C 04', 'BD A 808 Decay C 05')] == \
-        ['808C1 BD DECAY C', '808C1 BD DECAY2']
+        ['808C1 BD DECA 04', '808C1 BD DECA 05']
     assert keep.Names('808C1', '808 From Mars').pad('808C1 BD DECAY C') == '808C1 BD DECAY C'  # named once only
     assert names.spare('Cowbell') == '808C1+ COWBELL'
 
@@ -1358,6 +1372,7 @@ def check_audition(kits):
     check_switching(kits, dev)
     check_heard_outputs(kits, dev)
     check_refusals(kits, dev, notes)
+    check_sent_heard(kits, dev)
     check_end(dev)
     check_cable(kits)
     usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
@@ -1409,6 +1424,34 @@ def check_heard_outputs(kits, dev):
     ui.changed.clear()
     ui.forget_picked()
     ui.audition.notes.stop()
+
+
+def check_sent_heard(kits, dev):
+    # a kit with samples is heard on the TR-8S in the slot it was sent to, until it changes; nothing is put there
+    path = os.path.join(tmp, 'sent.tr8proj')
+    pad_kit.PadKit('Sent', ui.slots, dict(ui.meta), source=path).write(path)
+    here, puts = lambda: (ui.groove.playing, ui.audition.notes.playing), lambda: [x for x in dev.log if x[0] == 'put']
+    pick(kits[0])
+    ui.pick_kit(path)
+    assert not ui.on_tr8s() and 'send it there first' in ui.said.cget('text')
+    for slot in (20, 127):  # the last one is the slot kits are put in: it gets its own kit back first
+        ui.sent.slots.clear()
+        ui.sent.add(path, ui.mem.state['kits'][slot])
+        pick(kits[0])
+        n = len(puts())
+        ui.pick_kit(path)
+        assert ui.on_tr8s() and dev.now == slot and f'in kit slot {slot + 1}, as you sent it' in ui.said.cget('text')
+        assert puts()[n:] == ([] if slot == 20 else [('put', 127, b'own')])
+    ui.play_pattern(0 if ui.pattern else 1)
+    assert here() == (False, True)
+    ui.show_view(app.BUILD)
+    ui.show_view(app.LIBRARY)
+    assert here() == (False, True) and ui.heard is None
+    ui.audition.notes.stop()
+    ui.set_pad_output(0, 6)
+    assert not ui.on_tr8s() and 'send it again' in ui.said.cget('text')
+    ui.sent.slots.clear()
+    pick(kits[0])
 
 
 def check_end(dev):
@@ -1543,7 +1586,8 @@ class SongSlots:
 
     def get_data(self, kind, index, size=None):
         self.asked.append((kind, index))
-        if kind == 'sample':
+        if kind == 'sample':  # only from where a sample starts (hardware test)
+            assert index in [int.from_bytes(p[:4], 'little') for p in self.pcm.values()]
             return self.memory[index - t8k.BASE:][:size]
         return bytes(dict(kit=self.kits, tone=self.tone, pcmTone=self.pcm)[kind][index])
 

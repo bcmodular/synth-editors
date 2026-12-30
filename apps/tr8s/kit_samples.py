@@ -11,7 +11,7 @@ import preview
 import sounds
 import t8k
 from look import BG, DIM, F, USED, px
-from widgets import dragged, Legend
+from widgets import cut_middle, dragged, Legend
 
 
 class KitSamples(tk.Frame):
@@ -33,6 +33,7 @@ class KitSamples(tk.Frame):
         tree.config(yscrollcommand=bar.set)
         bar.pack(side='right', fill='y')
         tree.pack(fill='both', expand=True)
+        tree.bind('<Configure>', lambda e: self.after_idle(self.fit_names))
         tree.bind('<<TreeviewSelect>>', lambda e: self.play_selected())
         tree.bind('<Double-1>', lambda e: self.load())
         tree.bind('<Return>', lambda e: self.load())
@@ -47,7 +48,8 @@ class KitSamples(tk.Frame):
         if paths != self.tree.get_children():
             self.tree.delete(*self.tree.get_children())
             for p in paths:
-                self.tree.insert('', 'end', iid=p, text=os.path.splitext(os.path.basename(p))[0], values=(kinds[p], ''))
+                self.tree.insert('', 'end', iid=p, values=(kinds[p], ''))
+            self.fit_names()
         pads = {}
         for pad, s in zip(t8k.SLOTS, self.app.slots):
             pads.setdefault(s.src, []).append(pad)
@@ -55,6 +57,12 @@ class KitSamples(tk.Frame):
             on = pads.get(os.path.abspath(p), ())
             self.tree.set(p, 'pad', ' '.join(on))
             self.tree.item(p, tags=('used',) if on else ())
+
+    def fit_names(self):
+        """Names that are too long lose their middle: the end often has the number that tells them apart."""
+        room = self.tree.column('#0', 'width') - px(30)
+        for p in self.tree.get_children():
+            self.tree.item(p, text=cut_middle(os.path.splitext(os.path.basename(p))[0], room, F['base']))
 
     def play_selected(self):
         selected, was = self.tree.selection(), self.shown
@@ -82,7 +90,7 @@ class KitSamples(tk.Frame):
         """The pad under the pointer is selected: that is where the sample goes."""
         if not dragged(self.press_at, e):
             return
-        self.tree.config(cursor='plus')
+        self.tree.config(cursor='hand2')
         pad = self.app.pad_at(e.x_root, e.y_root)
         if pad is not None and pad != self.app.sel:
             self.app.select(pad)

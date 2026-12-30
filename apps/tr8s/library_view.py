@@ -140,7 +140,7 @@ class LibraryView:
             self.changed[self.place_of(kit)] = outputs
         self.show_strip()
         if self.on_tr8s() and self.audition.kit == kit.name:
-            self.audition_kit(kit)
+            self.hear_kit(kit)
 
     def save_outputs(self, kit):
         try:

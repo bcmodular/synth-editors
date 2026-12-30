@@ -123,7 +123,7 @@ class Names:
     def unlike(self, start, name):
         room = NAME_MAX - len(start)
         text = self.short(name, room)
-        new, n = start + text[:room].strip(), 2
+        new, n = start + t8k.short_name(text, room).strip(), 2
         while new in self.taken:
             new, n = start + numbered(text, n, room), n + 1
         self.taken.add(new)

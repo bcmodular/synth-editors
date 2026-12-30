@@ -132,7 +132,8 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
 - **Read TR-8S:** (about 10 seconds) reads the firmware version, free memory, every kit (name, pad tone ids) and every user sample (name,
   size, address).
 - **Send:**
-  1. copies the kit in the slot as in **Songs** below, unless this computer has it; if that fails, nothing is sent;
+  1. copies the kit in the slot as in **Songs** below, unless this computer has it or it is in the scratch slot; if that
+     fails, nothing is sent;
   2. compares each pad's processed audio with the samples already on the TR-8S, so identical audio is re-used;
   3. uploads only the new samples;
   4. writes the kit;
@@ -144,9 +145,9 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
   whether switching the TR-8S off and on brings back the slot's saved kit.
 - **Songs:** (`songs.py`) gets the KIT data of slots 17–127, and the TONE and PCMT entries of the user samples in them. A
   kit is new when a hash of those differs from the newest copy's. Left out of the hash: byte 4 of each pad and the
-  addresses of the samples, which the TR-8S changes by itself. Audio is read in 32 KB pieces, only for samples no earlier
-  copy has. No write command and no panel lock. Not yet tried on a TR-8S: reading audio this way, and whether edits that
-  are not saved on the TR-8S are in what it sends.
+  addresses of the samples, which the TR-8S changes by itself. Audio is read only for samples no earlier copy
+  has, each sample in one go: the TR-8S refuses to send a part from the middle of a sample (hardware test, reading at 32 KB
+  into one). No write command and no panel lock. Not yet tried on a TR-8S: whether edits that are not saved on the TR-8S are in what it sends.
 - **Delete:** first re-points the pads of every kit that uses the samples to the built-in 909 tone for that pad (so
   no kit refers to a deleted sample), then deletes the samples.
 - **Optimize:** runs the TR-8S's own defragmentation and follows its progress.

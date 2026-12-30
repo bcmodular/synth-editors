@@ -32,7 +32,7 @@ class Slot:
 
     def set(self, name, audio, lo=False, src=None):
         self.clear()
-        self.name, self.audio, self.lo, self.src = name[:16], audio, lo, src
+        self.name, self.audio, self.lo, self.src = t8k.short_name(name), audio, lo, src
         self.type = lib.categorize(src or name)
         self.reset()
 

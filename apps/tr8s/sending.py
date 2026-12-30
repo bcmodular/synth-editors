@@ -156,7 +156,10 @@ class Sending:
         return kit.settings(backup.own_settings(there) if update else base_params() or there)
 
     def keep_copy(self, dev, slot):
-        """Copy the kit in the slot to the songs before it is replaced, if it is not on this computer yet."""
+        """Copy the kit in the slot to the songs before it is replaced, if it is not on this computer yet. The one
+        for trying things is not copied."""
+        if slot == SCRATCH:
+            return
         self.status(f'Keeping a copy of kit slot {songs.place(slot)}…')
         songs.Check(dev, self.library.shelf, self.known_sounds()).keep(slot)
 
@@ -175,8 +178,8 @@ class Sending:
         self.root.update()
 
     def send_pad(self, dev, i, pad, sent):
-        """Make sure pad i's sample is on the TR-8S. pad: what it plays (PadKit.sounds) and its Slot. Returns its number there; keeps in `sent` what that took, and the
-        samples there are now."""
+        """Make sure pad i's sample is on the TR-8S. pad: what it plays (PadKit.sounds) and its Slot. Returns its number
+        there; keeps in `sent` what that took, and the samples there are now."""
         ((name, x, rate), s), tones = pad, sent['tones']
         if rate is None:  # a sound that is on the TR-8S
             return x

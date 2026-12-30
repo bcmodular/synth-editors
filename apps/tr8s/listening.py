@@ -28,13 +28,34 @@ class Listening:
         return self.heard or self.slots
 
     def hear_kit(self, kit):
-        """Hear a kit of the library (PadKit): one with samples here, one of built-in sounds on the TR-8S."""
-        if kit.sampled():
+        """Hear a kit of the library (PadKit): one of built-in sounds on the TR-8S; one with samples there too if it was sent
+        there, else here."""
+        slot = self.slot_there(kit)
+        if slot is not None:
+            self.audition_sent(kit, slot)
+        elif kit.sampled():
             self.hear_here(kit)
         elif self.audition and kit.built_in_only():
             self.audition_kit(kit)
         else:
             self.say(f'{kit.name} has built-in sounds only: press Audition on TR-8S to hear it there.')
+
+    def slot_there(self, kit):
+        """While auditioning: the kit slot that has this kit with samples, just as it is in the library; or None."""
+        if not self.audition or not kit.sampled():
+            return None
+        there = self.sent.there(self.mem.state).items()
+        return next((slot for slot, (path, now) in there if now and path == kit.source), None)
+
+    def plays_here(self, kit):
+        return bool(kit.sampled()) and self.slot_there(kit) is None
+
+    def why_here(self, kit):
+        """While auditioning: what to do to hear this kit on the TR-8S."""
+        if not self.audition:
+            return ''
+        older = any(path == kit.source for path, _ in self.sent.there(self.mem.state).values())
+        return f' To hear it on the TR-8S, send it {"again: it has changed since" if older else "there first"}.'
 
     def hear_here(self, kit):
         start = self.audition is not None and self.first
@@ -44,7 +65,7 @@ class Listening:
         silent = len(kit.slots) - len(kit.sampled())
         self.say(f'{kit.name} is heard on this computer' +
                  (f', without {silent} pad{"s" if silent > 1 else ""} with a built-in sound' if silent else '') + '.' +
-                 ('' if self.player().playing or self.live else ' Press Space to play a pattern.'))
+                 ('' if self.player().playing or self.live else ' Press Space to play a pattern.') + self.why_here(kit))
 
     def listen_here(self, start=False):
         """Hear this computer from now on. A pattern that plays on the TR-8S goes on here."""
@@ -77,7 +98,7 @@ class Listening:
     def follow_view(self):
         """Hear what the view that is shown now is about: the pads, or the kit picked in the library. A pattern goes on."""
         picked = self.picked if self.view == LIBRARY else None
-        self.heard = picked.slots if picked and picked.sampled() else None
+        self.heard = picked.slots if picked and self.plays_here(picked) else None
         here = self.heard or picked is None and self.samples  # what this computer has to play
         if here:
             if self.on_tr8s():

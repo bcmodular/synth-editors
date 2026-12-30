@@ -43,6 +43,14 @@ SAMPLE_PAD = bytes.fromhex('807f005180000001018000000000000000000000000000000000
                            '18c832000001000100ff0000200000000000000000000000')
 
 
+def short_name(name, room=16):
+    """The name in this many characters. A number at its end stays: it may be all that tells two samples apart."""
+    front, _, number = name.strip().rpartition(' ')
+    if len(name) <= room or not re.fullmatch(r'\d{1,4}', number):
+        return name[:room]
+    return f'{front[:room - len(number) - 1].strip()} {number}'
+
+
 def _name(s):
     return s.upper().encode('ascii', 'replace')[:16].ljust(16)
 

@@ -105,7 +105,8 @@ class Audition:
         self.dev, self.slot = dev, slot
         self.midi, self.was = dev.read_midi(), dev.current_kit()
         self.own = dev.get_data('kit', slot)  # the slot's own kit, to put back
-        self.port, self.used, self.kit = dev.play_port(), False, None  # kit: the name of the one in the slot now
+        self.port, self.kit = dev.play_port(), None  # kit: the name of the one that is heard now
+        self.used = self.moved = False  # is another kit in the slot? was the TR-8S changed to another slot?
         self.notes = Notes(self.port.send_message, self.midi['channel'], self.midi['notes'])
 
     def select(self, slot):
@@ -137,18 +138,42 @@ class Audition:
         if playing:
             self.notes.start()
 
-    def on_slot(self):
-        """Did the TR-8S change to the slot? True also when it does not say."""
-        return self.was is None or self.dev.current_kit() in (None, self.slot)
+    def hear_slot(self, name, slot, start):
+        """Change to a kit that is saved in a slot of the TR-8S. Nothing is put there."""
+        self.ready()
+        playing = self.notes.playing or start
+        self.notes.stop()
+        if self.notes.problem:
+            raise self.notes.problem
+        self.kit = None
+        if self.used and slot == self.slot:
+            self.give_back()
+        self.moved = True
+        self.select(slot)
+        self.kit = name
+        if playing:
+            self.notes.start()
+
+    def on_slot(self, slot):
+        """Did the TR-8S change to this slot? True also when it does not say."""
+        return self.was is None or self.dev.current_kit() in (None, slot)
+
+    def give_back(self):
+        """Give the slot its own kit back."""
+        self.put(self.own, 'Kit Loader')
+        self.dev.check_kit(self.slot, self.own)
+        self.used = False
 
     def close(self):
         """Give the slot its own kit back, and the TR-8S the kit it was on."""
         try:
             self.notes.stop()
-            if self.used:
+            if self.used or self.moved:
                 self.ready()
-                self.put(self.own, 'Kit Loader')
-                self.dev.check_kit(self.slot, self.own)
+            if self.used:
+                self.give_back()
+                self.moved = True
+            if self.moved:
                 self.select(self.slot if self.was is None else self.was)
         finally:
             self.port.close_port()
@@ -210,21 +235,29 @@ class Auditioning:
 
     def audition_kit(self, kit):
         """Hear a kit of built-in sounds (PadKit) on the TR-8S."""
-        start = self.listen_there() or self.first
         self.say(f'Sending {kit.name}…')
         self.root.update_idletasks()
+        self.hear_there(kit, self.audition.slot, 'not saved',
+                        lambda start: self.audition.hear(kit.name, kit.body(), start))
+
+    def audition_sent(self, kit, slot):
+        """Hear a kit of the library in the slot it was sent to."""
+        self.hear_there(kit, slot, 'as you sent it', lambda start: self.audition.hear_slot(kit.name, slot, start))
+
+    def hear_there(self, kit, slot, how, change):
+        """change(start): put the TR-8S on the kit. how: what to say about the kit that is in the slot then."""
+        start = self.listen_there() or self.first
         try:
-            self.audition.hear(kit.name, kit.body(), start)
-            there = self.audition.on_slot()
+            change(start)
+            there = self.audition.on_slot(slot)
         except device.Playing as ex:
             return self.say(f'{ex} Then click the kit again.')
         except Exception as ex:
             messagebox.showerror(APP, f'Auditioning stopped:\n{ex}')
             return self.toggle_audition()
         self.first = False
-        slot = self.audition.slot + 1
-        self.say(f'{kit.name} is in kit slot {slot}, not saved.' + ('' if there else
-                 f' The TR-8S did not change to it: pick kit {slot} there, and check UTILITY > MIDI > Rx Prog '
+        self.say(f'{kit.name} is in kit slot {slot + 1}, {how}.' + ('' if there else
+                 f' The TR-8S did not change to it: pick kit {slot + 1} there, and check UTILITY > MIDI > Rx Prog '
                  f'Chg (ON) and Kit Ch ({self.audition.midi["kit_channel"] + 1}).'))
         self.light_pattern()
 

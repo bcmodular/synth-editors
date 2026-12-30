@@ -16,7 +16,7 @@ separate from his: please don't report its problems to him. It adds:
 - a Build view for making kits and a Library view for the finished ones and the TR-8S's kit slots;
 - tags and favourites for kit folders, and an output for each instrument.
 
-> **Only partly tested with a TR-8S.** Reading it and auditioning kits work. Sending, deleting, optimizing and kit files
+> **Only partly tested with a TR-8S.** Reading it, auditioning kits and sending a new kit work. Deleting, optimizing and kit files
 > come from the original, which was tested on one, but have not been tried in this version. Make a backup on the TR-8S
 > (**UTILITY → Backup**) and copy its SD card before you send, delete or optimize anything.
 
@@ -307,8 +307,8 @@ On the left the kits, on the right the one you picked and the TR-8S.
 - **My kits** has the kits you added, by group, with their spares inside them. **Songs**, **Factory** and **Backups** have the
   kits of your TR-8S, see below. **Search** looks at names, and in the last three also at the sounds.
 - **Click** a kit to hear it. Kits with samples play on the computer; the pads with a built-in sound are silent there. Kits
-  of built-in sounds play on the TR-8S while you [audition](#hearing-kits-on-the-tr-8s). **Double-click** a kit with samples
-  to edit it.
+  of built-in sounds, and kits you have sent, play on the TR-8S while you [audition](#hearing-kits-on-the-tr-8s).
+  **Double-click** a kit with samples to edit it.
 - **The TR-8S column** has the slots a kit is in. **(older)** means you have changed the kit since you sent it.
 
 ### The picked kit
@@ -335,7 +335,8 @@ for starters, banks 2–8 for songs, and the last slot, 8-16, as a scratch slot.
 their own color. **↑** marks a kit that is newer in your library.
 
 **Drag a kit onto a slot** to send it, or click the slot and press **Send to …**. If there is another kit in the slot, the app
-asks first, and copies that kit to **Songs** unless a backup or the factory set has it. It does not ask for the scratch slot.
+asks first, and copies that kit to **Songs** unless a backup or the factory set has it. In the scratch slot it replaces the kit
+without asking or copying.
 
 ### Memory bar
 
@@ -372,7 +373,7 @@ that are new or have changed, with their samples. **Check TR-8S now** does it ag
 
 ### Hearing kits on the TR-8S
 
-This is for kits of built-in sounds, in any list of the library.
+This is for kits of built-in sounds, in any list of the library, and for your own kits that you have sent.
 
 1. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
 2. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
@@ -383,7 +384,10 @@ This is for kits of built-in sounds, in any list of the library.
 
 Nothing is saved on the TR-8S. It must follow program changes (**UTILITY → MIDI → Rx Prog Chg: ON**).
 
-Kits that use your own samples are heard on the computer. Click one in the same list, or go to Build, and a pattern that is
+A kit with your own samples is heard on the TR-8S if you sent it there and have not changed it since: the TR-8S changes to
+the slot it is in. Change its outputs, for example, and you have to send it again to hear that.
+
+Other kits that use your own samples are heard on the computer. Click one in the same list, or go to Build, and a pattern that is
 playing goes on there; click a kit of built-in sounds and it goes on on the TR-8S.
 
 ## Getting kits onto the TR-8S

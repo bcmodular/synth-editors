@@ -113,8 +113,8 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 
 - Keep the credit and licence: `apps/tr8s/LICENSE` has Luka Margiani's MIT notice and covers only that folder. Never add
   the original's logo.
-- On the TR-8S, reading and auditioning work (2026-12-30); sending, deleting, optimising and kit files are not yet tried
-  there. Don't send, delete or optimise on it until the user has made a backup.
+- On the TR-8S, reading, auditioning and sending a new kit work (2026-12-30); sending a kit again, its outputs, deleting,
+  optimising and kit files are not yet tried there. Don't send, delete or optimise on it until the user has made a backup.
 - `backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one. Auditioning
   (`audition.py`) must never save on the TR-8S, and must give the spare slot its own kit back.
 - `songs.py` copies changed song kits from the TR-8S at the start (not yet tried there). It must only read, and never

@@ -8,7 +8,7 @@ from sound import preview
 from sound.dsp import RATE
 from tr8s import t8k
 from window.editor import Editor
-from window.look import ACCENT, DIM, F, HEX, HOVER, LINE, RAISED, TEXT, UNABLE, WARN, WAVE_BG, px
+from window.look import ACCENT, DIM, F, HEX, HOVER, LINE, RAISED, TEXT, UNABLE, WARN, WAVE_BG, led, px
 from window.waves import paint_waves, smooth
 from window.widgets import Knob
 
@@ -55,12 +55,16 @@ class Pads:
     def select(self, i):
         self.sel = i
         for k in range(len(self.pads)):
-            self.outline(k, False)
+            self.outline(k)
 
-    def outline(self, i, on):
-        """The line around pad i: in its own color while it flashes, or else whether it is selected."""
-        color, width = (HEX[self.meta['colors'][i]], px(4)) if on else (ACCENT, px(2)) if i == self.sel else (LINE, 1)
+    def outline(self, i):
+        """The line around pad i shows whether it is selected."""
+        color, width = (ACCENT, px(2)) if i == self.sel else (LINE, 1)
         self.pads[i]['cv'].itemconfig('sel', outline=color, width=width)
+
+    def light_led(self, i, on):
+        """The light in the header of pad i."""
+        self.pads[i]['cv'].itemconfig('led', fill=led(HEX[self.meta['colors'][i]], on))
 
     SHORT = {'22.05 kHz': '22k', 'Shuffle': '↻'}  # for narrow pads
     PAD_BUTTONS = [[('play', '▶'), ('shuffle', 'Shuffle'), ('edit', 'Edit')],
@@ -115,6 +119,8 @@ class Pads:
         cv.create_rectangle(0, 0, w, hh, fill=color, width=0, tags='head')
         cv.create_text(g, hh / 2, anchor='w', text=f'{KEYS[i]}   {t8k.SLOTS[i]}   ·   {t8k.COLORS[self.meta["colors"][i]]}',
                        fill='#111', font=F['bold'], tags='head')
+        r, x = px(4), w - g - px(26)
+        cv.create_oval(x - r, hh / 2 - r, x + r, hh / 2 + r, fill=led(color, False), width=0, tags=('led', 'head'))
         cv.create_text(w - g, hh / 2, anchor='e', text='✕', fill='#111', font=F['bold'], tags='b:clear')
         y, wh = hh + g, round(PAD_WAVE_H * self.zoom)
         layers = [(None if s.audio is None else s.process(), 0, w - 2 * g, color)]  # what goes to the TR-8S
@@ -134,7 +140,7 @@ class Pads:
             y += bh + px(2)
         h = round(y + g)
         cv.create_rectangle(0, 0, w - 1, h - 1, tags='sel')
-        self.outline(i, False)
+        self.outline(i)
         if int(cv.cget('height')) != h:
             cv.config(height=h)
 

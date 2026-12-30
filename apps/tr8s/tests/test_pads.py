@@ -79,9 +79,9 @@ def check_playing():
 
 
 def check_flashing():
-    # the pattern that plays here flashes the pads it hits when they are heard: later than they are made, by the output's delay
-    seen, outline = [], ui.outline
-    ui.outline = lambda i, on: (seen.append((i, on)), outline(i, on))
+    # the pattern that plays here lights the pads it hits when they are heard: later than they are made, by the output's delay
+    seen, light = [], ui.light_led
+    ui.light_led = lambda i, on: (seen.append((i, on)), light(i, on))
     step = len(ui.groove.next[1]) / groove.STEPS
     ui.groove.now, ui.groove.stream = ui.groove.next, types_.SimpleNamespace(latency=step / groove.RATE)
     first, groove.PATTERNS[0], ui.pattern, ui.heard_to = groove.PATTERNS[0], BEAT, 0, flashing.START
@@ -93,26 +93,27 @@ def check_flashing():
     ui.groove.pos = round(1.2 * step)  # started again
     assert ui.pattern_hits() == ['BD', 'CH', 'CC']
     groove.PATTERNS[0] = first
-    del ui.outline
+    del ui.light_led
 
 
 def check_flash_ends():
     # a flash ends by itself, and with nothing playing the app stops looking
-    color = lambda i: ui.pads[i]['cv'].itemcget('sel', 'outline')
-    ui.pads[0]['cv'].create_rectangle(0, 0, 9, 9, tags='sel')  # hidden windows are not drawn
+    color = lambda i: ui.pads[i]['cv'].itemcget('led', 'fill')
+    ui.pads[0]['cv'].create_oval(0, 0, 9, 9, tags='led')  # hidden windows are not drawn
     ui.flash(0)
-    assert color(0) == look.HEX[ui.meta['colors'][0]] != look.ACCENT
+    own = look.HEX[ui.meta['colors'][0]]
+    assert color(0) == look.led(own, True) != look.led(own, False) != own
     ui.groove.stream = None
     end = time.time() + 2
     while ui.flashes and time.time() < end:
         root.update()
-    assert not ui.flashes and color(0) in (look.ACCENT, look.LINE) and ui.looking is None and ui.heard_to == flashing.START
+    assert not ui.flashes and color(0) == look.led(own, False) and ui.looking is None and ui.heard_to == flashing.START
     ui.groove.stream, ui.sounds = True, {}  # as before: the pads are made again
     ui.update_groove()
 
 
 def check_flashing_there():
-    # notes that come in flash the pads too, and Library shows it around the instruments of the picked kit
+    # notes that come in light the pads too, and Library shows it at the instruments of the picked kit
     s = live.Sampler()
     s.begin('SD', 100, 0)
     assert flashing.taken(s.struck) == ['SD'] and not s.struck
@@ -124,10 +125,11 @@ def check_flashing_there():
     time.sleep(0.1)
     n.stop()
     assert list(n.struck)[:3] == ['BD', 'CH', 'CC'] and len(sent) >= 6
-    ui.library.app.strip.outline(1, True)
-    assert ui.strip.boxes[1].cget('highlightbackground') == ui.strip.colors[1]
-    ui.strip.outline(1, False)
-    assert ui.strip.boxes[1].cget('highlightbackground') == look.PANEL
+    lamp = lambda: ui.strip.lamps[1].itemcget('led', 'fill')
+    ui.strip.light_led(1, True)
+    assert lamp() == look.led(ui.strip.colors[1], True)
+    ui.strip.light_led(1, False)
+    assert lamp() == look.led(ui.strip.colors[1], False)
 
 
 def check_picked_output():

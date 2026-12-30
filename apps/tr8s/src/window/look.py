@@ -42,6 +42,12 @@ def font_scale(root):
     return 96 / 72 / float(root.tk.call('tk', 'scaling')) if MAC else 1.0
 
 
+def led(color, on):
+    """The color of the light in a header of this color: bright while its pad sounds, else a darker shade of the header."""
+    parts = [int(color[i:i + 2], 16) for i in (1, 3, 5)]
+    return '#ffffff' if on else '#' + ''.join(f'{p * 7 // 10:02x}' for p in parts)
+
+
 def theme(root, zoom=1.0):
     root.configure(bg=BG)
     scale = font_scale(root)

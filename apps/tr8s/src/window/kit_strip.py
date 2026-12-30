@@ -2,7 +2,7 @@
 import tkinter as tk
 
 from tr8s import t8k
-from window.look import BG, DIM, F, HEX, PANEL, TEXT, px
+from window.look import BG, DIM, F, HEX, PANEL, TEXT, led, px
 from window.widgets import button, light, put
 
 
@@ -15,28 +15,30 @@ class KitStrip(tk.Frame):
 
     def __init__(self, parent, play, assign):
         super().__init__(parent, bg=BG)
-        self.assign, self.pads, self.boxes, self.now = assign, [], [], [0] * len(t8k.SLOTS)
+        self.assign, self.pads, self.lamps, self.now = assign, [], [], [0] * len(t8k.SLOTS)
         self.colors = [PANEL] * len(t8k.SLOTS)
         for i, pad in enumerate(t8k.SLOTS):
             self.columnconfigure(i, weight=1, uniform='pad')
-            box = tk.Frame(self, bg=PANEL, highlightthickness=px(2), highlightbackground=PANEL)
+            box = tk.Frame(self, bg=PANEL)
             box.grid(row=0, column=i, sticky='nsew', padx=(0 if i == 0 else px(3), 0))
             head = tk.Label(box, text=pad, fg='#111', font=F['small_bold'], cursor='hand2')
+            lamp = tk.Canvas(head, width=px(8), height=px(8), highlightthickness=0, cursor='hand2')
+            lamp.create_oval(0, 0, px(8) - 1, px(8) - 1, width=0, tags='led')
             sound = tk.Label(box, bg=PANEL, fg=TEXT, font=F['small'], cursor='hand2', height=2, width=1, anchor='n')
             sound.bind('<Configure>', lambda e, w=sound: put(w, wraplength=max(20, e.width - 4)))
             output = button(box, '', lambda i=i: self.menu(i), font=F['small'], padx=2)
             head.pack(fill='x')
             sound.pack(fill='x', pady=px(3))
             output.pack(fill='x', padx=px(3), pady=(0, px(3)))
-            for w in (head, sound):
+            for w in (head, lamp, sound):
                 w.bind('<Button-1>', lambda e, i=i: play(i))
             self.pads.append((head, sound, output))
-            self.boxes.append(box)
+            self.lamps.append(lamp)
         self.show(None, self.now)
 
-    def outline(self, i, on):
-        """The flash around an instrument that sounds, in its own color."""
-        put(self.boxes[i], highlightbackground=self.colors[i] if on else PANEL)
+    def light_led(self, i, on):
+        """The light in the header of an instrument."""
+        self.lamps[i].itemconfig('led', fill=led(self.colors[i], on))
 
     def show(self, kit, outputs):
         """kit: a PadKit, or None. outputs: of each pad."""
@@ -44,6 +46,12 @@ class KitStrip(tk.Frame):
         self.colors = [HEX[c] for c in kit.meta['colors']] if kit else [PANEL] * len(t8k.SLOTS)
         for i, (head, sound, output) in enumerate(self.pads):
             put(head, bg=self.colors[i] if kit else DIM)
+            put(self.lamps[i], bg=self.colors[i])
+            self.light_led(i, False)
+            if kit:
+                self.lamps[i].place(relx=1, rely=0.5, x=-px(4), anchor='e')
+            else:
+                self.lamps[i].place_forget()
             put(sound, text=(kit.slots[i].name or t8k.DEFAULT_ROM[i][1]) if kit else '')
             put(output, text=output_name(outputs[i]) + ' ▾' if kit else '–')
             light(output, bool(kit and outputs[i]))

@@ -1,4 +1,4 @@
-"""A pad flashes when it sounds: in Build around the pad, in Library around the instrument in the row (part of App)."""
+"""A light in the header of each pad (Build) or instrument (Library) shows when it sounds (part of App)."""
 import time
 
 from actions.listening import BUILD
@@ -17,12 +17,12 @@ class Flashing:
     looking = None  # the next look, while anything plays
 
     def flash(self, i, now=None):
-        """Pad i sounds now. A pad that is hit fast flashes shorter, so that each hit shows."""
+        """Pad i sounds now. When it is hit fast its light is on for less long, so that each hit shows."""
         now = time.monotonic() if now is None else now
         gap, self.struck_at = now - self.struck_at.get(i, 0), {**self.struck_at, i: now}
         row = self.row_heard()
         if row:
-            row.outline(i, True)
+            row.light_led(i, True)
             self.flashes = {**self.flashes, (row, i): now + min(FLASH, gap / 2)}
             self.watch_pads()
 
@@ -44,7 +44,7 @@ class Flashing:
             self.flash(t8k.SLOTS.index(pad), now)
         for (row, i), end in list(self.flashes.items()):
             if end <= now:
-                row.outline(i, False)
+                row.light_led(i, False)
                 del self.flashes[row, i]
         if any((self.flashes, self.live, self.player().playing)):
             self.watch_pads()

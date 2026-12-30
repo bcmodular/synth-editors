@@ -201,8 +201,8 @@ Each pad shows:
 
 **Play pattern** loops a two-bar beat with the kit on the pads, or in Library with the kit you picked: techno,
 house, DnB, garage, boom bap, reggae, electro, reggaeton and ambient. Every pattern plays all 11 instruments, so you
-hear the whole kit each time round. It keeps playing while you load other samples or change pads, so you hear each change in context. A pad flashes in its own color around its
-edge when it sounds; in Library, the instrument in the row above the kit slots does. **−** / **+** set the tempo;
+hear the whole kit each time round. It keeps playing while you load other samples or change pads, so you hear each change in context. A small light in a pad's
+header comes on when it sounds; in Library, the instruments in the row above the kit slots have one. **−** / **+** set the tempo;
 click the lit pattern, or press **Space**, to stop.
 
 - Pads with a built-in sound are silent: those sounds are only on the TR-8S.
@@ -562,7 +562,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 
 | `src/actions/` | What the window can do |
 |---|---|
-| `pads.py`, `patterns.py`, `flashing.py` | The pads on screen; playing patterns; the flash around a pad when it sounds |
+| `pads.py`, `patterns.py`, `flashing.py` | The pads on screen; playing patterns; the light in a pad's header when it sounds |
 | `trying.py`, `files.py`, `shortcuts.py` | Loading samples, kit folders and Shuffle; opening and saving; the keys |
 | `library_folder.py` | Choosing the library's folder, and moving it there |
 | `sending.py`, `base_kit.py` | Kits to the TR-8S over USB; the kit whose settings new ones start from |

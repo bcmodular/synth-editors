@@ -375,14 +375,16 @@ that are new or have changed, with their samples. **Check TR-8S now** does it ag
 
 This is for kits of built-in sounds, in any list of the library, and for your own kits that you have sent.
 
-1. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
-2. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
+1. On the TR-8S, set **UTILITY → MIDI → Rx Prog Chg** to **ON**. With it off, the TR-8S keeps playing the kit it is on;
+   the app asks you to turn it on.
+2. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
+3. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
    plays the picked pattern. The pattern buttons, the tempo and the space bar now work on the TR-8S.
-3. Click an instrument in the row, or use the keys 1–0 and -, to play its sound on the TR-8S.
-4. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on. Until
+4. Click an instrument in the row, or use the keys 1–0 and -, to play its sound on the TR-8S.
+5. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on. Until
    then the slot keeps the last kit you heard, also when you pick other kits on the TR-8S.
 
-Nothing is saved on the TR-8S. It must follow program changes (**UTILITY → MIDI → Rx Prog Chg: ON**).
+Nothing is saved on the TR-8S.
 
 A kit with your own samples is heard on the TR-8S if you sent it there and have not changed it since: the TR-8S changes to
 the slot it is in. Change its outputs, for example, and you have to send it again to hear that.

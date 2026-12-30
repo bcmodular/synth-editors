@@ -140,7 +140,8 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
   5. reads it back to verify.
 - **Audition:** keeps a copy of the spare slot's kit. For each kit: a program change to the slot next to it, the kit data
   without the write command, a program change to the slot, and notes on the main `TR-8S` port. At the end it puts the
-  slot's own kit back the same way and checks it. Tried on a
+  slot's own kit back the same way and checks it. After each program change the app reads which kit the TR-8S is on: with
+  Rx Prog Chg off it takes the kit data but keeps playing the kit it was on. Tried on a
   TR-8S: a kit that was not written is heard, and stays in the slot when other kits are picked there. Not known yet:
   whether switching the TR-8S off and on brings back the slot's saved kit.
 - **Songs:** (`songs.py`) gets the KIT data of slots 17–127, and the TONE and PCMT entries of the user samples in them. A

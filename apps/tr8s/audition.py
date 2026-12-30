@@ -12,6 +12,7 @@ from config import APP
 VELOCITY = {level: round(127 * level ** 0.8) for level in groove.LEVELS.values()}
 PRESS = VELOCITY[max(groove.LEVELS.values())]  # a pad pressed in the window
 SWITCH = 0.1  # s for the TR-8S to change to another kit
+TRIES = 5  # so many times SWITCH, before it counts as not changed
 
 
 class Notes:
@@ -107,11 +108,20 @@ class Audition:
         self.own = dev.get_data('kit', slot)  # the slot's own kit, to put back
         self.port, self.kit = dev.play_port(), None  # kit: the name of the one that is heard now
         self.used = self.moved = False  # is another kit in the slot? was the TR-8S changed to another slot?
+        self.stuck = False  # did the TR-8S stay on its kit when it was to change? Then the last kit is not what is heard
         self.notes = Notes(self.port.send_message, self.midi['channel'], self.midi['notes'])
 
     def select(self, slot):
         self.port.send_message([0xC0 | self.midi['kit_channel'], slot])
-        time.sleep(SWITCH)
+        self.stuck = not self.changed(slot) or self.stuck
+
+    def changed(self, slot):
+        """Wait until the TR-8S is on this slot. True also when it does not say which one it is on."""
+        for _ in range(TRIES):
+            time.sleep(SWITCH)
+            if self.was is None or self.dev.current_kit() in (None, slot):
+                return True
+        return False
 
     def put(self, body, message):
         """Put a kit in the slot. The TR-8S is on another kit meanwhile: it may only load a kit when it changes to it."""
@@ -124,14 +134,19 @@ class Audition:
         if self.dev.is_playing():
             raise device.Playing('Stop the TR-8S first.')
 
-    def hear(self, name, body, start):
-        """Change to this kit; the pattern pauses meanwhile. start: play the pattern also if it is not."""
+    def pause(self):
+        """Stop the pattern to change to another kit. Returns whether it was playing."""
         self.ready()
-        playing = self.notes.playing or start
+        playing = self.notes.playing
         self.notes.stop()
         if self.notes.problem:
             raise self.notes.problem
-        self.kit = None
+        self.kit, self.stuck = None, False
+        return playing
+
+    def hear(self, name, body, start):
+        """Change to this kit; the pattern pauses meanwhile. start: play the pattern also if it is not."""
+        playing = self.pause() or start
         self.put(body, f'Kit Loader: {name}')
         self.select(self.slot)
         self.kit = name
@@ -140,12 +155,7 @@ class Audition:
 
     def hear_slot(self, name, slot, start):
         """Change to a kit that is saved in a slot of the TR-8S. Nothing is put there."""
-        self.ready()
-        playing = self.notes.playing or start
-        self.notes.stop()
-        if self.notes.problem:
-            raise self.notes.problem
-        self.kit = None
+        playing = self.pause() or start
         if self.used and slot == self.slot:
             self.give_back()
         self.moved = True
@@ -153,10 +163,6 @@ class Audition:
         self.kit = name
         if playing:
             self.notes.start()
-
-    def on_slot(self, slot):
-        """Did the TR-8S change to this slot? True also when it does not say."""
-        return self.was is None or self.dev.current_kit() in (None, slot)
 
     def give_back(self):
         """Give the slot its own kit back."""
@@ -202,13 +208,19 @@ class Auditioning:
         except Exception as ex:
             messagebox.showerror(APP, f'Could not start auditioning:\n{ex}')
             return
+        if not self.kit_can_change():
+            return self.end_audition()
         self.listen_there()
         self.audition_slot, self.first = slot, not self.live  # MIDI notes play it already: no pattern
         self.play_notes()
-        self.say(f'Click a kit to hear it on the TR-8S, in kit slot {slot + 1}. Nothing is saved.' +
-                 (' UTILITY > MIDI > Rx Prog Chg seems to be off: turn it on.'
-                  if self.audition.midi['programs'] is False else ''))
+        self.say(f'Click a kit to hear it on the TR-8S, in kit slot {slot + 1}. Nothing is saved.')
         self.library.hear_selected()
+
+    def kit_can_change(self):
+        """The TR-8S has to follow program changes, or it keeps playing the kit it is on. If it does not, ask for that."""
+        return self.audition.midi['programs'] is not False or messagebox.askokcancel(
+            APP, 'The TR-8S is set not to change kits over MIDI, so you would keep hearing the kit it is on.\n\n'
+                 'On the TR-8S, set UTILITY > MIDI > Rx Prog Chg to ON. Then press OK.')
 
     @staticmethod
     def spare_audition(slot, then):
@@ -249,16 +261,15 @@ class Auditioning:
         start = self.listen_there() or self.first
         try:
             change(start)
-            there = self.audition.on_slot(slot)
         except device.Playing as ex:
             return self.say(f'{ex} Then click the kit again.')
         except Exception as ex:
             messagebox.showerror(APP, f'Auditioning stopped:\n{ex}')
             return self.toggle_audition()
         self.first = False
-        self.say(f'{kit.name} is in kit slot {slot + 1}, {how}.' + ('' if there else
-                 f' The TR-8S did not change to it: pick kit {slot + 1} there, and check UTILITY > MIDI > Rx Prog '
-                 f'Chg (ON) and Kit Ch ({self.audition.midi["kit_channel"] + 1}).'))
+        self.say(f'{kit.name} is in kit slot {slot + 1}, {how}.' if not self.audition.stuck else
+                 f'You are not hearing {kit.name}: the TR-8S did not change kits. Check UTILITY > MIDI > Rx Prog Chg (ON) '
+                 f'and Kit Ch ({self.audition.midi["kit_channel"] + 1}) there, then click the kit again.')
         self.light_pattern()
 
     def press(self, i):

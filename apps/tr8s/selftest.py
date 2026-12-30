@@ -1329,9 +1329,11 @@ class SpareSlot:
         self.version = ('3.00', '0000')
         SpareSlot.last = self
 
+    follows = True  # Rx Prog Chg
+
     is_playing = lambda self: self.playing
     read_kit = lambda self, k: device_state(500)['kits'][k]
-    read_midi = lambda self: dict(channel=2, kit_channel=4, notes=list(range(60, 71)), programs=True)
+    read_midi = lambda self: dict(channel=2, kit_channel=4, notes=list(range(60, 71)), programs=self.follows)
     current_kit = lambda self: self.now
     get_data = lambda self, kind, k: self.kit
     play_port = lambda self: self
@@ -1347,7 +1349,7 @@ class SpareSlot:
         return [x for x in self.log if x[0] not in (0x92, 0x82)]
 
     def send_message(self, m):
-        if m[0] == 0xC4:
+        if m[0] == 0xC4 and self.follows:
             self.now = m[1]
         self.log.append(tuple(m))
 
@@ -1386,6 +1388,7 @@ def check_audition(kits):
     check_sent_heard(kits, dev)
     check_end(dev)
     check_cable(kits)
+    check_stuck(kits)
     usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
 
 
@@ -1494,6 +1497,25 @@ def check_cable(kits):
     pick(kits[0])
     assert ui.audition is None and 'stopped' in errors[0] and 'Kit slot 128 may still hold' in errors[1]
     assert SpareSlot.last.log[-1] == 'closed'
+
+
+def check_stuck(kits):
+    # the TR-8S does not follow program changes: it asks first, and then says so, also when it is on that slot already
+    asked, SpareSlot.follows, ask = [], False, messagebox.askokcancel
+    for answer in (False, True):
+        messagebox.askokcancel = lambda *a, **k: asked.append(a[1]) or answer
+        ui.toggle_audition()
+        assert 'Rx Prog Chg' in asked[-1] and (ui.audition is not None) == answer == ('audition' in ui.kit_bar.lit)
+    assert len(asked) == 2 and not [x for x in SpareSlot.last.log if x[0] == 'put' and x[2] == b'own']
+    SpareSlot.last.now = 127
+    pick(kits[0])
+    assert 'You are not hearing Lain Is Gone' in ui.said.cget('text')
+    SpareSlot.last.follows = True
+    ui.library.hear_selected()
+    assert 'Lain Is Gone is in kit slot 128' in ui.said.cget('text')
+    ui.toggle_audition()
+    assert SpareSlot.last.kit == b'own'
+    SpareSlot.follows, messagebox.askokcancel = True, ask
 
 
 def filled(sampler, now, *notes):

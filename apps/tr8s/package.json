@@ -7,7 +7,7 @@
   "license": "MIT",
   "scripts": {
     "dev": ".venv/bin/python src/app.py",
-    "selftest": ".venv/bin/python tests/selftest.py"
+    "selftest": ".venv/bin/python tests/run.py"
   },
   "build": {
     "appId": "com.bcmodular.tr8skitloader",

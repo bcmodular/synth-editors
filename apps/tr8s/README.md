@@ -317,6 +317,8 @@ reads them where they are; keep the `.txt` next to each one, as it names sounds 
 
 ### Hearing kits on the TR-8S
 
+This works in **Backups**, and in **Kits** for the ones of built-in sounds you kept.
+
 1. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
 2. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
    plays the picked pattern. The pattern buttons, the tempo and the space bar now work on the TR-8S.
@@ -326,7 +328,7 @@ reads them where they are; keep the `.txt` next to each one, as it names sounds 
    then the slot keeps the last kit you heard, also when you pick other kits on the TR-8S.
 
 Nothing is saved on the TR-8S. It must follow program changes (**UTILITY → MIDI → Rx Prog Chg: ON**). Kits that use your own
-samples can't be heard this way: open them and send them.
+samples can't be heard this way: open them to hear those samples on the computer.
 
 ## Getting kits onto the TR-8S
 

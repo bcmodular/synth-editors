@@ -18,6 +18,21 @@ from dsp import RATE, resample, safe
 from slot import SLOT_KEYS
 
 
+def kit_of(path):
+    """The kit in one of the user's files, as a backup.Kit to audition. One with samples is only marked as such."""
+    name = os.path.splitext(os.path.basename(path))[0]
+    with_samples = backup.Kit(path, 0, name, [t8k.USER_TONE], [], b'')
+    if not path.endswith(PROJ_EXT):
+        return with_samples  # a kit file always has some
+    with zipfile.ZipFile(path) as z:
+        if any(n.endswith('.npy') for n in z.namelist()):
+            return with_samples
+        doc = json.loads(z.read('project.json'))
+    tones = [rom[0] if s['rom'] is None else s['rom'] for s, rom in zip(doc['slots'], t8k.DEFAULT_ROM)]
+    body = t8k.kit_body(doc['name'], tones, doc['colors'], base64.b64decode(doc.get('kit') or ''))
+    return backup.Kit(path, 0, doc['name'], tones, [s['name'] for s in doc['slots']], body)
+
+
 class Files:
     def confirm_discard(self):
         """True when it is fine to replace the current kit (offers to save the project first)."""

@@ -224,7 +224,7 @@ class Browser(tk.Frame, BackupList):
 
     def pick(self, t):
         self.type = t
-        self.show_backup_bar(t == BACKUPS)
+        self.show_backup_bar(t in (KITS, BACKUPS), t == BACKUPS)
         self.fit_columns(self.tree.winfo_width())
         self.chips_fill()
         self.fill()
@@ -395,12 +395,17 @@ class Browser(tk.Frame, BackupList):
         if self.tree.selection() == self.shown:
             return
         files, self.shown = self.files(), self.tree.selection()
-        if len(files) == 1 and files[0].startswith(self.KIT_FOLDER):
-            self.after(120, lambda: self.load_kit_folder(files[0]))  # held arrow key: only where it stops
-        elif self.selected_backup():
-            self.after(250, lambda: files == self.files() and self.hear_selected())  # the same
-        elif len(files) == 1 and not files[0].startswith((self.TR8S, self.KIT, self.BACKUP)):  # their audio is not here
-            self.play_file(files[0])
+        if len(files) == 1:
+            self.preview_one(files[0])
+
+    def preview_one(self, row):
+        """Rows that take a moment wait for a held arrow key: only where it stops."""
+        if row.startswith(self.KIT_FOLDER):
+            self.after(120, lambda: self.load_kit_folder(row))
+        elif row.startswith((self.KIT, self.BACKUP)):
+            self.after(250, lambda: [row] == self.files() and self.hear_selected())
+        elif not row.startswith(self.TR8S):  # its audio is not here
+            self.play_file(row)
 
     def play_file(self, path):
         try:

@@ -1,4 +1,4 @@
-"""Hearing the kits of a backup on the TR-8S itself: each one goes into a spare kit slot, without being saved, and a
+"""Hearing kits of built-in sounds, from a backup or kept, on the TR-8S itself: each one goes into a spare kit slot, without being saved, and a
 pattern plays it over MIDI. At the end the slot gets its own kit back."""
 import threading
 import time
@@ -139,7 +139,11 @@ class Audition:
 
     def plays(self, i, tone, params):
         """Does pad i of the kit in the slot play this sound, with these kit settings?"""
-        return self.kit is not None and self.kit.tones[i] == tone and self.kit.body == params
+        kit = self.kit
+        if not (kit and params):
+            return False
+        same = t8k.kit_body(kit.name, kit.tones, t8k.kit_colors(kit.body), params)  # but for its name and colors
+        return kit.tones[i] == tone and same == kit.body
 
     def on_slot(self):
         """Did the TR-8S change to the slot? True also when it does not say."""
@@ -212,12 +216,12 @@ class Auditioning:
                                'saved, and the slot gets its own kit back when you stop.', 'Use this slot', start)
 
     def audition_kit(self, kit):
-        """Hear a kit of a backup."""
+        """Hear a kit (backup.Kit)."""
         if not self.audition:
             return
         if kit.own():
-            return self.browser.say(f'{kit.name} uses {len(kit.own())} of your own samples, so it cannot be auditioned: '
-                                    'open it and use Send to TR-8S.')
+            return self.browser.say(f'{kit.name} uses your own samples: double-click it to open it and hear those on this '
+                                    'computer.')
         self.browser.say(f'Sending {kit.name}…')
         self.root.update_idletasks()
         try:

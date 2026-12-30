@@ -1,10 +1,12 @@
-"""The library's list of TR-8S backups and the kits in them (part of Browser)."""
+"""The library's list of TR-8S backups and the kits in them, and hearing a kit of a list on the TR-8S (part of
+Browser)."""
 import os
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
 import backup
 from config import APP
+from files import kit_of
 from look import ACCENT, BG, F
 from widgets import ButtonBar, wrap
 
@@ -15,16 +17,20 @@ class BackupList:
     BACKUP = 'backup:'  # tree id prefix of a kit in a backup: its slot (0-127), '|' and the backup's path
 
     def add_backup_bar(self, backups):
-        """The buttons above the list, while it shows the backups. backups: the files."""
+        """The buttons above the list, while it shows kits. backups: the files."""
         self.backups, self.backup_kits = list(backups), {}  # {file: its kits, or what is wrong with it}, once read
         self.backup_box = tk.Frame(self, bg=BG)
         bar = self.backup_bar = ButtonBar(self.backup_box, BG)
         bar.pack(fill='x')
-        bar.add('+ Backup…', self.add_backup)
-        bar.add('Audition on TR-8S', self.app.toggle_audition, key='audition')
         self.said = wrap(tk.Label(self.backup_box, bg=BG, fg=ACCENT, font=F['small'], anchor='w', justify='left'))
 
-    def show_backup_bar(self, on):
+    def show_backup_bar(self, on, adding):
+        """on: the list shows kits that can be auditioned; adding: they are those of backups."""
+        self.backup_bar.clear()
+        if adding:
+            self.backup_bar.add('+ Backup…', self.add_backup)
+        self.backup_bar.add('Audition on TR-8S', self.app.toggle_audition, key='audition')
+        self.backup_bar.lay()
         if on:
             self.backup_box.pack(fill='x', pady=(0, 6), after=self.chips)
         else:
@@ -85,9 +91,20 @@ class BackupList:
         slot, _, path = files[0][len(self.BACKUP):].partition('|')
         return next(k for k in self.backup(path) if k.slot == int(slot))
 
+    def selected_file(self):
+        """The kit file or project that is selected, if it is the only thing selected."""
+        files = self.files()
+        path = files[0][len(self.KIT):] if len(files) == 1 and files[0].startswith(self.KIT) else ''
+        return path if os.path.exists(path) else None  # else a kit that is only on the TR-8S
+
     def hear_selected(self):
         """Audition the selected kit, if there is one."""
-        kit = self.selected_backup()
+        if not self.app.audition:
+            return
+        try:
+            kit = self.selected_backup() or (self.selected_file() and kit_of(self.selected_file()))
+        except Exception as ex:  # any damaged file
+            return self.say(f'This kit could not be read: {ex}')
         if kit:
             self.app.audition_kit(kit)
 

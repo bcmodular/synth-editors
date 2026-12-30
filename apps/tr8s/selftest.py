@@ -1122,6 +1122,7 @@ def check_audition(kits):
     ui.play_pattern(ui.pattern)
     assert not notes.playing and dev.notes(0x92) and dev.notes(0x92) == dev.notes(0x82)  # none left on
     check_press(kits, dev)
+    check_kept(kits, dev)
     check_refusals(kits, dev, notes)
     check_end(dev)
     check_cable(kits)
@@ -1143,6 +1144,33 @@ def check_press(kits, dev):
     ui.clear(3)
     assert ui.dead(3, 'play') and not ui.dead(4, 'play')
     ui.dirty = False
+
+
+def check_kept(kits, dev):
+    # in Kits: a kept kit of built-in sounds is heard as it was; one with samples is not sent, nor a damaged file
+    b = ui.browser
+    b.pick(browser.KITS)
+    assert [it['text'] for it in b.backup_bar.items] == ['Audition on TR-8S'] and b.backup_bar.lit == {'audition'}
+    row = {b.tree.item(i, 'text'): i for i in b.tree.get_children()}
+    hear = lambda name: (b.tree.selection_set(row[name]), b.hear_selected())
+    dev.kit = None
+    hear('M1 MARS KIT')
+    assert dev.kit is None and 'own samples' in b.said.cget('text')
+    hear('LAIN IS GONE')
+    assert dev.kit == kits[0].body and 'Lain Is Gone is in kit slot 128' in b.said.cget('text')
+    ui.open(b.selected_file())
+    ui.name.set('Other name')
+    assert not ui.dead(3, 'play')  # the same sounds under another name
+    ui.dirty = False
+    damaged = os.path.join(tmp, 'damaged.tr8proj')
+    open(damaged, 'w').close()
+    b.tree.insert('', 'end', iid=f'{b.KIT}{damaged}')
+    b.tree.selection_set(f'{b.KIT}{damaged}')
+    b.hear_selected()
+    assert 'could not be read' in b.said.cget('text')
+    ui.audition.notes.stop()
+    b.pick(browser.BACKUPS)
+    assert len(b.backup_bar.items) == 2
 
 
 def check_end(dev):

@@ -122,8 +122,11 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - `package:local` packages it with its own script, `apps/tr8s/mac/package.py`: the Python and libraries of its `.venv`
   go into the bundle, started by `mac/launcher.c`. It takes the Python files git knows. The version is in both
   `package.json` and `config.py`.
-- `app.py` is the window; its `App` class is made of the parts in `pads.py`, `patterns.py`, `trying.py`, `files.py`,
-  `sending.py`, `audition.py`, `listening.py` and `song_check.py`. Read paths as `config.NAME`, never `from config import NAME`: the self-test points them elsewhere.
+- The window has two views: Build (`build_view.py`: kit folders, the kit's samples, pads) and Library (`library_view.py`:
+  finished kits, outputs, the map of kit slots, sending). They pass a kit as a `PadKit` (`pad_kit.py`). `app.py` has the
+  `App` class, made of mixins (README › Code layout): give a method a name no other part has.
+- Tags and favourites are in `tr8s-kit.json` in the user's kit folders (`kit_marks.py`): the only file the app writes there.
+- Read paths as `config.NAME`, never `from config import NAME`: the self-test points them elsewhere.
 
 ## Conventions
 

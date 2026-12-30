@@ -15,32 +15,30 @@ from scipy import signal
 from tkinterdnd2 import DND_FILES, TkinterDnD
 
 import config
-import groove
-import keep
-import library as lib
-import output
-import preview
-import t8k
-from audition import Auditioning
-from build_view import BuildView
 from config import APP, ASSETS, MAC, VERSION, take_over_settings
-from files import Files
-from flashing import Flashing
-from library_view import LibraryView
-from listening import BUILD, LIBRARY, Listening
-from look import ACCENT, BG, DIM, F, FIELD, LINE, PANEL, TEXT, TOOLBAR, WARN, ZOOMS, px, theme
-from memory import details
-from pads import KEYS, Pads
-from patterns import Patterns
-from rules import RULE_OF_THUMB, rules
-from sd_card import SdCard
-from sending import Sending
-from sent import Sent
-from shortcuts import Shortcuts
-from slot import Slot
-from song_check import SongChecking
-from trying import Trying
-from widgets import bind_touchpad, button, ButtonBar, Legend, wrap
+from actions.audition import Auditioning
+from actions.files import Files
+from actions.flashing import Flashing
+from actions.listening import BUILD, LIBRARY, Listening
+from actions.pads import KEYS, Pads
+from actions.patterns import Patterns
+from actions.sd_card import SdCard
+from actions.sending import Sending
+from actions.shortcuts import Shortcuts
+from actions.trying import Trying
+from kits import keep
+from kits import library as lib
+from kits.sent import Sent
+from kits.slot import Slot
+from sound import groove, output, preview
+from tr8s import t8k
+from tr8s.song_check import SongChecking
+from window.build_view import BuildView
+from window.library_view import LibraryView
+from window.look import ACCENT, BG, DIM, F, FIELD, LINE, PANEL, TEXT, TOOLBAR, WARN, ZOOMS, px, theme
+from window.memory import details
+from window.rules import RULE_OF_THUMB, rules
+from window.widgets import bind_touchpad, button, ButtonBar, Legend, wrap
 
 VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
 
@@ -289,7 +287,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, SdCard
 
 def check():
     """For the packaged app's build (mac/package.py): fails if a part that is only loaded when needed is missing."""
-    import quiet
+    from window import quiet
     import rtmidi
     quiet.hide()
     root = TkinterDnD.Tk()

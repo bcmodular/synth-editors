@@ -25,37 +25,37 @@ import soundfile as sf
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(HERE, 'src'))
 
-import add_window
+from window import add_window
 import app
-import audition
-import backup
-import browser
+from actions import audition
+from tr8s import backup
+from window import browser
 import config
-import device
-import dsp
-import flashing
-import keep
-import kit_list
-import kit_marks
-import library as lib
-import listening
-import live
-import look
-import pad_kit
-import preview
-import quiet
-import slot
-import songs
-import sounds
-import t8k
-import waves
-import widgets
+from window import device
+from sound import dsp
+from actions import flashing
+from kits import keep
+from window import kit_list
+from kits import kit_marks
+from kits import library as lib
+from actions import listening
+from sound import live
+from window import look
+from kits import pad_kit
+from sound import preview
+from window import quiet
+from kits import slot
+from tr8s import songs
+from kits import sounds
+from tr8s import t8k
+from window import waves
+from window import widgets
 
 with open(os.path.join(HERE, 'package.json'), encoding='utf-8') as f:
     assert json.load(f)['version'] == config.VERSION  # the packaged app shows the first, the window the second
 
 # USB protocol encoding (Roland SysEx), checked against addresses from Roland's own TR-8S config
-import tr8s_usb as usb  # noqa: E402
+from tr8s import tr8s_usb as usb  # noqa: E402
 assert usb.enc7(624, 2) == [4, 112] and usb.dec7([4, 112]) == 624 and usb.nibbles([0, 2, 7, 0]) == 0x270
 assert usb.offset(usb.offset(usb.TONE_CATEGORY[0], usb.BLOCK, 685), [0]) == [0x35, 45, 0, 0x10]  # US 62 category
 assert usb.offset(usb.offset(usb.KIT_TONE[0], usb.BLOCK, 6), [0x01, 0x00], 10) == [0x10, 6, 26, 0]  # kit 7, RC
@@ -941,7 +941,7 @@ ui.set_zoom(1.0)
 root.withdraw()
 
 # patterns: hits land on their steps, a pad's next hit and a closed hat cut a sound, tails carry over the loop point
-import groove  # noqa: E402
+from sound import groove  # noqa: E402
 step = 44100 * 60 / 120 / 4
 hat = groove.Pattern('t', 120, 0.5, OH='X... .... .... ....', CH='..X. .... .... ....', BD='.... .... .... .X..')
 long = np.full((60000, 2), 0.5, 'float32')
@@ -1077,7 +1077,7 @@ check_flash_ends()
 check_flashing_there()
 
 # the sound output: a picked one gets previews and patterns; not connected, sound goes to the Mac's own and says so
-import output  # noqa: E402
+from sound import output  # noqa: E402
 assert output.label(['A', 'B', 'A']) == ['A', 'B', 'A (2)']
 opened, connected = [], {'Mixer': 3}
 

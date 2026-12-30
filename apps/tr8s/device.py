@@ -10,6 +10,10 @@ from look import ACCENT, BG, F, PANEL, TEXT, px
 from widgets import button
 
 
+class Playing(Exception):
+    """The TR-8S's own pattern is running, so nothing can be sent."""
+
+
 def save_kit_params(params):
     """Keep these kit settings as the base of new kit files (written aside first: never half a file)."""
     if len(params) != t8k.KIT_SIZE:
@@ -24,6 +28,7 @@ def save_kit_params(params):
 def on_device(app, parent, work, what):
     """Open the TR-8S over USB, run work(dev), read the whole machine back and keep that as the memory snapshot.
     Problems are reported, never raised. Returns the live state, or None."""
+    app.end_audition()  # one at a time, and with the audition slot's own kit back in it
     parent.config(cursor='watch')
     parent.update_idletasks()
     try:

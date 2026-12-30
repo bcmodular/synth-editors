@@ -4,13 +4,16 @@ Without a file it uses a made-up kit: that checks the code, but not that real TR
 2. a new kit (mono/stereo/ROM/22.05 kHz pads, colors) must read back unchanged,
 3. pad rendering (markers, fades, de-click, filters, mono, Fit, 22k) and the fit-to-RAM logic behave,
 4. SD export writes the kit and its samples to the two chosen folders."""
+import contextlib
 import hashlib
 import json
 import math
 import os
+import struct
 import sys
 import tempfile
 import time
+import zlib
 from tkinter import filedialog, messagebox, ttk
 from collections import Counter
 
@@ -18,6 +21,7 @@ import numpy as np
 import soundfile as sf
 
 import app
+import backup
 import browser
 import config
 import device
@@ -934,12 +938,180 @@ def check_other():
     assert not keep_window.keep_kit(ui) and 'at least one sample' in said[-1]
 
 
+def make_backup(path, kits):
+    """A TR-8S backup with these kits: {slot: (name, tone ids)}; user sample 624 is stereo, 625 mono."""
+    chunk = lambda tag, body: b''.join(t8k._chunk(tag, 1, 1, body))
+    kit = bytearray(b'----'.ljust(16).ljust(t8k.KIT_SIZE, b'\1') * backup.KITS)
+    for k, (name, tones) in kits.items():
+        one = bytearray(t8k.kit_body('X', tones, [k % 11] * 11, bytes(range(256)) * 5 + bytes(32)))
+        one[:16] = name.encode().ljust(16)
+        kit[k * t8k.KIT_SIZE:(k + 1) * t8k.KIT_SIZE] = one
+    tone, pcmt = bytearray(36 * backup.TONES), bytearray(64 * backup.TONES)
+    tone[27 * 36:27 * 36 + 16] = b'909 Bass2       '
+    memory, sounds, at = b'', [], t8k.BASE
+    for t, ch in ((624, 2), (625, 1)):
+        x = np.random.default_rng(t).integers(-9000, 9000, (700, ch), dtype='int16')
+        x[-1] = 0  # else the pad adds its de-click fade
+        one, two, data = t8k.sample_record(f'MINE {t}', x, dsp.RATE, at)
+        tone[t * 36:t * 36 + 36], pcmt[t * 64:t * 64 + 64] = one, two
+        memory, at = memory + data, at + len(data)
+        sounds.append(x)
+    head = b'SMPL' + struct.pack('<6I', 0, 0, len(memory), 104, 511, zlib.crc32(memory))
+    top = b'TR8S' + struct.pack('<3I', 0, 5, 0) + b' ' * 16 + bytes(28)
+    with open(path, 'wb') as f:
+        f.write(top + struct.pack('<I', zlib.crc32(top)) + chunk(b'SYS ', b'x' * 9) + chunk(b'KIT ', bytes(kit)) +
+                chunk(b'TONE', bytes(tone)) + chunk(b'PCMT', bytes(pcmt)) + head + struct.pack('<I', zlib.crc32(head)) +
+                memory)
+    return sounds
+
+
+def rows(parent=''):
+    return [ui.browser.tree.item(i, 'text') for i in ui.browser.tree.get_children(parent)]
+
+
+def check_backup():
+    # a backup's kits: names in small letters, sounds by name (from the .txt where the file has none), samples with audio
+    path, bad = os.path.join(tmp, 'before.bin'), os.path.join(tmp, 'bad.bin')
+    stereo, mono = make_backup(path, {2: ('Lain Is Gone', [27] * 10 + [90]), 5: ('Mine', [624, 625] + [27] * 9),
+                                      9: ('Techno', [27] * 11)})
+    with open(os.path.join(tmp, 'before.txt'), 'w', newline='\r\n') as f:
+        f.write('[PATTERN]\n1-01 = "x"\n\n[KIT]\n003 = "Lain Is Gone    "\t; used\n; BD "909 Bass2       "\n; RC "WoodKick        "\n;\n')
+    kits = backup.kits(path)
+    assert [(k.slot, k.name) for k in kits] == [(2, 'Lain Is Gone'), (5, 'Mine'), (9, 'Techno')]
+    assert kits[0].sounds == ['909 Bass2'] * 10 + ['WoodKick'] and kits[1].sounds[:2] == ['MINE 624', 'MINE 625']
+    name, slots, meta = backup.load(kits[0])
+    assert t8k.kit_body(name, kits[0].tones, meta['colors'], meta['kit']) == kits[0].body  # sent exactly as it was
+    slots = backup.load(kits[1])[1]
+    assert np.array_equal(slots[0][1], stereo) and np.array_equal(slots[1][1], mono) and slots[2] == ('909 Bass2', 27, None)
+    data = bytearray(open(path, 'rb').read())
+    open(bad, 'wb').write(data[:-1])
+    data[5000] ^= 1
+    open(bad + '2.bin', 'wb').write(data)
+    show_backup(path, bad, stereo)
+    return kits
+
+
+def show_backup(path, bad, stereo):
+    # in the window: refused when damaged, listed, found by kit or sound, opened with its settings
+    errors = []
+    messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
+    ui.browser.add_backups([path, bad, bad + '2.bin', path])
+    assert ui.browser.backups == [path] and errors[0].count('damaged') == 2 and rows() == ['before  (3 kits)']
+    ui.browser.q.set('woodkick')
+    ui.browser.fill()
+    assert rows(f'd:backup|{path}') == ['003  Lain Is Gone']
+    ui.browser.q.set('')
+    ui.browser.fill()
+    ui.dirty = False
+    ui.browser.tree.selection_set(f'backup:5|{path}')
+    ui.browser.load(0)
+    assert ui.name.get() == 'Mine' and ui.slots[1].type and np.array_equal(ui.slots[0].render()[0], stereo)
+    assert ui.slots[3].rom == 27 and ui.meta['kit'][:4] == b'Mine' and not ui.dirty
+
+
+class SpareSlot:
+    """A TR-8S for auditioning: keeps what was asked of it. Anything that would save is an AttributeError."""
+    TR8SError = usb.TR8SError
+
+    def __init__(self):
+        self.log, self.kit, self.playing, self.now, self.wrong = [], b'own', False, 40, False
+        self.version = ('3.00', '0000')
+        SpareSlot.last = self
+
+    is_playing = lambda self: self.playing
+    read_kit = lambda self, k: live(500)['kits'][k]
+    read_midi = lambda self: dict(channel=2, kit_channel=4, notes=list(range(60, 71)), programs=True)
+    current_kit = lambda self: self.now
+    get_data = lambda self, kind, k: self.kit
+    play_port = lambda self: self
+    close_port = lambda self: self.log.append('port closed')
+    close = lambda self: self.log.append('closed')
+
+    def notes(self, status):
+        """The notes sent with this status (0x92 on, 0x82 off), sorted."""
+        return sorted(x[1] for x in self.log if x[0] == status)
+
+    def rest(self):
+        """All but the notes."""
+        return [x for x in self.log if x[0] not in (0x92, 0x82)]
+
+    def send_message(self, m):
+        if m[0] == 0xC4:
+            self.now = m[1]
+        self.log.append(tuple(m))
+
+    @contextlib.contextmanager
+    def locked(self, message):
+        self.log.append('lock')
+        yield
+        self.log.append('unlock')
+
+    def put_kit(self, slot, body):
+        if self.wrong:
+            raise usb.TR8SError('cable')
+        self.kit = body
+        self.log.append(('put', slot, body))
+
+    def check_kit(self, slot, body):
+        assert body == self.kit
+
+
+def check_audition(kits):
+    # a kit goes into the spare slot while the TR-8S is on another one, then it changes to it and the pattern plays
+    ui.mem.state, usb.TR8S = live(500), SpareSlot
+    device.pick_kit = lambda *a, **k: 127
+    ui.browser.tree.selection_set(f'backup:2|{ui.browser.backups[0]}')
+    ui.toggle_audition()
+    dev, notes = SpareSlot.last, ui.audition.notes
+    assert dev.rest() == [(0xC4, 126), 'lock', ('put', 127, kits[0].body), 'unlock', (0xC4, 127)]
+    assert notes.playing and ui.browser.backup_bar.lit == {'audition'} and 'not saved' in ui.browser.said.cget('text')
+    time.sleep(0.3)
+    ui.play_pattern(ui.pattern)
+    assert not notes.playing and dev.notes(0x92) and dev.notes(0x92) == dev.notes(0x82)  # none left on
+    check_refusals(kits, dev, notes)
+    check_end(dev)
+    check_cable(kits)
+    usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
+
+
+def check_end(dev):
+    # off: the slot has its own kit again and the TR-8S is on the kit it was on
+    ui.toggle_audition()
+    assert dev.kit == b'own' and dev.now == 40 and dev.log[-2:] == ['port closed', 'closed'] and ui.audition is None
+    assert not ui.browser.backup_bar.lit and ui.audition_slot == 127
+
+
+def check_refusals(kits, dev, notes):
+    # stopped by hand: it stays off for the next kit; a kit with the user's own samples is not sent; nor while it plays
+    n = len(dev.log)
+    ui.audition_kit(kits[1])
+    assert len(dev.log) == n and 'own samples' in ui.browser.said.cget('text')
+    dev.playing = True
+    ui.audition_kit(kits[2])
+    assert len(dev.log) == n and 'Stop the TR-8S' in ui.browser.said.cget('text')
+    dev.playing = False
+    ui.audition_kit(kits[2])
+    assert dev.kit == kits[2].body and not notes.playing
+
+
+def check_cable(kits):
+    # the cable comes out: it says that the slot may not have its own kit back, and lets go of the TR-8S
+    errors = []
+    messagebox.showerror = lambda *a, **k: errors.append(a[1]) or 'ok'
+    ui.toggle_audition()
+    SpareSlot.last.wrong = True
+    ui.audition_kit(kits[2])
+    assert ui.audition is None and 'stopped' in errors[0] and 'Kit slot 128 may still hold' in errors[1]
+    assert SpareSlot.last.log[-1] == 'closed'
+
+
 keep_window.KeepWindow.ask = answer
 check_names()
 kept_as = check_files()
 check_again(*kept_as)
 check_failures(kept_as[0])
 check_other()
+check_audition(check_backup())
 config.KITS_DIR = kept_dir
 
 root.destroy()

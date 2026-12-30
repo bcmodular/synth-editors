@@ -62,13 +62,21 @@ def read(path):
     samples = _read_samples(*chunks[b'TONE'], pcmt, chunks[b'WAVE'][1])
     rom = _rom_names(path)
     slots = []
-    for i, s in enumerate(SLOTS):
-        t = struct.unpack_from('<H', kit, INST_OFS + i * INST_STRIDE)[0]
+    for s, t in zip(SLOTS, kit_tones(kit)):
         k = t - USER_TONE
         slots.append(samples[k] if 0 <= k < len(samples) else (rom.get(s, f'ROM TONE {t}').rstrip(), t, None))
     meta = dict(kit=kit, devid=d[0x20:0x2c], base=struct.unpack_from('<I', pcmt, 0)[0] if samples else BASE,
-                colors=[min(c, 11) for c in kit[COLOR_OFS:COLOR_OFS + 11]])
+                colors=kit_colors(kit))
     return chunks[b'NAME'][1].decode('ascii', 'replace').rstrip(), slots, meta
+
+
+def kit_tones(kit):
+    """The tone id of each pad in a KIT body."""
+    return [struct.unpack_from('<H', kit, INST_OFS + i * INST_STRIDE)[0] for i in range(len(SLOTS))]
+
+
+def kit_colors(kit):
+    return [min(c, 11) for c in kit[COLOR_OFS:COLOR_OFS + 11]]
 
 
 def _read_chunks(d):
@@ -107,13 +115,18 @@ def _rom_names(path):
         return dict(re.findall(r'^; (\w\w) "(.*?)"', f.read(), re.M))
 
 
+def _kit_name(name, was):
+    """The 16 bytes of a kit's name; one that keeps its name keeps its small letters too."""
+    return was if was.upper() == _name(name) else _name(name)
+
+
 def kit_body(name, tones, colors=DEFAULT_COLORS, kit=None):
     """The 1312-byte KIT data (same in .t8k files and over USB): `kit` holds the kit's parameters (from an opened
     kit, or read from the user's own TR-8S; none ship with the app), with name, pad colors and pad tone ids set."""
     if not kit or len(kit) != KIT_SIZE:
         raise ValueError('Kit parameters needed: open a .t8k, or read the TR-8S over USB once')
     kit = bytearray(kit)
-    kit[:16] = _name(name)
+    kit[:16] = _kit_name(name, bytes(kit[:16]))
     kit[COLOR_OFS:COLOR_OFS + 11] = bytes(colors)
     for i, t in enumerate(tones):
         o = INST_OFS + i * INST_STRIDE
@@ -158,7 +171,7 @@ def write(path, name, slots, kit=None, devid=DEVID, base=BASE, colors=DEFAULT_CO
     c = len(users)
     if not c:  # hardware test: the TR-8S fails to read a kit without samples and then cannot write the card
         raise ValueError('A kit needs at least one sample; the TR-8S cannot read kits without audio')
-    parts = [_chunk(b'NAME', 1, 16, _name(name)), _chunk(b'KIT ', 1, len(kit), kit),
+    parts = [_chunk(b'NAME', 1, 16, kit[:16]), _chunk(b'KIT ', 1, len(kit), kit),
              _chunk(b'TONE', c, 36, b''.join(tone)), _chunk(b'PCMT', c, 64, b''.join(pcmt)),
              _chunk(b'WAVE', c, 0, b''.join(wave), body_crc=False)]
     head = b'T8K ' + struct.pack('<3I', 0, len(parts), 0) + b' ' * 16 + devid + bytes(12)

@@ -16,6 +16,7 @@ import library as lib
 import preview
 import sounds
 import t8k
+from backup_list import BACKUPS, BackupList
 from config import APP, PROJ_EXT
 from dsp import EXTS, RATE
 from look import ACCENT, BG, DIM, F, UNUSED, USED, px
@@ -27,7 +28,7 @@ KIT_FOLDERS = 'Kit folders'  # library filter: folders in the sample packs that 
 MOST_ROWS = 1000  # a search or type filter lists this many samples
 
 
-class Browser(tk.Frame):
+class Browser(tk.Frame, BackupList):
     """Sample packs: folder tree, type chips with counts, search. Click previews; double-click / Enter loads into
     the selected pad (several selected samples fill the following pads); or drag samples onto any pad.
     Drop folders or files here to add them. The TR-8S folder lists the samples on the TR-8S (from the last read);
@@ -36,7 +37,8 @@ class Browser(tk.Frame):
     KIT_FOLDER = 'kits:'  # tree id prefix of a folder that holds one kit
     KIT = 'kit:'  # tree id prefix of a kit: its file path, or its name if it is only on the TR-8S
 
-    def __init__(self, parent, app, roots):
+
+    def __init__(self, parent, app, roots, backups=()):
         super().__init__(parent, bg=BG)
         # a folder that is not there now (a drive not plugged in) stays in the library
         self.app, self.roots, self.type, self.press_at = app, [os.path.normpath(r) for r in roots], None, None
@@ -61,8 +63,9 @@ class Browser(tk.Frame):
         self.chips.pack(fill='x', pady=6)
         Legend(self, BG, font='small',
                text='Click = preview · double-click / Enter = load into the selected pad · drag onto a pad · drop '
-                    'folders or files here to add them. Kit folders: a click puts the whole kit on the pads. TR-8S column: {green} = used by a kit, {yellow} = on the '
+                    'folders or files here to add them. Kit folders: a click puts the whole kit on the pads. Backups: double-click = open the kit. TR-8S column: {green} = used by a kit, {yellow} = on the '
                     'TR-8S but in no kit.').pack(side='bottom', fill='x', pady=(4, 8))
+        self.add_backup_bar(backups)
         button(self, 'Close all folders', self.close_all, font=F['small']).pack(side='bottom', anchor='w')
         box = tk.Frame(self, bg=BG)
         box.pack(fill='both', expand=True)
@@ -70,7 +73,7 @@ class Browser(tk.Frame):
         for col, text in (('#0', 'Sample'), ('type', 'Type'), ('len', 'Length'), ('dev', 'TR-8S')):
             self.tree.heading(col, text=text, anchor='w')
             self.tree.column(col, minwidth=10, stretch=False, anchor='w')
-        self.tree.bind('<Configure>', self.fit_columns)
+        self.tree.bind('<Configure>', lambda e: self.fit_columns(e.width))
         self.tree.tag_configure('used', foreground=USED)
         self.tree.tag_configure('unused', foreground=UNUSED)
         bar = ttk.Scrollbar(box, command=self.tree.yview)
@@ -87,18 +90,19 @@ class Browser(tk.Frame):
         self.tree.dnd_bind('<<Drop>>', self.drop)
         self.rescan()
 
-    def fit_columns(self, e):
+    def fit_columns(self, width):
         """Columns never show cut-off text: when the list is narrow, whole columns are hidden (Type first, then
-        TR-8S, then Length) and the names get the rest of the width."""
-        rest, shown = e.width - px(110), []
-        for col, w in (('len', px(56)), ('dev', px(100)), ('type', px(70))):
+        TR-8S, then Length) and the names get the rest of the width. Backups only need the TR-8S column."""
+        rest, shown = width - px(110), []
+        columns = dict(dev=px(100)) if self.type == BACKUPS else dict(len=px(56), dev=px(100), type=px(70))
+        for col, w in columns.items():
             if w <= rest:
                 shown.append(col)
                 rest -= w
                 self.tree.column(col, width=w)
         cols = tuple(c for c in ('type', 'len', 'dev') if c in shown)
         if tuple(self.tree['displaycolumns']) != cols:
-            self.tree['displaycolumns'] = cols or ('',)
+            self.tree['displaycolumns'] = cols or ''
         self.tree.column('#0', width=px(110) + rest)
 
     @property
@@ -212,6 +216,7 @@ class Browser(tk.Frame):
         chips.append((KITS, f'Kits {len(self.kits())}'))
         if self.lib.kits:
             chips.append((KIT_FOLDERS, f'Kit folders {len(self.lib.kits)}'))
+        chips.append((BACKUPS, BACKUPS))
         self.chips.lit = {str(self.type)}
         for t, text in chips:
             self.chips.add(text, lambda t=t: self.pick(t), key=str(t))
@@ -219,6 +224,8 @@ class Browser(tk.Frame):
 
     def pick(self, t):
         self.type = t
+        self.show_backup_bar(t == BACKUPS)
+        self.fit_columns(self.tree.winfo_width())
         self.chips_fill()
         self.fill()
 
@@ -271,6 +278,8 @@ class Browser(tk.Frame):
             self.fill_kits(q)
         elif self.type == KIT_FOLDERS:
             self.fill_kit_folders(q.split())
+        elif self.type == BACKUPS:
+            self.fill_backups(q.split())
         else:
             self.fill_samples(q)
         for iid in opened:
@@ -388,13 +397,18 @@ class Browser(tk.Frame):
         files, self.shown = self.files(), self.tree.selection()
         if len(files) == 1 and files[0].startswith(self.KIT_FOLDER):
             self.after(120, lambda: self.load_kit_folder(files[0]))  # held arrow key: only where it stops
-        elif len(files) == 1 and not files[0].startswith((self.TR8S, self.KIT)):  # TR-8S audio is not on the PC
-            try:
-                a, sr = sf.read(files[0], dtype='float32', always_2d=True)
-                preview.play(a[:, :2], sr)
-                self.app.show_output()
-            except RuntimeError:
-                pass  # unreadable file: preview is best-effort
+        elif self.selected_backup():
+            self.after(250, lambda: files == self.files() and self.hear_selected())  # the same
+        elif len(files) == 1 and not files[0].startswith((self.TR8S, self.KIT, self.BACKUP)):  # their audio is not here
+            self.play_file(files[0])
+
+    def play_file(self, path):
+        try:
+            a, sr = sf.read(path, dtype='float32', always_2d=True)
+            preview.play(a[:, :2], sr)
+            self.app.show_output()
+        except RuntimeError:
+            pass  # unreadable file: preview is best-effort
 
     def load_kit_folder(self, iid):
         kit = next((k for k in self.lib.kits if f'{self.KIT_FOLDER}{k.path}' == iid), None)
@@ -405,17 +419,21 @@ class Browser(tk.Frame):
         files = self.files()
         if any(f.startswith(self.KIT_FOLDER) for f in files):
             return self.load_kit_folder(files[0])
+        if self.selected_backup():
+            return self.app.open_backup(self.selected_backup())
         kits = [f[len(self.KIT):] for f in files if f.startswith(self.KIT)]
         if kits:
-            if os.path.exists(kits[0]):
-                self.app.open(kits[0])
-            else:
-                messagebox.showinfo(APP, f'{kits[0]} is only on the TR-8S. Opening kits from the TR-8S is not '
-                                         'possible yet: open its .t8k (export it to the SD card on the TR-8S).')
-            return
+            return self.open_kit(kits[0])
         if files:
             self.app.assign(files, pad)
             self.app.select(min(pad + len(files), 10))  # next pad, so a kit can be built click by click
+
+    def open_kit(self, path):
+        """Open a kit file; a kit without one is only on the TR-8S, and then this is its name."""
+        if os.path.exists(path):
+            return self.app.open(path)
+        messagebox.showinfo(APP, f'{path} is only on the TR-8S. Opening kits from the TR-8S is not possible yet: open its '
+                                 '.t8k (export it to the SD card on the TR-8S).')
 
     def release(self, e):
         if not self.press_at or abs(e.x_root - self.press_at[0]) + abs(e.y_root - self.press_at[1]) < 8:
@@ -436,7 +454,9 @@ class Browser(tk.Frame):
             self.rescan()
 
     def drop(self, e):
-        self.add_roots(self.app.root.tk.splitlist(e.data))
+        paths = self.app.root.tk.splitlist(e.data)
+        self.add_backups([p for p in paths if p.lower().endswith('.bin')])
+        self.add_roots(paths)
         return e.action
 
     def add(self):
@@ -446,6 +466,8 @@ class Browser(tk.Frame):
 
     def remove(self):
         sel = self.tree.selection()
+        if self.type == BACKUPS:
+            return self.remove_backup(sel)
         root = next((r for r in self.roots if sel and (sel[0] == r or sel[0].startswith(f'd:{r}|') or
                                                       sel[0].startswith(r + os.sep))), None)
         if not root:

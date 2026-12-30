@@ -21,6 +21,7 @@ import library as lib
 import output
 import preview
 import t8k
+from audition import Auditioning
 from browser import Browser
 from config import APP, ASSETS, MAC, VERSION, take_over_settings
 from device import read_device
@@ -37,7 +38,7 @@ from trying import Trying
 from widgets import bind_touchpad, button, ButtonBar, Legend, wrap
 
 
-class App(Pads, Patterns, Trying, Files, Sending):
+class App(Pads, Patterns, Trying, Files, Sending, Auditioning):
     def __init__(self, root):
         cfg = self.load_settings()
         self.root, self.meta, self.dirty = root, {'colors': list(t8k.DEFAULT_COLORS)}, False
@@ -55,13 +56,14 @@ class App(Pads, Patterns, Trying, Files, Sending):
         self.kit, self.keep_to_kit = None, cfg.get('keep_to_kit', True)  # the files of the kit folder on the pads
         self.kept, self.genre = None, cfg.get('genre', keep.GENRES[0])  # where this kit is kept (keep.Kept); the last genre
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
+        self.audition_slot = cfg.get('audition_slot')  # the kit slot (0-127) kits were last auditioned in
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
         self.cols, self.pads, self.sel = 0, [], 0
         self.touch = 0  # trackpad pixels not yet scrolled
         self.set_up_window(cfg.get('geometry', '1560x900'))
         self.add_toolbar()
         self.add_memory_bar()
-        self.add_kit(self.add_panes(cfg.get('roots', [])))
+        self.add_kit(self.add_panes(cfg.get('roots', []), cfg.get('backups', [])))
         self.light_size()
         self.refresh()
         self.dirty = False
@@ -135,11 +137,11 @@ class App(Pads, Patterns, Trying, Files, Sending):
         self.mem_text = Legend(mem, PANEL, TEXT)  # packed after the buttons: it wraps instead of pushing them out
         self.mem_text.pack(side='left', padx=8, fill='x', expand=True)
 
-    def add_panes(self, roots):
+    def add_panes(self, roots, backups):
         """The library and the kit side by side. Returns the kit's side."""
         panes = tk.PanedWindow(self.root, orient='horizontal', bg=LINE, sashwidth=5, bd=0)
         panes.pack(fill='both', expand=True, padx=(10, 0))
-        self.browser = Browser(panes, self, roots)
+        self.browser = Browser(panes, self, roots, backups)
         kit = ttk.Frame(panes)
         panes.add(self.browser, minsize=240, width=320)
         panes.add(kit, minsize=360)
@@ -265,12 +267,14 @@ class App(Pads, Patterns, Trying, Files, Sending):
     def quit(self):
         if not self.confirm_discard():
             return
+        self.end_audition()
         try:
             os.makedirs(os.path.dirname(config.SETTINGS), exist_ok=True)
             with open(config.SETTINGS, 'w', encoding='utf-8') as f:
                 json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), sd_dir=self.sd_dir.get(),
                                save_wavs=self.save_wavs, output=preview.out.name, keep_to_kit=self.keep_to_kit,
-                               genre=self.genre, roots=self.browser.roots), f)
+                               genre=self.genre, roots=self.browser.roots, backups=self.browser.backups,
+                               audition_slot=self.audition_slot), f)
         except OSError:
             pass  # settings are a convenience; never block closing
         preview.stop()

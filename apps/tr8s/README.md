@@ -76,6 +76,8 @@ memory you are using, so kits never fail to load because the memory is full.
   - keeps the kit after a power cycle.
 - **Save `.t8k` kit files** for the TR-8S SD card. You can also open and edit existing `.t8k` files, including kits
   exported from a TR-8S.
+- **Kits from your backups.** Add the backups your TR-8S made on its SD card, search their kits by name or sound, open one
+  to change it or send it to a slot, or hear kits one after another on the TR-8S itself.
 - **Memory tracking.** After one USB read, the memory bar shows the TR-8S's real memory: samples, kits and free blocks.
   It also shows how much the current kit would add.
 - **A sample library.** Add your sample folders once, then browse and search them, filtered by type (kick, snare, hat…).
@@ -287,6 +289,7 @@ The panel on the left.
   `Documents\TR-8S Kit Loader`, and the kits on the TR-8S that use your samples (factory kits are left out). The
   TR-8S column says where each kit is: `PC`, `TR-8S 12` (kit slot 12), or `PC · TR-8S 12` for both. Kits are matched
   by name (a kit file's file name). Double-click a kit file to open it.
+- **The Backups chip** lists the kits in backups of a TR-8S, see [Kits from a backup](#kits-from-a-backup).
 - **The TR-8S column** tells you where a sample is used:
   - <b>green</b>, for example `US 12 · 3 kits`: on the TR-8S and used by kits;
   - <b>yellow</b>, `US 12 · no kit`: on the TR-8S, but no kit uses it (it still takes memory);
@@ -294,6 +297,29 @@ The panel on the left.
 - When you load a sample that is already on the TR-8S, the app uses the same settings automatically so the copy on the
   TR-8S can be re-used. If a *similar* sample is on it (the same file with other settings, for example), the app warns
   you.
+
+## Kits from a backup
+
+A backup made on the TR-8S (**UTILITY → Backup**) holds all its kits and samples. Click the **Backups** chip, then
+**+ Backup…**, and pick one or more `.bin` files (on the SD card, or a copy of it, in `ROLAND/TR-8S/BACKUP`). The app only
+reads them where they are; keep the `.txt` next to each one, as it names sounds an older backup leaves out.
+
+- **Search** finds kits by their name, the names of their sounds, or the backup's name.
+- **Double-click** a kit, or press **Enter**, to put it on the pads with all its settings. Then change what you like, and use
+  **Send to TR-8S (USB)…**. Built-in sounds are silent in the app, because they are only on the TR-8S.
+- **− Remove** takes the selected backup off the list. Its file stays.
+
+### Hearing kits on the TR-8S
+
+**Not yet tried on a TR-8S.** Make a backup first.
+
+1. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
+2. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
+   plays the picked pattern. The pattern buttons, the tempo and the space bar now work on the TR-8S.
+3. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on.
+
+Nothing is saved on the TR-8S. It must follow program changes (**UTILITY → MIDI → Rx Prog Chg: ON**). Kits that use your own
+samples can't be heard this way: open them and send them.
 
 ## Getting kits onto the TR-8S
 
@@ -458,9 +484,11 @@ python selftest.py   (made-up kit: checks the code, not a real export)
 
 | File | What it holds |
 |---|---|
-| `app.py` | The window. Its `App` class is made of the five parts below |
+| `app.py` | The window. Its `App` class is made of the five parts below and `Auditioning` |
 | `pads.py`, `patterns.py`, `trying.py`, `files.py`, `sending.py` | The pads on screen; playing patterns; loading samples, kit folders and Shuffle; opening and saving; kit files, USB and SD card |
 | `browser.py`, `editor.py`, `memory.py`, `rules.py` | The library, the sample editor, the TR-8S memory window and the rules window |
+| `backup.py`, `backup_list.py` | Reading TR-8S backups; their list in the library |
+| `audition.py` | Hearing the kits of a backup on the TR-8S: the spare slot, and patterns as MIDI notes |
 | `keep.py`, `keep_window.py` | Keeping a kit: codes, names and files; its window and saving |
 | `device.py` | Reading a connected TR-8S and picking one of its kits |
 | `slot.py`, `dsp.py`, `preview.py` | One pad and its settings; the audio processing; playing one sample |

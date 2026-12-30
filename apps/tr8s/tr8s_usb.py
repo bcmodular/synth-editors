@@ -22,6 +22,10 @@ WRITE = dict(kit=0x02, tone=0x03)  # utility offsets that save a kit / tone slot
 SEND = dict(kit=0x50, tone=0x60, pcmTone=0x70, sample=0x72)   # start a data transfer to the TR-8S
 GET = dict(kit=0x51, tone=0x61, pcmTone=0x71, sample=0x73)    # start a data transfer from the TR-8S
 SIZE = dict(kit=1312, tone=36, pcmTone=64)
+SYSTEM, CURRENT_KIT = [0x00, 0x03, 0x00, 0x00], [0x01, 0x00, 0x00, 0x00]
+PATTERN_CHANNEL, KIT_CHANNEL, NOTES, RX_PROGRAM = 0x02, 0x03, 0x04, 0x39  # steps from SYSTEM; NOTES: 11 x 2 bytes
+NOTE_NUMBERS = [36, 38, 43, 47, 50, 37, 39, 42, 46, 49, 51]  # what plays each pad, as the TR-8S is delivered
+CHANNEL = 9             # MIDI channel 10, as delivered
 PROGRESS = [0x01, 0x10]  # utility offset where the TR-8S reports transfer progress (percent)
 SEND_GAP = 0.064        # Roland waits this long between change messages
 CHUNK_GAP = 0.05        # ... and this long between data chunks
@@ -180,11 +184,11 @@ class TR8S:
             raise TR8SError('Corrupt reply from the TR-8S (checksum)')
         return m[8:12], m[12:-2]
 
-    def _ask(self, command, address, data):
+    def _ask(self, command, address, data, timeout=None):
         """Send one message and return the data of the DT1 reply for the same address."""
         self._flush()
         self.out.send_message(self._sysex(command, address, data))
-        for m in self._messages(self._from(address), self.timeout):
+        for m in self._messages(self._from(address), timeout or self.timeout):
             return self._checked(m)[1]
         raise TR8SError(f'Timeout waiting for the TR-8S (address {bytes(address).hex()})')
 
@@ -228,6 +232,45 @@ class TR8S:
                        category=self._param(TONE_CATEGORY, t)[0],
                        address=nibbles(self._param(TONE_ADDRESS, t)), size=nibbles(self._param(TONE_SIZE, t)),
                        channels=self._param(TONE_CHANNEL, t)[0])
+        return out
+
+    def _look(self, address, size=1):
+        """A setting's bytes, or None: these addresses come from others' notes, so no answer is no problem."""
+        try:
+            return self._ask(RQ1, address, enc7(size, 4), timeout=0.3)[:size]
+        except TR8SError:
+            return None
+
+    def read_midi(self):
+        """How the TR-8S listens to MIDI: dict(channel, kit_channel (0-15), notes per pad, programs: does it follow
+        program changes? None if it does not say). What it does not tell is taken to be as delivered."""
+        out = dict(channel=CHANNEL, kit_channel=CHANNEL, notes=list(NOTE_NUMBERS), programs=None)
+        listens = self._look(offset(SYSTEM, [RX_PROGRAM]))
+        if listens is None:
+            return out
+        out['programs'] = listens[0] != 0
+        out['channel'] = self._number(PATTERN_CHANNEL, 1, range(16), CHANNEL)
+        out['kit_channel'] = self._number(KIT_CHANNEL, 1, range(16), CHANNEL)
+        out['notes'] = [self._number(NOTES + 2 * i, 2, range(1, 128), n) for i, n in enumerate(NOTE_NUMBERS)]
+        return out
+
+    def _number(self, step, size, allowed, otherwise):
+        """A system setting, if the TR-8S gives one that makes sense."""
+        got = self._look(offset(SYSTEM, [step]), size)
+        return nibbles(got) if got and max(got) < 16 and nibbles(got) in allowed else otherwise
+
+    def current_kit(self):
+        """The kit slot (0-127) the TR-8S is on, or None if it does not say."""
+        got = self._look(CURRENT_KIT)
+        return got[0] if got else None
+
+    def play_port(self):
+        """A second way in, for notes and program changes: the TR-8S's main port, not the one for SysEx."""
+        out = rtmidi.MidiOut()
+        port = self._port(out, 'TR-8S')
+        if port is None:
+            raise TR8SError('The TR-8S has no port for playing it')
+        out.open_port(port)
         return out
 
     # ---- changes (always inside `with dev.locked():`) ----
@@ -368,10 +411,18 @@ class TR8S:
 
     def write_kit(self, slot, body, progress=None):
         """Store a 1312-byte kit (t8k.kit_body) in kit slot 0-127 and save it; verified by reading it back."""
+        self.put_kit(slot, body, progress)
+        self._write('kit', slot)
+        self.check_kit(slot, body)
+
+    def put_kit(self, slot, body, progress=None):
+        """Put a kit in slot 0-127 without the command that saves it."""
         if not 0 <= slot <= 127 or len(body) != SIZE['kit']:
             raise TR8SError('Bad kit slot or kit data')
         self.send_data('kit', [slot, 1], body, progress)
-        self._write('kit', slot)
+
+    def check_kit(self, slot, body):
+        """Is this the kit in the slot now?"""
         got = self.get_data('kit', slot)
         # byte 4 of each pad is derived by the TR-8S from the pad's sound (hardware test), so it is not compared
         derived = {0x184 + i * 0x34 + 4 for i in range(11)}

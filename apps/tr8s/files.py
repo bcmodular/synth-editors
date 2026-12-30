@@ -9,6 +9,7 @@ from tkinter import filedialog, messagebox
 import numpy as np
 import soundfile as sf
 
+import backup
 import config
 import keep
 import t8k
@@ -44,18 +45,27 @@ class Files:
             ('Projects and kits', f'*{PROJ_EXT} *.t8k'), ('Kit Loader project', f'*{PROJ_EXT}'), ('TR-8S kit', '*.t8k')])
         if not p:
             return
+        self.opened(lambda: self.open_project(p) if p.lower().endswith(PROJ_EXT) else self.show_kit(*t8k.read(p)),
+                    os.path.splitext(os.path.basename(p))[0], os.path.basename(p))
+
+    def open_backup(self, kit):
+        """Put a kit of a backup (backup.Kit) on the pads."""
+        if self.confirm_discard():
+            self.opened(lambda: self.show_kit(*backup.load(kit)), kit.name, kit.name)
+
+    def opened(self, show, name, title):
+        """Run show(), which puts a kit on the pads, and what follows it."""
         try:
-            self.open_project(p) if p.lower().endswith(PROJ_EXT) else self.open_kit(p)
+            show()
             self.history.clear()
-            self.to_library(os.path.splitext(os.path.basename(p))[0])
+            self.to_library(name)
         except Exception as ex:
-            messagebox.showerror(APP, f'Could not open {os.path.basename(p)}:\n{ex}')
+            messagebox.showerror(APP, f'Could not open {title}:\n{ex}')
         self.refresh()
         self.dirty = False
         self.show_kept()
 
-    def open_kit(self, p):
-        name, slots, meta = t8k.read(p)
+    def show_kit(self, name, slots, meta):
         self.meta, self.kit, self.kept = meta, None, None
         self.name.set(name)
         for s, (sname, x, rate) in zip(self.slots, slots):

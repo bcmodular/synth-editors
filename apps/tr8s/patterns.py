@@ -14,17 +14,25 @@ class Patterns:
     def play_pattern(self, k):
         """Start pattern k at its own tempo (the same one again keeps the tempo set by hand), or stop it if it is
         the one playing."""
-        if self.groove.playing and k == self.pattern:
-            self.groove.stop()
+        if self.player().playing and k == self.pattern:
+            self.player().stop()
         else:
             if k != self.pattern:
                 self.pattern, self.bpm = k, groove.PATTERNS[k].bpm
-            if not self.groove.playing and not self.start_groove():
+            if not self.player().playing and not self.start_groove():
                 return
             self.update_groove()
         self.light_pattern()
 
+    def player(self):
+        """What plays the patterns: the TR-8S while kits are auditioned on it, else this computer."""
+        return self.audition.notes if self.audition else self.groove
+
     def start_groove(self):
+        if self.audition:
+            self.play_notes()
+            self.audition.notes.start()
+            return True
         if not any(s.audio is not None for s in self.slots):
             messagebox.showinfo(APP, 'Load some samples first. Patterns play the samples on the pads; pads with a '
                                      'built-in sound are silent, because that sound is only on the TR-8S.')
@@ -49,7 +57,7 @@ class Patterns:
                 it['text'] = f'{self.bpm} BPM'
             elif it['key'] == 'output':
                 it['text'] = self.output_text()
-        self.pat_bar.lit = ({self.pattern} if self.groove.playing else set()) | ({'keep'} if self.keep_to_kit else set())
+        self.pat_bar.lit = ({self.pattern} if self.player().playing else set()) | ({'keep'} if self.keep_to_kit else set())
         self.pat_bar.drawn = None
         self.pat_bar.lay()
 
@@ -109,6 +117,8 @@ class Patterns:
     def update_groove(self, starting=False):
         """Bring the playing loop up to date with the pads, the pattern and the tempo. Pads are processed again only
         when their audio settings changed."""
+        if self.audition:
+            return self.play_notes()
         if not self.groove.playing and not starting:
             return
         old = self.sounds

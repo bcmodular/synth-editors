@@ -127,7 +127,7 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
 
 ### What the app does over USB
 
-- **Read TR-8S:** reads the firmware version, free memory, every kit (name, pad tone ids) and every user sample (name,
+- **Read TR-8S:** (about 10 seconds) reads the firmware version, free memory, every kit (name, pad tone ids) and every user sample (name,
   size, address).
 - **Send:**
   1. compares each pad's processed audio with the samples already on the TR-8S, so identical audio is re-used;
@@ -136,7 +136,9 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
   4. reads it back to verify.
 - **Audition:** keeps a copy of the spare slot's kit. For each kit: a program change to the slot next to it, the kit data
   without the write command, a program change to the slot, and notes on the main `TR-8S` port. At the end it puts the
-  slot's own kit back the same way and checks it. Not known yet: whether a kit that was not written can be heard.
+  slot's own kit back the same way and checks it. Tried on a
+  TR-8S: a kit that was not written is heard, and stays in the slot when other kits are picked there. Not known yet:
+  whether switching the TR-8S off and on brings back the slot's saved kit.
 - **Delete:** first re-points the pads of every kit that uses the samples to the built-in 909 tone for that pad (so
   no kit refers to a deleted sample), then deletes the samples.
 - **Optimize:** runs the TR-8S's own defragmentation and follows its progress.

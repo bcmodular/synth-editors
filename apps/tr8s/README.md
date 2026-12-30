@@ -15,8 +15,8 @@ separate from his: please don't report its problems to him. It adds:
 - a base kit for new kit files;
 - Keep, which saves a kit you like under its genre, with a code in its sample names.
 
-> **Not yet tested with a TR-8S.** The code that talks to the TR-8S and writes kit files comes from the original, which
-> was tested on one, but this version has only been run without the hardware. Make a backup on the TR-8S
+> **Only partly tested with a TR-8S.** Reading it and auditioning kits work. Sending, deleting, optimizing and kit files
+> come from the original, which was tested on one, but have not been tried in this version. Make a backup on the TR-8S
 > (**UTILITY → Backup**) and copy its SD card before you send, delete or optimize anything.
 
 Drop in your own WAV, AIFF or FLAC one-shots and trim, fade, filter and shrink them. Then send the kit straight to the
@@ -311,12 +311,11 @@ reads them where they are; keep the `.txt` next to each one, as it names sounds 
 
 ### Hearing kits on the TR-8S
 
-**Not yet tried on a TR-8S.** Make a backup first.
-
 1. Stop the TR-8S, and press **Audition on TR-8S**. Pick a spare kit slot.
 2. Click a kit, or go through the list with the arrow keys. Each one is put in that slot, and the TR-8S changes to it and
    plays the picked pattern. The pattern buttons, the tempo and the space bar now work on the TR-8S.
-3. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on.
+3. Press the button again to stop. The slot gets its own kit back, and the TR-8S goes back to the kit it was on. Until
+   then the slot keeps the last kit you heard, also when you pick other kits on the TR-8S.
 
 Nothing is saved on the TR-8S. It must follow program changes (**UTILITY → MIDI → Rx Prog Chg: ON**). Kits that use your own
 samples can't be heard this way: open them and send them.

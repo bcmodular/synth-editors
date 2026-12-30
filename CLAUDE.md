@@ -113,7 +113,8 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 
 - Keep the credit and licence: `apps/tr8s/LICENSE` has Luka Margiani's MIT notice and covers only that folder. Never add
   the original's logo.
-- Not yet tested with a TR-8S. Don't send, delete or optimise on it until the user has made a backup.
+- On the TR-8S, reading and auditioning work (2026-12-30); sending, deleting, optimising and kit files are not yet tried
+  there. Don't send, delete or optimise on it until the user has made a backup.
 - `backup.py` reads the TR-8S's own backups. Never commit a backup or anything decoded from one. Auditioning
   (`audition.py`) must never save on the TR-8S, and must give the spare slot its own kit back.
 - `package:local` packages it with its own script, `apps/tr8s/mac/package.py`: the Python and libraries of its `.venv`

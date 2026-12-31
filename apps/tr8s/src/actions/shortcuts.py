@@ -32,6 +32,10 @@ class Shortcuts:
     def list_shown(self):
         return self.library if self.view == LIBRARY else self.browser
 
+    def mute_key(self, e):
+        if self.view == BUILD and not self.several:
+            plain(lambda: self.toggle_mute(self.sel))(e)
+
     def undo_key(self, e):
         if self.view == BUILD and not isinstance(e.widget, ttk.Entry):  # not for a name that is being typed
             self.undo()

@@ -374,7 +374,8 @@ class Auditioning:
         self.light_pattern()
 
     def play_notes(self):
-        """The picked pattern and tempo, for the TR-8S, and what it leaves to this computer."""
-        mute = [pad for pad, s in zip(t8k.SLOTS, self.sounding()) if s.audio is not None] if self.along else ()
+        """The picked pattern and tempo, for the TR-8S, and what it leaves out: muted pads, and those that this computer plays."""
+        quiet = self.quiet()
+        mute = [pad for pad, s in zip(t8k.SLOTS, self.sounding()) if pad in quiet or (self.along and s.audio is not None)]
         self.audition.notes.follow(self.groove if self.along else None, self.lag / 1000, mute)
         self.audition.notes.set(groove.PATTERNS[self.pattern], self.bpm)

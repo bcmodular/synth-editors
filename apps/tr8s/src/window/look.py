@@ -48,6 +48,12 @@ def led(color, on):
     return '#ffffff' if on else '#' + ''.join(f'{p * 7 // 10:02x}' for p in parts)
 
 
+def tint(color):
+    """This color for a button that is off: mostly the gray of the others."""
+    pairs = zip(*([int(c[i:i + 2], 16) for i in (1, 3, 5)] for c in (color, RAISED)))
+    return '#' + ''.join(f'{(a * 3 + b * 7) // 10:02x}' for a, b in pairs)
+
+
 def theme(root, zoom=1.0):
     root.configure(bg=BG)
     scale = font_scale(root)

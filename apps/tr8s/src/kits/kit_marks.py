@@ -27,6 +27,10 @@ class Marks(NamedTuple):
     def hide(self, on):
         return self._replace(hidden=on, favourite=self.favourite and not on)
 
+    def decided(self, on):
+        """Who makes a kit a favourite or hides it has listened to it. Taking that back does not undo the listening."""
+        return self._replace(reviewed=self.reviewed or on)
+
 
 def _content(folder):
     """What the file says, {} without one. ValueError: it is damaged, or something else."""

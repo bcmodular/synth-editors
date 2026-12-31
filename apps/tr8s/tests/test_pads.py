@@ -47,6 +47,21 @@ def check_buttons():
     root.withdraw()
 
 
+def check_mute():
+    # a muted pad is left out of patterns, until it gets another sound
+    for i, name in enumerate(('bd', 'sd')):
+        ui.slots[i].set(name, np.full((4410, 1), 0.5, 'float32'))
+    ui.refresh()
+    ui.play_pattern(1)
+    ui.toggle_mute(0)
+    ui.refresh()
+    assert ui.muted == {'BD'} and list(ui.sounds) == ['SD'] and ui.slots[0].audio is not None
+    ui.slots[0].set('bd 2', np.full((4410, 1), 0.4, 'float32'))
+    ui.refresh()
+    assert not ui.muted and list(ui.sounds) == ['BD', 'SD']
+    ui.play_pattern(1)
+
+
 def check_playing():
     # in the window: starts, follows pad changes without processing the other pads again, stops
     for s_ in ui.slots:
@@ -162,6 +177,7 @@ def check_keys():
 
 check_drawn()
 check_buttons()
+check_mute()
 check_playing()
 check_flashing()
 check_flash_ends()

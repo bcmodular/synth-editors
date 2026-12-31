@@ -5,7 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from config import MAC
-from window.look import ACCENT, BG, DIM, F, HOVER, PANEL, RAISED, SS, TEXT, UNABLE, px
+from window.look import ACCENT, BG, DIM, F, HOVER, PANEL, RAISED, SS, TEXT, UNABLE, px, tint
 from window.tips import Tip
 from window.waves import smooth
 
@@ -83,31 +83,6 @@ def dragged(start, e):
     return bool(start) and abs(e.x_root - start[0]) + abs(e.y_root - start[1]) >= DRAG
 
 
-def ask_text(parent, title, label):
-    """Ask for a line of text in a small window over the one it belongs to. None: cancelled."""
-    top, text, out = tk.Toplevel(parent, bg=BG, padx=px(14), pady=px(12)), tk.StringVar(), []
-    top.title(title)
-    top.transient(parent.winfo_toplevel())
-
-    def done(e=None):
-        out.append(text.get())
-        top.destroy()
-    tk.Label(top, text=label, bg=BG, fg=TEXT, font=F['base'], anchor='w').pack(fill='x')
-    entry = ttk.Entry(top, font=F['base'], textvariable=text, width=28)
-    entry.pack(fill='x', pady=px(8))
-    row = tk.Frame(top, bg=BG)
-    row.pack(anchor='e')
-    button(row, 'Cancel', top.destroy).pack(side='left', padx=px(6))
-    button(row, 'OK', done).pack(side='left')
-    top.bind('<Return>', done)
-    top.bind('<Escape>', lambda e: top.destroy())
-    place(top, parent)
-    entry.focus_set()
-    top.grab_set()
-    top.wait_window()
-    return out[0] if out else None
-
-
 class ButtonBar(tk.Canvas):
     """Buttons, texts, images and widgets in a row that wraps when narrow, drawn on one canvas. Windows repaints
     every real widget on each resize step (~1.5 ms each), so groups of buttons are drawn instead of being widgets."""
@@ -116,6 +91,7 @@ class ButtonBar(tk.Canvas):
         super().__init__(parent, bg=bg, highlightthickness=0, height=1)
         self.bg, self.gap, self.font, self.items, self.lit, self.drawn = bg, gap, font, [], set(), None
         self.dead = set()  # the keys of buttons that have nothing to do now: grey
+        self.colors = {}  # {key: the color of a button, in place of orange when it is on and gray when it is off}
         self.tips, self.placed = {}, []  # {key: what the item does}; the items and where they are
         self.bind('<Configure>', lambda e: self.lay())
         self.bind('<Button-1>', self.click)
@@ -214,12 +190,18 @@ class ButtonBar(tk.Canvas):
         elif it['cmd']:
             on, dead = it['key'] in self.lit, it['key'] in self.dead
             tag = f'b:{self.items.index(it)}'
-            self.create_rectangle(x, cy - ih / 2, x + iw, cy + ih / 2, width=0, fill=ACCENT if on else RAISED,
+            self.create_rectangle(x, cy - ih / 2, x + iw, cy + ih / 2, width=0, fill=self.face(it['key'], on),
                                   tags=() if dead else (tag, 'btn', 'face', 'lit' if on else 'off'))
             self.create_text(x + iw / 2, cy, text=it['text'], fill='#111' if on else UNABLE if dead else TEXT,
                              font=self.font_of(it), tags=() if dead else (tag, 'btn'))
         else:
             self.create_text(x, cy, text=it['text'], fill=it['fg'], font=self.font_of(it), anchor='w')
+
+    def face(self, key, on):
+        color = self.colors.get(key)
+        if on:
+            return color or ACCENT
+        return tint(color) if color else RAISED
 
     def tag(self):
         return next((t for t in self.gettags('current') if t.startswith('b:')), None)
@@ -234,7 +216,7 @@ class ButtonBar(tk.Canvas):
         self.config(cursor='hand2' if on else '')
         for item in self.find_withtag(t) if t else ():
             if 'off' in self.gettags(item):
-                self.itemconfig(item, fill=HOVER if on else RAISED)
+                self.itemconfig(item, fill=HOVER if on else self.face(self.items[int(t[2:])]['key'], False))
 
 
 def wrap(label):

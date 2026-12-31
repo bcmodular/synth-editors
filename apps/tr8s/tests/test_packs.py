@@ -101,9 +101,9 @@ def check_marks():
     b.toggle_favourite()
     with open(file) as f:
         assert json.load(f) == {'packs': {'Made Up.t8p': {'001 First': {'tags': ['Clean']},
-                                                          '002 Second-2': {'tags': ['Clean'], 'favourite': True}}}}
+                                                          '002 Second-2': {'tags': ['Clean'], 'favourite': True, 'reviewed': True}}}}
     b.rescan()
-    assert labels()[:2] == ['First  ·  Clean', '★ Second/2  ·  Clean']
+    assert labels()[:2] == ['First  ·  Clean', '★ Second/2  ✓  ·  Clean']
     kit_marks.write(folder, kit_marks.Marks(('Own',)))  # the folder itself is a kit too
     assert kit_marks.read(kits['First']).tags == ('Clean',) and kit_marks.read(folder).tags == ('Own',)
     kit_marks.write(folder, kit_marks.Marks())
@@ -192,7 +192,9 @@ def check_switching(dev):
     assert ui.row_heard() is ui
     click('First')
     assert ui.audition.notes.playing and not ui.groove.playing and dev.kits[127] == bodies[0]
-    click('Sampled')
+    ui.toggle_mute(1)
+    assert ui.audition.notes.mute == ['SD']
+    click('Sampled')  # a mute ends with its kit
     assert ui.groove.playing and ui.audition.notes.playing and list(ui.sounds) == ['BD'] and ui.audition.notes.mute == ['BD']
     assert t8k.kit_tones(dev.kits[127])[1:] == list(range(21, 31))
     click('First')

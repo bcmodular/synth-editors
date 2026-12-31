@@ -19,9 +19,10 @@ from kits import library as lib
 from kits.merge import Kept
 from tr8s import pack
 from window.look import BG, DIM, F, px
+from window.tag_colors import colors
 from window.tree_list import TreeList
 from window.tips import Tip
-from window.widgets import ask_text, button, ButtonBar
+from window.widgets import button, ButtonBar
 
 STAR = '★'
 REVIEWED = '✓'
@@ -34,7 +35,7 @@ class Browser(TreeList):
     TITLE = 'KIT FOLDERS'
     HELP = f"""Click: put the kit on the pads and hear it
 {'⌘' if MAC else 'Ctrl'}-click or ⇧-click: select more than one
-F: favourite · H: hide · R: reviewed (✓)
+F: favourite · H: hide · R: reviewed (✓) · T: add a tag
 Right-click: the same, and Reset shuffled pads
 Drop folders here to add them
 Packs from Roland (.t8p) in a folder show their kits"""
@@ -59,8 +60,8 @@ Packs from Roland (.t8p) in a folder show their kits"""
         self.bar.add('Hide', self.toggle_hidden, key='hide')
         self.hide_box = ttk.Checkbutton(self.bar, variable=self.hide_hidden, command=self.refill, takefocus=False)
         self.bar.add(widget=self.hide_box, key='hidden', gap=px(12))
-        self.bar.explain(favourite='Mark the selected kits as favourites, or not (F).',
-                         hide='Hide the selected kits, or show them again (H).',
+        self.bar.explain(favourite='Mark the selected kits as favourites, and as reviewed, or not (F).',
+                         hide='Hide the selected kits, which also marks them as reviewed, or show them again (H).',
                          reviewed='Mark the selected kits as listened to, or not (R). The iPhone app leaves them out then.',
                          hidden='On: hidden kits are left out. Off: they are in the list, in gray.')
         Tip(self.hide_box, self.bar.tips['hidden'])
@@ -68,7 +69,8 @@ Packs from Roland (.t8p) in a folder show their kits"""
         self.tree.tag_configure('hidden', foreground=DIM)
         self.tree.bind('<Double-1>', lambda e: self.load())
         self.tree.bind('<Return>', lambda e: self.load())
-        for keys, act in (('hH', self.toggle_hidden), ('fF', self.toggle_favourite), ('rR', self.toggle_reviewed)):
+        for keys, act in (('hH', self.toggle_hidden), ('fF', self.toggle_favourite), ('rR', self.toggle_reviewed),
+                          ('tT', lambda: app.samples_list.tags.open())):
             for key in keys:
                 self.tree.bind(f'<Key-{key}>', plain(act))
         for right in ('<Button-2>', '<Button-3>'):  # which one a right-click is depends on the system and its Tk
@@ -147,6 +149,7 @@ Packs from Roland (.t8p) in a folder show their kits"""
         kits = [k for k in self.lib.kits if self.may_show(k)]
         counts = Counter(t for k in kits for t in k.marks.tags)
         self.tags &= {*counts}
+        self.chips.colors = self.tag_colors()
         self.fill_chips([(None, f'All {len(kits)}'), (STAR, f'{STAR} {sum(k.marks.favourite for k in kits)}'),
                          *((t, f'{t} {counts[t]}') for t in self.all_tags() if counts[t])])
         self.hide_box.config(text=f'Hide hidden ({sum(k.marks.hidden for k in self.lib.kits)})')
@@ -155,6 +158,9 @@ Packs from Roland (.t8p) in a folder show their kits"""
 
     def all_tags(self):
         return sorted({t for k in self.lib.kits for t in k.marks.tags}, key=str.lower)
+
+    def tag_colors(self):
+        return colors(self.all_tags())
 
     def lit(self):
         return {*self.tags, *([STAR] if self.favourites else [])} or {None}
@@ -279,7 +285,7 @@ Packs from Roland (.t8p) in a folder show their kits"""
 
     def toggle_favourite(self):
         on = not all(k.marks.favourite for k in self.selected())
-        self.mark('star' if on else 'unstar', lambda m: m.starred(on))
+        self.mark('star' if on else 'unstar', lambda m: m.starred(on).decided(on))
 
     def all_reviewed(self):
         return all(k.marks.reviewed for k in self.selected())
@@ -296,7 +302,7 @@ Packs from Roland (.t8p) in a folder show their kits"""
     def toggle_hidden(self):
         """Hide the selected kits, or if they all are, bring them back."""
         on = not self.all_hidden()
-        self.mark('hide' if on else 'unhide', lambda m: m.hide(on))
+        self.mark('hide' if on else 'unhide', lambda m: m.hide(on).decided(on))
 
     def tag(self, tag):
         self.mark('tag', lambda m: m._replace(tags=m.tags if tag in m.tags else (*m.tags, tag)))
@@ -304,8 +310,9 @@ Packs from Roland (.t8p) in a folder show their kits"""
     def untag(self, tag):
         self.mark('untag', lambda m: m._replace(tags=tuple(t for t in m.tags if t != tag)))
 
-    def new_tag(self):
-        tag = ' '.join((ask_text(self, 'New tag', 'Tag for the selected kits:') or '').split())
+    def new_tag(self, text):
+        """Give the selected kits this tag, spelled as other kits have it."""
+        tag = ' '.join(text.split())
         if tag:
             self.tag(next((t for t in self.all_tags() if t.lower() == tag.lower()), tag))
 

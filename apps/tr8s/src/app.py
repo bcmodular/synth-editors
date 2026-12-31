@@ -76,6 +76,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
         self.lag = cfg.get('lag', 0)  # ms that the TR-8S plays after this computer, when both do
         self.cols, self.pads, self.sel = 0, [], 0
+        self.muted = set()  # pads of the kit in Build that patterns and MIDI notes leave out: never saved
         self.several = False  # are several kits selected in Build? Then its pads and samples are covered
         self.touch = 0  # trackpad pixels not yet scrolled
         self.start_phone()
@@ -228,6 +229,8 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
             self.play_pattern(self.pattern)
         elif e.char in KEYS and not self.several:
             self.play(KEYS.index(e.char))
+        elif e.char in 'mM':
+            self.mute_key(e)
 
     # ---- settings ----
 
@@ -262,6 +265,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.root.destroy()
 
     def refresh(self):
+        self.keep_mutes()
         for i, p in enumerate(self.pads):
             p['texts'], p['spare'] = self.pad_texts(i), self.has_spare(i)
             self.draw_pad(i)

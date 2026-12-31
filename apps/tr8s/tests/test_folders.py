@@ -97,18 +97,15 @@ def check_tags():
     select(dirt)
     assert not ui.several
     b.toggle_favourite()
-    assert b.bar.lit == {'favourite'} and not b.bar.dead
-    assert json.load(open(marks_file(dirt))) == dict(tags=['Clean'], favourite=True)
-    assert b.tree.item(b.KIT + dirt.path, 'text') == f'★ Dirt Kit  ({len(KIT)})  ·  Clean'
-    browser.ask_text = lambda *a: '  Lo  Fi '
-    b.new_tag()
-    browser.ask_text = lambda *a: 'lo fi'  # the same one
-    b.new_tag()
-    browser.ask_text = lambda *a: None
-    b.new_tag()
+    assert b.bar.lit == {'favourite', 'reviewed'} and not b.bar.dead
+    assert json.load(open(marks_file(dirt))) == dict(tags=['Clean'], favourite=True, reviewed=True)
+    assert b.tree.item(b.KIT + dirt.path, 'text') == f'★ Dirt Kit  ({len(KIT)})  ✓  ·  Clean'
+    b.new_tag('  Lo  Fi ')
+    b.new_tag('lo fi')  # the same one
+    b.new_tag(' ')
     assert chips() == ['All 2', '★ 1', 'Clean 2', 'Lo Fi 1']
     b.rescan()  # read back from the folders
-    assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True, False, False) and b.lib.kits[1].marks == (('Clean',), False, False, False)
+    assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True, False, True) and b.lib.kits[1].marks == (('Clean',), False, False, False)
 
 
 def check_undo_marks():
@@ -160,6 +157,8 @@ def check_other_marks():
     select(dirt)
     b.untag('Clean')
     b.toggle_favourite()
+    assert kit_marks.read(dirt.path) == kit_marks.Marks(reviewed=True)  # no favourite any more, but still listened to
+    b.toggle_reviewed()
     assert not os.path.exists(marks_file(dirt))
     with open(marks_file(hard_kit), 'w') as f:
         f.write('not json')
@@ -175,8 +174,8 @@ def check_other_marks():
 def check_reviewed():
     # R: a mark for the iPhone app, which leaves the kit out; here it stays in the list, whatever else it is
     select(dirt)
-    b.toggle_favourite()
     quiet.press(b.tree, '<Key-r>')
+    b.toggle_favourite()
     assert json.load(open(marks_file(dirt))) == dict(favourite=True, reviewed=True) and shown() == ['Dirt Kit', 'Hard Kit']
     assert b.tree.item(b.KIT + dirt.path, 'text') == f'★ Dirt Kit  ({len(KIT)})  ✓'
     b.rescan()
@@ -200,7 +199,7 @@ def check_hiding():
     select(dirt)
     check_list_keys()
     assert shown() == ['Hard Kit'] and b.tree.selection() == (b.KIT + hard_kit.path,)
-    assert json.load(open(marks_file(dirt))) == dict(hidden=True)  # no longer a favourite
+    assert json.load(open(marks_file(dirt))) == dict(hidden=True, reviewed=True)  # no longer a favourite
     assert chips() == ['All 1', '★ 0'] and b.hide_box.cget('text') == 'Hide hidden (1)'
     b.toggle_hidden()  # the last one: the folder says so, also when the list is filled again
     said = [b.tree.item(i, 'text') for i in b.tree.get_children()]
@@ -252,7 +251,7 @@ def check_unhiding():
     hide_text = lambda: next(it['text'] for it in b.bar.items if it['key'] == 'hide')
     assert hide_text() == 'Unhide'
     quiet.press(b.tree, '<Key-h>')
-    assert hide_text() == 'Hide' and len(grey()) == 1 and not os.path.exists(marks_file(dirt))
+    assert hide_text() == 'Hide' and len(grey()) == 1 and kit_marks.read(dirt.path) == kit_marks.Marks(reviewed=True)
     assert b.selected() == [b.lib.kits[0]]  # it stays where it is
     check_hiding_both()
     select(hard_kit)
@@ -274,7 +273,7 @@ def check_starring():
     # marking a hidden kit as a favourite brings it back too
     b.toggle_favourite()
     b.pick(browser.STAR)
-    assert shown() == ['Hard Kit'] and json.load(open(marks_file(hard_kit))) == dict(favourite=True)
+    assert shown() == ['Hard Kit'] and json.load(open(marks_file(hard_kit))) == dict(favourite=True, reviewed=True)
     select(hard_kit)
     b.toggle_favourite()
     b.pick(None)

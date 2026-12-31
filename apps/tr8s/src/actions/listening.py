@@ -115,9 +115,22 @@ class Listening:
         self.here, self.along = False, False
         return playing
 
+    def quiet(self):
+        """The pads that patterns and MIDI notes leave out: the ones muted in Build, while that kit is heard."""
+        return self.muted if self.sounding() is self.slots else set()
+
+    def on_pads_now(self):
+        """What makes it this kit with these sounds."""
+        return [self.meta.get('kit'), *(s.rom if s.audio is None else s.audio for s in self.slots)]
+
+    def keep_mutes(self):
+        """A mute ends with the kit, or when its pad gets another sound: that one is to be heard."""
+        same = [a is b for a, b in zip(self.on_pads_now(), self.looked)]
+        self.muted = {pad for pad, stays in zip(t8k.SLOTS, same[1:]) if stays and same[0] and pad in self.muted}
+
     def pads_changed(self):
         """Another kit or other sounds on the pads in Build are what the user wants to hear now."""
-        now = [self.meta.get('kit'), *(s.rom if s.audio is None else s.audio for s in self.slots)]
+        now = self.on_pads_now()
         if len(now) == len(self.looked) and all(a is b for a, b in zip(now, self.looked)):
             return
         self.looked = now
@@ -150,8 +163,9 @@ class Listening:
 
     def make_sounds(self):
         """The audio of the pads that play on this computer."""
-        old = self.sounds
-        self.sounds = {pad: self.sound(s, old.get(pad)) for pad, s in zip(t8k.SLOTS, self.sounding()) if s.audio is not None}
+        old, quiet = self.sounds, self.quiet()
+        self.sounds = {pad: self.sound(s, old.get(pad)) for pad, s in zip(t8k.SLOTS, self.sounding())
+                       if s.audio is not None and pad not in quiet}
 
     # ---- MIDI notes ----
 

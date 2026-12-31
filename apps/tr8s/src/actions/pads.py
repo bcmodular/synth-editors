@@ -14,6 +14,8 @@ from window.widgets import Knob
 
 KEYS = '1234567890-'  # keyboard shortcuts that play pads BD..RC
 
+MUTED = '#6e6e6e'  # the header and waveform of a muted pad
+
 PAD_W, PAD_WAVE_H = px(210), px(60)  # pad width / waveform height at 100 %
 
 
@@ -64,13 +66,19 @@ class Pads:
 
     def light_led(self, i, on):
         """The light in the header of pad i."""
-        self.pads[i]['cv'].itemconfig('led', fill=led(HEX[self.meta['colors'][i]], on))
+        self.pads[i]['cv'].itemconfig('led', fill=led(self.pad_color(i), on))
+
+    def pad_color(self, i):
+        return MUTED if self.is_muted(i) else HEX[self.meta['colors'][i]]
+
+    def is_muted(self, i):
+        return t8k.SLOTS[i] in self.muted
 
     SHORT = {'22.05 kHz': '22k', 'Shuffle': '↻'}  # for narrow pads
     PAD_BUTTONS = [[('play', '▶'), ('shuffle', 'Shuffle'), ('edit', 'Edit')],
                    [('mono', 'Mono'), ('lo', '22.05 kHz'), ('fit', 'Fit')]]
 
-    TIPS = dict(clear='Empty the pad.', head='Pick the color of this pad on the TR-8S.', play='Hear the pad.',
+    TIPS = dict(clear='Empty the pad.', mute='Mute the pad in patterns (M), until you load another kit. Not saved.', head='Pick the color of this pad on the TR-8S.', play='Hear the pad.',
                 shuffle='Another sample of the same type from the kit, one that is on no pad. The kit stays that way.',
                 edit='Start, end, fades, filters and volume.', mono='One channel: half the memory.',
                 lo='Half the memory, but no treble above 11 kHz: for long, dark sounds.',
@@ -107,8 +115,9 @@ class Pads:
         cv, w = p['cv'], p['cv'].winfo_width()
         if w < 20 or p['texts'] is None:
             return
-        color = HEX[self.meta['colors'][i]]
-        key = (w, self.zoom, color, id(s.audio), tuple(s.params().items()), p['texts'], p['spare'])
+        color = self.pad_color(i)
+        key = (w, self.zoom, color, id(s.audio), tuple(s.params().items()), p['texts'], p['spare'],
+               self.meta['colors'][i])
         if p['drawn'] == key:
             return
         p['drawn'] = key
@@ -116,12 +125,7 @@ class Pads:
         g, line, bold = px(6), F['base'].metrics('linespace'), F['bold'].metrics('linespace')
         cv.delete('all')
         hh = bold + px(6)
-        cv.create_rectangle(0, 0, w, hh, fill=color, width=0, tags='head')
-        cv.create_text(g, hh / 2, anchor='w', text=f'{KEYS[i]}   {t8k.SLOTS[i]}   ·   {t8k.COLORS[self.meta["colors"][i]]}',
-                       fill='#111', font=F['bold'], tags='head')
-        r, x = px(4), w - g - px(26)
-        cv.create_oval(x - r, hh / 2 - r, x + r, hh / 2 + r, fill=led(color, False), width=0, tags=('led', 'head'))
-        cv.create_text(w - g, hh / 2, anchor='e', text='✕', fill='#111', font=F['bold'], tags='b:clear')
+        self.draw_header(i, hh)
         y, wh = hh + g, round(PAD_WAVE_H * self.zoom)
         layers = [(None if s.audio is None else s.process(), 0, w - 2 * g, color)]  # what goes to the TR-8S
         smooth(cv, w - 2 * g, wh, lambda d: paint_waves(d, w - 2 * g, wh, layers), bg=WAVE_BG, x=g, y=y, key='wave')
@@ -143,6 +147,20 @@ class Pads:
         self.outline(i)
         if int(cv.cget('height')) != h:
             cv.config(height=h)
+
+    def draw_header(self, i, hh):
+        """The top of pad i, `hh` high: key, instrument and color, the light, M and ✕."""
+        cv, g, color = self.pads[i]['cv'], px(6), self.pad_color(i)
+        w = cv.winfo_width()
+        cv.create_rectangle(0, 0, w, hh, fill=color, width=0, tags='head')
+        cv.create_text(g, hh / 2, anchor='w', text=f'{KEYS[i]}   {t8k.SLOTS[i]}   ·   {t8k.COLORS[self.meta["colors"][i]]}',
+                       fill='#111', font=F['bold'], tags='head')
+        r, x, m = px(4), w - g - px(50), w - g - px(28)
+        cv.create_oval(x - r, hh / 2 - r, x + r, hh / 2 + r, fill=led(color, False), width=0, tags=('led', 'head'))
+        cv.create_rectangle(m - px(9), px(2), m + px(9), hh - px(2), width=0, tags='b:mute',
+                            fill=ACCENT if self.is_muted(i) else color)
+        cv.create_text(m, hh / 2, text='M', fill='#111', font=F['bold'], tags='b:mute')
+        cv.create_text(w - g, hh / 2, anchor='e', text='✕', fill='#111', font=F['bold'], tags='b:clear')
 
     def draw_buttons(self, i, row, y, bh):
         """One row of pad i's buttons, `bh` high."""
@@ -171,14 +189,9 @@ class Pads:
         """A click on pad i: its buttons, the header (TR-8S color), the ✕, or anywhere else = select and play."""
         tags = e.widget.gettags('current')
         act = next((t[2:] for t in tags if t.startswith('b:')), None)
-        if act == 'clear':
-            self.clear(i)
-        elif act == 'play':
-            self.play(i)
-        elif act == 'edit':
-            self.edit(i)
-        elif act == 'shuffle':
-            self.shuffle(i)
+        acts = dict(clear=self.clear, play=self.play, edit=self.edit, shuffle=self.shuffle, mute=self.toggle_mute)
+        if act in acts:
+            acts[act](i)
         elif act:
             self.toggle(i, act)
         elif 'head' in tags:
@@ -262,6 +275,12 @@ class Pads:
             self.remember('change a pad')
             setattr(s, key, not getattr(s, key))
             self.refresh()
+
+    def toggle_mute(self, i):
+        """Only for listening: the pad is still played by itself, and sent."""
+        self.muted ^= {t8k.SLOTS[i]}
+        self.draw_pad(i)
+        self.update_groove()
 
     def clear(self, i):
         self.remember('empty a pad')

@@ -160,11 +160,13 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   there. With more sounds than pads, some are left out: they are in the list next to it.
 - **Search** looks at the names of kits, their folders and their tags. All folders are open while you search, and
   afterwards as they were. **Close all folders** closes the ones you opened.
-- **Tags** are in the box above the kit's samples. Select a kit, or several with ⌘-click or ⇧-click: **+ Tag** gives them one that other
-  kits have, or a new one, and a click on a tag takes it off. With several kits, a tag says how many of them have it.
+- **Tags** are in the box above the kit's samples. Select a kit, or several with ⌘-click or ⇧-click: **+ Tag**, or the **T** key, opens a
+  field: type a tag and press Enter, or click one that other kits have. **Esc** closes it. A click on a kit's tag takes it off. Each tag has
+  a color of its own, worked out from its name, the same as on the iPhone. With several kits, a tag says how many of them have it.
   A tag that no kit has is gone. A kit you add to the library takes the tags of its folder along.
 - **With several kits selected**, the samples and pads are covered: they are those of one kit.
-- **★ Favourite**, or the **F** key, marks the selected kits, or unmarks them if they all are.
+- **★ Favourite**, or the **F** key, marks the selected kits, or unmarks them if they all are. A favourite is also marked as reviewed,
+  and so is a kit you hide; taking the star or Hide back leaves it reviewed.
 - **Hide**, or the **H** key, takes the selected kits off the list, for kits you don't expect to use. The next kit is selected
   then, but not put on the pads. Nothing is deleted. Untick **Hide hidden** to see them
   in grey: select one and press **Unhide**, or **H** again. While they are off the list, Search says how many of them match.
@@ -210,6 +212,8 @@ Each pad shows:
 
 - its key (1–0, -), its instrument and its TR-8S color. Click the colored header to change the color; the color is
   saved in the kit;
+- **M**, or the **M** key for the selected pad, which mutes it: patterns, and MIDI notes that this app plays, leave it out. The pad is gray then, and you can
+  still click it to hear it. It ends when you load another kit or put another sound on the pad. It is not saved, and a kit is sent with all its pads;
 - **✕**, which empties the pad (it then plays the built-in 909 sound);
 - the waveform, which you click to select the pad and hear it;
 - the sample name and type, and its length, size and memory blocks;
@@ -491,8 +495,10 @@ internet.
 | Drag files or a folder onto a pad | Load them: the first goes on that pad, the rest on the pads after it |
 | Drag files onto an empty part of the window | Load them onto the free pads |
 | Mouse wheel over the pads | Scroll the pads |
-| Kit folder: click / ⌘-click, ⇧-click / right-click | Put it on the pads / select several / tags, favourite and hide |
+| Kit folder: click / ⌘-click, ⇧-click / right-click | Put it on the pads / select several / favourite, hide and reviewed |
+| M (in Build) | Mute the selected pad in patterns, or bring it back |
 | Kit folder: F | Mark the selected kits as favourites, or unmark them if they all are |
+| Kit folder: T | Give the selected kits a tag |
 | Kit folder: H | Hide the selected kits, or bring them back if they all are |
 | Kit folder: R | Mark the selected kits as reviewed, or unmark them if they all are |
 | ⌘Z (in Build) | Undo |
@@ -585,7 +591,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 |---|---|
 | `build_view.py`, `library_view.py` | The two views |
 | `tree_list.py`, `browser.py`, `kit_list.py` | What the two lists share; the kit folders in Build; the kits in Library |
-| `kit_samples.py`, `tag_box.py` | The list of samples in a kit; the tags above it |
+| `kit_samples.py`, `tag_box.py`, `tag_colors.py` | The list of samples in a kit; the tags above it; the color of each tag |
 | `kit_strip.py`, `slot_map.py` | In Library: the picked kit with its outputs; the map of kit slots |
 | `editor.py`, `memory.py`, `rules.py`, `add_window.py` | The windows: the sample editor, the TR-8S memory, the rules, adding a kit to the library |
 | `device.py` | Reading a connected TR-8S and picking one of its kits |

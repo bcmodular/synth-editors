@@ -1,15 +1,19 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { FakeWing } from "../../e2e/fakeWing";
+import { SETTLE_MS } from "../core/applier";
 import { run } from "./set";
 
 let fake: FakeWing | undefined;
 afterEach(async () => {
+  vi.restoreAllMocks();
   await fake?.stop();
   fake = undefined;
 });
 
 describe("npm run wing:set, against the fake desk over TCP", () => {
   it("changes a setting over the native protocol and reads it back", async () => {
+    const wait = globalThis.setTimeout; // the fake desk has a write at once: no pause before the read-back
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((fn: () => void, ms?: number) => wait(fn, ms === SETTLE_MS ? 0 : ms)) as typeof setTimeout);
     fake = await FakeWing.start();
     expect(await run(["channel-solo-tap", "AFL"], fake.host)).toEqual({ out: ["channel-solo-tap: PFL → AFL, read back"], code: 0 });
     expect(fake.get("/cfg/solo/chtap")).toBe("AFL");

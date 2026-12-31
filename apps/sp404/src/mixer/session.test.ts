@@ -1,10 +1,21 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { fakeSp404Port, type FakeSp404 } from "../../e2e/fakeSp404";
 import { bankVolumeFrame, mixChangeFrame } from "../core/serialMessages";
 import { SerialLink } from "../serial/serialLink";
 import { POLL_MS, REREAD_EVERY, Sp404Session, type DeviceState } from "./session";
 
-const until = (check: () => boolean) => vi.waitFor(() => expect(check()).toBe(true), { timeout: 2000 });
+// The session polls on a timer and the fake answers on one: the tests run on a fake clock, stepped until done.
+const STEP_MS = 5;
+async function until(check: () => boolean) {
+  for (let waited = 0; waited < 5000 && !check(); waited += STEP_MS) await vi.advanceTimersByTimeAsync(STEP_MS);
+  expect(check()).toBe(true);
+}
+async function done<T>(work: Promise<T>): Promise<T> {
+  let settled = false;
+  work.then(() => (settled = true), () => (settled = true));
+  await until(() => settled);
+  return work;
+}
 
 function open(fake: FakeSp404) {
   const link = new SerialLink(fake.port);
@@ -25,17 +36,18 @@ const DEVICE = {
 };
 
 let running: ReturnType<typeof open> | undefined;
+beforeEach(() => void vi.useFakeTimers());
 afterEach(async () => {
+  vi.useRealTimers();
   running?.session.stop();
   await running?.link.close();
-  vi.useRealTimers();
 });
 
 describe("Sp404Session", () => {
   it("sends only the latest of several queued writes to the same target", async () => {
     const fake = fakeSp404Port(DEVICE);
     running = open(fake);
-    await running.session.start();
+    await done(running.session.start());
     const before = fake.sent.length;
     for (const level of [10, 20, 30, 40]) running.session.send("level:0", mixChangeFrame({ pad: 0, field: "level", value: level }));
     running.session.send("bank:1", bankVolumeFrame(1, 64));
@@ -48,11 +60,11 @@ describe("Sp404Session", () => {
   it("renames a pad's sample and the project, showing what the device kept", async () => {
     const fake = fakeSp404Port(DEVICE);
     running = open(fake);
-    await running.session.start();
-    await running.session.renamePad(17, "  Sub Bass \u00e9  ");
+    await done(running.session.start());
+    await done(running.session.renamePad(17, "  Sub Bass \u00e9  "));
     expect(fake.pad(17)?.name).toBe("Sub Bass");
     expect(running.last().pads.find((p) => p.pad === 17)?.name).toBe("Sub Bass");
-    await running.session.renameProject("Night Set");
+    await done(running.session.renameProject("Night Set"));
     expect(fake.projectName()).toBe("Night Set");
     expect(running.last().projectName).toBe("Night Set");
     const renames = fake.sent.filter((m) => m.name !== undefined);
@@ -62,21 +74,21 @@ describe("Sp404Session", () => {
   it("reloads when the device switches project", async () => {
     const fake = fakeSp404Port(DEVICE);
     running = open(fake);
-    await running.session.start();
+    await done(running.session.start());
     fake.setProject(4);
     await until(() => running!.last().project === 4 && !running!.last().loading);
-  }, 5000);
+  });
 
   it("doesn't re-read a pad over the app's own edit to it", async () => {
     const fake = fakeSp404Port(DEVICE);
     running = open(fake);
-    await running.session.start();
+    await done(running.session.start());
     fake.select(1, 1);
     await until(() => running!.last().status?.selectedBank === 1);
     const block = running.last().pads.find((p) => p.pad === 17)!;
     running.session.notePad({ ...block, mix: { ...block.mix, pan: 90 } }); // sent, but the device hasn't caught up
-    await new Promise((r) => setTimeout(r, POLL_MS * (REREAD_EVERY + 2)));
+    await vi.advanceTimersByTimeAsync(POLL_MS * (REREAD_EVERY + 2));
     expect(running.last().pads.find((p) => p.pad === 17)?.mix.pan).toBe(90);
-  }, 5000);
+  });
 });
 

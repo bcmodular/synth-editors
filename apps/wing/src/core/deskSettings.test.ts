@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { SETTLE_MS, type DeskIO } from "./applier";
 import { changeSetting, describeChange, DESK_SETTINGS, findSetting, valueFor } from "./deskSettings";
 import { SETUP_ALLOWED } from "./setupPlan";
@@ -19,10 +19,13 @@ function desk(values: Record<string, DeskValue>, stuck: string[] = []) {
 
 describe("desk settings by name", () => {
   it("writes one setting and reads it back", async () => {
+    vi.useFakeTimers();
     const d = desk({ "/cfg/mon/2/pfldim": 12 });
-    const change = await changeSetting(d.io, { name: "speakers-pfl-dim", value: "0" });
+    const changing = changeSetting(d.io, { name: "speakers-pfl-dim", value: "0" });
+    await vi.advanceTimersByTimeAsync(2 * SETTLE_MS);
+    vi.useRealTimers();
     expect(d.writes).toEqual([["/cfg/mon/2/pfldim", 0]]);
-    expect(describeChange(change)).toBe("speakers-pfl-dim: 12 dB → 0 dB, read back");
+    expect(describeChange(await changing)).toBe("speakers-pfl-dim: 12 dB → 0 dB, read back");
   });
 
   it("writes nothing when the desk already has the value", async () => {
@@ -33,10 +36,13 @@ describe("desk settings by name", () => {
   });
 
   it("says so when the desk doesn't take the value", async () => {
+    vi.useFakeTimers();
     const d = desk({ "/cfg/solo/chtap": "PFL" }, ["/cfg/solo/chtap"]);
-    const change = await changeSetting(d.io, { name: "channel-solo-tap", value: "AFL" });
-    expect(describeChange(change)).toBe("channel-solo-tap: wrote AFL but the desk reads PFL");
-  }, 20 * SETTLE_MS);
+    const changing = changeSetting(d.io, { name: "channel-solo-tap", value: "AFL" });
+    await vi.advanceTimersByTimeAsync(20 * SETTLE_MS);
+    vi.useRealTimers();
+    expect(describeChange(await changing)).toBe("channel-solo-tap: wrote AFL but the desk reads PFL");
+  });
 
   it("refuses a name it doesn't have, without touching the desk", async () => {
     const d = desk({});

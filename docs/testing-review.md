@@ -21,7 +21,7 @@ layouts, lists, help, drawings, a control doing its one job) go.
 | | Before | Now | Time now |
 |---|---|---|---|
 | Typecheck | whole repo | whole repo | 3 s |
-| Unit tests (`npm test`) | 1,527 in 197 files | 609 in 112 files | 6 s |
+| Unit tests (`npm test`) | 1,527 in 197 files | 609 in 112 files | about 1 s |
 | End-to-end, all suites | 299 in seven suites | 138 in six suites | about 4 min in all |
 | TR-8S tests (`npm run test:tr8s`) | about 127 | not reviewed | 15 s |
 
@@ -98,11 +98,11 @@ a release and after a change to the device link or protocol code, not whenever t
 
 ### 2. Unit tests under 1 s
 
-Four files wait on real timeouts and take about 10 s between them, nearly all of the test time: the Wing's `cli/setup` (5.7 s),
-the SP-404's `mixer/session` (2.3 s), the H12's `core/hub` (1.6 s) and the Wing's `core/deskSettings` (0.6 s).
-All four cover writes, so they stay; fake timers would make them instant. Sharing workers between test files
-(`isolate: false`) removes most of the rest. Measured before the cuts, the two together gave 0.7 s. The risk is
-test files sharing module state; one run showed none.
+Done on 2026-12-31: the unit tests report about 0.9 s (1.3 s with start-up), from 6 s. The four files that waited on
+real timeouts run on a fake clock or skip the applier's pause, and test files share workers (`vitest.config.ts`).
+A test file must now leave nothing behind for the next: fake timers back to real, mocks restored, servers stopped.
+The Wing's `cli/setup` test lost its third run (a second `--apply` writing nothing); it is still the slowest, at
+about 0.6 s, since it reads the fake desk over TCP.
 
 ### 3. Dead code left by the cuts
 
@@ -130,7 +130,7 @@ D1–D8 in [remaining-topics.md](remaining-topics.md) are unchanged by any of th
 | # | Decision | Suggest |
 |---|---|---|
 | 1 | The rule and the new "done" wording in `CLAUDE.md` | Done |
-| 2 | Unit tests under 1 s: fake timers in four files, shared workers | Do; about an hour |
+| 2 | Unit tests under 1 s: fake timers in four files, shared workers | Done |
 | 3 | Strip the fakes' unused helpers, and look for source code nothing uses | Do |
 | 4 | Review the TR-8S, Kit Audition and Song Manager tests by the same rule | When their sessions are done |
 | 5 | OSC half of the Wing's end-to-end tests down to a connection and one write | Optional |

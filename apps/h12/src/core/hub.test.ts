@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { readHub } from "./hub";
 import { findSysexPort, type Lane, type Listen } from "./link";
 import { Command } from "./sysex";
@@ -43,15 +43,23 @@ describe("findSysexPort", () => {
   });
 
   it("goes on to the next port until one answers", async () => {
+    vi.useFakeTimers();
     const hub = fakeHub({ answersOn: "H12MIDI-Pro Port 3" });
-    const probe = await findSysexPort(hub.lanes, hub.listen);
+    const finding = findSysexPort(hub.lanes, hub.listen);
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    const probe = await finding;
     expect(probe.kind === "found" && probe.lane.name).toBe("H12MIDI-Pro Port 3");
     expect(hub.sent.map((s) => s.lane)).toEqual(["H12MIDI-Pro Port 1", "H12MIDI-Pro Port 2", "H12MIDI-Pro Port 3"]);
   });
 
   it("says when nothing answers", async () => {
+    vi.useFakeTimers();
     const hub = fakeHub({ answersOn: "none" });
-    expect(await findSysexPort(hub.lanes.slice(0, 2), hub.listen)).toEqual({
+    const finding = findSysexPort(hub.lanes.slice(0, 2), hub.listen);
+    await vi.advanceTimersByTimeAsync(10_000);
+    vi.useRealTimers();
+    expect(await finding).toEqual({
       kind: "silent", tried: ["H12MIDI-Pro Port 7", "H12MIDI-Pro Port 8"],
     });
   });

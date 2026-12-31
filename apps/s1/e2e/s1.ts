@@ -75,7 +75,6 @@ export const fake = <T>(page: Page, fn: (s1: Fake, arg: T) => unknown, arg: T) =
   page.evaluate(([f, a]) => new Function("s1", "a", `return (${f})(s1, a)`)((window as unknown as { __fakeS1: Fake }).__fakeS1, a),
     [fn.toString(), arg] as const);
 
-export const turnKnob = (page: Page, cc: number, value: number) => fake(page, (s1, [n, v]) => s1.cc(n!, v!), [cc, value]);
 export const choosePatternOnS1 = (page: Page, p: number) => fake(page, (s1, n) => s1.pattern(n), p);
 export const sentToS1 = (page: Page) => fake(page, (s1) => { s1.sentAt.splice(0); return s1.sent.splice(0); }, null) as Promise<number[][]>;
 export const sendTimes = (page: Page) => fake(page, (s1) => s1.sentAt.slice(), null) as Promise<number[]>;

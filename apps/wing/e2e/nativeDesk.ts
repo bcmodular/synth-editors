@@ -171,10 +171,6 @@ export class NativeDesk {
     for (const c of this.connections) if (c !== except || this.options.echo) c.send(this.valueOf(node, arg));
   }
 
-  hashOf(address: string): number | undefined {
-    return this.tree.byPath.get(address)?.hash;
-  }
-
   // The setting or node with a hash, if the desk has one.
   node(hash: number): FakeNode | undefined {
     return this.tree.byHash.get(hash);

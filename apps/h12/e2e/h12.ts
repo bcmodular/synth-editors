@@ -119,10 +119,6 @@ export const deckCommands = (page: Page): Promise<string[]> => page.evaluate(() 
 export const deckReportSizes = (page: Page): Promise<number[]> => page.evaluate(() =>
   (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.sizes.slice());
 
-// The first bytes of the image last sent to each key id.
-export const deckImageStarts = (page: Page): Promise<Record<number, number[]>> => page.evaluate(() =>
-  Object.fromEntries([...(window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.images].map(([id, b]) => [id, b.slice(0, 3)])));
-
 // Presses a key of the first fake deck (the left one), numbered row by row from the top left (0–14).
 export const pressDeck = (page: Page, index: number, pressed = true): Promise<void> =>
   page.evaluate(([i, p]) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.press(i as number, p as boolean),
@@ -143,15 +139,3 @@ export interface DeckKey {
 // With two fake decks: presses a key on one of them.
 export const pressDeckN = (page: Page, k: DeckKey): Promise<void> =>
   page.evaluate((at) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.deck(at.deck).press(at.key), k);
-
-// With two fake decks: unplugs one of them, or plugs it back in.
-export const plugDeckN = (page: Page, at: { deck: DeckNo; on: boolean }): Promise<void> =>
-  page.evaluate((a) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.deck(a.deck).plug(a.on), at);
-
-// The commands deck `n` was sent.
-export const deckCommandsN = (page: Page, n: DeckNo): Promise<string[]> =>
-  page.evaluate((d) => (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.deck(d).commands.slice(), n);
-
-// The editors the page asked the main process to open, in order.
-export const editorsOpened = (page: Page): Promise<string[]> => page.evaluate(() =>
-  (window as unknown as { __fakeDeck: FakeDeck }).__fakeDeck.editors.slice());

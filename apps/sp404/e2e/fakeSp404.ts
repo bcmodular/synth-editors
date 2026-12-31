@@ -217,7 +217,7 @@ export function fakeSp404Midi(withInput: boolean, firmware: number[] = [0, 5, 5,
     onstatechange: null, addEventListener: () => undefined, removeEventListener: () => undefined,
   };
   Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
-  return { sent, play: sp.play, bcrSent, bcrPlay: bcr.play, lpSent, lpPlay: lp.play, lkSent, lkPlay: lk.play, knobsPlay: knobs.play };
+  return { sent, play: sp.play };
 }
 
 // Page script for Playwright: replaces navigator.serial with one that offers the fake port, and Web MIDI with

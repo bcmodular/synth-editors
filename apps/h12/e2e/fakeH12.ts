@@ -118,7 +118,7 @@ export function fakeH12Midi(init: FakeH12Init) {
   Object.defineProperty(navigator, "requestMIDIAccess", { value: async () => access, configurable: true });
   const setting = (key: string) => settings.get(key);
   const playH12 = (cable: number, bytes: number[]) => h12In[cable - 1]!.play(bytes);
-  return { sent, setting, playNome: nome.play, playLaunchkey: launchkey.play, playPedal: pedal.play, playH12 };
+  return { sent, setting, playNome: nome.play, playLaunchkey: launchkey.play, playH12 };
 }
 
 export function fakeMidiScript(init: FakeH12Init): string {

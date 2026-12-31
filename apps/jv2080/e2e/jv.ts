@@ -23,7 +23,6 @@ export const FAKE_ONLY = "needs the fake JV";
 
 const APP_DIR = fileURLToPath(new URL("..", import.meta.url));
 const FAKE_PORT = "JV-2080 (test)";
-export const CONTROLLER_PORT = `${FAKE_PORT} controller`;
 export const PATCH_CHANNEL = 5; // 0-based: the JV's patch receive channel 6, as in the studio
 
 interface Variant {
@@ -195,17 +194,6 @@ export async function expectJv(page: Page, want: Patch, what: string) {
 
 export const cutoffOf = (p: Patch, tone = 0) => getParam(p, param("cutoff"), tone);
 
-export interface CcMessage {
-  channel: number; // 1–16
-  cc: number;
-  value: number;
-}
-
-// A CC from the fake controller.
-export const sendCc = (page: Page, m: CcMessage) =>
-  page.evaluate((m) =>
-    (window as unknown as { __fakeJv: { cc(ch: number, n: number, v: number): void } }).__fakeJv.cc(m.channel, m.cc, m.value), m);
-
 export interface PanelEdit {
   block: number; // 0 = Common, 1–4 = the tones
   offset: number;
@@ -217,10 +205,6 @@ export const panelEdit = (page: Page, e: PanelEdit) =>
   page.evaluate(([at, b]) =>
     (window as unknown as { __fakeJv: { panel(at: number, b: number[]): void } }).__fakeJv.panel(at as number, b as number[]),
   [addrToInt(PATCH_BLOCKS[e.block]!.addr) + e.offset, e.bytes] as const);
-
-// A patch chosen on the fake JV's own panel, by program number in PR-A.
-export const choosePatchOnJv = (page: Page, program: number) =>
-  page.evaluate((p) => (window as unknown as { __fakeJv: { choose(p: number): void } }).__fakeJv.choose(p), program);
 
 // Messages sent to the fake JV since the last call.
 export async function takeSent(page: Page): Promise<number[][]> {

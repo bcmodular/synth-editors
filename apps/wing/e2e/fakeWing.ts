@@ -163,11 +163,6 @@ export class FakeWing {
     this.native.notify(param.address, arg);
   }
 
-  // Several changes made on the desk at once.
-  setAll(changes: [Param, number | string][]): void {
-    for (const [param, value] of changes) this.set(param, value);
-  }
-
   // Messages the app sent, by address, oldest first.
   sent(address: string): FakeReceived[] {
     return this.received.filter((m) => m.address === address);

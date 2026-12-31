@@ -49,5 +49,3 @@ type Fakes = { __fakeControllers: Record<string, { sent: number[][]; press(bytes
 // From the tests: play a message from the controller named `name`, and read what the app sent it.
 export const pressController = (page: Page, name: string, bytes: number[]) =>
   page.evaluate(([n, b]) => (window as unknown as Fakes).__fakeControllers[n]!.press(b), [name, bytes] as const);
-export const controllerSent = (page: Page, name: string) =>
-  page.evaluate((n) => (window as unknown as Fakes).__fakeControllers[n]!.sent, name);

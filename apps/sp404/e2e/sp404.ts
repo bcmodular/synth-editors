@@ -65,54 +65,6 @@ export const control = <T>(page: Page, fn: string, ...args: number[]): Promise<T
     return fake[name as string]!(...(a as number[])) as T;
   }, [fn, args] as const);
 
-// A MIDI message from the fake SP-404's MIDI output.
-export const playMidi = (page: Page, ...bytes: number[]): Promise<void> =>
-  page.evaluate((b) => (window as unknown as { __fakeSp404Midi: { play: (...x: number[]) => void } }).__fakeSp404Midi.play(...b), bytes);
-
 // MIDI messages the app sent to the fake SP-404, oldest first.
 export const midiSent = (page: Page): Promise<number[][]> =>
   page.evaluate(() => (window as unknown as { __fakeSp404Midi: { sent: number[][] } }).__fakeSp404Midi.sent);
-
-type FakeMidi = {
-  bcrSent: number[][]; bcrPlay: (...x: number[]) => void; lpSent: number[][]; lpPlay: (...x: number[]) => void;
-  lkSent: number[][]; lkPlay: (...x: number[]) => void; knobsPlay: (...x: number[]) => void;
-};
-
-// A message from the fake BCR2000 (a turn or a press).
-export const playBcr = (page: Page, ...bytes: number[]): Promise<void> =>
-  page.evaluate((b) => (window as unknown as { __fakeSp404Midi: FakeMidi }).__fakeSp404Midi.bcrPlay(...b), bytes);
-
-// MIDI messages the app sent to the fake BCR2000, oldest first.
-export const bcrSent = (page: Page): Promise<number[][]> =>
-  page.evaluate(() => (window as unknown as { __fakeSp404Midi: FakeMidi }).__fakeSp404Midi.bcrSent);
-
-// A message from the fake Launchpad Pro (a pad, a button, pressure).
-export const playLaunchpad = (page: Page, ...bytes: number[]): Promise<void> =>
-  page.evaluate((b) => (window as unknown as { __fakeSp404Midi: FakeMidi }).__fakeSp404Midi.lpPlay(...b), bytes);
-
-// MIDI messages the app sent to the fake Launchpad Pro, oldest first.
-export const launchpadSent = (page: Page): Promise<number[][]> =>
-  page.evaluate(() => (window as unknown as { __fakeSp404Midi: FakeMidi }).__fakeSp404Midi.lpSent);
-
-// The colour last sent to a Launchpad LED (from batched RGB SysEx), or undefined if never sent.
-export async function launchpadLed(page: Page, led: number): Promise<number[] | undefined> {
-  let colour: number[] | undefined;
-  for (const m of await launchpadSent(page)) {
-    if (m[6] === 0x0e) colour = [0, 0, 0]; // all LEDs off
-    if (m[6] !== 0x0b) continue;
-    for (let i = 7; i + 3 < m.length; i += 4) if (m[i] === led) colour = m.slice(i + 1, i + 4);
-  }
-  return colour;
-}
-
-// A message from the fake Launchkey (a key, a pad, an encoder).
-export const playLaunchkey = (page: Page, ...bytes: number[]): Promise<void> =>
-  page.evaluate((b) => (window as unknown as { __fakeSp404Midi: FakeMidi }).__fakeSp404Midi.lkPlay(...b), bytes);
-
-// MIDI messages the app sent to the fake Launchkey, oldest first.
-export const launchkeySent = (page: Page): Promise<number[][]> =>
-  page.evaluate(() => (window as unknown as { __fakeSp404Midi: FakeMidi }).__fakeSp404Midi.lkSent);
-
-// A message from another controller (for CC learn).
-export const playKnobs = (page: Page, ...bytes: number[]): Promise<void> =>
-  page.evaluate((b) => (window as unknown as { __fakeSp404Midi: FakeMidi }).__fakeSp404Midi.knobsPlay(...b), bytes);

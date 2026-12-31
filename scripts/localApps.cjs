@@ -67,6 +67,9 @@ function tryLock() {
 const keepLock = () => fs.utimesSync(LOCK, new Date(), new Date()); // still alive
 const unlock = () => fs.rmSync(LOCK, { recursive: true, force: true });
 
+// Deleting an app in /Applications has failed halfway (ENOTEMPTY, 2026-12-31), so it is tried a few times.
+const remove = (dir) => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+
 // Puts a waiting build in place; for who has the lock. "installed", "current" (nothing newer waits), "running" (it
 // waits on) or "none".
 function installLocked(id) {
@@ -75,13 +78,17 @@ function installLocked(id) {
   if (builtAt(from) <= builtAt(to)) return "current";
   if (running(id)) return "running";
   const incoming = path.join(APPS_DIR, `.${path.basename(to)}.incoming`);
-  fs.rmSync(incoming, { recursive: true, force: true });
+  remove(incoming);
   execFileSync("ditto", [from, incoming]); // a copy that keeps the signature, links and dates
   const old = path.join(APPS_DIR, `.${path.basename(to)}.old`);
-  fs.rmSync(old, { recursive: true, force: true });
-  if (fs.existsSync(to)) fs.renameSync(to, old); // deleting it first would leave no app, or half of one, for a while
+  remove(old);
+  if (fs.existsSync(to)) fs.renameSync(to, old); // deleting it first could leave half an app
   fs.renameSync(incoming, to);
-  fs.rmSync(old, { recursive: true, force: true });
+  try {
+    remove(old);
+  } catch (e) {
+    console.warn(`${path.basename(old)} couldn't be deleted (the next install tries again):`, e.message);
+  }
   return "installed";
 }
 

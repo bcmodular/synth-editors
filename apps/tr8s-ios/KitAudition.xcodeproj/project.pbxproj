@@ -1,0 +1,203 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+		7E8500000000000000000017 /* KitCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7E8500000000000000000016 /* KitCore */; };
+		7E8500000000000000000005 /* KitAudition.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KitAudition.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E8500000000000000000018 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = App;
+			sourceTree = "<group>";
+		};
+		7E8500000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				7E8500000000000000000018 /* App */,
+				7E8500000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7E8500000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				7E8500000000000000000005 /* KitAudition.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		7E8500000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E8500000000000000000017 /* KitCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E8500000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E8500000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7E8500000000000000000004 /* KitAudition */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7E8500000000000000000012 /* target */;
+			buildPhases = (
+				7E8500000000000000000007 /* Sources */,
+				7E8500000000000000000006 /* Frameworks */,
+				7E8500000000000000000008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				7E8500000000000000000018 /* App */,
+			);
+			name = KitAudition;
+			packageProductDependencies = (
+				7E8500000000000000000016 /* KitCore */,
+			);
+			productName = KitAudition;
+			productReference = 7E8500000000000000000005 /* KitAudition.app */;
+			productType = "com.apple.product-type.application";
+		};
+		7E8500000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastUpgradeCheck = 2700;
+			};
+			buildConfigurationList = 7E8500000000000000000011 /* project */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 7E8500000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7E8500000000000000000015 /* Core */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 7E8500000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				7E8500000000000000000004 /* KitAudition */,
+			);
+		};
+		7E8500000000000000000009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		7E8500000000000000000010 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		7E8500000000000000000013 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Kit Audition";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bcmodular.kitaudition;
+				PRODUCT_NAME = KitAudition;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		7E8500000000000000000014 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_CFBundleDisplayName = "Kit Audition";
+				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.bcmodular.kitaudition;
+				PRODUCT_NAME = KitAudition;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		7E8500000000000000000011 /* project */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E8500000000000000000009 /* Debug */,
+				7E8500000000000000000010 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7E8500000000000000000012 /* target */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				7E8500000000000000000013 /* Debug */,
+				7E8500000000000000000014 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		7E8500000000000000000015 /* Core */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Core;
+		};
+		7E8500000000000000000016 /* KitCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = KitCore;
+		};
+	};
+	rootObject = 7E8500000000000000000001 /* Project object */;
+}

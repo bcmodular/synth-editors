@@ -29,6 +29,39 @@ def check_auditioning(on, program, last, **how):
     assert {m[0] for m in dev.played} == {on, on - 16, program}
 
 
+def check_going_to_a_slot():
+    # one program change, and nothing on the TR-8S is changed; slot 128 has its own kit back before it
+    dev = SimulatedTr8s()
+    before = dev.contents()
+    ui.slot_map.select(37)
+    dev.playing = 1  # its own pattern may go on
+    ui.go_to_slot()
+    assert dev.kit_now == 37 and dev.played == [(0xC4, 37)] and 'is on kit 3-06' in ui.said.cget('text')
+    dev.playing = 0
+    pick(kits[1])
+    ui.play_pattern(ui.pattern)
+    ui.slot_map.select(50)
+    assert ui.audition and dev.kits[127] == kits[1].body
+    dev.playing = 1
+    ui.go_to_slot()
+    assert ui.audition and dev.kit_now == 127 and 'Stop the TR-8S' in ui.said.cget('text')
+    dev.playing = 0
+    ui.go_to_slot()
+    assert not ui.audition and dev.kit_now == 50 and dev.contents() == before and not dev.saved
+
+
+def check_not_going():
+    # a TR-8S that does not follow, or is set not to: it says so
+    dev = SimulatedTr8s()
+    before, dev.follows = dev.contents(), False
+    ui.slot_map.select(3)
+    ui.go_to_slot()
+    assert 'did not change to 1-04' in ui.said.cget('text')
+    dev.settings, played = {**dev.settings, usb.RX_PROGRAM: [0]}, len(dev.played)
+    ui.go_to_slot()
+    assert 'Rx Prog Chg to ON' in ui.said.cget('text') and len(dev.played) == played and dev.contents() == before
+
+
 def check_timing():
     # the notes of a fast pattern stay on their steps
     came = []
@@ -50,4 +83,6 @@ kits = ui.library.backup(path)
 check_auditioning(0x92, 0xC4, 11)
 check_auditioning(0x99, 0xC9, 127, silent=True)
 check_auditioning(0x92, 0xC4, 11, follows=False)
+check_going_to_a_slot()
+check_not_going()
 check_timing()

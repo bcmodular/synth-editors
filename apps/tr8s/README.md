@@ -404,6 +404,10 @@ their own color. **↑** marks a kit that is newer in your library. Rest the poi
 asks first, and copies that kit to **Songs** unless a backup or the factory set has it. In the scratch slot it replaces the kit
 without asking or copying.
 
+Click a slot and press **Go to …** to put the TR-8S on that kit: a program change over USB, also while its pattern plays. Nothing
+on the TR-8S is changed, but write what you edited in the kit it is on first. It needs **UTILITY → MIDI → Rx Prog Chg** on.
+A pattern that the app plays on the TR-8S stops.
+
 ### Memory bar
 
 At the bottom: *used / 606 s*, *samples / 400*, *kits / 128*, and how much the picked kit adds (in orange).
@@ -654,7 +658,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 | `trying.py`, `undoing.py`, `files.py`, `shortcuts.py` | Loading samples, kit folders and Shuffle; Undo; opening and saving; the keys |
 | `library_folder.py` | Choosing the library's folder, and moving it there |
 | `phone.py` | Connecting the iPhone app, and showing the marks it makes |
-| `sending.py`, `base_kit.py` | Kits to the TR-8S over USB; the kit whose settings new ones start from |
+| `sending.py`, `switching.py`, `base_kit.py` | Kits to the TR-8S over USB; putting it on one of its kits; the kit whose settings new ones start from |
 | `audition.py`, `listening.py` | Hearing kits on the TR-8S in slot 128; whether a kit is heard there, on the computer or on both |
 
 | `src/kits/` | Kits and samples |

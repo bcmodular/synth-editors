@@ -29,6 +29,7 @@ from actions.patterns import Patterns
 from actions.phone import Phone
 from actions.sending import Sending
 from actions.shortcuts import Shortcuts
+from actions.switching import Switching
 from actions.trying import Trying
 from actions.undoing import Undoing
 from kits import keep
@@ -53,7 +54,7 @@ PAD_KEYS = dict(m='toggle_mute', M='toggle_mute', l='toggle_lock', L='toggle_loc
 
 
 class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKit, Auditioning, SongChecking, Listening,
-          Flashing, Shortcuts, LibraryFolder, Phone, Undoing, Drafting, KitSetup):
+          Flashing, Shortcuts, LibraryFolder, Phone, Undoing, Drafting, KitSetup, Switching):
     def __init__(self, root):
         cfg = self.load_settings()
         if cfg.get('library'):

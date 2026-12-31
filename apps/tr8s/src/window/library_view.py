@@ -23,7 +23,8 @@ KIT_TIPS = dict(edit='Put the kit on the pads in the Build view.', add='Put a co
                 outputs='Kick to output 1, snare to 2, clap to 3, hats to 4, and the rest to the mix. Pads with an output of their own send '
                         'nothing to the reverb and delay.',
                 send='Save the kit in the selected kit slot of the TR-8S, over USB.')
-MAP_TIPS = dict(read='Read what is on the TR-8S. Connect it by USB, not in Storage mode. Nothing on it changes.',
+MAP_TIPS = dict(go='Put the TR-8S on the kit in the selected slot. Write what you changed in its current kit first.',
+                read='Read what is on the TR-8S. Connect it by USB, not in Storage mode. Nothing on it changes.',
                 base='The kit whose tune, decay and finer settings new kits start from.')
 
 
@@ -44,7 +45,8 @@ class LibraryView:
         self.map_bar.add('KIT SLOTS ON THE TR-8S', fg=DIM, font='small_bold')
         self.map_bar.add(widget=mark(self.map_bar, HELP), gap=px(6))
         self.map_bar.add('', key='slot', gap=px(12))
-        self.map_bar.add('Read TR-8S (USB)', lambda: read_device(self, self.root), key='read', gap=px(12))
+        self.map_bar.add('Go to slot', self.go_to_slot, key='go', gap=px(12))
+        self.map_bar.add('Read TR-8S (USB)', lambda: read_device(self, self.root), key='read')
         self.map_bar.add('Base kit ▾', self.base_menu, key='base')
         self.map_bar.explain(**MAP_TIPS)
         self.add_memory_bar(right)  # at the bottom: packed before the map, which gets what is left
@@ -128,6 +130,8 @@ class LibraryView:
         for key, on in dict(edit=kit, add=kit and not self.is_mine(kit), outputs=kit, send=kit).items():
             self.kit_bar.enable(key, bool(on))
         self.kit_bar.say('send', 'Send to TR-8S' if slot is None else f'Send to {self.slot_map.text(slot).split()[0]}')
+        self.map_bar.say('go', 'Go to slot' if slot is None else f'Go to {self.slot_map.text(slot).split()[0]}')
+        self.map_bar.enable('go', slot is not None)
         self.map_bar.say('slot', '' if slot is None else self.slot_map.text(slot))
         self.show_strip()
         self.show_memory()

@@ -177,6 +177,15 @@ class Notes:
             self.send([0x80 | self.channel, note, 0])
 
 
+def on_slot(dev, slot):
+    """Wait until the TR-8S is on this kit slot. True also when it does not say which one it is on."""
+    for _ in range(TRIES):
+        time.sleep(SWITCH)
+        if dev.current_kit() in (None, slot):
+            return True
+    return False
+
+
 class Audition:
     """A TR-8S (tr8s_usb.TR8S) with one kit slot to hear kits in."""
 
@@ -192,15 +201,7 @@ class Audition:
 
     def select(self, slot):
         self.port.send_message([0xC0 | self.midi['kit_channel'], slot])
-        self.stuck = not self.changed(slot) or self.stuck
-
-    def changed(self, slot):
-        """Wait until the TR-8S is on this slot. True also when it does not say which one it is on."""
-        for _ in range(TRIES):
-            time.sleep(SWITCH)
-            if self.was is None or self.dev.current_kit() in (None, slot):
-                return True
-        return False
+        self.stuck = not on_slot(self.dev, slot) or self.stuck
 
     def put(self, body, message):
         """Put a kit in the slot. The TR-8S is on another kit meanwhile: it may only load a kit when it changes to it."""

@@ -173,6 +173,8 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
   3. uploads only the new samples;
   4. writes the kit;
   5. reads it back to verify.
+- **Go to a slot** (`src/actions/switching.py`): one program change (0–127) on Kit Ch, to the main `TR-8S` port, after giving slot 128
+  its own kit back. Then the app reads which kit the TR-8S is on. Not yet tried on a TR-8S while its own pattern plays.
 - **Audition:** keeps a copy of the kit in slot 128. For each kit: a program change to the slot next to it, the kit data
   without the write command, a program change to the slot, and notes on the main `TR-8S` port. At the end it puts the
   slot's own kit back the same way and checks it. After each program change the app reads which kit the TR-8S is on: with

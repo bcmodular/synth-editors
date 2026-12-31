@@ -64,10 +64,10 @@ public struct Kit: Sendable, Identifiable, Hashable {
     }
 }
 
-/// The kits in a folder, as listed in its kits.json. The list is there so the app doesn't have to work out which sample suits
+/// The kits in a folder, as listed in its tr8s-kits.json. The list is there so the app doesn't have to work out which sample suits
 /// which pad: the TR-8S Kit Loader's rules for that stay in one place.
 public struct KitList: Codable, Sendable {
-    static let file = "kits.json"
+    static let file = "tr8s-kits.json"
 
     struct Entry: Codable, Sendable {
         let folder: String

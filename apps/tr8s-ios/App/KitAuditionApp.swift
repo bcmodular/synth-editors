@@ -4,6 +4,7 @@ import SwiftUI
 struct KitAuditionApp: App {
     @State private var library = Library()
     @State private var player = Player()
+    @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
         WindowGroup {
@@ -13,6 +14,7 @@ struct KitAuditionApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Look.accent)
                 .task { await library.open() }
+                .onChange(of: phase) { if phase == .active && library.isOpen { Task { await library.sync() } } }
         }
     }
 }

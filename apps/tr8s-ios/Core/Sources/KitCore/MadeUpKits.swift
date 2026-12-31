@@ -41,7 +41,7 @@ public enum MadeUpKits {
         for pad in extra.pads { spares[pad, default: []].append(extra.file) }
     }
 
-    /// Writes the kits into this folder, unless they are there. kits.json goes last: with it, all of them are.
+    /// Writes the kits into this folder, unless they are there. the list goes last: with it, all of them are.
     public static func write(to library: URL) async throws {
         guard !FileManager.default.fileExists(atPath: library.appending(path: KitList.file).path) else { return }
         try await withThrowingTaskGroup(of: Void.self) { group in

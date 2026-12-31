@@ -9,6 +9,7 @@ struct KitPager: View {
     let kits: [Kit.ID]
     @State private var shown: Kit.ID?
     @State private var isShort = false
+    @State private var trouble: String?
 
     init(kits: [Kit.ID], start: Kit.ID) {
         self.kits = kits
@@ -33,7 +34,7 @@ struct KitPager: View {
         .navigationTitle("\(place + 1) of \(kits.count)")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: shown)
-        .onChange(of: kit, initial: true) { if let kit { player.show(kit) } }
+        .task(id: kit) { await bring() }
         .onChange(of: phase) { if phase == .background { player.stop() } }
         .onDisappear { player.stop() }
         .problem($player.problem)
@@ -43,7 +44,8 @@ struct KitPager: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
                 ForEach(kits.compactMap(library.kit)) { kit in
-                    KitPage(kit: kit, isShown: kit.id == shown).containerRelativeFrame(.horizontal)
+                    KitPage(kit: kit, isShown: kit.id == shown, trouble: trouble) { Task { await bring() } }
+                        .containerRelativeFrame(.horizontal)
                 }
             }
             .scrollTargetLayout()
@@ -70,6 +72,20 @@ struct KitPager: View {
             .font(.title)
             .frame(width: 56, height: isShort ? 48 : 56)
             .disabled(!kits.indices.contains(place + step))
+    }
+
+    /// Plays the kit once its samples are on the phone, then gets those of the next ones.
+    private func bring() async {
+        guard let kit else { return }
+        trouble = nil
+        do {
+            try await library.fetch(kit)
+            guard !Task.isCancelled else { return }
+            player.show(kit)
+            for later in kits.dropFirst(place + 1).prefix(3).compactMap(library.kit) { try? await library.fetch(later) }
+        } catch {
+            if !Task.isCancelled { trouble = error.localizedDescription }
+        }
     }
 
     private func next() { go(by: 1) }

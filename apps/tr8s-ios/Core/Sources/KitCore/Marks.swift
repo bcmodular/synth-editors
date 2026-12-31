@@ -2,7 +2,7 @@ import Foundation
 
 /// The tags of a kit, whether it is a favourite, hidden or reviewed, and what Shuffle put on its pads: in the small file the TR-8S Kit Loader keeps in each kit
 /// folder. It follows the rules of apps/tr8s/src/kits/kit_marks.py and shuffled.py. Whatever else is in the file stays.
-public struct Marks: Sendable, Equatable {
+public struct Marks: Sendable, Equatable, Codable {
     static let file = "tr8s-kit.json"
 
     public var tags: [String] = []
@@ -26,6 +26,18 @@ public struct Marks: Sendable, Equatable {
     public mutating func hide(_ on: Bool) {
         hidden = on
         if on { favourite = false }
+    }
+
+    /// These, with what was changed between two others.
+    func with(changesFrom old: Marks, to new: Marks) -> Marks {
+        var both = self
+        if new.favourite != old.favourite { both.star(new.favourite) }
+        if new.hidden != old.hidden { both.hide(new.hidden) }
+        if new.reviewed != old.reviewed { both.reviewed = new.reviewed }
+        both.tags.removeAll { old.tags.contains($0) && !new.tags.contains($0) }
+        both.tags += new.tags.filter { !old.tags.contains($0) && !both.tags.contains($0) }
+        for pad in Set(old.pads.keys).union(new.pads.keys) where new.pads[pad] != old.pads[pad] { both.pads[pad] = new.pads[pad] }
+        return both
     }
 
     /// The file is there, but isn't one of ours, or is damaged. It is left alone.
@@ -55,6 +67,7 @@ public struct Marks: Sendable, Equatable {
         }
         let url = folder.appending(path: Self.file)
         if !content.isEmpty {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let options: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
             try JSONSerialization.data(withJSONObject: content, options: options).write(to: url, options: .atomic)
         } else if FileManager.default.fileExists(atPath: url.path) {

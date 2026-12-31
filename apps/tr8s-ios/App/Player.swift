@@ -11,7 +11,7 @@ final class Player {
     private(set) var missing: Set<Pad> = []
     var problem: String?
 
-    @ObservationIgnored private var kit: Kit?
+    private var kit: Kit?
     @ObservationIgnored private var loaded: (kit: Kit, sounds: [URL: Audio])?
     /// What is heard now, from the pattern.
     @ObservationIgnored private var heard: (kit: Kit, pattern: Pattern)?
@@ -53,6 +53,9 @@ final class Player {
     }
 
     // MARK: - What to play
+
+    /// Is this the kit it plays? Not while its samples are on their way: the one before goes on until then.
+    func plays(_ kit: Kit) -> Bool { self.kit?.id == kit.id }
 
     /// The kit to play, now or at the next start. The same kit again when Shuffle changed it.
     func show(_ kit: Kit) {

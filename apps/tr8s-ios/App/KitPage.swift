@@ -9,6 +9,11 @@ struct KitPage: View {
     let kit: Kit
     /// Is this the kit on the screen? Only its lights go on.
     let isShown: Bool
+    /// Why its samples could not be downloaded.
+    let trouble: String?
+    let retry: () -> Void
+
+    private var isReady: Bool { isShown && player.plays(kit) }
 
     var body: some View {
         ScrollView { // only with large text there is anything to scroll
@@ -17,9 +22,10 @@ struct KitPage: View {
                     Text(kit.name).font(isShort ? .title3.bold() : .title.bold()).lineLimit(1).minimumScaleFactor(0.6)
                     Text(kit.group).font(isShort ? .caption : .subheadline).foregroundStyle(.secondary).lineLimit(1)
                 }
-                TimelineView(.animation(minimumInterval: 1 / 30, paused: !(isShown && player.isPlaying))) { _ in
-                    grid(lit: isShown ? player.lit() : [])
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !(isReady && player.isPlaying))) { _ in
+                    grid(lit: isReady ? player.lit() : [])
                 }
+                if isShown && !isReady { arriving }
             }
             .padding(.horizontal)
             .padding(.top, isShort ? 4 : 16)
@@ -27,10 +33,23 @@ struct KitPage: View {
         .scrollBounceBehavior(.basedOnSize)
     }
 
+    /// Its samples are not on the phone yet.
+    @ViewBuilder private var arriving: some View {
+        if let trouble {
+            VStack {
+                Text(trouble).multilineTextAlignment(.center)
+                Button("Try again", action: retry)
+            }
+            .font(.footnote)
+        } else {
+            ProgressView("Downloading…").font(.footnote)
+        }
+    }
+
     private func grid(lit: Set<Pad>) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
             ForEach(Pad.allCases, id: \.self) { pad in
-                PadCell(kit: kit, pad: pad, isLit: lit.contains(pad), isMissing: isShown && player.missing.contains(pad))
+                PadCell(kit: kit, pad: pad, isLit: lit.contains(pad), isMissing: isReady && player.missing.contains(pad), isReady: isReady)
             }
             if kit.isShuffled {
                 Button("Undo shuffle", systemImage: "arrow.uturn.backward") { library.unshuffle(kit) }
@@ -50,6 +69,8 @@ private struct PadCell: View {
     let pad: Pad
     let isLit: Bool
     let isMissing: Bool
+    /// Not while its samples are on their way.
+    let isReady: Bool
 
     private var sample: String { ((kit.pads[pad] ?? "") as NSString).deletingPathExtension }
 
@@ -57,7 +78,7 @@ private struct PadCell: View {
         HStack(spacing: 0) {
             Button { player.hit(pad) } label: { label }
                 .buttonStyle(PadStyle())
-                .disabled(kit.pads[pad] == nil || isMissing)
+                .disabled(kit.pads[pad] == nil || isMissing || !isReady)
                 .accessibilityLabel("\(pad.rawValue), \(isMissing ? "sample missing" : sample)")
             if kit.another(for: pad) != nil {
                 Button("Shuffle \(pad.rawValue)", systemImage: "shuffle", action: shuffle)
@@ -90,8 +111,12 @@ private struct PadCell: View {
     private func shuffle() {
         library.shuffle(pad, of: kit)
         guard let now = library.kit(kit.id) else { return }
-        player.show(now)
-        if !player.isPlaying { player.hit(pad) }
+        Task {
+            do { try await library.fetch(now) } catch { return library.problem = error.localizedDescription }
+            guard library.kit(kit.id) == now && player.plays(now) else { return } // shuffled on, or another kit
+            player.show(now)
+            if !player.isPlaying { player.hit(pad) }
+        }
     }
 }
 

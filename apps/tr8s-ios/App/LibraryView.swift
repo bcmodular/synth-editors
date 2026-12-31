@@ -10,7 +10,11 @@ struct LibraryView: View {
         NavigationStack {
             list
                 .navigationTitle("Kits")
-                .toolbar { FilterMenu() }
+                .toolbar {
+                    ToolbarItem(placement: .topBarLeading) { DriveMenu() }
+                    ToolbarItem(placement: .topBarTrailing) { FilterMenu() }
+                }
+                .searchable(text: $library.filter.words, prompt: "Name, folder or tag")
                 .navigationDestination(for: Picked.self) { KitPager(kits: $0.kits, start: $0.kit) }
         }
         .problem($library.problem)
@@ -27,6 +31,8 @@ struct LibraryView: View {
         let kits = groups.flatMap(\.kits).map(\.id)
         if !library.isOpen {
             ProgressView("Getting the kits ready…")
+        } else if library.kits.isEmpty && library.isConnected {
+            NoList()
         } else if groups.isEmpty {
             NothingShown()
         } else {
@@ -41,6 +47,25 @@ struct LibraryView: View {
     }
 }
 
+/// Connected, and no list of kits from Drive yet.
+private struct NoList: View {
+    @Environment(Library.self) private var library
+
+    var body: some View {
+        if let trouble = library.trouble {
+            ContentUnavailableView {
+                Label("No kits yet", systemImage: "exclamationmark.icloud")
+            } description: {
+                Text(trouble)
+            } actions: {
+                Button("Try again") { Task { await library.sync() } }.disabled(library.isSyncing)
+            }
+        } else {
+            ProgressView("Getting the list of kits from Google Drive…")
+        }
+    }
+}
+
 /// Why the list is empty, and the way out.
 private struct NothingShown: View {
     @Environment(Library.self) private var library
@@ -48,7 +73,7 @@ private struct NothingShown: View {
     var body: some View {
         @Bindable var library = library
         let filter = library.filter
-        let reviewed = library.count { filter.passes($0) && $0.reviewed }
+        let reviewed = library.reviewedBehindFilter()
         ContentUnavailableView {
             Label(reviewed > 0 ? "All reviewed" : "No matching kits", systemImage: reviewed > 0 ? "checkmark.circle" : "line.3.horizontal.decrease.circle")
         } actions: {

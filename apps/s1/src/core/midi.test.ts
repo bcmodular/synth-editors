@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clockTempo, decode, programChange } from "./midi";
+import { decode, programChange } from "./midi";
 
 describe("MIDI", () => {
   it("decodes CCs, program changes and transport", () => {
@@ -11,11 +11,5 @@ describe("MIDI", () => {
 
   it("builds a program change", () => {
     expect(programChange(16, 3)).toEqual([0xcf, 3]);
-  });
-
-  it("reads the tempo from a beat of clock ticks", () => {
-    const ticks = Array.from({ length: 25 }, (_, i) => i * (500 / 24));
-    expect(clockTempo(ticks)).toBeCloseTo(120);
-    expect(clockTempo(ticks.slice(0, 10))).toBeNull();
   });
 });

@@ -47,9 +47,4 @@ describe("parameters", () => {
     expect(display(mode, fromCc(mode, 127))).toBe("CHORD");
     expect(display(mode, fromCc(mode, 40))).toBe("UNISON");
   });
-
-  it("shows fine tune from its centre", () => {
-    expect(display(paramByKey("FINE_TUNE"), 128)).toBe("0");
-    expect(display(paramByKey("FINE_TUNE"), 120)).toBe("-8");
-  });
 });

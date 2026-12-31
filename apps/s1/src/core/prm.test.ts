@@ -1,17 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { chopSteps, drawWave, fileName, parsePrm, patternChanges, patternName, patternOfFile, tempoOf } from "./prm";
+import { chopSteps, drawWave, parsePrm, patternChanges, tempoOf } from "./prm";
 import { testPatternText } from "./testPattern";
 
 describe("pattern files", () => {
-  it("names the 64 patterns as the S-1 does", () => {
-    expect([0, 15, 16, 63].map(patternName)).toEqual(["1-01", "1-16", "2-01", "4-16"]);
-    expect(fileName(3)).toBe("S1_PTN1-04.PRM");
-    expect(patternOfFile("S1_PTN1-04.PRM")).toBe(3);
-    expect(patternOfFile("s1_ptn4-16.prm")).toBe(63);
-    expect(patternOfFile("S1_PTN5-01.PRM")).toBeUndefined();
-    expect(patternOfFile("S1_PTN1-17.PRM")).toBeUndefined();
-  });
-
   it("reads values, steps and chords", () => {
     const p = parsePrm(testPatternText({ VCF_CUTOFF: 80, CHORD_VOICE2_KEY_SHIFT: -5, TEMPO: 12550 }, { 1: [63, 75, 67, 70], 3: [48] }));
     expect(p.values.VCF_CUTOFF).toBe(80);

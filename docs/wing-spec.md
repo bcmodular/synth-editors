@@ -41,11 +41,12 @@ what the app depends on that those sources don't settle.
 A send effect on the Wing is an FX slot inserted on a bus that goes to the main mix (mix 100 %): there is nothing like
 an FX return to send back into its own effect, so the X32 plan's guard 2 has no counterpart.
 
-## The two protocols
+## The protocol
 
-The app talks to the desk over its **native protocol** (TCP 2222) by default, with OSC kept as a fallback until the
-native one has been proved on the desk (the Desk panel's Protocol choice, or `WING_PROTOCOL=osc`). Everything above
-the client (`core/link.ts`: read, write, values, link state) is the same for both: paths and values.
+The app talks to the desk over its **native protocol** (TCP 2222). An OSC client (UDP 2223) was kept as a fallback
+until the native one had connected, read everything and applied Setup on the desk; it was removed on 2026-12-31.
+Everything above the client (`core/link.ts`: read, write, values, link state) speaks in paths and values, which are
+OSC's own (`/ch/1/fdr`), so the addresses and types in `core/addresses.ts` are unchanged.
 
 Why native: it is what WING Edit and Mixing Station speak, so the app sits beside them as one more of the desk's 16
 connections, where OSC's single subscription would have it fight any other OSC controller. It also carries meters
@@ -73,16 +74,15 @@ node), which could replace the single reads.
 
 Connecting and reading, as far as the X32 plan's phase 1:
 
-- `core/native/` (above) and `core/link.ts`, the interface both clients meet.
-- `packages/osc`, `value.ts` (what a message's value is, for both answer shapes), `client.ts` (OSC: `/?` heartbeat,
-  `/*S` renewal, requests and timeouts), `cache.ts`, `discovery.ts`, `addresses.ts`, `enums.ts`, `levels.ts` (dB),
+- `core/native/` (above) and `core/link.ts`, the interface the client meets.
+- `cache.ts`, `discovery.ts`, `addresses.ts`, `enums.ts`, `levels.ts` (dB),
   `readList.ts` (about 3,300 values, one read each), `reader.ts`, `status.ts`.
 - `core/rig.ts`: sources (named channels and aux inputs, with their sends), destinations (named buses: outputs, FX,
   main mix, the device's return by name), the 16 FX slots (send effect on a bus, insert on a channel, or free), spare
   channels and oddities.
-- The Desk and Rig panels, and the TCP and UDP relays in `electron/main.cjs`.
-- `e2e/fakeWing.ts` (both protocols on one port number: reads, writes without echo, notifications, the 10 s hang-up,
-  OSC's single subscription, discovery; `nativeDesk.ts` is its native side, also used by the unit tests), with
+- The Desk and Rig panels, and the TCP relay in `electron/main.cjs`.
+- `e2e/fakeWing.ts` (reads, writes without echo, notifications, the 10 s hang-up, discovery; `nativeDesk.ts` has the
+  protocol, and the unit tests use it too), with
   `connect.e2e.ts` and `rig.e2e.ts`; `check.hw.ts` for the real desk (read-only).
 
 Writing, each through `core/applier.ts` (the only writer: an allowed list of addresses, step order, every value read
@@ -95,7 +95,7 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   effect into a slot is confirmed first and not undoable; premium effects only load in FX 1-8; the slot on a bus
   named for a reverb or a delay stays one. Settings and the slot's mix are checked against their range and undoable.
   The Wing has no factory FX library to catalogue as the X32 has: its Library only holds presets the user saves, and
-  nothing documented reads or loads them over either protocol. The VSS3 reverb's 109 presets are its `preset`
+  nothing documented reads or loads them over the native protocol or OSC. The VSS3 reverb's 109 presets are its `preset`
   parameter, and are in the catalogue.
 - **Inserts** (`core/insertPlanner.ts`): an effect on a source goes in the highest free slot that takes it, at the
   channel's post insert point if free, else pre; 30 % mix for a reverb or delay, else 100 %. Taking it off leaves
@@ -193,7 +193,7 @@ part of Setup instead.
   the speakers sit at `lvl` and the phones follow the front PHONES knob. The switch had been on "PH". The rig file
   has the speakers on the monitor path again, and Setup keeps the switch on "PH+SPK".
 
-Not tried yet: OSC, the app beside Mixing Station, effects, inserts, tempo, playback switching, and anything by ear.
+Not tried yet: the app beside Mixing Station, effects, inserts, tempo, playback switching, and anything by ear.
 
 ## To check on the desk
 
@@ -201,8 +201,7 @@ First session, in this order (all read-only):
 
 1. `WING_HOST=<address> WING_CAPTURE=<folder> npm run test:wing`: connects natively, prints what the desk calls
    itself, reads every address and lists any that didn't answer, and keeps the traffic for comparing with the fake.
-2. The same with `WING_PROTOCOL=osc`, to compare the two.
-3. `npm run dev:wing` with Mixing Station open: move a fader on each and watch the other and the app follow.
+2. `npm run dev:wing` with Mixing Station open: move a fader on each and watch the other and the app follow.
 
 What the app depends on that the sources don't settle:
 
@@ -225,7 +224,7 @@ What the app depends on that the sources don't settle:
   `altsrc`, and whether the global switch rewrites the `altsrc` of the channels it moves (the app assumes it
   doesn't).
 - **Tempo:** that the delay models' `time` is in ms and takes any value in its range.
-- **Inserts:** that `postins/ins` takes "FX8" by name over both protocols, and that a slot can't be on two strips.
+- **Inserts:** that `postins/ins` takes "FX8" by name, and that a slot can't be on two strips.
 - What the Rack calls itself in the discovery answer ("wing-rack"?). The app doesn't check the model until this is
   known.
 - The Rack's sockets, from its manual: 24 inputs, 8 XLR outputs, and no aux input or output sockets. The four rear
@@ -237,4 +236,3 @@ What the app depends on that the sources don't settle:
 - Factory defaults the fake assumes: sends off at -144 and POST, channels on main 1, buses not, ch 1-24 on LCL 1-24.
 - The mute group tag in `/…/tags` ("#M1"), and whether colour reads back as written (a Compact read 0 for colour 1).
 - How fast the desk takes 3,300 single reads, and whether node dumps should replace them.
-- **OSC only:** the single subscription alongside Companion or another OSC app.

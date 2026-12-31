@@ -1,6 +1,5 @@
-// Against the real Wing Rack (npm run test:wing with WING_HOST set). Read-only: over the native protocol the app asks
-// for definitions and values; with WING_PROTOCOL=osc it sends /*S, /? and reads with no arguments (/*S takes the
-// desk's one OSC subscription, so another OSC client's updates stop while that runs).
+// Against the real Wing Rack (npm run test:wing with WING_HOST set). Read-only: the app asks for definitions
+// and values.
 // With WING_CAPTURE set to a folder, the traffic is kept there, for checking the fake against it.
 import { expect, test } from "@playwright/test";
 import { facts, finish, showSetup, start, status, type WingApp } from "./wing";

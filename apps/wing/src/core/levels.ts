@@ -1,4 +1,4 @@
-// Levels on the Wing: faders and send levels are in dB over OSC, from -144 (off, shown as -∞) to +10. The X32's
+// Levels on the Wing: faders and send levels are in dB, from -144 (off, shown as -∞) to +10. The X32's
 // 0.0–1.0 fader law has no counterpart here.
 
 export const OFF_DB = -144;

@@ -64,7 +64,7 @@ None of these can be done from the code; each needs you at the device.
 | E1 | JV-2080 | Items 4 to 9 in `docs/jv2080-remaining.md` | |
 | E2 | SP-404 | Whether to go ahead with the firmware patch for pad sends (`docs/sp404-sends-research.md`) | |
 | E3 | H12 | Whether capture gets its own key or Playback cycles through three states | |
-| E4 | Wing | Native protocol or OSC as the default | |
+| E4 | Wing | Native protocol or OSC as the default | Native only: OSC removed on 2026-12-31 |
 | E5 | Docs | User guides for the JV-2080 and S-1: each has a README now, but only SP-404 has a guide | |
 
 ## Suggested order

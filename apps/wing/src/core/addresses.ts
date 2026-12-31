@@ -1,4 +1,4 @@
-// Every OSC address the app uses, built from typed parts so no other module writes address strings by hand.
+// Every address on the desk the app uses, built from typed parts so no other module writes address strings by hand.
 // Addresses come from Behringer's "WING Remote Protocols" and Patrick-Gilles Maillot's WING documents
 // (docs/wing-spec.md lists what is still to check on a real desk); a correction should only need a change here.
 //
@@ -20,7 +20,7 @@ export const FX_SLOTS = 16;
 export const DCA_COUNT = 16;
 export const MUTE_GROUPS = 8;
 
-// A value on the desk: its address and the OSC type it's written with.
+// A value on the desk: its address and the type it's written with (int, float or string).
 export interface Param {
   address: string;
   type: "i" | "f" | "s";
@@ -139,12 +139,6 @@ export const output = (group: string, n: number) => ({
   n: p(`/io/out/${group}/${n}/in`, "i"),
 });
 
-// Messages that aren't values: the desk's identity (it may answer on "/*"), and asking to be told of changes, each
-// as one value of its own type. The desk has one subscription for all OSC clients, lasting 10 s.
 // The desk's global switch between main and alternate inputs (SETUP, Audio, Input Select): 1 puts every channel that
 // follows it on its alternate input.
 export const ALT_SWITCH = p("/io/altsw", "i");
-
-export const INFO = "/?";
-export const INFO_REPLIES = ["/?", "/*"];
-export const SUBSCRIBE = "/*S";

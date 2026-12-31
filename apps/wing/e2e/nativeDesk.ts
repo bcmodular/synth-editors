@@ -147,8 +147,6 @@ export class NativeDesk {
   readonly connections = new Set<NativeConnection>();
   readonly requests: NativeRequest[] = [];
   options: NativeOptions;
-  // A write that arrived: store it and tell whoever else listens (fakeWing.ts tells the OSC subscriber).
-  onWrite: (address: string, arg: OscArg) => void = () => {};
 
   private readonly values: Map<string, OscArg>;
   private built: Tree | null = null;
@@ -199,10 +197,9 @@ export class NativeDesk {
     this.values.set(node.path, arg);
     this.modelChanged(node.path);
     this.notify(node.path, arg, from);
-    this.onWrite(node.path, arg);
   }
 
-  // After a setting changed, by either protocol: a slot's parameters follow its model, and the tree follows them.
+  // After a setting changed: a slot's parameters follow its model, and the tree follows them.
   modelChanged(address: string): void {
     const slot = modelSlot(address);
     if (slot === null) return;

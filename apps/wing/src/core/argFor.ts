@@ -1,4 +1,4 @@
-// A value as the OSC argument its address takes. Type-only imports, so the fake desk can load it under plain Node.
+// A value as the typed argument its address takes (the fake desk keeps its values this way). Type-only imports, so the fake desk can load it under plain Node.
 
 import type { Param } from "./addresses";
 import type { DeskValue } from "./cache";

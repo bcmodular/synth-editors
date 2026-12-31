@@ -28,8 +28,8 @@ const requests = (r: WingApp) =>
 const panel = (page: Page) => page.locator(".panel.chat");
 const transcript = (page: Page) => panel(page).locator(".transcript");
 
-async function ready(protocol: "native" | "osc" = "native"): Promise<WingApp> {
-  const r = (running = await start({}, { protocol }));
+async function ready(): Promise<WingApp> {
+  const r = (running = await start());
   await expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
   await expect(panel(r.page).getByLabel("Message")).toBeVisible(); // the fake Claude is ready
   return r;
@@ -40,43 +40,41 @@ async function say(page: Page, message: string) {
   await panel(page).getByRole("button", { name: "Send" }).click();
 }
 
-for (const protocol of ["native", "osc"] as const) {
-  test(`route the S-1 to the reverb: the plan waits for Apply, then the Volca Kick stops going there (${protocol})`, async () => {
-    const r = await ready(protocol);
-    await script(r, [
-      reply([tool("send_to", { source: "S-1", destination: "Reverb", mode: "replace", level_db: null })], "tool_use"),
-      reply([text("That replaces the Volca Kick on the reverb. Press Apply to go ahead.")], "end_turn"),
-    ]);
-    await say(r.page, "route the S-1 to the reverb");
-    await expect(transcript(r.page)).toContainText("Press Apply to go ahead.");
-    const pending = panel(r.page).getByRole("alertdialog");
-    await expect(pending).toContainText("Send S-1 to Reverb at 0 dB; stop sending Volca Kick to it");
-    expect(r.fake!.get("/ch/11/send/2/lvl")).toBe(-144);
+test("route the S-1 to the reverb: the plan waits for Apply, then the Volca Kick stops going there", async () => {
+  const r = await ready();
+  await script(r, [
+    reply([tool("send_to", { source: "S-1", destination: "Reverb", mode: "replace", level_db: null })], "tool_use"),
+    reply([text("That replaces the Volca Kick on the reverb. Press Apply to go ahead.")], "end_turn"),
+  ]);
+  await say(r.page, "route the S-1 to the reverb");
+  await expect(transcript(r.page)).toContainText("Press Apply to go ahead.");
+  const pending = panel(r.page).getByRole("alertdialog");
+  await expect(pending).toContainText("Send S-1 to Reverb at 0 dB; stop sending Volca Kick to it");
+  expect(r.fake!.get("/ch/11/send/2/lvl")).toBe(-144);
 
-    const sent = await requests(r);
-    expect(JSON.stringify(sent[0]!.messages[0])).toContain("The desk now");
-    expect(JSON.stringify(sent[0]!.messages[0])).toContain("Volca Kick: ch 1; sends to: Reverb -10 dB");
-    expect(JSON.stringify(sent[1]!.messages.at(-1))).toContain("Don't say it's done");
+  const sent = await requests(r);
+  expect(JSON.stringify(sent[0]!.messages[0])).toContain("The desk now");
+  expect(JSON.stringify(sent[0]!.messages[0])).toContain("Volca Kick: ch 1; sends to: Reverb -10 dB");
+  expect(JSON.stringify(sent[1]!.messages.at(-1))).toContain("Don't say it's done");
 
-    await pending.getByRole("button", { name: "Apply" }).click();
-    await expect(transcript(r.page)).toContainText("Done: Send S-1 to Reverb");
-    expect(r.fake!.get("/ch/1/send/2/lvl")).toBe(-144);
-    expect(r.fake!.get("/ch/11/send/2/lvl")).toBe(0);
-    await expect(panel(r.page).locator(".usage")).toContainText("2,520 tokens");
+  await pending.getByRole("button", { name: "Apply" }).click();
+  await expect(transcript(r.page)).toContainText("Done: Send S-1 to Reverb");
+  expect(r.fake!.get("/ch/1/send/2/lvl")).toBe(-144);
+  expect(r.fake!.get("/ch/11/send/2/lvl")).toBe(0);
+  await expect(panel(r.page).locator(".usage")).toContainText("2,520 tokens");
 
-    // The next message tells the model the user pressed Apply.
-    await script(r, [reply([text("Done.")], "end_turn")]);
-    await say(r.page, "thanks");
-    await expect(transcript(r.page)).toContainText("Done.");
-    expect(JSON.stringify((await requests(r))[2]!.messages.at(-1))).toContain("the user pressed Apply");
+  // The next message tells the model the user pressed Apply.
+  await script(r, [reply([text("Done.")], "end_turn")]);
+  await say(r.page, "thanks");
+  await expect(transcript(r.page)).toContainText("Done.");
+  expect(JSON.stringify((await requests(r))[2]!.messages.at(-1))).toContain("the user pressed Apply");
 
-    const logs = path.join(r.profile, "logs");
-    const lines = (await readFile(path.join(logs, (await readdir(logs))[0]!), "utf8")).trim().split("\n").map((l) => JSON.parse(l));
-    expect(lines.map((l) => l.kind)).toEqual(["request", "apply", "request"]);
-    expect(lines[0]).toMatchObject({ typed: "route the S-1 to the reverb", desk: "fake", calls: [{ name: "send_to", kind: "waiting" }] });
-    expect(JSON.stringify(lines)).not.toContain("You control the routing"); // no system prompt in the log
-  });
-}
+  const logs = path.join(r.profile, "logs");
+  const lines = (await readFile(path.join(logs, (await readdir(logs))[0]!), "utf8")).trim().split("\n").map((l) => JSON.parse(l));
+  expect(lines.map((l) => l.kind)).toEqual(["request", "apply", "request"]);
+  expect(lines[0]).toMatchObject({ typed: "route the S-1 to the reverb", desk: "fake", calls: [{ name: "send_to", kind: "waiting" }] });
+  expect(JSON.stringify(lines)).not.toContain("You control the routing"); // no system prompt in the log
+});
 
 test("sending the King Rat to itself is refused with a reason", async () => {
   const r = await ready();

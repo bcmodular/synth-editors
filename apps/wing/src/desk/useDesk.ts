@@ -1,15 +1,14 @@
-// The connection to the desk: one client over the main process's relay (the native protocol, or OSC), feeding the cache. Each time the desk becomes
+// The connection to the desk: one client over the main process's relay (the desk's native protocol), feeding the cache. Each time the desk becomes
 // reachable it is read in full (a change made while it was out of reach is picked up); notifications keep it current
 // after that. Changing the address restarts everything.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DeskCache } from "../core/cache";
-import { DeskClient } from "../core/client";
-import type { DeskInfo, DeskLink, LinkState, Protocol } from "../core/link";
+import type { DeskInfo, DeskLink, LinkState } from "../core/link";
 import { NativeClient } from "../core/native/client";
 import { deskReadList } from "../core/readList";
 import { readAll, type ReadProgress } from "../core/reader";
-import { deskHost, deskProtocol, identify, onSocketError, relay, setDeskHost, setDeskProtocol, stream } from "./relay";
+import { deskHost, identify, onSocketError, setDeskHost, stream } from "./relay";
 import { useFinder, type Finder } from "./useFinder";
 
 export interface Desk {
@@ -20,8 +19,6 @@ export interface Desk {
   cached: number; // values the app knows
   cache: DeskCache;
   client: DeskLink | null;
-  protocol: Protocol | null; // null until the main process has said
-  changeProtocol: (protocol: Protocol) => void;
   changeHost: (text: string) => Promise<boolean>;
   finder: Finder;
   socketError: string | null; // the latest send error since the desk last answered
@@ -34,11 +31,6 @@ export const deskReady = (d: Pick<Desk, "link" | "read">): boolean => d.link ===
 
 const PROGRESS_EVERY = 100; // reads between progress updates
 const worthReporting = (p: ReadProgress) => p.done % PROGRESS_EVERY === 0 || p.done === p.total;
-
-const CLIENTS: Record<Protocol, () => DeskLink> = {
-  native: () => new NativeClient(stream, { identify }),
-  osc: () => new DeskClient(relay),
-};
 
 // Read everything; the answers reach the cache through the client's value listener.
 function readDesk(client: DeskLink, report: (p: ReadProgress) => void): AbortController {
@@ -71,7 +63,6 @@ export function useDesk(): Desk {
   const cache = useMemo(() => new DeskCache(), []);
   const [host, setHost] = useState("");
   const [client, setClient] = useState<DeskLink | null>(null);
-  const [protocol, setProtocol] = useState<Protocol | null>(null);
   const [link, setLink] = useState<LinkState>("connecting");
   const [info, setInfo] = useState<DeskInfo | null>(null);
   const [read, setRead] = useState<ReadProgress | null>(null);
@@ -80,7 +71,6 @@ export function useDesk(): Desk {
   const rereadRef = useRef<() => void>(() => {});
 
   useEffect(() => void deskHost().then(setHost), []);
-  useEffect(() => void deskProtocol().then(setProtocol), []);
   useEffect(() => cache.onChange(() => setCached(cache.size)), [cache]);
   useEffect(() => onSocketError(setSocketError), []);
   useEffect(() => {
@@ -88,8 +78,8 @@ export function useDesk(): Desk {
   }, [link]);
 
   useEffect(() => {
-    if (!host || !protocol) return;
-    const c = CLIENTS[protocol]();
+    if (!host) return;
+    const c: DeskLink = new NativeClient(stream, { identify });
     const reads = new DeskReads(c, setRead);
     const offValues = c.onValue((address, value) => cache.set(address, value));
     const offLink = c.onLink((state, i) => {
@@ -107,7 +97,7 @@ export function useDesk(): Desk {
       offLink();
       c.stop();
     };
-  }, [host, protocol, cache]);
+  }, [host, cache]);
 
   const changeHost = useCallback(async (text: string) => {
     const accepted = await setDeskHost(text);
@@ -115,9 +105,7 @@ export function useDesk(): Desk {
     return accepted !== null;
   }, []);
 
-  const changeProtocol = useCallback((next: Protocol) => void setDeskProtocol(next).then(setProtocol), []);
-
   const finder = useFinder(changeHost);
   const reread = useCallback(() => rereadRef.current(), []);
-  return { host, link, info, read, cached, cache, client, protocol, changeProtocol, changeHost, finder, socketError, reread };
+  return { host, link, info, read, cached, cache, client, changeHost, finder, socketError, reread };
 }

@@ -1,5 +1,4 @@
-// What the app needs from a connection to the desk, whichever protocol carries it: the native one (native/client.ts,
-// the default) or OSC (client.ts).
+// What the app needs from a connection to the desk (native/client.ts, over the desk's native protocol).
 
 import type { Param } from "./addresses";
 import type { DeskValue } from "./value";
@@ -12,8 +11,6 @@ export interface DeskInfo {
 }
 
 export type LinkState = "connecting" | "connected" | "unreachable";
-export type Protocol = "native" | "osc";
-export const PROTOCOLS: Protocol[] = ["native", "osc"];
 
 export class DeskTimeout extends Error {
   constructor(address: string) {
@@ -22,7 +19,7 @@ export class DeskTimeout extends Error {
   }
 }
 
-// The desk's answer to the discovery datagram (and to OSC's /?): "WING,<address>,<name>,<model>,<serial>,<firmware>".
+// The desk's answer to the discovery datagram: "WING,<address>,<name>,<model>,<serial>,<firmware>".
 export function parseInfo(text: string): DeskInfo | null {
   const [console_, , name = "", model = "", serial = "", firmware = ""] = text.split(",").map((x) => x.trim());
   return console_ === "WING" ? { name, model, serial, firmware } : null;

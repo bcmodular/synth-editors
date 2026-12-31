@@ -1,9 +1,8 @@
-// The relays in the main process (electron/main.cjs, exposed by preload.cjs), as transports for the desk clients:
-// TCP for the native protocol, UDP for OSC.
+// The relay in the main process (electron/main.cjs, exposed by preload.cjs), as the transport for the desk client:
+// TCP for the desk's native protocol.
 
-import type { Transport } from "../core/client";
 import { foundDesks, QUERY, readIdentity, type DiscoveryReply, type FoundDesk } from "../core/discovery";
-import type { DeskInfo, Protocol } from "../core/link";
+import type { DeskInfo } from "../core/link";
 import type { StreamTransport } from "../core/native/client";
 
 interface WingBridge {
@@ -12,14 +11,10 @@ interface WingBridge {
   discover(query: Uint8Array): Promise<DiscoveryReply[]>;
   testMode(): Promise<boolean>;
   identify(query: Uint8Array): Promise<Uint8Array | null>;
-  protocol(): Promise<Protocol>;
-  setProtocol(protocol: Protocol): Promise<Protocol>;
-  send(bytes: Uint8Array): void;
   tcpSend(bytes: Uint8Array): void;
   tcpIsOpen(): Promise<boolean>;
   onTcpData(listener: (bytes: Uint8Array) => void): () => void;
   onTcpOpen(listener: (open: boolean) => void): () => void;
-  onMessage(listener: (bytes: Uint8Array) => void): () => void;
   onError(listener: (code: string) => void): () => void;
 }
 
@@ -28,11 +23,6 @@ declare global {
     wing: WingBridge;
   }
 }
-
-export const relay: Transport = {
-  send: (bytes) => window.wing.send(bytes),
-  onMessage: (listener) => window.wing.onMessage(listener),
-};
 
 export const stream: StreamTransport = {
   send: (bytes) => window.wing.tcpSend(bytes),
@@ -46,10 +36,6 @@ export const identify = async (): Promise<DeskInfo | null> => {
   const answer = await window.wing.identify(QUERY);
   return answer ? readIdentity(answer) : null;
 };
-
-export const deskProtocol = (): Promise<Protocol> => window.wing.protocol();
-// The protocol in use afterwards (WING_PROTOCOL, when set, can't be changed from the app).
-export const setDeskProtocol = (protocol: Protocol): Promise<Protocol> => window.wing.setProtocol(protocol);
 
 export const deskHost = (): Promise<string> => window.wing.host();
 // The address the app will talk to, as "host:port", or null if it wasn't accepted.

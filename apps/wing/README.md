@@ -45,9 +45,7 @@ npm run test:e2e:wing                         # Playwright against the fake; nev
 WING_HOST=<desk address> npm run test:wing    # read-only checks on a real desk
 ```
 
-The Desk panel's Protocol choice switches to OSC (UDP 2223), kept as a fallback until the native protocol has been
-proved on the desk; `WING_PROTOCOL=osc` does the same for one run. The Wing has one OSC subscription for all
-clients: while this app is connected over OSC, another OSC client (Bitfocus Companion, say) stops getting updates,
-and the other way round. Over the native protocol there is no such limit.
+The app talks to the desk over its native protocol (TCP 2222) only, so it doesn't take the desk's one OSC
+subscription: another OSC client (Bitfocus Companion, the H12 app) keeps getting its updates.
 
 `WING_CAPTURE=1` keeps everything sent and received in `captures/` in the app's data folder.

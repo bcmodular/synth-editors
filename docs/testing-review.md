@@ -21,13 +21,13 @@ layouts, lists, help, drawings, a control doing its one job) go.
 | | Before | Now | Time now |
 |---|---|---|---|
 | Typecheck | whole repo | whole repo | 3 s |
-| Unit tests (`npm test`) | 1,527 in 197 files | 609 in 112 files | about 1 s |
-| End-to-end, all suites | 299 in seven suites | 138 in six suites | about 4 min in all |
+| Unit tests (`npm test`) | 1,527 in 197 files | 602 in 110 files | about 1 s |
+| End-to-end, all suites | 299 in seven suites | 132 in six suites | about 4 min in all |
 | TR-8S tests (`npm run test:tr8s`) | about 127 | not reviewed | 15 s |
 
 | App | Unit tests | E2E tests | E2E time |
 |---|---|---|---|
-| Wing | 263 → 158 | 52 → 33 | 1.1 min |
+| Wing | 263 → 151 | 52 → 27 | 0.9 min |
 | H12 | 192 → 117 | 47 → 23 | 41 s |
 | JV-2080 | 360 → 91 | 50 → 32 | 1.1 min |
 | SP-404 | 211 → 93 | 55 → 21 | 48 s |
@@ -80,7 +80,7 @@ than any missing automated test.
 
 | Idea | Now |
 |---|---|
-| Smoke sets per app | Not needed, I think: each suite is now 6 to 33 tests and at most 1.1 min |
+| Smoke sets per app | Not needed, I think: each suite is now 6 to 32 tests and at most 1.1 min |
 | Run by area, not by app | Only worth it for the JV-2080 and the Wing, the two 1.1 min suites |
 | Stop running the X32's suite | Done: the app is removed |
 | Thin the settled suites | Done, for all six apps |
@@ -119,8 +119,8 @@ went too. 21 more are used only by a test (captured frames and test fixtures, mo
 
 ### 5. The Wing's native and OSC paths
 
-Several Wing end-to-end tests run twice, once per protocol. OSC is the fallback now. Running the OSC half only
-for the connection and one write would take about ten tests off that suite.
+Done on 2026-12-31, by removing the OSC path itself: it was a fallback from before the Rack arrived, and nothing
+used it. Six end-to-end tests ran a second time over OSC; they and the OSC client's unit tests went with it.
 
 ### 6. The hardware checks
 
@@ -134,5 +134,5 @@ D1–D8 in [remaining-topics.md](remaining-topics.md) are unchanged by any of th
 | 2 | Unit tests under 1 s: fake timers in four files, shared workers | Done |
 | 3 | Strip the fakes' unused helpers, and look for source code nothing uses | Done |
 | 4 | Review the TR-8S, Kit Audition and Song Manager tests by the same rule | When their sessions are done |
-| 5 | OSC half of the Wing's end-to-end tests down to a connection and one write | Optional |
+| 5 | OSC half of the Wing's end-to-end tests down to a connection and one write | Done: the OSC path is removed |
 | 6 | Bring back any of the cuts listed above | Your call |

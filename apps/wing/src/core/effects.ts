@@ -106,7 +106,7 @@ export const SLOT_MIX: EffectParam = { name: "fxmix", label: "slot mix", type: "
 // The loaded model's parameters and the slot's mix, by name or label.
 export const findSetting = (e: Effect, name: string): EffectParam | null => findParam(e, name) ?? findParam({ ...e, params: [SLOT_MIX] }, name);
 
-// The OSC type a parameter is written with.
+// The type a parameter is written with.
 const OSC_TYPE: Record<ParamType, "i" | "f" | "s"> = { linear: "f", log: "f", level: "f", int: "i", choice: "s" };
 export const oscType = (x: EffectParam): "i" | "f" | "s" => OSC_TYPE[x.type];
 

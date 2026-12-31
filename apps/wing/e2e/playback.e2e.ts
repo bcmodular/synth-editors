@@ -11,27 +11,25 @@ const outcome = (page: Page) => page.locator(".plan-view .outcome");
 const JV = "/ch/3/in/set/altsrc";
 const S1 = "/ch/11/in/set/altsrc";
 
-async function ready(protocol: "native" | "osc" = "native"): Promise<WingApp> {
-  const r = (running = await start({}, { protocol }));
+async function ready(): Promise<WingApp> {
+  const r = (running = await start());
   await expect(status(r.page)).toHaveText("Connected", { timeout: 15_000 });
   await expect(panel(r.page).locator(".tracks li")).toHaveCount(2);
   return r;
 }
 
-for (const protocol of ["native", "osc"] as const) {
-  test(`switches one channel to its recording, and undoes it (${protocol})`, async () => {
-    const r = await ready(protocol);
-    await expect(panel(r.page).locator(".tracks")).toContainText("JV-2080 (USB 27: live)");
-    await panel(r.page).getByLabel("S-1 plays its recording").click(); // ticked once the desk has it
-    await expect(outcome(r.page)).toHaveText("Done: Switch S-1 to its recording (USB 41) (1 value, all read back).");
-    expect(r.fake!.get(S1)).toBe(1);
-    await expect(panel(r.page).locator(".tracks")).toContainText("S-1 (USB 41: playing the recording)");
-    await r.page.getByRole("button", { name: "Undo" }).click();
-    await expect(outcome(r.page)).toContainText("Done: Undo: Switch S-1 to its recording");
-    expect(r.fake!.get(S1)).toBe(0);
-    expect(r.fake!.writes.every((w) => w.address === S1)).toBe(true);
-  });
-}
+test("switches one channel to its recording, and undoes it", async () => {
+  const r = await ready();
+  await expect(panel(r.page).locator(".tracks")).toContainText("JV-2080 (USB 27: live)");
+  await panel(r.page).getByLabel("S-1 plays its recording").click(); // ticked once the desk has it
+  await expect(outcome(r.page)).toHaveText("Done: Switch S-1 to its recording (USB 41) (1 value, all read back).");
+  expect(r.fake!.get(S1)).toBe(1);
+  await expect(panel(r.page).locator(".tracks")).toContainText("S-1 (USB 41: playing the recording)");
+  await r.page.getByRole("button", { name: "Undo" }).click();
+  await expect(outcome(r.page)).toContainText("Done: Undo: Switch S-1 to its recording");
+  expect(r.fake!.get(S1)).toBe(0);
+  expect(r.fake!.writes.every((w) => w.address === S1)).toBe(true);
+});
 
 test("switches every recording at once, and all back to live", async () => {
   const r = await ready();

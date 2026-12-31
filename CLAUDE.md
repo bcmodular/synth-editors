@@ -15,13 +15,13 @@ apps/tb3/            TB-3 editor: Electron main in electron/, React + TS rendere
 apps/sp404/          SP40MORE, the SP-404 MK2 editor: FX, pad mixer over serial, scopes, controllers (docs/sp404-design.md)
 apps/jv2080/         JV-2080 editor and librarian (docs/jv2080-design.md; to do: docs/jv2080-remaining.md)
 apps/h12/            H12 target switcher: H12 check, target switching, clock forwarder, AJAZZ deck (docs/h12-spec.md)
-apps/wing/           Wing Rack chat control over its native protocol (OSC as fallback); Setup applied on the desk, the rest not yet tried (docs/wing-spec.md)
+apps/wing/           Wing Rack chat control over its native protocol; Setup applied on the desk, the rest not yet tried (docs/wing-spec.md)
 apps/s1/             S-1 editor: reads and sends CCs, reads program changes and the backup drive (steps 1–2 built: docs/s1-design.md)
 apps/tr8s/           TR-8S Kit Loader: Python and Tk, not Electron; based on Luka Margiani's TR8orS Kit Loader (apps/tr8s/README.md)
 apps/tr8s-ios/       Kit Audition, the TR-8S Kit Loader's iPhone companion: Swift; kits from the Kit Loader over Wi-Fi (apps/tr8s-ios/README.md)
 apps/song-manager/   Song Manager: only the Reaper bridge so far, no app window (apps/song-manager/README.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
-packages/osc/        OSC 1.0 encode and decode, shared by apps/wing and apps/h12
+packages/osc/        OSC 1.0 encode and decode, for apps/h12 (apps/wing takes only its argument type, in its fake desk)
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 packages/cc-learn/   CC assignments, takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces (meters, spectrum, spectrogram)
@@ -43,7 +43,7 @@ npm run test:e2e                                  # Playwright against a fake TB
 npm run test:e2e:sp404                            # Playwright against a fake SP-404
 npm run test:e2e:jv2080                           # Playwright against a fake JV-2080
 npm run test:e2e:h12                              # Playwright against a fake H12, fake decks, a fake Wing and Reaper
-npm run test:e2e:wing                             # Playwright against a fake Wing (TCP and UDP, e2e/fakeWing.ts)
+npm run test:e2e:wing                             # Playwright against a fake Wing (e2e/fakeWing.ts)
 npm run test:e2e:s1                               # Playwright against a fake S-1 and a fake backup drive
 TB3_PORT="H12MIDI-Pro Port 4" npm run test:tb3    # Playwright against the real TB-3 (restores its sound afterwards)
 npm run test:jv2080                               # the same against the real JV-2080 (JV_PORT, default H12 Port 5)

@@ -1,6 +1,6 @@
-// Electron main process for Wing chat control: one window (its position remembered) and the relays to the desk: a TCP
-// connection for its native protocol (the default) and a UDP socket for OSC and for finding desks.
-// The relays only move bytes: the protocols, the cache and everything else are in the renderer (src/core/), reached
+// Electron main process for Wing chat control: one window (its position remembered) and the relay to the desk: a TCP
+// connection for its native protocol, and UDP datagrams for finding desks.
+// The relay only moves bytes: the protocol, the cache and everything else are in the renderer (src/core/), reached
 // through preload.cjs as window.wing. (The Claude relay comes with the chat: docs/wing-spec.md, build order.)
 const { app, BrowserWindow, ipcMain, session } = require("electron");
 const { execFile } = require("node:child_process");
@@ -8,13 +8,11 @@ const dgram = require("node:dgram");
 const net = require("node:net");
 const fs = require("node:fs");
 const path = require("node:path");
-const { NATIVE_PORT, OSC_PORT, broadcastAddresses, discover: discoverDesks } = require("@synth-editors/wing-net");
+const { NATIVE_PORT, broadcastAddresses, discover: discoverDesks } = require("@synth-editors/wing-net");
 const { keepWindowState, loadWindowState } = require("@synth-editors/window-state");
 
-// The desk takes its native protocol (TCP) and the discovery datagram (UDP) on 2222, and OSC (UDP) on 2223. An
-// address is "host" or "host:port", the port being the first of those. Anything on another port (the tests' fake
-// desk) takes all three on that one number.
-const PROTOCOLS = ["native", "osc"];
+// The desk takes its native protocol (TCP) and the discovery datagram (UDP) on 2222. An address is "host" or
+// "host:port"; the tests' fake desk takes both on another port number.
 // End-to-end tests set this so the app can never reach the real desk: only a host on this machine (their fake,
 // e2e/fakeWing.ts) is accepted.
 const NO_REAL_DESK = process.env.WING_NO_REAL_DESK === "1";
@@ -25,7 +23,6 @@ const HIDDEN = process.env.E2E_HIDDEN === "1";
 const CAPTURE = process.env.WING_CAPTURE && process.env.WING_CAPTURE !== "0" ? process.env.WING_CAPTURE : null;
 
 let win = null;
-let socket = null;
 let desk = null; // { address, port }
 let tcp = null; // the native connection, while there is one
 let tcpOpen = false;
@@ -56,14 +53,6 @@ function parseHost(text) {
   return host;
 }
 
-const oscPort = (host) => (host.port === NATIVE_PORT ? OSC_PORT : host.port);
-
-// Which protocol carries the app's reads and writes: WING_PROTOCOL wins, then the saved setting, then native.
-function currentProtocol() {
-  const asked = process.env.WING_PROTOCOL ?? readConfig().protocol;
-  return PROTOCOLS.includes(asked) ? asked : "native";
-}
-
 // The desk's address: WING_HOST wins (tests, the fake), then the saved setting.
 const currentHost = () => process.env.WING_HOST ?? readConfig().host ?? "";
 
@@ -84,18 +73,6 @@ function reportSocketError(e) {
   toPage("wing:error", e.code ?? e.message);
 }
 
-function openSocket() {
-  socket = dgram.createSocket("udp4");
-  socket.on("message", (msg, rinfo) => {
-    if (!desk || rinfo.port !== oscPort(desk)) return; // only the desk's OSC packets
-    record("in", msg);
-    // Packets can still arrive while the window closes; there's nowhere to deliver them then.
-    toPage("wing:message", new Uint8Array(msg));
-  });
-  socket.on("error", reportSocketError);
-  socket.bind(0);
-}
-
 const toPage = (channel, payload) => {
   if (win && !win.isDestroyed() && !win.webContents.isDestroyed()) win.webContents.send(channel, payload);
 };
@@ -105,7 +82,7 @@ function setTcpOpen(open) {
   toPage("wing:tcpOpen", open);
 }
 
-// The native connection: kept open to the desk while that protocol is chosen, and tried again every 2 s when it
+// The native connection: kept open to the desk, and tried again every 2 s when it
 // fails or the desk hangs up (it does after 10 s without hearing from the app; the renderer's keep-alive prevents it).
 const TCP_RETRY_MS = 2000;
 
@@ -119,7 +96,7 @@ function closeTcp() {
 
 function connectTcp() {
   closeTcp();
-  if (!desk || currentProtocol() !== "native") return;
+  if (!desk) return;
   const s = net.createConnection({ host: desk.address, port: desk.port });
   tcp = s;
   s.setNoDelay(true);
@@ -269,7 +246,6 @@ app.whenReady().then(() => {
   if (HIDDEN) app.dock?.hide();
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => callback(allowedPermission(permission)));
   session.defaultSession.setPermissionCheckHandler((_wc, permission) => allowedPermission(permission));
-  openSocket();
   setDesk(currentHost());
   ipcMain.handle("wing:host", () => (desk ? `${desk.address}:${desk.port}` : currentHost()));
   ipcMain.handle("wing:setHost", (_e, text) => {
@@ -283,13 +259,7 @@ app.whenReady().then(() => {
   ipcMain.handle("claude:create", (_e, request) => claudeCreate(request));
   ipcMain.handle("chat:log", (_e, entry) => appendChatLog(entry));
   ipcMain.handle("wing:identify", (_e, query) => identify(query));
-  ipcMain.handle("wing:protocol", () => currentProtocol());
-  ipcMain.handle("wing:setProtocol", (_e, protocol) => {
-    if (PROTOCOLS.includes(protocol) && !process.env.WING_PROTOCOL) writeConfig({ ...readConfig(), protocol });
-    connectTcp();
-    return currentProtocol();
-  });
-  // A page starting the native protocol (the app opening, a reload, Vite's in development) gets a connection of its
+  // A page starting (the app opening, a reload, Vite's in development) gets a connection of its
   // own: one that has already been used is partway through a conversation the new page hasn't heard, and the desk
   // says some things (which channel its answers are on) only once. The page is told when the new one opens.
   ipcMain.handle("wing:tcpIsOpen", () => {
@@ -302,18 +272,11 @@ app.whenReady().then(() => {
     record("tcp-out", bytes);
     tcp.write(Buffer.from(bytes));
   });
-  ipcMain.on("wing:send", (_e, bytes) => {
-    if (!desk || !socket) return;
-    record("out", bytes);
-    socket.send(Buffer.from(bytes), oscPort(desk), desk.address, (e) => e && reportSocketError(e));
-  });
   createWindow();
 });
 
 app.on("window-all-closed", () => {
   closeTcp();
-  socket?.close();
-  socket = null;
   capture?.end();
   app.quit();
 });

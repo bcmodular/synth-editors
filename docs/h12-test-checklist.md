@@ -146,6 +146,6 @@ volume).
 
 - [ ] **OXI 1 to the Mac** on: the OXI's notes arrive on the Mac's Port 2 and its synths still play; off, they stop
       arriving. The same for **OXI 2** on Port 3.
-- [ ] **Audition drums** on, from the TR-8S's page on the right deck: the TR-8S stops playing the OXI's drums, and the Kit
+- [x] (2026-12-31, reported working) **Audition drums** on, from the TR-8S's page on the right deck: the TR-8S stops playing the OXI's drums, and the Kit
       Loader (MIDI in: Port 2) plays them. The TB-3, the S-1 and the other synths on OXI 1 still play. The strip says **OXI drums To Mac**.
 - [ ] Quit and reopen the app with it on: it still says so. Off: the TR-8S plays the OXI's drums again.

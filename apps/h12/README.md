@@ -113,7 +113,8 @@ The **OXI** tab sends OXI 1 (its drums among them) and OXI 2 to the Mac as well 
 and `Port 3`. **Audition drums** sends OXI 1 to the Mac *instead of* to the TR-8S, for the TR-8S Kit Loader; the right
 deck has a key for it when the TR-8S is chosen. The H12 keeps these with the app closed, so while Audition drums is on
 the app says so above every tab. `core/switcher.ts` refuses a write that changes any other route of the OXI's
-(`OXI_SETTINGS`, docs/h12-spec.md › OXI to the Mac). Not yet tried on the hardware (2026-12-31).
+(`OXI_SETTINGS`, docs/h12-spec.md › OXI to the Mac). Audition drums works on the real H12
+(2026-12-31); the two switches to the Mac on their own are not yet tried there.
 
 ## MIDI monitor
 

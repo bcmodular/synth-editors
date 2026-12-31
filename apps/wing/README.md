@@ -1,6 +1,6 @@
 # Wing chat control
 
-A port of [the X32 app](../x32/README.md) to the Behringer Wing Rack. It finds the desk, connects over the desk's
+A port of the X32 app ([removed; its last version](https://github.com/bcmodular/synth-editors/blob/x32-final/apps/x32/README.md)) to the Behringer Wing Rack. It finds the desk, connects over the desk's
 native protocol (TCP 2222, the one WING Edit and Mixing Station use, so they can run alongside), reads it, and works
 out the rig from the desk's names: sources and their sends, buses and where they go, and the 16 FX slots.
 
@@ -35,7 +35,7 @@ cabling for the Wing is in `Wing Rack Patching.md` in the Music manuals folder o
 Not ported from the X32 app: the live trace and meters, scenes and snippets, the extra-inputs takeover, the FX preset
 library (the Wing has none) and the prompt check against the real model, so the chat's prompt and tools have only
 met a scripted model. The rig file's fields and the troubleshooting notes are as in the
-[X32 app's README](../x32/README.md).
+[X32 app's README](https://github.com/bcmodular/synth-editors/blob/x32-final/apps/x32/README.md).
 
 ```bash
 npm run dev:wing                              # the app; on first run it finds the desk by broadcast

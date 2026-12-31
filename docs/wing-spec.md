@@ -1,7 +1,7 @@
 # Wing chat control — port of the X32 app
 
-App: `apps/wing`. A clone of `apps/x32` (plan: [x32-spec.md](x32-spec.md)) being ported to the Behringer Wing Rack,
-which is to replace the X32 Rack and its SD16. The aims, the guards and the way plans are applied and read back stay
+App: `apps/wing`. A clone of the X32 app (removed on 2026-12-31; its plan, at the tag `x32-final`:
+[x32-spec.md](https://github.com/bcmodular/synth-editors/blob/x32-final/docs/x32-spec.md)) being ported to the Behringer Wing Rack, which has replaced the X32 Rack and its SD16. The aims, the guards and the way plans are applied and read back stay
 as in the X32 plan; this document covers what is different on the Wing, what has been ported, and what is left.
 
 Nothing here has been tried on a real Wing yet. The addresses come from "WING Remote Protocols" V3.0.5-1
@@ -74,7 +74,7 @@ node), which could replace the single reads.
 Connecting and reading, as far as the X32 plan's phase 1:
 
 - `core/native/` (above) and `core/link.ts`, the interface both clients meet.
-- `packages/osc` (shared with the X32 app), `value.ts` (what a message's value is, for both answer shapes), `client.ts` (OSC: `/?` heartbeat,
+- `packages/osc`, `value.ts` (what a message's value is, for both answer shapes), `client.ts` (OSC: `/?` heartbeat,
   `/*S` renewal, requests and timeouts), `cache.ts`, `discovery.ts`, `addresses.ts`, `enums.ts`, `levels.ts` (dB),
   `readList.ts` (about 3,300 values, one read each), `reader.ts`, `status.ts`.
 - `core/rig.ts`: sources (named channels and aux inputs, with their sends), destinations (named buses: outputs, FX,

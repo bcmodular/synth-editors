@@ -6,7 +6,7 @@ Code Health guidance for the CodeScene MCP tools: @AGENTS.md
 
 ## Project Overview
 
-Desktop editors for the Roland TB-3, SP-404 MK2, JV-2080 and S-1, with the studio's H12, X32 and Wing apps. Successor to
+Desktop editors for the Roland TB-3, SP-404 MK2, JV-2080 and S-1, with the studio's H12 and Wing apps. Successor to
 the TouchOSC layouts in [bcmodular/touchosc-controllers](https://github.com/bcmodular/touchosc-controllers).
 This repo is public. The roadmap is in [PLAN.md](PLAN.md); design notes and to-do lists are in `docs/`.
 
@@ -15,13 +15,13 @@ apps/tb3/            TB-3 editor: Electron main in electron/, React + TS rendere
 apps/sp404/          SP40MORE, the SP-404 MK2 editor: FX, pad mixer over serial, scopes, controllers (docs/sp404-design.md)
 apps/jv2080/         JV-2080 editor and librarian (docs/jv2080-design.md; to do: docs/jv2080-remaining.md)
 apps/h12/            H12 target switcher: H12 check, target switching, clock forwarder, AJAZZ deck (docs/h12-spec.md)
-apps/x32/            X32 Rack chat control over OSC (plan and build order: docs/x32-spec.md)
-apps/wing/           Wing Rack chat control over its native protocol (OSC as fallback): a port of apps/x32; Setup applied on the desk, the rest not yet tried (docs/wing-spec.md)
+apps/wing/           Wing Rack chat control over its native protocol (OSC as fallback); Setup applied on the desk, the rest not yet tried (docs/wing-spec.md)
 apps/s1/             S-1 editor: reads and sends CCs, reads program changes and the backup drive (steps 1–2 built: docs/s1-design.md)
 apps/tr8s/           TR-8S Kit Loader: Python and Tk, not Electron; based on Luka Margiani's TR8orS Kit Loader (apps/tr8s/README.md)
+apps/tr8s-ios/       Kit Audition, the TR-8S Kit Loader's iPhone companion: Swift; first version, made-up kits only (apps/tr8s-ios/README.md)
 apps/song-manager/   Song Manager: only the Reaper bridge so far, no app window (apps/song-manager/README.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
-packages/osc/        OSC 1.0 encode and decode, shared by apps/x32, apps/wing and apps/h12
+packages/osc/        OSC 1.0 encode and decode, shared by apps/wing and apps/h12
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 packages/cc-learn/   CC assignments, takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces (meters, spectrum, spectrogram)
@@ -43,7 +43,6 @@ npm run test:e2e                                  # Playwright against a fake TB
 npm run test:e2e:sp404                            # Playwright against a fake SP-404
 npm run test:e2e:jv2080                           # Playwright against a fake JV-2080
 npm run test:e2e:h12                              # Playwright against a fake H12, fake decks, a fake Wing and Reaper
-npm run test:e2e:x32                              # Playwright against a fake X32 (UDP, e2e/fakeX32.ts)
 npm run test:e2e:wing                             # Playwright against a fake Wing (TCP and UDP, e2e/fakeWing.ts)
 npm run test:e2e:s1                               # Playwright against a fake S-1 and a fake backup drive
 TB3_PORT="H12MIDI-Pro Port 4" npm run test:tb3    # Playwright against the real TB-3 (restores its sound afterwards)
@@ -51,7 +50,7 @@ npm run test:jv2080                               # the same against the real JV
 npm run test:h12                                  # the read-only check on the real H12
 npm run dev:tr8s                                  # TR-8S Kit Loader (Python: setup in apps/tr8s/README.md)
 npm run test:tr8s                                 # its tests (15 s, hidden), without a TR-8S; npm test doesn't cover it
-npm run test:x32                                  # read-only checks on the real X32 (test:wing for the Wing)
+npm run test:wing                                 # read-only checks on the real Wing
 WING_HOST=192.168.0.192 npm run wing:set          # the Wing's named settings and their values; `-- <setting> <value>` changes one
 WING_HOST=192.168.0.192 npm run wing:setup        # what differs between the Wing and the rig file; `-- --apply` applies it (Setup's code)
 ```
@@ -138,6 +137,14 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   Closing one can hang inside macOS too: open and close streams only through `Output.open` / `Output.close`, which never keep the
   window waiting, and don't stop a pattern's stream from kit to kit (`groove.Player` keeps it open, silent).
 - Read paths as `config.NAME`, never `from config import NAME`: the tests point them elsewhere.
+
+## Kit Audition (iPhone)
+
+- Its patterns, and the loudness its player is tested against, come from `apps/tr8s/src/sound/groove.py`: after changing a pattern or
+  `render` there, run `apps/tr8s/.venv/bin/python -B apps/tr8s-ios/tools/make_data.py`.
+- `Core/` is a Swift package without a window, tested on the Mac; `App/` is SwiftUI. `Marks.swift` follows the rules of
+  `apps/tr8s/src/kits/kit_marks.py`, and `tr8s-kit.json` is the only file the app may ever write in a kit folder of the user's.
+- `LoopSource.fill` runs on the audio thread: no waiting for locks, no memory taken or freed there.
 
 ## Conventions
 

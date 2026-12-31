@@ -1,4 +1,4 @@
-// Wing chat control (docs/wing-spec.md), a port of apps/x32: the connection to the desk, then two tabs. Play has what's
+// Wing chat control (docs/wing-spec.md), a port of the X32 app (tag x32-final): the connection to the desk, then two tabs. Play has what's
 // used day to day (the chat, tempo, sends, playback and effects); Setup has the check against the rig file and the rig the app works out from the desk. Both tabs stay mounted, so
 // a plan waiting for Apply survives switching between them.
 

@@ -18,9 +18,9 @@ Also here:
   the sampler", "an 80s gated reverb on the drum machine"), and keeping the desk matched to a rig file. It talks the
   Wing's native protocol, with OSC as the fallback. Not yet tried on a desk. See
   [apps/wing/README.md](apps/wing/README.md).
-- **X32 chat control**, the app the Wing's was ported from, for a Behringer X32 Rack over OSC. Frozen since
-  2026-12-21: the studio's X32 is being replaced by the Wing. See [apps/x32/README.md](apps/x32/README.md), including
-  how to set it up for your own desk.
+- **X32 chat control**, the app the Wing's was ported from, for a Behringer X32 Rack over OSC, was removed on
+  2026-12-31: the studio's X32 has been replaced by the Wing. Its last version is at the tag `x32-final`
+  ([README](https://github.com/bcmodular/synth-editors/blob/x32-final/apps/x32/README.md)).
 - **TR-8S Kit Loader**, for building and trying out sample kits for the Roland TR-8S. A Python app, based on
   [TR8orS Kit Loader](https://github.com/LukaMargiani/TR8orS-Kit-Loader) by Luka Margiani (MIT). Not yet tested with a
   TR-8S. See [apps/tr8s/README.md](apps/tr8s/README.md).
@@ -46,7 +46,6 @@ npm run dev:jv2080   # JV-2080 editor and librarian
 npm run dev:h12      # H12 target switcher
 npm run dev:s1       # S-1 editor
 npm run dev:wing     # Wing chat control (finds the desk on the network)
-npm run dev:x32      # X32 chat control (frozen)
 npm run dev:tr8s     # TR-8S Kit Loader (Python: set it up first, apps/tr8s/README.md)
 npm test             # Vitest
 npm run typecheck
@@ -79,12 +78,11 @@ apps/sp404/          SP40MORE, the SP-404 MK2 editor (FX, pad mixer, scopes, con
 apps/jv2080/         JV-2080 editor and librarian
 apps/s1/             S-1 editor (CCs, program changes and the backup drive)
 apps/h12/            H12 target switcher (CME H12MIDI Pro routing over SysEx, the AJAZZ decks)
-apps/wing/           Wing chat control (Electron; plain-language routing, rig file setup; a port of apps/x32)
-apps/x32/            X32 chat control (frozen: the Wing replaces the X32)
+apps/wing/           Wing chat control (Electron; plain-language routing, rig file setup)
 apps/tr8s/           TR-8S Kit Loader (Python and Tk; its own MIT license, setup and self-test)
 apps/song-manager/   Song Manager: the Reaper bridge (no app window yet)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
-packages/osc/        OSC messages and bundles, for the X32, Wing and H12 apps
+packages/osc/        OSC messages and bundles, for the Wing and H12 apps
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 packages/cc-learn/   CC assignments and takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces

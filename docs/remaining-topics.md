@@ -14,7 +14,7 @@ folder and tree helpers, the undo history and the edit queue are in `packages/ui
 of file, their snapshot of the session and their drag types. A5 (27 Dec): one knob in `packages/ui` for
 all four editors, without the value ring (the TB-3 and S-1 lost theirs); each app keeps a thin wrapper for its own
 options and styles. B1 (27 Dec): undo in the SP-404 editor, for the effects and the pad mixer, on the shared history
-(not tried on the SP-404 itself). Dropped: the shared chat package for the X32 and Wing apps, since `apps/x32` is frozen.
+(not tried on the SP-404 itself). Dropped: the shared chat package for the X32 and Wing apps, since the X32 app was removed on 2026-12-31 (tag `x32-final`).
 
 ## A. Shared code still duplicated
 
@@ -39,7 +39,7 @@ options and styles. B1 (27 Dec): undo in the SP-404 editor, for the effects and 
 | C4 | S-1 | Steps 3 to 6: Launchpad and CC learn, audio meter, restore, sequence strip, single-pattern library | Do: the app furthest from finished | |
 | C5 | H12 | Capture on the deck; blank keys kept for Reaper; restore from a dump; saved sync presets | Defer until D5 is through | |
 | C6 | Wing | Meters and trace; effect models and the monitor path in setup; scenes; takeover; a live check of the prompt | Defer until D6: nothing has run on the desk | |
-| C7 | X32 | "UI from the log" phase; modulation and dynamics effect tables | Drop while the app is frozen | |
+| C7 | X32 | "UI from the log" phase; modulation and dynamics effect tables | Dropped: the app was removed on 2026-12-31 | |
 | C8 | Song Manager | Everything but the Reaper bridge; there is no app window | Needs a plan first | |
 
 ## D. Hardware checks left
@@ -54,8 +54,8 @@ None of these can be done from the code; each needs you at the device.
 | D4 | S-1 | Everything: nothing has been tried on the S-1 | Do before C4 goes further | |
 | D5 | H12 | Most of `docs/h12-test-checklist.md`, including section 10 (two decks, Editor, Playback); Wing playback has never run on the desk | Do | |
 | D6 | Wing | Everything: never tried on a real Wing | Do first of all, since the Wing is assumed to replace the X32 | |
-| D7 | X32 | 23 of 25 checklist boxes | Drop: the desk is unplugged | |
-| D8 | All apps | Window memory was added to seven apps on 21 Dec; only the TB-3 editor was opened by hand. The late-display handling is untried in SP-404, X32 and Wing | Notice in passing | |
+| D7 | X32 | 23 of 25 checklist boxes | Dropped: the app was removed on 2026-12-31 | |
+| D8 | All apps | Window memory was added to seven apps on 21 Dec; only the TB-3 editor was opened by hand. The late-display handling is untried in SP-404 and Wing | Notice in passing | |
 
 ## E. Decisions waiting on you
 

@@ -1,5 +1,8 @@
 # Testing review
 
+> Since this was written: the X32 app was removed on 2026-12-31 (tag `x32-final`), and its tests with it. The
+> figures below still include it.
+
 Written 2026-12-30, from the code, the git history and one timed run of every suite. It answers two questions:
 are we testing things that no longer change, and are we running the tests too often? Both are partly true, and
 the cost is almost all in the end-to-end suites. Nothing here has been changed yet: the last section lists what

@@ -5,7 +5,7 @@ Desktop editors for the Roland TB-3 and SP-404 MK2, replacing the TouchOSC layou
 Mk1 for preset triggering, generic CC learn for other controllers (e.g. Launchkey 49 Mk4).
 
 The repo has since grown past that plan: editors for the JV-2080 and S-1, and the studio's own apps (the H12 target
-switcher, X32 and Wing chat control, Song Manager). Where each one stands is under its heading below.
+switcher, Wing chat control, Song Manager). Where each one stands is under its heading below.
 
 ## Decisions
 
@@ -32,13 +32,12 @@ apps/
   jv2080/         JV-2080 editor and librarian
   s1/             S-1 editor and pattern librarian (reading and editing built)
   h12/            H12 target switcher
-  x32/            X32 Rack chat control over OSC
-  wing/           Wing Rack chat control over its native protocol (a port of x32, in progress)
+  wing/           Wing Rack chat control over its native protocol (in progress)
   tr8s/           TR-8S Kit Loader (Python, based on TR8orS Kit Loader by Luka Margiani)
   song-manager/   Song Manager (only the Reaper bridge so far)
 packages/
   midi/           Web MIDI access, port listing, remembered port choices, SysEx helpers
-  osc/            OSC messages and bundles, for the X32, Wing and H12 apps
+  osc/            OSC messages and bundles, for the Wing and H12 apps
   launchpad/      Launchpad Pro Mk1 driver: Programmer layout, LED colours, pad/side-button events, pressure
   cc-learn/       CC assignments, takeover modes, parsing stored assignments
   audio/          USB audio input, and the scopes' pure pieces (meters, spectrum, spectrogram)
@@ -166,14 +165,12 @@ findings on the real H12: [apps/h12/README.md](apps/h12/README.md).
 - To do: most of the checklist on the hardware; the Playback keys on the real Wing; capture on the deck; the keys
   kept for Reaper (arm, plugins); restore from a dump.
 
-## Wing and X32 chat control
+## Wing chat control
 
-`apps/x32` sets up and re-routes the X32 Rack in plain language, and keeps it matched to a rig file. Plan and build
-order: [docs/x32-spec.md](docs/x32-spec.md). Phases 0–8 are built; phase 9 (UI from the log) is not.
-
-**Assumed (2026-12-21): the Wing Rack replaces the X32 Rack** (the X32 was unplugged on 2026-12-19). `apps/x32` is
-frozen: no new features, and the checks left in [docs/x32-test-checklist.md](docs/x32-test-checklist.md) are no longer
-planned. The app stays in the repo as it is, since the assumption may be reversed. New work goes into `apps/wing`.
+The Wing Rack has replaced the X32 Rack (unplugged on 2026-12-19). The X32 app, which the Wing's was ported from, was
+removed on 2026-12-31. The tag `x32-final` has its last version, with its plan (`docs/x32-spec.md`), OSC reference and
+test checklist; `git checkout x32-final -- apps/x32 docs/x32-spec.md docs/x32-osc-reference.md docs/x32-test-checklist.md`
+brings them back, and its five scripts are in that commit's `package.json`.
 
 `apps/wing` is the port to the Wing ([docs/wing-spec.md](docs/wing-spec.md); cabling in
 `Wing Rack Patching.md` in the Music manuals folder on Google Drive (Music › Music manuals › Behringer Wing Rack)). Reading, setup, routing, sends, effects, tempo, playback and

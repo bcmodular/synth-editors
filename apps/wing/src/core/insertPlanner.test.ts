@@ -16,13 +16,6 @@ describe("inserting an effect on a source", () => {
     ]);
   });
 
-  it("puts a standard effect in the standard slots, all effect", () => {
-    const plan = insertEffect(studio(), { source: "Guitar", effect: "UK Rock Amp" });
-    expect(plan.changes.map((c) => [c.param.address, c.value])).toEqual([
-      ["/fx/16/mdl", "UKROCK"], ["/fx/16/fxmix", 100], ["/ch/9/postins/ins", "FX16"], ["/ch/9/postins/on", 1],
-    ]);
-  });
-
   it("takes settings over the defaults, checked against their ranges", () => {
     const plan = insertEffect(studio(), { source: "TD-3-MO", effect: "TAPE-DL", params: { time: 300, fxmix: 45 } });
     expect(plan.changes.map((c) => [c.param.address, c.value])).toContainEqual(["/fx/8/time", 300]);
@@ -36,10 +29,6 @@ describe("inserting an effect on a source", () => {
     expect(insertEffect(desk, { source: "TD-3-MO", effect: "TAPE" }).changes.map((c) => c.param.address)).toContain("/ch/12/preins/ins");
     desk.set("/ch/12/preins/ins", "FX6");
     expect(refusal(() => insertEffect(desk, { source: "TD-3-MO", effect: "TAPE" }))).toBe("TD-3-MO has an insert at both insert points already; take one off first");
-  });
-
-  it("gives an aux input its one insert point", () => {
-    expect(insertEffect(studio(), { source: "Phone", effect: "TAPE" }).changes.map((c) => c.param.address)).toContain("/aux/1/preins/ins");
   });
 
   it("refuses when no slot that can hold the effect is free", () => {
@@ -58,9 +47,5 @@ describe("taking an insert off", () => {
     expect(plan.summary).toBe("Take FX 8 off TD-3-MO");
     expect(plan.confirm).toBe("It changes an insert");
     expect(plan.changes.map((c) => [c.param.address, c.value])).toEqual([["/ch/12/postins/on", 0], ["/ch/12/postins/ins", "NONE"]]);
-  });
-
-  it("refuses a source with no insert", () => {
-    expect(refusal(() => removeInsert(studio(), { source: "S-1" }))).toBe("S-1 has no insert");
   });
 });

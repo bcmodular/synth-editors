@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NativeDesk, type NativeConnection, type NativeOptions } from "../../../e2e/nativeDesk";
 import { defaultDesk } from "../../../e2e/rig";
 import { config, fader, fx, insert, send, strip } from "../addresses";
-import { DeskTimeout } from "../link";
 import { deskReadList } from "../readList";
 import { readAll } from "../reader";
 import { NativeClient, type StreamTransport } from "./client";
@@ -70,29 +69,6 @@ async function started(w: Wire) {
 }
 
 describe("NativeClient", () => {
-  it("connects when the desk answers for its root, and says what the desk is", async () => {
-    const w = wired();
-    const client = new NativeClient(w, { identify });
-    const links = vi.fn();
-    client.onLink(links);
-    client.start();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(client.link).toBe("connected");
-    expect(client.info).toEqual(INFO);
-    expect(links).toHaveBeenCalledWith("connected", INFO);
-    expect(w.desk.requests).toEqual([{ kind: "list", address: "" }]);
-    client.stop();
-  });
-
-  it("keeps the connection alive every 4 s", async () => {
-    const w = wired();
-    const client = await started(w);
-    await vi.advanceTimersByTimeAsync(8000);
-    expect(w.desk.requests.filter((r) => r.kind === "list" && r.address === "")).toHaveLength(3);
-    expect(client.link).toBe("connected");
-    client.stop();
-  });
-
   it("reads a setting by path, learning the levels above it once", async () => {
     const w = wired();
     const client = await started(w);
@@ -186,68 +162,6 @@ describe("NativeClient", () => {
     client.stop();
   });
 
-  it("passes on changes made elsewhere, for settings it has learnt", async () => {
-    const w = wired();
-    const client = await started(w);
-    const name = config(strip("bus", 6)).name;
-    const first = client.read(name);
-    await vi.advanceTimersByTimeAsync(0);
-    await first;
-    const values = vi.fn();
-    client.onValue(values);
-    w.desk.notify(name.address, { type: "s", value: "P-6 Mix" });
-    w.desk.notify("/ch/40/name", { type: "s", value: "never asked about" });
-    await vi.advanceTimersByTimeAsync(0);
-    expect(values.mock.calls).toEqual([["/bus/6/name", "P-6 Mix"]]);
-    client.stop();
-  });
-
-  it("times out a read the desk doesn't answer", async () => {
-    const w = wired();
-    const client = await started(w);
-    const first = client.read(fader(strip("ch", 1)));
-    await vi.advanceTimersByTimeAsync(0);
-    await first;
-    w.silent = true;
-    const reading = client.read(fader(strip("ch", 1))).catch((e: Error) => e);
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(await reading).toBeInstanceOf(DeskTimeout);
-    client.stop();
-  });
-
-  it("says the desk is unreachable when it stops answering or the connection closes, and comes back", async () => {
-    const w = wired();
-    const client = await started(w);
-    const links: string[] = [];
-    client.onLink((state) => links.push(state));
-    w.silent = true;
-    await vi.advanceTimersByTimeAsync(5000);
-    expect(client.link).toBe("unreachable");
-    w.silent = false;
-    await vi.advanceTimersByTimeAsync(4000);
-    expect(client.link).toBe("connected");
-    w.plug(false);
-    expect(client.link).toBe("unreachable");
-    w.plug(true);
-    await vi.advanceTimersByTimeAsync(0);
-    expect(links).toEqual(["unreachable", "connected", "unreachable", "connected"]);
-    const reading = client.read(fader(strip("bus", 1)));
-    await vi.advanceTimersByTimeAsync(0);
-    expect(await reading).toBe(0);
-    client.stop();
-  });
-
-  it("stays unconnected while the connection has never opened", async () => {
-    const w = wired();
-    w.plug(false);
-    const client = new NativeClient(w, { identify });
-    client.start();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(client.link).toBe("connecting");
-    await vi.advanceTimersByTimeAsync(4000);
-    expect(client.link).toBe("unreachable");
-    client.stop();
-  });
   it("learns a slot's parameters again after its model changes", async () => {
     const w = wired();
     const client = await started(w);

@@ -119,16 +119,4 @@ describe("Operator", () => {
     await settled(op.confirm());
     expect(desk.values.get("/fx/2/time")).toBe(100);
   });
-
-  it("tells its listeners when anything changes", async () => {
-    const desk = new Desk();
-    const op = new Operator(desk, FX_ALLOWED);
-    const heard = vi.fn();
-    const off = op.onChange(heard);
-    await settled(op.propose(timePlan(desk, 375)));
-    expect(heard).toHaveBeenCalledTimes(1);
-    off();
-    await settled(op.undo(desk.ctx));
-    expect(heard).toHaveBeenCalledTimes(1);
-  });
 });

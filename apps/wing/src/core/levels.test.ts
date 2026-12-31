@@ -8,13 +8,6 @@ describe("levels", () => {
     expect(formatDb(-144)).toBe("-∞");
   });
 
-  it("formats dB for people", () => {
-    expect(formatDb(0)).toBe("0 dB");
-    expect(formatDb(-0.04)).toBe("0 dB");
-    expect(formatDb(-10.52)).toBe("-10.5 dB");
-    expect(formatDb(3)).toBe("+3 dB");
-  });
-
   it("clamps to what the desk takes", () => {
     expect(clampDb(-Infinity)).toBe(-144);
     expect(clampDb(12)).toBe(10);

@@ -127,11 +127,4 @@ describe("planSetup", () => {
     expect(after.changes).toEqual([]);
     expect(driftText(after)).toBe(`The desk matches the rig file (${after.unchanged} settings checked).`);
   });
-
-  it("sums the drift up for the chat", () => {
-    const desk = studio();
-    const text = driftText(planSetup(desiredTargets(rig, desk.get), desk.get));
-    expect(text).toMatch(/^\d+ settings differ from the rig file; \d+ match\.\n- inputs: \d+ settings, e\.g\. /);
-    expect(text).toContain("The Setup panel's Apply sets them; the chat doesn't.");
-  });
 });

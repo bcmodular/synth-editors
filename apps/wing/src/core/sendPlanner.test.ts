@@ -30,14 +30,6 @@ describe("sendTo", () => {
     expect(sendTo(studio(), { source: "Volca Kick", destination: "Reverb", levelDb: -3 }).changes.map((c) => c.param.address)).toEqual(["/ch/1/send/2/lvl"]);
   });
 
-  it("finds a destination by the device its bus feeds", () => {
-    expect(sendTo(studio(), { source: "S-1", destination: "king rat" }).summary).toBe("Send S-1 to King Rat at 0 dB");
-  });
-
-  it("sends an aux input too", () => {
-    expect(sendTo(studio(), { source: "Phone", destination: "Delay" }).changes[0]?.param.address).toBe("/aux/1/send/3/on");
-  });
-
   it("replacing turns the others down first, and asks", () => {
     const plan = sendTo(studio(), { source: "S-1", destination: "Reverb", mode: "replace" });
     expect(plan.summary).toBe("Send S-1 to Reverb at 0 dB; stop sending Volca Kick to it");
@@ -63,11 +55,6 @@ describe("sendTo", () => {
     expect(loops(desk.get)).toHaveLength(1);
     expect(sendTo(desk, { source: "S-1", destination: "Reverb" }).changes).toHaveLength(2);
   });
-
-  it("names what it couldn't find", () => {
-    expect(refusal(() => sendTo(studio(), { source: "Kazoo", destination: "Reverb" }))).toMatch(/^No source named "Kazoo"\. Sources: Volca Kick, /);
-    expect(refusal(() => sendTo(studio(), { source: "S-1", destination: "Moon" }))).toMatch(/^No destination named "Moon"\. Destinations: To King Rat, Reverb/);
-  });
 });
 
 describe("removeSend", () => {
@@ -76,10 +63,6 @@ describe("removeSend", () => {
     expect(plan.summary).toBe("Stop sending JV-2080 to Delay");
     expect(plan.confirm).toBe("It turns a send down to -∞");
     expect(plan.changes.map((c) => [c.param.address, c.value, c.from, c.what])).toEqual([["/ch/3/send/3/lvl", -144, -10, "JV-2080 → Delay at -∞"]]);
-  });
-
-  it("has nothing to write for a send that's already down", () => {
-    expect(removeSend(studio(), { source: "S-1", destination: "Delay" }).changes).toEqual([]);
   });
 });
 

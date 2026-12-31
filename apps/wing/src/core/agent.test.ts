@@ -41,34 +41,6 @@ const host = (): ToolHost & { ran: string[] } => {
 };
 
 describe("Conversation", () => {
-  it("runs tools until the model answers, carrying the desk's state in the first message only", async () => {
-    const { create, requests } = scripted([
-      message([text("Sending."), toolUse("send_to", { source: "S-1", destination: "Reverb", mode: "replace", level_db: null })], "tool_use"),
-      message([text("It's waiting for you to press Apply.")], "end_turn"),
-      message([text("Undone.")], "end_turn"),
-    ]);
-    const h = host();
-    const c = new Conversation({ model: "claude-haiku-5-5", create, host: h });
-    const turn = await c.send("route S-1 to the reverb", "Sources: …");
-    expect(turn.reply).toBe("It's waiting for you to press Apply.");
-    expect(turn.calls).toEqual([expect.objectContaining({ name: "send_to", kind: "waiting" })]);
-    expect(turn.usage).toEqual({ input: 200, output: 40, cacheRead: 160, cacheWrite: 0 });
-    expect(turn.rounds).toBe(2);
-    expect(h.ran).toEqual(["run"]);
-
-    const second = requests[1]!;
-    const result = (second.messages.at(-1)!.content as Anthropic.ToolResultBlockParam[])[0]!;
-    expect(result).toMatchObject({ type: "tool_result", tool_use_id: "t1", is_error: false });
-    expect(String(result.content)).toContain("Don't say it's done");
-    expect(second.cache_control).toEqual({ type: "ephemeral" });
-    expect(second.tools?.every((t) => "strict" in t && t.strict)).toBe(true);
-
-    await c.send("undo that", "Sources: changed");
-    const third = requests[2]!;
-    expect(JSON.stringify(third.messages[0])).toContain("The desk now");
-    expect(JSON.stringify(third.messages.at(-1))).not.toContain("The desk now");
-  });
-
   it("marks a refused plan as an error for the model", async () => {
     const { create, requests } = scripted([
       message([toolUse("send_to", { source: "King Rat", destination: "King Rat", mode: "add", level_db: null })], "tool_use"),

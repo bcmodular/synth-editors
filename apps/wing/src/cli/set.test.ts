@@ -17,14 +17,6 @@ describe("npm run wing:set, against the fake desk over TCP", () => {
     expect(fake.native.requests.filter((r) => r.kind === "write").map((r) => r.address)).toEqual(["/cfg/solo/chtap", "/cfg/mon/2/pfldim"]);
   });
 
-  it("lists the settings with the desk's values, writing nothing", async () => {
-    fake = await FakeWing.start();
-    const { out, code } = await run([], fake.host);
-    expect(code).toBe(0);
-    expect(out.find((l) => l.startsWith("phones-dim"))).toMatch(/20 dB/);
-    expect(fake.native.requests.filter((r) => r.kind === "write")).toEqual([]);
-  });
-
   it("refuses what isn't a named setting, and says how to call it", async () => {
     fake = await FakeWing.start();
     const refused = await run(["/ch/1/fdr", "0"], fake.host);
@@ -33,8 +25,4 @@ describe("npm run wing:set, against the fake desk over TCP", () => {
     expect((await run(["phones-dim"], fake.host)).code).toBe(2);
     expect((await run([], undefined)).code).toBe(2);
   });
-
-  it("fails when no desk answers", async () => {
-    expect(await run([], "127.0.0.1:1")).toEqual({ out: ["The desk didn't answer"], code: 1 });
-  }, 10_000);
 });

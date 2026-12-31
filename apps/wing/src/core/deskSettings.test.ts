@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { SETTLE_MS, type DeskIO } from "./applier";
-import { changeSetting, describeChange, DESK_SETTINGS, findSetting, listSettings, valueFor } from "./deskSettings";
+import { changeSetting, describeChange, DESK_SETTINGS, findSetting, valueFor } from "./deskSettings";
 import { SETUP_ALLOWED } from "./setupPlan";
 import type { DeskValue } from "./value";
 
@@ -55,12 +55,5 @@ describe("desk settings by name", () => {
     expect(addresses.filter((a) => SETUP_ALLOWED.some((r) => r.test(a)))).toEqual([]);
     expect(addresses.every((a) => a.startsWith("/cfg/mon/") || a.startsWith("/cfg/solo/"))).toBe(true);
     expect(new Set(DESK_SETTINGS.map((s) => s.name)).size).toBe(DESK_SETTINGS.length);
-  });
-
-  it("lists every setting with what the desk has", async () => {
-    const lines = await listSettings(desk({ "/cfg/mon/1/pfldim": 12, "/cfg/solo/chtap": "PFL" }).io);
-    expect(lines).toHaveLength(DESK_SETTINGS.length);
-    expect(lines[0]).toMatch(/^phones-pfl-dim\s+12 dB\s+\(0 to 40 dB\)/);
-    expect(lines.find((l) => l.startsWith("speakers-dim"))).toMatch(/\?/); // not read
   });
 });

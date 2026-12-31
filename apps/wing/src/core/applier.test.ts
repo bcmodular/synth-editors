@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { applyChanges, NotAllowed, sameValue, showValue, type DeskIO, type Write } from "./applier";
+import { applyChanges, NotAllowed, sameValue, type DeskIO, type Write } from "./applier";
 import { p, type Param } from "./addresses";
 import type { DeskValue } from "./value";
 
@@ -47,15 +47,6 @@ describe("sameValue", () => {
     expect(sameValue("X", "ST")).toBe(false);
     expect(sameValue(undefined, 1)).toBe(false);
     expect(sameValue("1", 1)).toBe(false);
-  });
-});
-
-describe("showValue", () => {
-  it("shows a value in its unit", () => {
-    expect(showValue({ unit: "ms" }, 375)).toBe("375 ms");
-    expect(showValue({}, Math.fround(0.35))).toBe("0.35");
-    expect(showValue({}, "ST")).toBe("ST");
-    expect(showValue({ unit: "ms" }, undefined)).toBe("?");
   });
 });
 

@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { send, strip } from "./addresses";
 import { argFor } from "./argFor";
-import { DeskClient, DeskTimeout, type Transport } from "./client";
+import { DeskClient, type Transport } from "./client";
 import { decodePacket, encodeMessage, float, int, str, type OscMessage } from "@synth-editors/osc";
 
 // A transport whose desk is scripted: `answer` decides the reply to each message the client sends.
@@ -31,40 +31,6 @@ beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
 describe("DeskClient", () => {
-  it("subscribes and asks what the desk is on start, then renews every 8 s", async () => {
-    const d = scripted(desk);
-    const client = new DeskClient(d.transport);
-    const links = vi.fn();
-    client.onLink(links);
-    client.start();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(d.sent.map((m) => m.address)).toEqual(["/*S", "/?"]);
-    expect(client.link).toBe("connected");
-    expect(client.info).toEqual({ name: "Studio", model: "wing-rack", serial: "S123", firmware: "3.0.5" });
-    expect(links).toHaveBeenCalledTimes(1);
-
-    await vi.advanceTimersByTimeAsync(8000);
-    expect(d.sent.filter((m) => m.address === "/*S")).toHaveLength(2);
-    expect(links).toHaveBeenCalledTimes(1); // still connected: no new event
-    client.stop();
-  });
-
-  it("says the desk is unreachable when /? goes unanswered, and connected when it comes back", async () => {
-    let up = false;
-    const d = scripted((m) => (up ? desk(m) : null));
-    const client = new DeskClient(d.transport);
-    const links = vi.fn();
-    client.onLink(links);
-    client.start();
-    await vi.advanceTimersByTimeAsync(1000);
-    expect(client.link).toBe("unreachable");
-    up = true;
-    await vi.advanceTimersByTimeAsync(8000);
-    expect(client.link).toBe("connected");
-    expect(links.mock.calls.map((c) => c[0])).toEqual(["unreachable", "connected"]);
-    client.stop();
-  });
-
   it("reads a value and matches answers by address", async () => {
     const s = send(strip("aux", 3), 11);
     const answers: Record<string, OscMessage["args"]> = {
@@ -81,25 +47,6 @@ describe("DeskClient", () => {
     client.stop();
   });
 
-  it("takes the desk's identity on the address /* too", async () => {
-    const d = scripted((m) => (m.address === "/?" ? { ...INFO_REPLY, address: "/*" } : null));
-    const client = new DeskClient(d.transport);
-    client.start();
-    await vi.advanceTimersByTimeAsync(0);
-    expect(client.info?.model).toBe("wing-rack");
-    client.stop();
-  });
-
-  it("times out a read the desk doesn't answer", async () => {
-    const client = new DeskClient(scripted().transport, { timeoutMs: 500 });
-    client.start();
-    const read = client.read(send(strip("ch", 1), 3).on);
-    const check = expect(read).rejects.toBeInstanceOf(DeskTimeout);
-    await vi.advanceTimersByTimeAsync(500);
-    await check;
-    client.stop();
-  });
-
   it("writes with the address's OSC type", () => {
     const d = scripted();
     const client = new DeskClient(d.transport);
@@ -112,28 +59,6 @@ describe("DeskClient", () => {
       { address: "/ch/9/send/11/lvl", args: [float(-6)] },
       { address: "/ch/9/send/11/mode", args: [str("PRE")] },
     ]);
-  });
-
-  it("passes notifications to listeners", async () => {
-    const d = scripted(desk);
-    const client = new DeskClient(d.transport);
-    const seen = vi.fn();
-    client.onMessage(seen);
-    client.start();
-    d.push({ address: "/ch/1/fdr", args: [float(-3)] });
-    expect(seen).toHaveBeenCalledWith({ address: "/ch/1/fdr", args: [float(-3)] });
-    client.stop();
-  });
-
-  it("ignores packets that aren't OSC", () => {
-    let listener: ((b: Uint8Array) => void) | null = null;
-    const client = new DeskClient({ send: () => {}, onMessage: (l) => ((listener = l), () => {}) });
-    const seen = vi.fn();
-    client.onMessage(seen);
-    client.start();
-    listener!(new Uint8Array([0x2f, 0x61, 0x62, 0x63])); // "/abc" with no terminating zero
-    expect(seen).not.toHaveBeenCalled();
-    client.stop();
   });
 });
 

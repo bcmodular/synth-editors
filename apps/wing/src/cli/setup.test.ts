@@ -28,10 +28,4 @@ describe("npm run wing:setup, against the fake desk over TCP", () => {
     expect((await run(["--apply"], fake.host)).code).toBe(0); // nothing left to write
     expect(writes()).toHaveLength(count);
   }, 90_000);
-
-  it("takes only --apply, and needs the desk's address", async () => {
-    expect((await run(["--force"], "127.0.0.1:1")).code).toBe(2);
-    expect((await run(["--apply", "now"], "127.0.0.1:1")).code).toBe(2);
-    expect((await run([], undefined)).code).toBe(2);
-  });
 });

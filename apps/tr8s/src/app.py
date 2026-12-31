@@ -18,7 +18,6 @@ from tkinterdnd2 import DND_FILES, TkinterDnD
 import config
 from config import APP, ASSETS, MAC, VERSION, take_over_settings
 from actions.audition import Auditioning
-from actions.base_kit import BaseKit
 from actions.drafting import Drafting
 from actions.files import Files
 from actions.flashing import Flashing
@@ -53,7 +52,7 @@ VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
 PAD_KEYS = dict(m='toggle_mute', M='toggle_mute', l='toggle_lock', L='toggle_lock')
 
 
-class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKit, Auditioning, SongChecking, Listening,
+class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, Auditioning, SongChecking, Listening,
           Flashing, Shortcuts, LibraryFolder, Phone, Undoing, Drafting, KitSetup, Switching):
     def __init__(self, root):
         cfg = self.load_settings()

@@ -343,7 +343,7 @@ class Auditioning:
         try:
             body = kit.body(device.base_params(), there)
         except ValueError:  # it was made here, and there is no base kit yet
-            return self.hear_here(kit, start, 'Press Read TR-8S in the Library view once, then try again.')
+            return self.hear_here(kit, start, 'Press Refresh in the Library view once, then try again.')
         if self.along and self.audition.has(body):  # only its samples changed
             self.set_along(kit)
             self.there = kit.slots

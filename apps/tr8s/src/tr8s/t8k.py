@@ -148,7 +148,7 @@ def kit_body(name, tones, colors=DEFAULT_COLORS, kit=None):
     """The 1312-byte KIT data (same in .t8k files and over USB): `kit` holds the kit's parameters (from an opened
     kit, or read from the user's own TR-8S; none ship with the app), with name, pad colors and pad tone ids set."""
     if not kit or len(kit) != KIT_SIZE:
-        raise ValueError('Kit parameters needed: open a .t8k, or read the TR-8S over USB once')
+        raise ValueError('Kit parameters needed: connect the TR-8S and press Refresh in the Library view once')
     kit = bytearray(kit)
     kit[:16] = _kit_name(name, bytes(kit[:16]))
     kit[COLOR_OFS:COLOR_OFS + 11] = bytes(colors)

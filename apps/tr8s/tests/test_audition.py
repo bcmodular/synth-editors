@@ -15,8 +15,7 @@ from kits import pad_kit
 from sound import live
 from tr8s import backup, kit_setup, songs, t8k
 from tr8s import tr8s_usb as usb
-from window import device
-real_device, real_pick = usb.TR8S, device.pick_kit
+real_device = usb.TR8S
 
 
 class SpareSlot:
@@ -463,9 +462,8 @@ make_backup(path, {2: ('Lain Is Gone', [27] * 10 + [90]), 5: ('Mine', [624, 625]
 ui.library.add_backups([path])
 in_backup = ui.library.backup(path)
 ui.mem.state, usb.TR8S = device_state(500), SpareSlot
-device.pick_kit = None  # always kit slot 128: it does not ask
 audition.SWITCH = 0.001  # this one changes kits at once
 for check in (check_borrowing, check_places, check_pads, check_not_there, check_cable, check_stuck):
     check(in_backup)
 check_midi_in(in_backup)
-usb.TR8S, device.pick_kit, ui.mem.state = real_device, real_pick, None
+usb.TR8S, ui.mem.state = real_device, None

@@ -2,11 +2,11 @@
 import math
 import os
 from collections import Counter
-from tkinter import filedialog, messagebox
+from tkinter import messagebox
 
 import numpy as np
 
-from bench import device_state, make_pack, meta, src, tmp  # first: it sets the paths
+from bench import device_state, make_pack, meta, tmp  # first: it sets the paths
 from the_app import root, ui
 import config
 import kit_files
@@ -19,7 +19,7 @@ from window import device, look
 pack = make_pack()
 errors = []  # what the app says went wrong
 messagebox.showerror = lambda *a, **k: errors.append(a) or 'ok'
-real_device, real_pick = usb.TR8S, device.pick_kit
+real_device = usb.TR8S
 
 
 def check_fit():
@@ -99,39 +99,41 @@ def check_empty_pads():
 
 
 def check_base_kit():
-    # base kit: its settings reach a new kit; a damaged file is refused and leaves the old one in place
-    based = bytearray(range(256)) * 5 + bytearray(32)
-    based[:16] = b'OUTPUTS'.ljust(16)
+    # the base kit reaches a new kit, all of it but the setup and what the pads have; half a kit is refused
+    based = bytes(range(256)) * 5 + bytes(32)
     own_kit = ui.meta.pop('kit', None)
-    ui.picked = ui.on_pads()
-    ui.set_base(bytes(based))
-    assert device.base_params() == bytes(based)
-    filedialog.askopenfilename = lambda **k: src
-    ui.base_from_file()
-    assert device.base_params() == meta['kit']
-    ui.set_base(bytes(based))
-    errors.clear()
-    ui.set_base(b'short')
-    assert errors and device.base_params() == bytes(based)
-    body = t8k.kit_body('new', [624] * 11, [0] * 11, ui.on_pads().settings(device.base_params()))
-    started = kit_setup.start(bytes(based))
+    device.save_kit_params(based)
+    try:
+        device.save_kit_params(b'short')
+        raise AssertionError('half a kit was taken')
+    except ValueError:
+        assert device.base_params() == based
+    body = t8k.kit_body('new', [624] * 11, [0] * 11, ui.on_pads().settings(based))
+    started = kit_setup.start(based)
     kit_wide = [i for i in range(16, t8k.INST_OFS) if not t8k.COLOR_OFS <= i < t8k.COLOR_OFS + 11]
     assert all(body[i] == started[i] for i in kit_wide)  # everything outside the pads and colors
     return own_kit
 
 
 class FakeDevice:
-    """Only what choosing a base kit needs: anything that writes would be an AttributeError."""
+    """Only what reading needs: anything that writes would be an AttributeError."""
     is_playing, close = (lambda self: False), (lambda self: None)
-    read_all = lambda self, progress: device_state(500)
     get_data = lambda self, kind, k: bytes([k]) * t8k.KIT_SIZE
 
+    def read_all(self, progress):
+        return {**device_state(500), 'kits': [dict(id=k, name='----' if k > 55 else 'KIT', tones=[1] * 11) for k in range(128)]}
 
-def check_base_from_device():
-    usb.TR8S, device.pick_kit = FakeDevice, lambda *a, **k: 56
-    ui.base_from_device()
+
+def check_base_copied():
+    # the first read copies an empty kit of the TR-8S as the base; a later one leaves it as it is
+    usb.TR8S = FakeDevice
+    os.remove(config.KIT_PARAMS)
+    device.read_device(ui, root)
     assert device.base_params() == bytes([56]) * t8k.KIT_SIZE
-    usb.TR8S, device.pick_kit = real_device, real_pick
+    device.save_kit_params(bytes(t8k.KIT_SIZE))
+    device.read_device(ui, root)
+    assert device.base_params() == bytes(t8k.KIT_SIZE)
+    usb.TR8S = real_device
 
 
 # work on the TR-8S and reading it show how far they are; meanwhile the app takes no clicks and does not quit, and the
@@ -240,7 +242,7 @@ check_memory()
 check_no_samples()
 check_empty_pads()
 own_kit = check_base_kit()
-check_base_from_device()
+check_base_copied()
 check_progress_shown(own_kit)
 check_project()
 check_known_samples()

@@ -1,4 +1,4 @@
-"""Working with a connected TR-8S from the window: reading it, and picking one of its kits."""
+"""Working with a connected TR-8S from the window: reading it, and the base kit that is copied from it."""
 import os
 import tkinter as tk
 from tkinter import messagebox
@@ -6,8 +6,8 @@ from tkinter import messagebox
 import config
 from config import APP
 from tr8s import t8k
-from window.look import ACCENT, BG, DIM, F, FIELD, PANEL, TEXT, px
-from window.widgets import button, place
+from window.look import ACCENT, BG, DIM, F, FIELD, TEXT, px
+from window.widgets import place
 
 
 class Playing(Exception):
@@ -26,7 +26,7 @@ def save_kit_params(params):
 
 
 def base_params():
-    """The base kit's settings, or None if there is none yet."""
+    """The base kit: the settings (tune, decay…) that kits without settings of their own start from. None: there is none yet."""
     try:
         with open(config.KIT_PARAMS, 'rb') as f:
             data = f.read()
@@ -123,37 +123,3 @@ def on_device(app, parent, work, what):
 
 def read_device(app, parent):
     return on_device(app, parent, lambda dev: None, 'Reading the TR-8S')
-
-
-def pick_kit(parent, state, title, text, action, start):
-    """List the 128 kits on the TR-8S and return the chosen one's slot (0-127), or None."""
-    tones = {t['id'] for t in state['tones']}
-    top = tk.Toplevel(parent, bg=BG, padx=12, pady=12)
-    top.title(title)
-    top.transient(parent)
-    tk.Label(top, bg=BG, fg=TEXT, font=F['base'], justify='left', wraplength=410,
-             text=text).pack(fill='x', pady=(0, 8))
-    box = tk.Listbox(top, bg=PANEL, fg=TEXT, selectbackground=ACCENT, selectforeground='#111', font=F['mono'],
-                     highlightthickness=0, activestyle='none')
-    for k in state['kits']:
-        mine = sum(1 for t in set(k['tones']) if t in tones)
-        box.insert('end', f'{k["id"] + 1:3d}  {k["name"]:<16}  ' + (f'{mine} of your samples' if mine else 'built-in'))
-    box.selection_set(start)
-    box.see(start)
-    box.pack(fill='both', expand=True)
-    result = []
-
-    def ok():
-        sel = box.curselection()
-        if sel:
-            result.append(sel[0])
-            top.destroy()
-    row = tk.Frame(top, bg=BG)
-    row.pack(fill='x', pady=(8, 0))
-    button(row, 'Cancel', top.destroy).pack(side='right')
-    button(row, action, ok).pack(side='right', padx=6)
-    box.bind('<Double-1>', lambda e: ok())
-    place(top, parent, (px(440), px(520)))
-    top.grab_set()
-    top.wait_window()
-    return result[0] if result else None

@@ -161,7 +161,7 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
 
 ### What the app does over USB
 
-- **Read TR-8S:** (about 10 seconds) reads the firmware version, free memory, every kit (name, pad tone ids) and every user sample (name,
+- **Refresh:** (about 10 seconds) reads the firmware version, free memory, every kit (name, pad tone ids) and every user sample (name,
   size, address).
 - **Send:**
   0. reads the free memory, the kit slot, and the samples that the kit has only there. Everything is read (as above) only when the

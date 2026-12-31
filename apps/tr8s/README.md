@@ -12,7 +12,6 @@ separate from his: please don't report its problems to him. It adds:
 - looping patterns to hear a kit in context, through a sound output of your choice;
 - kit folders, Shuffle and Undo, for trying kits quickly;
 - sorting samples by what their names say, and a saved index for large libraries;
-- a base kit for new kits;
 - a Build view for making kits and a Library view for the finished ones and the TR-8S's kit slots;
 - tags and favourites for kit folders, hiding the ones you don't want, an output for each instrument, and a kit's setup (delay sends, effects, CTRL knobs).
 
@@ -116,7 +115,7 @@ Without the driver you can still build kits, edit samples and hear them on the c
 1. In **Build**, click **+ Folder** and add a folder with drum kits. Click a kit: it goes on the pads. Or drag samples onto
    the pads.
 2. Change what you like: that makes it a [draft](#drafts), which saves itself. When it is finished, click **Add to library…**.
-3. In **Library**, connect the TR-8S by USB and press **Read TR-8S (USB)**. The map shows its 128 kit slots, and the memory
+3. In **Library**, connect the TR-8S by USB and press **Refresh**. The map shows its 128 kit slots, and the memory
    bar its real memory.
 4. Drag the kit from the list onto a slot.
 
@@ -396,8 +395,9 @@ you pick something. Picking an effect gives it its first values; finer settings 
 
 ### The kit slots
 
-After **Read TR-8S (USB)**, the map shows what is in the 128 kit slots, 16 to a row as in the TR-8S's pattern banks: bank 1
-for starters, banks 2–8 for songs, and the last slot, 8-16, as a scratch slot. Slots whose kit is copied to **Songs** have
+After **Refresh**, the map shows what is in the 128 kit slots, 16 to a row as in the TR-8S's pattern banks: bank 1
+for starters, banks 2–8 for songs, and the last slot, 8-16, as a scratch slot. Sending a kit updates the map; press **Refresh** again after you changed something
+on the TR-8S itself. Slots whose kit is copied to **Songs** have
 their own color. **↑** marks a kit that is newer in your library. Rest the pointer on a slot for its full name and what kind it is.
 
 **Drag a kit onto a slot** to send it, or click the slot and press **Send to …**. If there is another kit in the slot, the app
@@ -485,10 +485,10 @@ A small window shows how far it is. Until it is done, the rest of the app takes 
 
 Afterwards it says how many samples no kit uses any more, and offers to open the memory window.
 
-A kit made from samples starts from the settings (tune, decay, finer settings…) of the **base kit**, with the
-[default setup](#the-picked-kit). Send it again to the slot it is
+A kit made from samples starts from the settings (tune, decay, finer settings…) of an empty kit of your TR-8S, with the
+[default setup](#the-picked-kit). The app copies that empty kit the first time it reads the TR-8S. Send a kit again to the slot it is
 in, and it keeps what you changed about those settings on the TR-8S, but for what you picked for it here. A kit from a backup, a song or a `.t8k` has settings of
-its own. **Base kit ▾**, above the map, chooses the base kit; at first it is one the app copies when it reads the TR-8S.
+its own.
 
 ## TR-8S memory: the rules that matter
 
@@ -574,7 +574,7 @@ internet.
 - Close any other program that uses the TR-8S (a DAW, Roland's own tools).
 
 **The memory bar says "not read yet"**
-: Press **Read TR-8S (USB)**. Until then the app counts only the picked kit.
+: In **Library**, press **Refresh**. Until then the app counts only the picked kit.
 
 **Memory full**
 : Use **Mono**, **22.05 kHz** or **Fit** on long or stereo pads, or delete unused samples under **Details…**.
@@ -648,7 +648,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 | `kit_samples.py`, `tag_box.py`, `tag_colors.py` | The list of samples in a kit; the tags above it; the color of each tag |
 | `kit_strip.py`, `setup_bar.py`, `slot_map.py` | In Library: the picked kit, pad by pad; its outputs and setup; the map of kit slots |
 | `editor.py`, `memory.py`, `rules.py`, `add_window.py` | The windows: the sample editor, the TR-8S memory, the rules, adding a kit to the library |
-| `device.py` | Reading a connected TR-8S and picking one of its kits |
+| `device.py` | Reading a connected TR-8S, and the empty kit that new kits start from |
 | `look.py`, `widgets.py`, `tips.py`, `waves.py` | Colors and fonts; shared controls; the help beside the pointer; drawing waveforms |
 | `quiet.py` | Keeps the tests' windows hidden on a Mac |
 
@@ -658,7 +658,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 | `trying.py`, `undoing.py`, `files.py`, `shortcuts.py` | Loading samples, kit folders and Shuffle; Undo; opening and saving; the keys |
 | `library_folder.py` | Choosing the library's folder, and moving it there |
 | `phone.py` | Connecting the iPhone app, and showing the marks it makes |
-| `sending.py`, `switching.py`, `base_kit.py` | Kits to the TR-8S over USB; putting it on one of its kits; the kit whose settings new ones start from |
+| `sending.py`, `switching.py` | Kits to the TR-8S over USB; putting it on one of its kits |
 | `audition.py`, `listening.py` | Hearing kits on the TR-8S in slot 128; whether a kit is heard there, on the computer or on both |
 
 | `src/kits/` | Kits and samples |

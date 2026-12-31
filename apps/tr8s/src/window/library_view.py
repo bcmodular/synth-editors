@@ -24,8 +24,8 @@ KIT_TIPS = dict(edit='Put the kit on the pads in the Build view.', add='Put a co
                         'nothing to the reverb and delay.',
                 send='Save the kit in the selected kit slot of the TR-8S, over USB.')
 MAP_TIPS = dict(go='Put the TR-8S on the kit in the selected slot. Write what you changed in its current kit first.',
-                read='Read what is on the TR-8S. Connect it by USB, not in Storage mode. Nothing on it changes.',
-                base='The kit whose tune, decay and finer settings new kits start from.')
+                read='Read what is on the TR-8S again, after you changed something there. Connect it by USB, not in Storage mode. Nothing on '
+                     'it changes.')
 
 
 class LibraryView:
@@ -46,8 +46,7 @@ class LibraryView:
         self.map_bar.add(widget=mark(self.map_bar, HELP), gap=px(6))
         self.map_bar.add('', key='slot', gap=px(12))
         self.map_bar.add('Go to slot', self.go_to_slot, key='go', gap=px(12))
-        self.map_bar.add('Read TR-8S (USB)', lambda: read_device(self, self.root), key='read')
-        self.map_bar.add('Base kit ▾', self.base_menu, key='base')
+        self.map_bar.add('Refresh', lambda: read_device(self, self.root), key='read')
         self.map_bar.explain(**MAP_TIPS)
         self.add_memory_bar(right)  # at the bottom: packed before the map, which gets what is left
         self.slot_map = SlotMap(right, self)

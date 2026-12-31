@@ -101,7 +101,7 @@ class MemoryWindow:
         self.report.pack(side='left', fill='both', expand=True)
         acts = tk.Frame(usb, bg=PANEL)
         acts.pack(side='right', anchor='n')
-        read = button(acts, 'Read TR-8S (USB)', self.read)
+        read = button(acts, 'Refresh', self.read)
         read.pack(fill='x', pady=1)
         self.tools = [button(acts, 'Delete unused samples…', self.delete_unused),
                       button(acts, 'Optimize…', self.optimize)]  # only when the TR-8S has been read
@@ -192,8 +192,8 @@ class MemoryWindow:
     def delete_unused(self):
         unused = unused_tones(self.app.mem.state)
         if not unused:
-            return self.tell('Every sample on the TR-8S is used by a kit. Read the TR-8S again if '
-                             'you changed it since.')
+            return self.tell('Every sample on the TR-8S is used by a kit. Press Refresh if you '
+                             'changed it since.')
         if not messagebox.askyesno(APP, f'Delete these {len(unused)} samples from the TR-8S? No kit uses them '
                                         f'({seconds(unused):.1f} s of memory). This cannot be undone.\n\n' +
                                         ', '.join(names(unused)), parent=self.top):

@@ -38,6 +38,7 @@ struct LibraryView: View {
 
     @ViewBuilder private var list: some View {
         let (rows, kits) = library.list()
+        let colors = library.tagColors
         if !library.isOpen {
             ProgressView("Getting the kits ready…")
         } else if library.kits.isEmpty && library.isConnected {
@@ -51,7 +52,7 @@ struct LibraryView: View {
                     if library.toCopy > 0 { Copying(left: library.toCopy) }
                     ForEach(rows) { row in
                         if let kit = row.kit {
-                            NavigationLink(value: Picked(kit: kit.id, kits: kits)) { KitRow(kit: kit) }.padding(.leading, CGFloat(row.depth) * 16)
+                            NavigationLink(value: Picked(kit: kit.id, kits: kits)) { KitRow(kit: kit, tagColors: colors) }.padding(.leading, CGFloat(row.depth) * 16)
                         } else {
                             FolderRow(row: row)
                         }
@@ -173,13 +174,21 @@ private extension Set {
 private struct KitRow: View {
     @Environment(Library.self) private var library
     let kit: Kit
+    let tagColors: [String: Color]
+
+    /// The tags in their colours.
+    private func tagged(_ tags: [String]) -> Text {
+        tags.dropFirst().reduce(colored(tags[0])) { Text("\($0)  \(colored($1))") }
+    }
+
+    private func colored(_ tag: String) -> Text { Text(tag).foregroundStyle(tagColors[tag] ?? .secondary) }
 
     var body: some View {
         let marks = library.marks(of: kit.id)
         HStack {
             VStack(alignment: .leading) {
                 Text(kit.name)
-                if !marks.tags.isEmpty { Text(marks.tags.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary) }
+                if !marks.tags.isEmpty { tagged(marks.tags).font(.caption).lineLimit(1) }
             }
             Spacer()
             if marks.reviewed { Image(systemName: "checkmark").foregroundStyle(.secondary).accessibilityLabel("Reviewed") }
@@ -188,7 +197,7 @@ private struct KitRow: View {
         .opacity(marks.hidden ? 0.45 : 1)
         .swipeActions(edge: .leading) {
             Button(marks.favourite ? "Unstar" : "Favourite", systemImage: marks.favourite ? "star.slash" : "star") {
-                library.mark(kit) { $0.star(!marks.favourite) }
+                library.mark(kit) { $0.decide(favourite: !marks.favourite) }
             }
             .tint(.orange)
         }
@@ -198,7 +207,7 @@ private struct KitRow: View {
             }
             .tint(.green)
             Button(marks.hidden ? "Unhide" : "Hide", systemImage: marks.hidden ? "eye" : "eye.slash") {
-                library.mark(kit) { $0.hide(!marks.hidden) }
+                library.mark(kit) { $0.decide(hidden: !marks.hidden) }
             }
             .tint(.gray)
         }

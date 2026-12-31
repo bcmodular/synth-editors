@@ -252,6 +252,9 @@ final class Library {
         Set(marks.values.flatMap(\.tags)).sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
     }
 
+    /// The colour of each of them.
+    var tagColors: [String: Color] { TagColors.numbers(tags).mapValues { Look.tags[$0] } }
+
     // MARK: - Marks
 
     func marks(of kit: Kit.ID) -> Marks { marks[kit] ?? Marks() }
@@ -296,11 +299,14 @@ final class Library {
         return true
     }
 
-    /// Gives a kit this tag, spelled as other kits have it, or takes it off.
-    func toggleTag(_ text: String, of kit: Kit) {
+    /// Gives a kit this tag, spelled as other kits have it. One that it has already stays.
+    func addTag(_ text: String, to kit: Kit) {
         let name = text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
-        guard !name.isEmpty else { return }
         let tag = tags.first { $0.lowercased() == name.lowercased() } ?? name
+        if !name.isEmpty && !marks(of: kit.id).tags.contains(tag) { toggleTag(tag, of: kit) }
+    }
+
+    func toggleTag(_ tag: String, of kit: Kit) {
         mark(kit) { marks in
             if marks.tags.contains(tag) { marks.tags.removeAll { $0 == tag } } else { marks.tags.append(tag) }
         }

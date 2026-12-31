@@ -8,17 +8,15 @@ struct MarkButtons: View {
     @Environment(\.isShort) private var isShort
     let kit: Kit
     let next: () -> Void
-    @State private var picksTags = false
 
     var body: some View {
         let marks = library.marks(of: kit.id)
         HStack {
             button("Favourite", "star", on: marks.favourite) {
-                library.mark(kit) { $0.star(!marks.favourite) }
+                library.mark(kit) { $0.decide(favourite: !marks.favourite) }
             }
-            button("Tags", "tag", on: !marks.tags.isEmpty) { picksTags = true }
             button("Hide", "eye.slash", on: marks.hidden) {
-                decide(!marks.hidden) { $0.hide($1) }
+                decide(!marks.hidden) { $0.decide(hidden: $1) }
             }
             button("Reviewed", "checkmark.circle", on: marks.reviewed) {
                 decide(!marks.reviewed) { $0.reviewed = $1 }
@@ -26,7 +24,6 @@ struct MarkButtons: View {
         }
         .sensoryFeedback(.impact, trigger: marks)
         .padding(.horizontal)
-        .sheet(isPresented: $picksTags) { TagPicker(kit: kit).presentationDetents([.medium, .large]) }
     }
 
     private func decide(_ on: Bool, _ change: (inout Marks, Bool) -> Void) {
@@ -47,44 +44,5 @@ struct MarkButtons: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(on ? .isSelected : [])
-    }
-}
-
-/// The tags that any kit has, with a tick at this kit's, and a field for a new one.
-private struct TagPicker: View {
-    @Environment(Library.self) private var library
-    @Environment(\.dismiss) private var dismiss
-    let kit: Kit
-    @State private var new = ""
-
-    var body: some View {
-        let mine = library.marks(of: kit.id).tags
-        NavigationStack {
-            List {
-                TextField("New tag", text: $new).submitLabel(.done).onSubmit(add)
-                ForEach(library.tags, id: \.self) { tag in
-                    Button { library.toggleTag(tag, of: kit) } label: {
-                        HStack {
-                            Text(tag).foregroundStyle(.primary)
-                            Spacer()
-                            if mine.contains(tag) { Image(systemName: "checkmark") }
-                        }
-                        .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityAddTraits(mine.contains(tag) ? .isSelected : [])
-                }
-            }
-            .navigationTitle("Tags of \(kit.name)")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Done") { add(); dismiss() } }
-        }
-    }
-
-    /// A tag that the kit has already stays on it.
-    private func add() {
-        let has = library.marks(of: kit.id).tags.contains { $0.lowercased() == new.trimmingCharacters(in: .whitespaces).lowercased() }
-        if !has { library.toggleTag(new, of: kit) }
-        new = ""
     }
 }

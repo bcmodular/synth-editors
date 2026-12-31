@@ -18,14 +18,25 @@ public struct Marks: Sendable, Equatable {
 
     public mutating func forgetShuffle() { pads = [:] }
 
-    public mutating func star(_ on: Bool) {
+    mutating func star(_ on: Bool) {
         favourite = on
         if on { hidden = false }
     }
 
-    public mutating func hide(_ on: Bool) {
+    mutating func hide(_ on: Bool) {
         hidden = on
         if on { favourite = false }
+    }
+
+    /// Who makes a kit a favourite or hides it has listened to it. Taking that back does not undo the listening.
+    public mutating func decide(favourite on: Bool) {
+        star(on)
+        if on { reviewed = true }
+    }
+
+    public mutating func decide(hidden on: Bool) {
+        hide(on)
+        if on { reviewed = true }
     }
 
     /// These, with what was changed between two others.

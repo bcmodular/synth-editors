@@ -17,7 +17,9 @@ sines and noise at the first start.
   shuffle the pad; it is not saved.
 - Shuffles a pad: its arrows bring the next of the kit's samples that suits it and is on no other pad. The kit stays that way, here and in
   the Kit Loader, until **Reset shuffled pads**.
-- Marks a kit as favourite, reviewed or hidden, and gives it tags. **Reviewed** and **Hide** go on to the next kit; pressed again, they
+- Shows the tags under the pads, each in its own colour, as on the Mac. The kit's own are filled in and come first; a tap gives or takes one,
+  and **+ Tag** makes a new one.
+- Marks a kit as favourite, reviewed or hidden. A favourite or hidden kit is also marked as reviewed, so it leaves the list. **Reviewed** and **Hide** go on to the next kit; pressed again, they
   take the mark off. In the list, swipe a kit to the right for Favourite, to the left for the other two.
 - Keeps all that in the kit's `tr8s-kit.json`, as the Kit Loader does, and leaves anything else in it alone. The Kit Loader shows
   reviewed kits as before, with a tick.

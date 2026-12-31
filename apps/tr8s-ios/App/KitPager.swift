@@ -24,7 +24,10 @@ struct KitPager: View {
         @Bindable var player = player
         VStack(spacing: isShort ? 8 : 16) {
             pages
-            if let kit { MarkButtons(kit: kit, next: next) }
+            if let kit {
+                TagRow(kit: kit)
+                MarkButtons(kit: kit, next: next)
+            }
             PatternButtons()
             controls
         }

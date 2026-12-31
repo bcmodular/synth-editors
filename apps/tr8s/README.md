@@ -627,7 +627,7 @@ build.bat
 
 ### Tests
 
-They need no TR-8S, and take about 15 seconds:
+They need no TR-8S, and take about 8 seconds:
 
 ```bash
 python tests/run.py

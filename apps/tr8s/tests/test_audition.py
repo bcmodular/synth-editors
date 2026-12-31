@@ -370,6 +370,16 @@ def check_stuck(kits):
     check_given_back(dev)
 
 
+def check_let_go():
+    # a pad that is pressed is let go of on the TR-8S, also when nothing else follows: some sounds would go on for ever
+    sent = []
+    notes = audition.Notes(sent.append, 9, range(40, 51))
+    notes.press(0)
+    notes.press(1)
+    time.sleep(audition.HOLD + 0.1)
+    assert [m[:2] for m in sent] == [[0x99, 40], [0x89, 40], [0x99, 41], [0x89, 41]] and not notes.held
+
+
 class FakeLive:
     """live.Live without a MIDI input or a sound output."""
 
@@ -466,4 +476,5 @@ audition.SWITCH = 0.001  # this one changes kits at once
 for check in (check_borrowing, check_places, check_pads, check_not_there, check_cable, check_stuck):
     check(in_backup)
 check_midi_in(in_backup)
+check_let_go()
 usb.TR8S, ui.mem.state = real_device, None

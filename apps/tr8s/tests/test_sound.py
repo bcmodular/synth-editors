@@ -12,7 +12,6 @@ from kits import slot
 from kits import library as lib
 from sound import dsp, groove, live, output
 from tr8s import t8k
-from window import waves
 
 opened, connected = [], {'Mixer': 3}
 
@@ -98,11 +97,9 @@ def check_levels():
     assert abs(int(np.abs(s.render()[0]).max()) - 32767) <= 1
     s.gain = 6.0  # +6 dB on a normalized sample clips, never wraps
     assert np.abs(s.render()[0]).max() == 32767
-    assert abs(waves.pos_to_db(waves.db_to_pos(0.0))) < 1e-9 and waves.pos_to_db(0) == -math.inf and waves.pos_to_db(1) == 6.0
     ones = np.full((44100, 2), 0.5, 'float32')
     assert dsp.loud_range(np.pad(ones, ((100, 100), (0, 0)))) == (100, 44200)
     assert len(dsp.resample(np.zeros((48000, 1), 'float32'), 48000)) == 44100
-    assert waves.fmt_time(0) == 'Off' and waves.fmt_time(1500) == '1.50 s' and waves.fmt_hz(20000, slot.LPF_OFF) == 'Off'
 
 
 def check_patterns():
@@ -118,19 +115,6 @@ def check_patterns():
     assert not first[:at].any() and first[at, 0] == 0.25
     assert loop[0, 0] == 0.25 and first[0, 0] == 0  # the last kick still rings over the loop's start, not the first time
     assert abs(groove.render(groove.PATTERNS[0], {p: np.ones((9000, 2), 'float32') for p in t8k.SLOTS})[1]).max() <= 1
-    assert [p.name for p in groove.PATTERNS] == ['Techno', 'House', 'DnB', 'Garage', 'Boom Bap', 'Reggae', 'Electro', 'Reggaeton',
-                                                 'Ambient']
-
-
-def left_out(pattern):
-    """The pads this pattern does not let hear well: with no hit at normal level that has at most two others on it."""
-    steps = {pad: dict(pattern.hits(pad)) for pad in t8k.SLOTS}
-    return [pad for pad, hits in steps.items() if not any(
-        level >= groove.LEVELS['x'] and sum(i in other for other in steps.values()) <= 3 for i, level in hits.items())]
-
-
-def check_all_pads():
-    assert not {p.name: left_out(p) for p in groove.PATTERNS if left_out(p)}
 
 
 class Out(output.Output):
@@ -233,11 +217,6 @@ def check_stuck():
     assert o.in_time(lambda: 5) == 5
 
 
-def check_labels():
-    # the sound output: a picked one gets previews and patterns; not connected, sound goes to the Mac's own and says so
-    assert output.label(['A', 'B', 'A']) == ['A', 'B', 'A (2)']
-
-
 def check_output():
     o = Out()
     assert not o.play(np.zeros((10, 2), 'float32'), 44100) and not opened  # none picked: the Mac's own output
@@ -310,12 +289,10 @@ check_rendering()
 check_ends()
 check_levels()
 check_patterns()
-check_all_pads()
 check_player()
 closed = 0
 check_resting()
 check_stuck()
-check_labels()
 check_output()
 check_sampler()
 check_notes()

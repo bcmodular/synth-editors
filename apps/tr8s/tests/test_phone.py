@@ -6,7 +6,7 @@ import os
 import urllib.parse
 
 from bench import tmp  # first: it sets the paths
-from the_app import root, ui
+from the_app import ui
 from drum_folders import b, dirt, hard_kit
 import config
 from kits import kit_marks, library as lib, merge, phone_list, phone_server

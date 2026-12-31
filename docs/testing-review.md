@@ -23,7 +23,8 @@ layouts, lists, help, drawings, a control doing its one job) go.
 | Typecheck | whole repo | whole repo | 3 s |
 | Unit tests (`npm test`) | 1,527 in 197 files | 602 in 110 files | about 1 s |
 | End-to-end, all suites | 299 in seven suites | 132 in six suites | about 4 min in all |
-| TR-8S tests (`npm run test:tr8s`) | about 127 | not reviewed | 15 s |
+| TR-8S tests (`npm run test:tr8s`) | 167 checks in 20 files | 133 in 17 files | 8 s |
+| Kit Audition (`npm run test:tr8s-ios`) | 32 | 21 | 3 s, and the build |
 
 | App | Unit tests | E2E tests | E2E time |
 |---|---|---|---|
@@ -62,6 +63,7 @@ their fake devices. No hardware suite was run.
 - SP-404: every Launchpad, Launchkey, BCR and CC-learn test; preset and morph behaviour; the scopes.
 - TB-3: the Launchpad tests, and undo of morph and of a run of edits.
 - JV-2080: CC learn, and reading in a patch chosen on the JV's panel.
+- TR-8S Kit Loader: which sample goes on which pad (now only tested through the phone's list), muting a pad, and that every pattern plays every pad.
 - Shared packages: the spectrum, spectrogram and waveform pieces, and the tempo readout.
 
 Any of these comes back with `git checkout <commit>~1 -- <file>`; the commits are named per app ("unit tests
@@ -111,11 +113,22 @@ helpers, the H12's second-deck helpers, the JV-2080's controller and panel-patch
 controller ports, since the apps look for them. 13 exports in the apps' and packages' source that nothing used
 went too. 21 more are used only by a test (captured frames and test fixtures, mostly) and stay.
 
-### 4. Suites not reviewed
+### 4. The TR-8S Kit Loader, Kit Audition and Song Manager
 
-- **TR-8S Kit Loader:** about 127 tests in its own runner, 15 s. It is under active work in another session.
-- **Kit Audition (iPhone):** its Swift tests.
-- **Song Manager:** 14 unit tests, also another session's current work.
+The first two were reviewed on 2026-12-31, each test read before cutting:
+
+- **TR-8S Kit Loader.** What stayed: all that is sent to the TR-8S or refused, slot 128 given back, notes let go of, copies
+  of songs, the user's files (kits, drafts, marks, moving the library, deleting), the phone's sync, the samples made
+  for export, and the sound output that once froze the app. What went: help texts, drawing and clicks on pads, the
+  lights, shortcuts, search and filters in the lists, and loading and shuffling a kit in the window (what a shuffle
+  writes in a kit folder is still tested).
+- **Kit Audition.** What stayed: marks in the user's folders, the sync against the real server, the loop on the audio thread,
+  and that patterns sound as on the Mac. What went: the filter, the made-up kits, how Shuffle steps, and the lights.
+- **Its windows.** Two of the TR-8S test files still put a window on the screen for up to 0.8 s, behind the others: a call of
+  Tk's that `src/window/quiet.py` did not block. It does now.
+
+
+Not reviewed: **Song Manager**, 14 unit tests, another session's current work.
 
 ### 5. The Wing's native and OSC paths
 
@@ -133,6 +146,6 @@ D1–D8 in [remaining-topics.md](remaining-topics.md) are unchanged by any of th
 | 1 | The rule and the new "done" wording in `CLAUDE.md` | Done |
 | 2 | Unit tests under 1 s: fake timers in four files, shared workers | Done |
 | 3 | Strip the fakes' unused helpers, and look for source code nothing uses | Done |
-| 4 | Review the TR-8S, Kit Audition and Song Manager tests by the same rule | When their sessions are done |
+| 4 | Review the TR-8S, Kit Audition and Song Manager tests by the same rule | Done but for the Song Manager, when its session is done |
 | 5 | OSC half of the Wing's end-to-end tests down to a connection and one write | Done: the OSC path is removed |
 | 6 | Bring back any of the cuts listed above | Your call |

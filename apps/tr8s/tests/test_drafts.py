@@ -4,9 +4,9 @@ import types
 
 import numpy as np
 
-from bench import all_files, src, tmp, wav  # first: it sets the paths
-from the_app import root, ui
-from drum_folders import b, dirt, hard_kit
+from bench import all_files, wav  # first: it sets the paths
+from the_app import ui
+from drum_folders import dirt, hard_kit
 import config
 from kits import drafts, pad_kit, trash
 from tr8s import t8k

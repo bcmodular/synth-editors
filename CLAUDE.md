@@ -49,7 +49,7 @@ TB3_PORT="H12MIDI-Pro Port 6" npm run test:tb3    # Playwright against the real 
 npm run test:jv2080                               # the same against the real JV-2080 (JV_PORT, default H12 Port 7)
 npm run test:h12                                  # the read-only check on the real H12
 npm run dev:tr8s                                  # TR-8S Kit Loader (Python: setup in apps/tr8s/README.md)
-npm run test:tr8s                                 # its tests (15 s, hidden), without a TR-8S; npm test doesn't cover it
+npm run test:tr8s                                 # its tests (8 s, hidden), without a TR-8S; npm test doesn't cover it
 npm run test:tr8s-ios                             # Kit Audition's core (Swift, on the Mac), and whether its patterns are up to date
 npm run test:wing                                 # read-only checks on the real Wing
 WING_HOST=192.168.0.192 npm run wing:set          # the Wing's named settings and their values; `-- <setting> <value>` changes one

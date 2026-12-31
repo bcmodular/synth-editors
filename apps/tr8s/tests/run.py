@@ -3,13 +3,14 @@ Each test_*.py runs in a process of its own, a few at a time, with the app's win
 Without a kit file they use a made-up one: that checks the code, but not that real TR-8S exports are read correctly."""
 import glob
 import os
+import re
 import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
 TESTS = os.path.dirname(os.path.abspath(__file__))
-AT_ONCE = min(4, os.cpu_count() or 1)
+AT_ONCE = min(6, max(1, (os.cpu_count() or 2) // 2))  # the notes of patterns are timed: not with a busy computer
 LIMIT = 120  # s for one test
 
 
@@ -28,7 +29,7 @@ def run(path, kit):
 
 def picked(names):
     """The test files with one of these words in their name; all of them without words."""
-    found = sorted(glob.glob(os.path.join(TESTS, 'test_*.py')), reverse=True)  # the slow ones, test_usb_*, first
+    found = sorted(glob.glob(os.path.join(TESTS, 'test_*.py')), key=lambda path: not re.search('usb|audition', path))  # the slow ones first
     return [path for path in found if not names or any(name in os.path.basename(path) for name in names)]
 
 

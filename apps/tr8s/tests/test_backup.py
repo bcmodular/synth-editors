@@ -6,7 +6,7 @@ from tkinter import messagebox
 import numpy as np
 
 from bench import all_files, make_backup, tmp  # first: it sets the paths
-from the_app import fields, pick, root, rows, said, ui
+from the_app import fields, pick, rows, said, ui
 import app
 import config
 from kits import keep, pad_kit
@@ -85,20 +85,6 @@ def check_built_in(kits):
     ui.dirty = False
     ui.edit_kit(project)
     assert ui.on_pads().body() == pad_kit.load(project).body()
-    ui.new()
-    check_grey()
-
-
-def check_grey():
-    # pads without a sample or a kit: only what is in the header does anything
-    ui.show_view(app.BUILD)
-    root.update()
-    ui.draw_pad(0)
-    assert [b for row in ui.PAD_BUTTONS for b, _ in row if not ui.dead(0, b)] == []
-    ui.slots[0].set('one side', np.zeros((9, 1), 'float32'))
-    assert ui.dead(0, 'mono') and not ui.dead(0, 'lo')  # already mono
-    ui.slots[0].set('two sides', np.zeros((9, 2), 'float32'))
-    assert not ui.dead(0, 'mono')
     ui.new()
 
 

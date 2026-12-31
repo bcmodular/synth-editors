@@ -68,52 +68,9 @@ struct MarksTests {
     }
 }
 
-struct FilterTests {
-    @Test func reviewedAndHiddenKitsAreLeftOutUntilAskedFor() {
-        var reviewed = Marks(), hidden = Marks()
-        reviewed.reviewed = true
-        hidden.hide(true)
-        var filter = KitFilter()
-        #expect(filter.shows(Marks()) && !filter.shows(reviewed) && !filter.shows(hidden))
-        filter.showsReviewed = true
-        #expect(filter.shows(reviewed) && !filter.shows(hidden))
-        filter.showsHidden = true
-        #expect(filter.shows(hidden))
-    }
-
-    @Test func favouritesWithAnyOfTheTags() {
-        var kit = Marks()
-        kit.tags = ["Clean", "Dry"]
-        var filter = KitFilter()
-        filter.tags = ["Dry", "Loud"]
-        #expect(filter.shows(kit) && !filter.shows(Marks()))
-        filter.favouritesOnly = true
-        #expect(!filter.shows(kit))
-        kit.star(true)
-        #expect(filter.shows(kit))
-    }
-}
-
 struct ShuffleTests {
     let kit = Kit(id: "a", url: URL(filePath: "/a"), pads: [.LT: "Tom 1", .MT: "Tom 2", .BD: "Kick"],
                   spares: [.LT: ["Tom 0", "Tom 3"], .MT: ["Tom 0", "Tom 3"]])
-
-    @Test func everySampleComesByAndThenItsOwnAgain() {
-        var kit = kit
-        let seen = (0..<3).map { _ in kit.shuffle(.LT); return kit.pads[.LT] }
-        #expect(seen == ["Tom 3", "Tom 0", "Tom 1"])
-        #expect(!kit.isShuffled)
-    }
-
-    @Test func aSampleOnAnotherPadIsNotOffered() {
-        var kit = kit
-        kit.shuffle(.LT) // Tom 3
-        kit.shuffle(.MT)
-        #expect(kit.pads[.MT] == "Tom 0")
-        #expect(kit.isShuffled)
-        kit.unshuffle()
-        #expect(kit == self.kit)
-    }
 
     @Test func itStaysInTheFolder() throws {
         let folder = try Folder()
@@ -136,73 +93,9 @@ struct ShuffleTests {
         try marks.write(to: folder.url)
         #expect(try folder.content() == ["reviewed": true])
     }
-
-    @Test func aPadWithoutSparesStays() {
-        var kit = kit
-        #expect(kit.another(for: .BD) == nil && kit.another(for: .SD) == nil)
-        kit.shuffle(.BD)
-        #expect(kit == self.kit)
-    }
 }
 
 struct KitTests {
-    /// The made-up kits, written once and copied for each test.
-    private static let made = Task {
-        let library = try Folder()
-        try await MadeUpKits.write(to: library.url)
-        return library
-    }
-
-    func library() async throws -> Folder {
-        let library = try Folder()
-        try FileManager.default.removeItem(at: library.url)
-        try FileManager.default.copyItem(at: await Self.made.value.url, to: library.url)
-        return library
-    }
-
-    @Test func theMadeUpKitsAreReadLikeRealOnes() async throws {
-        let library = try await library()
-        let kits = try KitList.read(library.url)
-        #expect(kits.count == MadeUpKits.recipes.count)
-        #expect(Set(kits.map(\.id)).count == kits.count)
-        #expect(kits[0].name == "Deep Eight" && kits[0].group == "Drum machines")
-        for kit in kits {
-            let sounds = kit.load()
-            for pad in Pad.allCases {
-                let sound = try #require(kit.sample(on: pad).flatMap { sounds[$0] })
-                #expect(sound.peak > 0.8 && sound.peak < 0.95, "\(kit.name) \(pad)")
-                #expect(sound.frames > 1000)
-            }
-            #expect(kit.another(for: .BD) == "Kick 2.wav" && kit.another(for: .CC) == nil)
-        }
-    }
-
-    @Test func theyAreWrittenOnce() async throws {
-        let library = try await library()
-        let kit = try KitList.read(library.url)[0]
-        var marks = Marks()
-        marks.star(true)
-        try marks.write(to: kit.url)
-        try FileManager.default.removeItem(at: kit.url.appending(path: "Kick.wav"))
-        try await MadeUpKits.write(to: library.url)
-        #expect(Marks(of: kit.url) == marks)
-        #expect(Set(kit.load().keys) == Set(Pad.allCases.filter { $0 != .BD }.compactMap(kit.sample))) // the rest still plays
-    }
-
-    @Test func aShuffledPadBringsItsSample() async throws {
-        let library = try await library()
-        var kit = try KitList.read(library.url)[0]
-        let before = kit.load()
-        for extra in MadeUpKits.extras {
-            kit.unshuffle()
-            while let pad = extra.pads.first, kit.pads[pad] != extra.file { kit.shuffle(pad) }
-            let now = kit.load(before)
-            #expect(now.count == 11 && Set(now.keys).subtracting(before.keys).count == 1, "\(extra.file)")
-        }
-        let snare = try #require(kit.sample(on: .SD).flatMap { before[$0] })
-        #expect(try #require(snare.buffer()).frameLength == AVAudioFrameCount(snare.frames))
-    }
-
     @Test func samplesOfAnyRateComeOutAt44100() throws {
         let folder = try Folder()
         let url = folder.url.appending(path: "a.wav")

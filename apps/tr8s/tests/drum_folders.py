@@ -32,7 +32,3 @@ assert len(hard_kit.files) == 6
 def shown():
     """The names of the kits in the list."""
     return [k.name for k in b.lib.kits if b.tree.exists(b.KIT + k.path)]
-
-
-def is_open(iid):
-    return bool(b.tree.item(iid, 'open'))

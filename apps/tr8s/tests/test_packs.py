@@ -7,14 +7,13 @@ from tkinter import messagebox
 import numpy as np
 
 from bench import tmp, wav  # first: it sets the paths
-from the_app import fields, root, said, ui
+from the_app import fields, said, ui
 from simulated import SimulatedTr8s, usb
 import app
 import config
 import kit_files
 from actions import audition
 from kits import kit_marks, pad_kit
-from sound import groove, preview
 from tr8s import pack, t8k
 from window import kit_list
 

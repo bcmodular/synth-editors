@@ -49,24 +49,4 @@ struct RenderTests {
             #expect(zip(loudness(here), there).allSatisfy { abs($0 - $1) < 0.0002 })
         }
     }
-
-    @Test func aKitWithoutSoundsIsSilent() {
-        let loop = Loop(Pattern.all[0], [:])
-        #expect(loop.loop.peak == 0)
-        #expect(loop.loop.frames > 0)
-    }
-
-    @Test(arguments: Pattern.all)
-    func everyPatternPlaysEveryPad(_ pattern: Pattern) {
-        for pad in Pad.allCases { #expect(!pattern.hits(pad).isEmpty, "\(pad)") }
-    }
-
-    @Test func padsLightUpJustAfterTheirHit() throws {
-        let techno = try #require(Pattern.all.first { $0.name == "Techno" })
-        #expect(techno.struck(at: 0, within: 0.05).isSuperset(of: [.BD, .CC]))
-        #expect(!techno.struck(at: 1.9 / 32, within: 0.05).contains(.BD))
-        #expect(techno.struck(at: 4.1 / 32, within: 0.05).contains(.BD))
-        #expect(techno.struck(at: 0.1 / 32, within: 1).contains(.SD)) // hit just before the loop came round
-        #expect(techno.struck(at: 4.5 / 32, ago: 0.1, within: 0.05).isDisjoint(with: [.BD])) // it isn't heard yet
-    }
 }

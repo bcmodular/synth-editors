@@ -1,7 +1,5 @@
-"""Kits in the library: adding, changing, tags, outputs and the map of kit slots; closing the app and its shortcuts."""
-import json
+"""Kits in the library: adding, changing, tags, outputs, the map of kit slots, and deleting."""
 import os
-import tkinter as tk
 import types as types_
 from tkinter import messagebox
 
@@ -9,27 +7,24 @@ import numpy as np
 import soundfile as sf
 
 from bench import all_files, device_state, tmp, wav  # first: it sets the paths
-from the_app import fields, root, said, ui
+from the_app import fields, said, ui
 from drum_folders import b
 import app
 import config
 from kits import keep, kit_marks, pad_kit, slot, trash
 from kits import library as lib
 from tr8s import t8k
-from window import device, look, quiet, widgets
+from window import device
 messagebox.showwarning = messagebox.showinfo = lambda *a, **k: said.append(a[1])
 kept_text = lambda: next(it['text'] for it in ui.build_bar.items if it['key'] == 'kept')
 
 
 def check_long_names():
-    # the number at the end stays: on the TR-8S, and in a narrow list
+    # the number at the end stays on the TR-8S
     names = keep.Names('ABLE', 'Golden Era Hip-Hop')
     assert [names.pad(f'Kick Boomer Era {n}') for n in ('09', '10')] == ['ABLE KICK BOO 09', 'ABLE KICK BOO 10']
     assert t8k.short_name('Kick Golden Era 09') == 'Kick Golden E 09' and t8k.short_name('Tom 1') == 'Tom 1'
     assert t8k.short_name('Hihat Closed Golden') == 'Hihat Closed Gol'
-    font = look.F['base']
-    a, b = (widgets.cut_middle(f'Snare Golden Era {n}', font.measure('Snare Golden'), font) for n in ('07', '08'))
-    assert a != b and a.endswith('07') and '…' in a and font.measure(a) <= font.measure('Snare Golden')
 
 
 check_long_names()
@@ -38,7 +33,7 @@ check_long_names()
 folder = [wav('Mars Kit 01', f'{n}.wav') for n in ('BD 1', 'BD 2', 'BD 3', 'SD 1', 'CH 1', 'Cowbell 1', 'Cowbell 2')]
 sf.write(folder[0], np.random.default_rng(1).uniform(-.5, .5, (4410, 2)), 44100)
 mars = lib.KitFolder(os.path.dirname(folder[0]), tmp, 'Mars Kit 01', 'Mars', folder)
-kept_dir, config.KITS_DIR = config.KITS_DIR, os.path.join(tmp, 'keep')
+config.KITS_DIR = os.path.join(tmp, 'keep')
 os.mkdir(config.KITS_DIR)
 
 
@@ -91,7 +86,6 @@ def check_picked(project):
     ui.library.tree.selection_set(f'kit:{project}')
     ui.library.hear_selected()
     assert ui.picked.source == project and ui.heard is ui.picked.slots and 'Press Space' in ui.said.cget('text')
-    assert ui.strip.pads[0][1].cget('text') == 'M1 BD 1' and ui.strip.pads[2][1].cget('text') == '909 Low Tom'
     assert ui.kit_bar.dead == {'add'} and ui.slots[0].name == 'BD 1'  # the pads are left alone
     ui.edit_picked()
     assert ui.view == app.BUILD and ui.sounding() is ui.slots and ui.slots[0].name == 'M1 BD 1'
@@ -142,17 +136,9 @@ def check_outputs(project):
     ui.library.tree.selection_set(f'kit:{project}')
     ui.library.hear_selected()
     ui.set_outputs(pad_kit.DEFAULT_OUTPUTS)
-    menus, popup = [], tk.Menu.tk_popup
-    tk.Menu.tk_popup = lambda menu, x, y: menus.append(menu)
-    ui.strip.menu(9)
-    tk.Menu.tk_popup = popup
-    labels = [menus[0].entrycget(k, 'label') for k in range(menus[0].index('end') + 1) if menus[0].type(k) != 'separator']
-    assert labels[1:4] == ['MIX', 'Mono', 'ASSIGN 1'] and labels[-4:] == ['Stereo', 'ASSIGN A', 'ASSIGN B', 'ASSIGN C']
-    menus[0].invoke('ASSIGN B')
+    ui.set_pad_output(9, 8)
     ui.set_pad_output(10, 6)
     want = [1, 2, 0, 0, 0, 0, 3, 4, 4, 8, 6]
-    assert [p[2].cget('text') for p in ui.strip.pads][:3] == ['Out 1 ▾', 'Out 2 ▾', 'Mix ▾']
-    assert ui.strip.pads[9][2].cget('text') == 'Out B ▾'
     assert pad_kit.load(project).outputs() == want == ui.on_pads().outputs()
     body = t8k.kit_body('x', [27] * 11, kit=pad_kit.load(project).settings(device.base_params()))
     assert t8k.kit_outputs(body) == want and body[0x16C:0x177] == bytes(want)
@@ -223,59 +209,14 @@ def check_other():
 
 
 def check_tags(project):
-    # the kit in the library has the tags of its kit folder: shown, and found by Search
-    lib_, row = ui.library, f'kit:{project}'
-    texts = lambda: [lib_.tree.item(i, 'text') for i in lib_.tree.get_children()]
+    # the kit in the library has the tags of its kit folder, also when that is not there any more
     was, b.lib = b.lib, b.lib._replace(kits=[mars._replace(marks=kit_marks.Marks(('Dusty', 'Lo Fi')))])
     ui.edit_kit(project)
     fields.clear()
     ui.kit = folder
-    assert ui.add_to_library() and texts() == [f'{ui.kept.title}  ·  Dusty, Lo Fi']
+    assert ui.add_to_library()
     b.lib = was
     assert ui.add_to_library() and pad_kit.load(project).meta['tags'] == ['Dusty', 'Lo Fi']  # its folder is not there now
-    for words, found in (('dusty', 1), ('nothing', 0)):
-        lib_.q.set(words)
-        lib_.fill()
-        assert lib_.tree.exists(row) == bool(found)
-    lib_.q.set('')
-    lib_.fill()
-
-
-def check_shortcuts():
-    # Undo, Search and the views by key; not while typing, or in another window
-    did, held = [], 'Command' if config.MAC else 'Control'
-    ui.undo = lambda: did.append('undo')
-    ui.add_shortcuts()
-    ui.show_view(app.BUILD)
-    for widget in (b.tree, b.search_box):
-        quiet.press(widget, f'<{held}-Key-z>')
-    assert did == ['undo']
-    other = device.tk.Toplevel(root)
-    quiet.press(other, f'<{held}-Key-z>')
-    other.destroy()
-    b.q.set('')
-    quiet.press(b.tree, f'<{held}-Key-2>')
-    assert ui.view == app.LIBRARY and ui.list_shown() is ui.library
-    quiet.press(ui.library.tree, f'<{held}-Key-z>')
-    quiet.press(ui.library.tree, f'<{held}-Key-1>')
-    assert ui.view == app.BUILD and did == ['undo']
-    focused = []
-    b.search_box.focus_set = lambda: focused.append('search')
-    quiet.press(b.tree, f'<{held}-Key-f>')
-    b.tree.focus_set = lambda: focused.append('list')
-    quiet.press(b.search_box, '<Return>')
-    assert focused == ['search', 'list']
-    del b.search_box.focus_set, b.tree.focus_set, ui.undo
-    ui.add_shortcuts()
-
-
-def check_closing():
-    # closing the app saves the settings, and does not ask about the pads
-    was, ui.dirty, messagebox.askyesnocancel, closed = ui.dirty, True, None, []
-    destroy, root.destroy = root.destroy, lambda: closed.append(json.load(open(config.SETTINGS)))
-    ui.quit()
-    root.destroy, ui.dirty = destroy, was
-    assert closed and not {'bank', 'audition_slot'} & set(closed[0]) and closed[0]['hide_hidden'] is True
 
 
 def check_deleting():
@@ -349,6 +290,4 @@ check_failures(kept_as[0])
 check_tags(kept_as[1])
 check_leaving_groups()
 check_deleting()
-check_closing()
-check_shortcuts()
 check_other()

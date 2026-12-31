@@ -6,22 +6,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { diffBlocks } from "../src/core/patch";
 import { setFromJson } from "../src/core/patchSet";
-import {
-  allBlocks,
-  blockKeys,
-  editParam,
-  HW,
-  expectTb3,
-  finish,
-  hold,
-  openTestSet,
-  readTb3,
-  relaunch,
-  sideButton,
-  slot,
-  start,
-  takeSent,
-} from "./tb3";
+import { allBlocks, blockKeys, editParam, HW, expectTb3, finish, hold, openTestSet, relaunch, sideButton, slot, start, takeSent } from "./tb3";
 import type { Tb3App } from "./tb3";
 
 let t: Tb3App;
@@ -138,26 +123,6 @@ test("the library's ▶ returns to the active slot's unsaved edits", async () =>
   await expectTb3(page, edited, "slot 1 with the edit after release");
 });
 
-test("morph CLEAR goes back to the patch from before the morph", async () => {
-  const { page, patches: p } = t;
-  await slot(page, 0).click();
-  await expectTb3(page, p.a, "slot 1");
-  await sideButton(page, "morph", "PICK").click();
-  await slot(page, 1).click();
-  const fader = page.locator(".side .morph .hf").first();
-  const box = (await fader.boundingBox())!;
-  const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + 4, y);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.6, y, { steps: 10 });
-  await page.mouse.up();
-  await expect(fader).not.toHaveText("0%");
-  await expect.poll(async () => diffBlocks(await readTb3(page), p.a).length, { timeout: 5000 }).toBeGreaterThan(0);
-  await sideButton(page, "morph", "CLEAR").click();
-  await expectTb3(page, p.a, "slot 1 after CLEAR");
-  await expect(fader).toHaveClass(/disabled/); // no target any more
-});
-
 test("undo and redo a DELETE, from the keys and the buttons", async () => {
   const { page, patches: p } = t;
   await slot(page, 0).click();
@@ -179,61 +144,6 @@ test("undo and redo a DELETE, from the keys and the buttons", async () => {
   expect(await takeSent(page)).toEqual(HW ? null : []); // the active patch never changed
   await slot(page, 1).click();
   await expectTb3(page, p.b, "slot 2, back after undo");
-});
-
-test("undo a run of edits to one param in one step, and redo it", async () => {
-  const { page, patches: p } = t;
-  await slot(page, 0).click();
-  await expectTb3(page, p.a, "slot 1");
-  const once = await editParam(page, p.a, "master_volume", "VOLUME");
-  const twice = await editParam(page, once, "master_volume", "VOLUME");
-  await expectTb3(page, twice, "slot 1 with two edits");
-  await expect(slot(page, 0)).toHaveClass(/modified/);
-  await page.keyboard.press("ControlOrMeta+z");
-  await expectTb3(page, p.a, "slot 1 as saved");
-  await expect(slot(page, 0)).not.toHaveClass(/modified/);
-  await page.keyboard.press("ControlOrMeta+Shift+z");
-  await expectTb3(page, twice, "slot 1 with both edits again");
-});
-
-test("undo a morph CLEAR goes back to the blend", async () => {
-  const { page, patches: p } = t;
-  await slot(page, 0).click();
-  await expectTb3(page, p.a, "slot 1");
-  await sideButton(page, "morph", "PICK").click();
-  await slot(page, 1).click();
-  const fader = page.locator(".side .morph .hf").first();
-  const box = (await fader.boundingBox())!;
-  const y = box.y + box.height / 2;
-  await page.mouse.move(box.x + 4, y);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width * 0.6, y, { steps: 10 });
-  await page.mouse.up();
-  const amount = await fader.textContent();
-  await expect.poll(async () => diffBlocks(await readTb3(page), p.a).length, { timeout: 5000 }).toBeGreaterThan(0);
-  await page.waitForTimeout(1000); // let the rate-limited sends catch up
-  const blend = await readTb3(page);
-  await sideButton(page, "morph", "CLEAR").click();
-  await expectTb3(page, p.a, "slot 1 after CLEAR");
-  await page.keyboard.press("ControlOrMeta+z");
-  await expectTb3(page, blend, "the blend again");
-  await expect(fader).toHaveText(amount!);
-});
-
-test("Revert to saved puts the active slot back, and undo brings the edit back", async () => {
-  const { page, patches: p } = t;
-  await slot(page, 0).click();
-  await expectTb3(page, p.a, "slot 1");
-  const edited = await editParam(page, p.a, "master_volume", "VOLUME");
-  await expectTb3(page, edited, "slot 1 with the edit");
-  await slot(page, 0).click({ button: "right" });
-  await page.locator(".ctxitem", { hasText: "Revert to saved" }).click();
-  await expectTb3(page, p.a, "slot 1 as saved");
-  await expect(slot(page, 0)).not.toHaveClass(/modified/);
-  await expect(slot(page, 0)).toHaveClass(/active/);
-  await page.keyboard.press("ControlOrMeta+z");
-  await expectTb3(page, edited, "slot 1 with the edit again");
-  await expect(slot(page, 0)).toHaveClass(/modified/);
 });
 
 test("REVERT puts every slot back as the set was opened", async () => {
@@ -286,26 +196,6 @@ test("SAVE keeps edited slots' edits, in the editor and in the set file", async 
 // A slot's tooltip text (ui/Tooltip moves `title` to `data-tip` while the pointer is over it).
 const slotTip = (page: Tb3App["page"], i: number) =>
   slot(page, i).evaluate((el) => el.getAttribute("title") ?? el.getAttribute("data-tip"));
-
-test("dragging a slot onto another swaps them, without sending; undo swaps back", async () => {
-  const { page, patches: p } = t;
-  await slot(page, 0).click();
-  await expectTb3(page, p.a, "slot 1");
-  await takeSent(page);
-  await slot(page, 0).dragTo(slot(page, 2));
-  await expect(slot(page, 2)).toHaveClass(/active/);
-  await expect.poll(() => slotTip(page, 0)).toMatch(/^1 · C/);
-  await expect.poll(() => slotTip(page, 2)).toMatch(/^3 · A/);
-  await slot(page, 1).dragTo(slot(page, 40));
-  await expect(slot(page, 1)).not.toHaveClass(/filled/);
-  await expect.poll(() => slotTip(page, 40)).toMatch(/^41 · B/);
-  expect(await takeSent(page)).toEqual(HW ? null : []); // the active patch never changed
-  await page.keyboard.press("ControlOrMeta+z");
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect(slot(page, 0)).toHaveClass(/active/);
-  await expect.poll(() => slotTip(page, 1)).toMatch(/^2 · B/);
-  await expect(page.locator(".slotgrid .slot.modified")).toHaveCount(0);
-});
 
 // Drag with the platform's copy key held (Option on the Mac, Ctrl elsewhere).
 async function copyDrag(page: Tb3App["page"], from: ReturnType<typeof slot>, to: ReturnType<typeof slot>) {

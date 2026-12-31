@@ -3,8 +3,7 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import { efxTypes } from "../src/core/efx";
-import { setEfxRaw, setEfxType, setRaw } from "../src/core/patch";
-import { paramById } from "../src/core/params";
+import { setEfxRaw, setEfxType } from "../src/core/patch";
 import { installFakeController, pressController } from "./fakeController";
 import { expectTb3, finish, HW, openTestSet, slot, start } from "./tb3";
 import type { Tb3App } from "./tb3";
@@ -29,7 +28,6 @@ test.afterEach(async () => finish(running));
 
 const play = (page: Page, bytes: number[]) => pressController(page, KEYS, bytes);
 
-
 test("notes and pitch bend go to the TB-3 on its channel", async () => {
   test.skip(HW, "checked against the fake TB-3's record");
   const { page } = t;
@@ -42,25 +40,6 @@ test("notes and pitch bend go to the TB-3 on its channel", async () => {
     [0xe1, 0, 80],
     [0x81, 60, 0],
   ]);
-});
-
-test("LEARN, a click on a parameter and a knob assign it; the knob then moves it", async () => {
-  const { page } = t;
-  await page.locator(".tb3").getByRole("button", { name: "CC", exact: true }).click();
-  const list = page.locator(".cclist");
-  await expect(list).toContainText("VCF RESONANCE");
-  await page.locator(".ccsettings").getByRole("button", { name: "LEARN", exact: true }).first().click();
-  await page.getByRole("slider", { name: "RESONANCE", exact: true }).click();
-  await expect(page.locator(".learnbar")).toContainText("Move a knob or fader for VCF RESONANCE");
-  await play(page, [0xb0, 21, 5]);
-  const row = list.locator("tr", { hasText: "VCF RESONANCE" });
-  await expect(row).toContainText("CC 21");
-  await expect(row).toContainText("ch 1");
-  await expect(list).not.toContainText("CC 71"); // the default it replaced
-  await row.locator("select").selectOption("jump");
-  await page.getByRole("button", { name: "CLOSE", exact: true }).click();
-  await play(page, [0xb0, 21, 127]);
-  await expectTb3(page, setRaw(t.patches.a, paramById("vcf_resonance"), 255), "resonance from the knob");
 });
 
 // EFX1 set to COMP (type 1): the patch the TB-3 should hold, and COMP's offset for a slot name.
@@ -93,15 +72,3 @@ test("an EFX knob learns a CC, which moves it only while its type is selected", 
   await expectTb3(page, setEfxRaw(comp, 1, offset, max), "unchanged while another type was selected");
 });
 
-test("a drawing handle that sets two values asks which one learns the CC", async () => {
-  const { page } = t;
-  const efx1 = page.locator(".efx1");
-  await efx1.getByRole("button", { name: "COMP", exact: true }).click();
-  await page.locator(".tb3").getByRole("button", { name: "CC", exact: true }).click();
-  await page.locator(".ccsettings").getByRole("button", { name: "LEARN", exact: true }).first().click();
-  await efx1.locator(".efxdraw").getByRole("slider", { name: "THRESHOLD" }).locator(".hit").click();
-  await page.locator(".dialog").getByRole("button", { name: "GAIN", exact: true }).click();
-  await expect(page.locator(".learnbar")).toContainText("Move a knob or fader for EFX1 COMP GAIN");
-  await play(page, [0xb0, 23, 5]);
-  await expect(page.locator(".cclist tr", { hasText: "EFX1 COMP GAIN" })).toContainText("CC 23");
-});

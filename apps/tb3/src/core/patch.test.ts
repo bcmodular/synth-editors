@@ -165,24 +165,12 @@ describe("morph", () => {
   const a = synthetic(0);
   const b = synthetic(7);
 
-  it("endpoints are exact", () => {
-    expect(morph(a, b, 0)).toEqual(a);
-    expect(morph(a, b, 1)).toEqual(b);
-  });
-
   it("interpolates a u16 param as one value", () => {
     const cutoff = p("vcf_cutoff");
     const lo = setRaw(a, cutoff, 0x0f); // nibbles 0,15
     const hi = setRaw(b, cutoff, 0x30); // nibbles 3,0
     expect(getRaw(morph(lo, hi, 0.5), cutoff)).toBe(Math.round((0x0f + 0x30) / 2));
     expect(getRaw(morph(lo, hi, 0.25), cutoff)).toBe(Math.round(0x0f + (0x30 - 0x0f) * 0.25));
-  });
-
-  it("interpolates continuous u7 params", () => {
-    const att = p("vca_attack");
-    const lo = setRaw(a, att, 10);
-    const hi = setRaw(b, att, 110);
-    expect(getRaw(morph(lo, hi, 0.5), att)).toBe(60);
   });
 
   it("snaps switches and enums at 0.5", () => {

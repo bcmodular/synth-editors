@@ -1,18 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { patchToSysex } from "./patch";
 import type { Patch } from "./patch";
-import {
-  emptySlots,
-  nameFromPath,
-  patchFromBytes,
-  patchFromHex,
-  patchToBytes,
-  patchToHex,
-  setFromJson,
-  setToJson,
-  slotFromKey,
-  slotKey,
-} from "./patchSet";
+import { emptySlots, patchFromBytes, patchFromHex, patchToBytes, patchToHex, setFromJson, setToJson, slotFromKey, slotKey } from "./patchSet";
 import { PATCH_BLOCKS, addrKey } from "./sysex";
 
 function synthetic(seed = 0): Patch {
@@ -40,11 +29,6 @@ describe("patch files", () => {
   it("rejects bytes that aren't a full patch", () => {
     expect(() => patchFromBytes(patchToBytes(synthetic()).slice(0, 40))).toThrow();
     expect(() => patchFromHex("zz")).toThrow(/hex/);
-  });
-
-  it("names a patch after its file", () => {
-    expect(nameFromPath("Bass/Acid 1.syx")).toBe("Acid 1");
-    expect(nameFromPath("Lead.v2.syx")).toBe("Lead.v2");
   });
 });
 

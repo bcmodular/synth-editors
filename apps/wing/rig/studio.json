@@ -60,7 +60,7 @@
       "colour": "red",
       "socket": "LCL 1-2",
       "track": "USB 33-34",
-      "notes": "Its MIX OUT. Assignable outs 1-4 are on LCL 3-6 (ch 10-13); outs 5-6 aren't connected."
+      "notes": "Its MIX OUT. Assignable outs 1-4 are on LCL 3-6 (ch 10-13) and outs 5-6 on LCL 23-24 (ch 14)."
     },
     {
       "strip": "ch 10",
@@ -96,13 +96,21 @@
     },
     {
       "strip": "ch 14",
+      "name": "TR-8S Out C",
+      "colour": "red",
+      "socket": "LCL 23-24",
+      "track": "USB 21-22",
+      "notes": "TR-8S assignable outs 5-6 as a stereo pair (ASSIGN C on the TR-8S). On sockets 23-24 until the Midas DN4816-I arrives, which is why the King Rat's return and the mic have no socket for now."
+    },
+    {
+      "strip": "ch 15",
       "name": "SP-404",
       "colour": "turquoise",
       "socket": "LCL 11-12",
       "track": "USB 31-32"
     },
     {
-      "strip": "ch 15",
+      "strip": "ch 16",
       "name": "Tablet",
       "colour": "turquoise",
       "socket": "LCL 13-14",
@@ -121,10 +129,8 @@
       "strip": "ch 18",
       "name": "Mic",
       "colour": "pink",
-      "socket": "LCL 24",
-      "track": "USB 37",
       "phantom": "check: only if the mic is a condenser",
-      "notes": "Not connected yet."
+      "notes": "Not connected, and without a socket for now: socket 24 has the TR-8S's out 6 until the Midas DN4816-I arrives. On the desk the channel still listens to socket 24, so keep it muted."
     },
     {
       "strip": "ch 19",
@@ -214,7 +220,6 @@
   "spare": {
     "channels": [
       "ch 6",
-      "ch 16",
       "ch 33-40"
     ],
     "buses": [
@@ -223,7 +228,7 @@
     "outputs": [
       "XLR out 3"
     ],
-    "notes": "Unnamed. TR-8S assignable outs 5-6 and the JV-2080's DIR2 have no socket: the X32 and SD16 had 28 analogue inputs between them, the Rack has 24."
+    "notes": "Unnamed. The JV-2080's DIR2 has no socket, and nor do the mic and the King Rat's return while the TR-8S's outs 5-6 are on sockets 23-24: the X32 and SD16 had 28 analogue inputs between them, the Rack has 24. A Midas DN4816-I is to take the TR-8S and the SP-404."
   },
   "buses": [
     {
@@ -265,7 +270,7 @@
       "tap": "pre",
       "level": "0 dB",
       "output": "XLR out 5-6",
-      "notFrom": "ch 14",
+      "notFrom": "ch 15",
       "notes": "Feeds the SP-404's line inputs. Pre-fader, so samples include the channel's inserts, EQ and dynamics. The SP-404's line inputs are unbalanced and may drop about 6 dB. Turn input monitoring off on the SP-404, and its own channel's send to this bus stays off (notFrom)."
     },
     {
@@ -275,7 +280,7 @@
       "tap": "pre",
       "level": "0 dB",
       "output": "XLR out 7-8",
-      "notFrom": "ch 15",
+      "notFrom": "ch 16",
       "notes": "Feeds the audio interface of whichever tablet is sampling (Koala or another app). Its own bus, so its level is set apart from the SP-404's. From the XLR outs, not the rear headphone jack: on test the jack was far quieter, too quiet to sample from without noise. Pre-fader. Turn input monitoring off in the app, and the tablet's own channel's send to this bus stays off (notFrom)."
     }
   ],
@@ -310,15 +315,7 @@
     }
   ],
   "fxNotes": "Each effect is inserted on its bus at 100 % mix, and the bus goes to the main mix (the Wing has no FX returns). The Wing's models and parameters differ from the X32's: the models are still to choose, by ear, with the X32 settings as the starting point. Reverbs and delays only load in slots 1-8.",
-  "inserts": [
-    {
-      "slot": 16,
-      "name": "King Rat",
-      "send": "XLR out 4",
-      "return": "LCL 23",
-      "notes": "The King Rat pedal as an insert: FX slot 16 (the last one, out of the way of the send effects, which take the same slot number as their bus) holds the desk's External effect, which sends from XLR out 4 and returns on socket 23. Insert FX16 on whichever channel or bus should go through the pedal, one at a time. The pedal is mono. An XLR out is hotter than the pedal expects: bring the slot's trim down if it overdrives harder than its knobs suggest. An FX slot has no name on the desk, so Setup gives the return socket the insert's name."
-    }
-  ],
+  "inserts": [],
   "outputs": [
     {
       "output": "XLR out 1-2",
@@ -344,7 +341,8 @@
     "about": "Recording to the DAW and playing it back. A source with a track is recorded dry, straight from its socket, on those USB outputs, and the same USB inputs come back as its channel's alternate input: switching the channel to its alternate input (or all of them, with the desk's global switch) plays the recording through the channel's own EQ, inserts, sends and fader. In the DAW, a track records from and plays to the same USB numbers. The mixes below are recorded as heard.",
     "inputs": {
       "USB 1-20": "ch 19-32",
-      "USB 25-48": "the alternate inputs of ch 1-5, 7-15 and 17-18 (USB 44 is free)"
+      "USB 21-22": "the alternate input of ch 14",
+      "USB 25-48": "the alternate inputs of ch 1-5, 7-13 and 15-17 (USB 37 and 44 are free)"
     },
     "outputs": [
       {
@@ -375,6 +373,8 @@
     "Turn input monitoring off on the SP-404 and in the tablet's app.",
     "In the DAW, keep track monitoring off, listen through the Wing, and match its sample rate. A track that plays back to a channel's alternate input (USB 25-48) is heard only while that channel is switched to it.",
     "On the TR-8S, set assignable out 1 to the kick (ch 10).",
-    "After initialising the desk, check what it sends to XLR out 5-8 before turning the SP-404 and the tablet's interface on: a main mix there comes straight back in on their channels."
+    "After initialising the desk, check what it sends to XLR out 5-8 before turning the SP-404 and the tablet's interface on: a main mix there comes straight back in on their channels.",
+    "On the TR-8S, send an instrument to ASSIGN C to hear it in stereo on ch 14 (jacks 5-6).",
+    "The King Rat has no return socket until the Midas DN4816-I arrives: FX 16 still returns from socket 23, which now carries the TR-8S's out 5, so don't insert it."
   ]
 }

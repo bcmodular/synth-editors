@@ -49,15 +49,18 @@ describe("desiredTargets", () => {
   });
 
   it("keeps a sampler's own channel out of the bus that feeds it: that would loop", () => {
-    expect([valueAt("/ch/14/send/5/on"), valueAt("/ch/15/send/6/on")]).toEqual([0, 0]);
+    expect([valueAt("/ch/15/send/5/on"), valueAt("/ch/16/send/6/on")]).toEqual([0, 0]);
   });
 
+  // The studio's own pedal has no return socket for now, so this is the entry it had.
   it("puts the pedal in an FX slot: the External effect, sent from its XLR out and returned on its socket", () => {
+    const pedal = { slot: 16, name: "King Rat", send: "XLR out 4", return: "LCL 23" };
+    const targets = desiredTargets(parseRigFile({ ...studioFile, inserts: [pedal] }), studio().get);
+    const valueAt = (address: string) => targets.find((t) => t.param.address === address)?.value;
     expect([valueAt("/io/out/LCL/4/grp"), valueAt("/io/out/LCL/4/in")]).toEqual(["SEND", 31]); // FX 16's send, left side
     expect([valueAt("/fx/16/mdl"), valueAt("/fx/16/egrp"), valueAt("/fx/16/ein"), valueAt("/fx/16/emode")]).toEqual(["EXT", "LCL", 23, "M"]);
     const step = (address: string) => targets.find((t) => t.param.address === address)!.step!;
     expect(step("/fx/16/mdl")).toBeLessThan(step("/fx/16/egrp")); // the settings exist only once the model is loaded
-    expect(valueAt("/ch/16/name")).toBe(""); // no return channel
     expect(valueAt("/io/in/LCL/23/name")).toBe("King Rat"); // an FX slot has no name of its own
   });
 
@@ -119,7 +122,7 @@ describe("planSetup", () => {
     const desk = studio();
     const plan = planSetup(desiredTargets(rig, desk.get), desk.get, rig.manual);
     expect(plan.changes.length).toBeGreaterThan(50);
-    expect(plan.byArea.channels.map((c) => c.what)).toContain('ch 15 named "Tablet"');
+    expect(plan.byArea.channels.map((c) => c.what)).toContain('ch 16 named "Tablet"');
     expect(plan.byArea.channels.map((c) => c.what)).not.toContain('ch 1 named "Volca Kick"'); // already so
     expect(plan.manual).toEqual(rig.manual);
     for (const c of plan.changes) desk.set(c.param.address, c.value);

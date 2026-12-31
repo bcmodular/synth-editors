@@ -13,6 +13,7 @@ import os
 import queue
 import secrets
 import socket
+import socketserver
 import subprocess
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -180,6 +181,11 @@ def _json(content):
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
+
+    def server_bind(self):
+        """Without HTTPServer's own part: it looks up this Mac's name, which held up the window for a minute on some networks."""
+        socketserver.TCPServer.server_bind(self)
+        self.server_port = self.server_address[1]
 
     def handle_error(self, request, client_address):
         pass  # the phone went away in the middle

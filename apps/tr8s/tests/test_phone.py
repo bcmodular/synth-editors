@@ -18,6 +18,13 @@ DIRT, HARD = 'Box From Mars/WAV/Kits/01. Dirt Kit', 'Box From Mars/WAV/Kits/02. 
 phone = ui.phone
 
 
+def no_lookup(*args):
+    raise AssertionError('looking up a name on the network can take a minute, with the window waiting')
+
+
+phone_server.socket.getfqdn = no_lookup
+
+
 class Client:
     """The phone's side of it."""
 

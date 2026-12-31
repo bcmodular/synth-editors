@@ -65,6 +65,8 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         preview.out.name, preview.out.missing = cfg.get('output'), False
         self.history, self.kit_name = [], None  # pads before each kit folder, Shuffle…; the name a kit folder gave
         self.kit = None  # the files of the kit folder on the pads
+        self.loaded = None  # that folder, if it is one of the list, and what Shuffle left there (shuffled.Loaded)
+        self.unsaved = set()  # folders that could not take a shuffle: said once
         self.kept = None  # what the kit is in the library (keep.Kept)
         self.view = BUILD
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from

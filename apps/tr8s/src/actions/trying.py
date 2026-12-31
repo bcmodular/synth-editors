@@ -4,7 +4,7 @@ from tkinter import filedialog, messagebox
 
 from config import APP
 from kits import library as lib
-from kits import pad_kit, sounds
+from kits import kit_marks, pad_kit, shuffled, sounds
 from kits.slot import Slot
 from sound.dsp import folder_hits, is_audio, load_audio, safe
 from tr8s import pack, t8k
@@ -63,7 +63,7 @@ class Trying:
             return messagebox.showinfo(APP, 'No WAV, AIFF or FLAC files found.' if free else 'No free pads.')
         self.remember()
         if len(free) == len(self.slots):
-            self.kit, self.kept = folder_hits(d), None
+            self.kit, self.loaded, self.kept = folder_hits(d), None, None
         errors = self.put_all(self.slots, pads)
         self.refresh()
         self.warn(errors)
@@ -85,7 +85,7 @@ class Trying:
 
     def state(self):
         """What Back returns to."""
-        return [dict(s.__dict__) for s in self.slots], self.name.get(), self.kit_name, self.kit, self.kept, self.meta
+        return [dict(s.__dict__) for s in self.slots], self.name.get(), self.kit_name, self.kit, self.loaded, self.kept, self.meta
 
     def remember(self, was=None):
         """Keep the pads as they are now (or were), for Back. Pad audio is never modified, so copies share it."""
@@ -94,7 +94,10 @@ class Trying:
 
     def back(self):
         if self.history:
-            pads, name, self.kit_name, self.kit, self.kept, self.meta = self.history.pop()
+            now = self.loaded
+            pads, name, self.kit_name, self.kit, self.loaded, self.kept, self.meta = self.history.pop()
+            if shuffled.differ(now, self.loaded):
+                self.save_shuffle(lambda: kit_marks.write_pads(now.path, self.loaded.pads))
             for s, was in zip(self.slots, pads):
                 s.__dict__.update(was)
             self.name.set(name)
@@ -102,14 +105,14 @@ class Trying:
 
     def load_kit(self, kit):
         """Put a kit folder, or a kit of a pack, on the pads in place of what is there. Back returns to that."""
-        new, meta, errors = self.of_pack(kit) if kit.packed else self.of_folder(kit)
+        loaded, new, meta, errors = self.of_pack(kit) if kit.packed else self.of_folder(kit)
         if all(s.empty() for s in new):
             return messagebox.showerror(APP, f'Could not load the kit "{kit.name}". Is its drive connected?\n\n' +
                                         '\n'.join(errors[:3]))
         if (self.contents(new), meta.get('kit')) == (self.contents(self.slots), self.meta.get('kit')):
             return  # a double-click: its first click loaded it
         self.remember()
-        self.kit, self.kept, self.meta = kit.files, None, meta
+        self.kit, self.loaded, self.kept, self.meta = kit.files, loaded, None, meta
         for s, n in zip(self.slots, new):
             s.__dict__.update(n.__dict__)
         if self.name.get() in ('NEW KIT', self.kit_name):  # never over a name the user typed
@@ -119,19 +122,21 @@ class Trying:
         self.warn(errors)
 
     def of_folder(self, kit):
-        """(pads, meta, errors) for a kit folder: its sounds on the pads that suit them, with the settings there are."""
+        """(what is kept in it, pads, meta, errors) for a kit folder: its sounds on the pads that suit them, or where Shuffle left
+        them, with the settings there are."""
+        loaded, placed = shuffled.load(kit)
         new = [Slot() for _ in t8k.SLOTS]
-        errors = self.put_all(new, sounds.place(kit.files))
-        return new, self.own_meta(), errors
+        errors = self.put_all(new, placed)
+        return loaded, new, self.own_meta(), errors
 
     def of_pack(self, kit):
-        """(pads, meta, errors) for a kit of a pack: as it is there, with its own colors and settings."""
+        """(None, pads, meta, errors) for a kit of a pack: as it is there, with its own colors and settings."""
         file, place, _ = kit.packed
         try:
             packed = pad_kit.load(pack.kit(file, place))
         except (OSError, ValueError) as ex:
-            return [Slot() for _ in t8k.SLOTS], self.meta, [str(ex)]
-        return packed.slots, {**packed.meta, 'packed': kit.path, 'before': self.own_meta()}, []
+            return None, [Slot() for _ in t8k.SLOTS], self.meta, [str(ex)]
+        return None, packed.slots, {**packed.meta, 'packed': kit.path, 'before': self.own_meta()}, []
 
     def own_meta(self):
         """The settings that a kit folder gets: never those of a pack's kit that was clicked before it."""
@@ -149,8 +154,32 @@ class Trying:
             return messagebox.showinfo(APP, f'No other {kind.lower()} of this kit could be loaded. Is its drive connected?')
         self.remember()
         self.slots[i].__dict__.update(new.__dict__)
+        self.save_shuffle(lambda: self.keep_shuffle(i))
         self.refresh()
         self.hear(i)
+
+    def keep_shuffle(self, i):
+        if self.loaded:
+            self.loaded = shuffled.keep(self.loaded, self.kit, i, self.slots[i].src)
+
+    def save_shuffle(self, save):
+        """Write to the kit's folder. One that cannot be written to is said once: shuffling goes on without it."""
+        try:
+            save()
+        except (OSError, ValueError) as ex:
+            if self.loaded.path not in self.unsaved:
+                self.unsaved.add(self.loaded.path)
+                self.warn([f'Shuffles of this kit are not saved: {kit_marks.FILE} in its folder cannot be written.', str(ex)])
+
+    def unshuffle(self, kits):
+        """Forget the shuffles kept in these kit folders. The one on the pads gets its own samples again; Back undoes that."""
+        for kit in kits:
+            try:
+                kit_marks.write_pads(kit.path, {})
+            except (OSError, ValueError) as ex:
+                self.warn([f'{kit.name}: {ex}'])
+            if self.loaded and self.loaded.path == kit.path:
+                self.load_kit(kit)
 
     def hear(self, i):
         """Select a pad that changed, and play it unless a pattern does."""

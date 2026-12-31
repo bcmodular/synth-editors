@@ -171,7 +171,7 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   in this list, but [Kit Audition](../tr8s-ios/README.md), the iPhone app, leaves them out.
 - **The row of filters** has **★** and every tag, with how many kits have them. With several tags on, you see the kits that
   have any of them; with ★ as well, only the favourites among those. **All** turns the filters off.
-- Tags, favourites and what is hidden or reviewed are saved in `tr8s-kit.json` in the kit's own folder, so they go along when you copy or move it. It is
+- Tags, favourites, shuffles and what is hidden or reviewed are saved in `tr8s-kit.json` in the kit's own folder, so they go along when you copy or move it. It is
   the only file the app writes there.
 - **What counts as a kit:** a folder with 5 to 40 single hits that is called a kit, or has a kick, a snare or clap, and a
   hat. Kits repeated for several samplers are listed once. If at least three quarters of the folders with samples in a
@@ -248,6 +248,9 @@ Start a pattern, then:
   same type, a similar one takes its place (clap and snare, rim and percussion, crash and ride), and with none of those
   either the sound stays and the pad's Shuffle is grey. Without a kit folder, a pad's samples come
   from the folder its own sample is in.
+- **A kit stays as you shuffled it:** the next time it loads that way, also in [Kit Audition](../tr8s-ios/README.md), and shuffles made
+  there load here. For the kit's own pads, use **Undo shuffles** in the right-click menu of the list. Only
+  Shuffle is kept, not samples you load or clear yourself, and not for kits of a pack.
 - **← Back** undoes the last kit folder, Shuffle, sample load or ✕, up to 100 steps. Changes made with Edit, Mono, 22.05 kHz
   or Fit since that step go too.
 
@@ -465,7 +468,7 @@ during an upload, delete or optimize.
 | `*.t8k` | A TR-8S kit file, the same format the TR-8S exports. |
 | `*.t8p` | A pack of patterns and their kits, from Roland or exported from a TR-8S. |
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, kit folders), the last TR-8S read, which kits were sent to which slot, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
-| `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite, hidden or reviewed. Beside packs: the same for the kits in them. |
+| `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite, hidden or reviewed, and the samples that Shuffle put on its pads. Beside packs: the same for the kits in them, without the shuffles. |
 | `Documents\TR-8S Kit Loader\` | The kits in the library. **Library folder…** moves this folder and the ones below. Older versions also wrote kit files in `For SD card`, which the app doesn't use any more. Older versions sorted them into groups; the app moves those kits here when it starts. |
 | `Documents\TR-8S Kit Loader\Drafts\` | Drafts. |
 | `Documents\TR-8S Kit Loader\Songs\` | Copies of the song kits on the TR-8S (`.tr8song`): one file for each version of a kit, with its samples. |
@@ -595,7 +598,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 |---|---|
 | `pad_kit.py`, `slot.py` | A kit as the app works on it, whatever it was read from; one pad and its settings |
 | `library.py`, `sounds.py` | The saved index of the kit folders, and memory accounting; what a sample is, from its name, and which pad it suits |
-| `keep.py`, `relocate.py`, `kit_marks.py`, `sent.py`, `trash.py` | The library's files; copying them to another folder; tags, favourites and hidden kits; which kits were sent where; the Trash |
+| `keep.py`, `relocate.py`, `kit_marks.py`, `shuffled.py`, `sent.py`, `trash.py` | The library's files; copying them to another folder; tags, favourites and hidden kits; what Shuffle left on a kit's pads; which kits were sent where; the Trash |
 
 | `src/sound/` | Sound on the computer |
 |---|---|

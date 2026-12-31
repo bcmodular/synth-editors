@@ -1,12 +1,15 @@
-"""The tags of a kit folder, and whether it is a favourite, hidden or reviewed: in a small file inside the folder, so they go where it goes.
+"""The tags of a kit folder, whether it is a favourite, hidden or reviewed, and what Shuffle put on its pads: in a small file inside the
+folder, so they go where it goes.
 Those of the kits in a pack (.t8p) are in such a file beside the pack."""
 import json
 import os
+import unicodedata
 from typing import NamedTuple
 
 from tr8s import pack
 
 PACKED = 'packs'  # in the file: {pack: {kit: its marks}}
+PADS = 'pads'  # in the file: {pad: sample}
 FILE = 'tr8s-kit.json'  # not a hidden file: those are easily lost in copying and cleaning up
 
 
@@ -76,6 +79,18 @@ def write(path, marks):
     packs = _inner(content, PACKED)
     kits = _inner(packs, file)
     _save(folder, _with(content, PACKED, _with(packs, file, _with(kits, kit, _marked(_inner(kits, kit), marks)))))
+
+
+def pads(folder):
+    """{pad: sample} that Shuffle left in a kit folder (kits/shuffled.py); none if its file cannot be read."""
+    try:
+        return {k: unicodedata.normalize('NFC', v) for k, v in _inner(_content(folder), PADS).items() if isinstance(v, str)}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_pads(folder, pads):
+    _save(folder, _with(_content(folder), PADS, pads))
 
 
 def _with(content, key, inner):

@@ -71,7 +71,7 @@ class Pads:
                    [('mono', 'Mono'), ('lo', '22.05 kHz'), ('fit', 'Fit')]]
 
     TIPS = dict(clear='Empty the pad.', head='Pick the color of this pad on the TR-8S.', play='Hear the pad.',
-                shuffle='Another sample of the same type from the kit, one that is on no pad.',
+                shuffle='Another sample of the same type from the kit, one that is on no pad. The kit stays that way.',
                 edit='Start, end, fades, filters and volume.', mono='One channel: half the memory.',
                 lo='Half the memory, but no treble above 11 kHz: for long, dark sounds.',
                 fit='Shorten the sample to what fits in one memory block, with a smooth fade.')

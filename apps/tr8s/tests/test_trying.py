@@ -9,7 +9,7 @@ import numpy as np
 from bench import tmp, wav  # first: it sets the paths
 from the_app import root, said, ui
 from drum_folders import b, dirt, one_kit
-from kits import library as lib
+from kits import kit_marks, library as lib
 from sound import dsp
 from tr8s import t8k
 
@@ -91,6 +91,7 @@ def check_shuffle():
     ui.slots[0].mono = True
     steps = [(ui.shuffle(0), ui.slots[0].name)[1] for _ in range(4)]
     assert steps == ['BD 2', 'BD 3', 'BD 1', 'BD 2'] and ui.slots[0].mono  # one pad steps through all of them
+    assert kit_marks.pads(os.path.dirname(three[0])) == dict(BD='BD 2.wav')
     was = names()
     ui.shuffle(1)  # its only other snare is on the clap pad
     assert names() == was and 'No other snare' in said[-1]
@@ -105,6 +106,7 @@ def check_shuffle():
     while ui.history:
         ui.back()
     assert ui.slots[2].name == 'mine' and ui.kit is None
+    assert not os.path.exists(os.path.join(os.path.dirname(three[0]), kit_marks.FILE))  # Back takes them out again
     return three
 
 
@@ -130,6 +132,7 @@ def check_shuffle_keeps():
     ui.back()
     ui.back()
     assert ui.slots[3].audio is None and ui.slots[2].name == 'Tom Lo A'
+
 
 
 check_loading()

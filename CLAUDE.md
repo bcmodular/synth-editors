@@ -132,7 +132,7 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - The window has two views: Build (`window/build_view.py`: kit folders, the kit's samples, pads) and Library (`window/library_view.py`:
   finished kits, outputs, the map of kit slots, sending). They pass a kit as a `PadKit` (`kits/pad_kit.py`). `app.py` has the
   `App` class, made of mixins (README › Code layout): give a method a name no other part has.
-- Tags, favourites and hidden kits are in `tr8s-kit.json` in the user's kit folders, or beside their packs (`kits/kit_marks.py`): the only file the app writes there.
+- Tags, favourites, hidden and reviewed kits, and what Shuffle put on a kit's pads (`kits/shuffled.py`) are in `tr8s-kit.json` in the user's kit folders, or beside their packs (`kits/kit_marks.py`): the only file the app writes there.
 - Help goes beside the pointer or under a **?** (`window/tips.py`), never permanently in a window; what is happening now stays visible.
 - A sound stream's callback never ends its stream (`CallbackStop`): that froze the app on 2026-12-30 (`sound/output.py`).
   Closing one can hang inside macOS too: open and close streams only through `Output.open` / `Output.close`, which never keep the
@@ -144,7 +144,7 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - Its patterns, and the loudness its player is tested against, come from `apps/tr8s/src/sound/groove.py`: after changing a pattern or
   `render` there, run `apps/tr8s/.venv/bin/python -B apps/tr8s-ios/tools/make_data.py`.
 - `Core/` is a Swift package without a window, tested on the Mac; `App/` is SwiftUI. `Marks.swift` follows the rules of
-  `apps/tr8s/src/kits/kit_marks.py`, and `tr8s-kit.json` is the only file the app may ever write in a kit folder of the user's.
+  `apps/tr8s/src/kits/kit_marks.py` and `shuffled.py`, and `tr8s-kit.json` is the only file the app may ever write in a kit folder of the user's.
 - `LoopSource.fill` runs on the audio thread: no waiting for locks, no memory taken or freed there.
 
 ## Conventions

@@ -31,7 +31,7 @@ class Files:
     def put_on_pads(self, kit):
         for s, new in zip(self.slots, kit.slots):
             s.__dict__.update(new.__dict__)
-        self.meta, self.kit, self.kept = kit.meta, kit.files, kit.kept
+        self.meta, self.kit, self.loaded, self.kept = kit.meta, kit.files, None, kit.kept
         if kit.kept:
             self.kit_name = kit.kept.title  # not typed: the next kit folder brings its own name
         self.name.set(kit.name)

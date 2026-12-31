@@ -33,7 +33,7 @@ class Browser(TreeList):
     HELP = f"""Click: put the kit on the pads and hear it
 {'⌘' if MAC else 'Ctrl'}-click or ⇧-click: select more than one
 F: favourite · H: hide · R: reviewed (✓)
-Right-click: the same, and tags
+Right-click: the same, tags, and Undo shuffles
 Drop folders here to add them
 Packs from Roland (.t8p) in a folder show their kits"""
     KIT = 'kit:'  # tree id prefix of a kit: its path
@@ -375,7 +375,14 @@ Packs from Roland (.t8p) in a folder show their kits"""
         if len(rows) > 3:
             menu.add_separator()
         menu.add_command(label='New tag…', command=self.new_tag)
+        mixed = self.shuffled(kits)
+        menu.add_command(label='Undo shuffles', command=lambda: self.app.unshuffle(mixed), state='normal' if mixed else 'disabled')
         menu.tk_popup(self.winfo_pointerx(), self.winfo_pointery())
+
+    @staticmethod
+    def shuffled(kits):
+        """Those with something that Shuffle left on their pads."""
+        return [k for k in kits if not k.packed and kit_marks.pads(k.path)]
 
     def right_click(self, e):
         """The menu for the kit under the pointer, or for the selected ones if it is one of them. Does not load it."""

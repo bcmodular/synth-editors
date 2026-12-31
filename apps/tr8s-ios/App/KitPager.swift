@@ -33,6 +33,9 @@ struct KitPager: View {
         .onGeometryChange(for: Bool.self) { $0.size.height < 660 } action: { isShort = $0 }
         .navigationTitle("\(place + 1) of \(kits.count)")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            UndoButton { kit in if kits.contains(kit) { withAnimation { shown = kit } } }
+        }
         .sensoryFeedback(.selection, trigger: shown)
         .task(id: kit) { await bring() }
         .onChange(of: phase) { if phase == .background { player.stop() } }

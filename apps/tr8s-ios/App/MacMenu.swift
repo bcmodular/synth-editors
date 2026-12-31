@@ -1,56 +1,67 @@
 import KitCore
 import SwiftUI
 
-/// Connecting to the TR-8S Kit Loader on the Mac, and how the sync stands.
-struct MacMenu: View {
+/// Connects to the TR-8S Kit Loader on the Mac; once connected, disconnects and syncs.
+struct MacButtons: View {
     @Environment(Library.self) private var library
     @State private var asks = false
     @State private var pairs = false
 
     var body: some View {
-        Menu {
-            if library.isConnected { connected } else {
-                Section("These are made-up kits") {
-                    Button("Connect to the Mac…", systemImage: "link") { pairs = true }
-                }
-            }
-        } label: {
-            Label("Mac", systemImage: symbol)
+        if library.isConnected { connected } else {
+            Button("Connect to the Mac", systemImage: "laptopcomputer") { pairs = true }
+                .sheet(isPresented: $pairs) { Pairing() }
         }
-        .sheet(isPresented: $pairs) { Pairing() }
-        .confirmationDialog("Disconnect from the Mac?", isPresented: $asks, titleVisibility: .visible) {
-            Button("Disconnect", role: .destructive) { Task { await library.disconnect() } }
-        } message: {
-            Text(library.waiting > 0 ? "Marks of \(library.waiting) kits are not on the Mac yet and will be lost."
-                : "The kits are removed from this iPhone. On the Mac nothing changes.")
-        }
-    }
-
-    private var symbol: String {
-        if !library.isConnected { return "laptopcomputer.slash" }
-        return library.trouble == nil ? "laptopcomputer" : "laptopcomputer.trianglebadge.exclamationmark"
     }
 
     @ViewBuilder private var connected: some View {
-        Section(status) {
-            Button("Sync now", systemImage: "arrow.clockwise") { Task { await library.sync() } }.disabled(library.isSyncing)
+        Button("Disconnect from the Mac", systemImage: "laptopcomputer.slash") { asks = true }
+            .confirmationDialog("Disconnect from the Mac?", isPresented: $asks, titleVisibility: .visible) {
+                Button("Disconnect", role: .destructive) { Task { await library.disconnect() } }
+            } message: {
+                Text(library.waiting > 0 ? "Marks of \(library.waiting) kits are not on the Mac yet and will be lost."
+                    : "The kits are removed from this iPhone. On the Mac nothing changes.")
+            }
+        if library.isSyncing { ProgressView() } else {
+            Button("Sync now", systemImage: "arrow.clockwise") { Task { await library.syncNow() } }
         }
-        if library.trouble != nil { Button("Pair again…", systemImage: "link") { pairs = true } }
-        Button("Disconnect…", systemImage: "xmark.circle", role: .destructive) { asks = true }
+    }
+}
+
+/// What keeps the marks from syncing. Nothing while all is well.
+struct MacStatus: View {
+    @Environment(Library.self) private var library
+    @State private var pairs = false
+
+    var body: some View {
+        if !text.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Label(text, systemImage: "laptopcomputer.trianglebadge.exclamationmark").foregroundStyle(.secondary)
+                if library.isStranger { Button("Connect again…") { pairs = true } }
+            }
+            .font(.footnote)
+            .sheet(isPresented: $pairs) { Pairing() }
+        }
     }
 
-    private var status: String {
+    private var text: String {
         var lines: [String] = []
-        if library.isSyncing {
-            lines.append("Syncing…")
-        } else if let trouble = library.trouble {
-            lines.append(trouble)
-        } else if let synced = library.synced {
-            lines.append("Synced \(synced.formatted(date: .omitted, time: .shortened)).")
-        }
-        if library.waiting > 0 { lines.append("Marks of \(library.waiting) kits wait for the Mac.") }
+        if library.isStranger { lines.append("The Mac doesn't know this iPhone any more.") } else if library.trouble != nil { lines.append("No sync with the Mac.") }
+        if library.trouble != nil && library.waiting > 0 { lines.append("Marks of \(library.waiting) kits wait for it.") }
         if !library.missing.isEmpty { lines.append("Not on the Mac under these names, so their marks stay here: \(library.missing.joined(separator: ", ")).") }
         return lines.joined(separator: " ")
+    }
+}
+
+/// Takes back the last mark or shuffle.
+struct UndoButton: View {
+    @Environment(Library.self) private var library
+    /// Shows this kit.
+    let show: (Kit.ID) -> Void
+
+    var body: some View {
+        Button("Undo", systemImage: "arrow.uturn.backward") { if let kit = library.undo() { show(kit) } }
+            .disabled(!library.canUndo)
     }
 }
 

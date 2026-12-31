@@ -8,17 +8,18 @@ sines and noise at the first start.
 
 ## What it does
 
-- Lists the kits by folder, without those you have reviewed or hidden. The filter at the top brings them back, or narrows the list to
+- Lists the kits in their folders, as on the Mac: press one to open or close it. Those you have reviewed or hidden are left out. The filter at the top brings them back, or narrows the list to
   favourites or to tags.
 - Shows one kit at a time. Swipe, or use the arrows, for the next one: the pattern goes on from the same place in the bar.
 - Plays the Kit Loader's nine patterns. A pattern's button starts it, and stops it when it already plays.
 - Lights up each pad as it sounds. Press a pad to hear its sample, also over a pattern.
 - Shuffles a pad: its arrows bring the next of the kit's samples that suits it and is on no other pad. The kit stays that way, here and in
-  the Kit Loader, until **Undo shuffle**.
+  the Kit Loader, until **Reset shuffled pads**.
 - Marks a kit as favourite, reviewed or hidden, and gives it tags. **Reviewed** and **Hide** go on to the next kit; pressed again, they
   take the mark off. In the list, swipe a kit to the right for Favourite, to the left for the other two.
 - Keeps all that in the kit's `tr8s-kit.json`, as the Kit Loader does, and leaves anything else in it alone. The Kit Loader shows
   reviewed kits as before, with a tick.
+- Undoes the last favourite, tag, hide, reviewed or shuffle made on the phone, step by step, with the arrow at the top.
 - Finds kits by name, folder or tag with the search field.
 - Copies all the kits to the phone, so you can listen anywhere.
 
@@ -45,19 +46,21 @@ Those of the sync need the Kit Loader's Python (`apps/tr8s/.venv`: setup in its 
 
 ## Syncing with the Mac
 
-Click **iPhone…** at the top of the Kit Loader. On the phone, on the same Wi-Fi, choose **Connect to the Mac** in the menu with the
+Click **iPhone…** at the top of the Kit Loader. On the phone, on the same Wi-Fi, press the button with the
 laptop, and type the code that the Mac shows. You do this once. macOS may ask whether the Kit Loader may accept incoming connections, and
 the iPhone whether the app may find devices on the network: both are needed.
 
-From then on it syncs when you open the app, and a moment after you mark a kit, whenever the Kit Loader is open on the same Wi-Fi.
+From then on it syncs every ten seconds while both apps are open on the same Wi-Fi, and a moment after you mark a kit. The Kit Loader's
+button is orange then: **iPhone connected**. (iOS doesn't tell apps the name you gave the phone.) The laptop with a line through it
+disconnects, and the arrow next to it syncs at once.
 
 - **The first sync copies all samples** that are on pads, and then those that Shuffle can use. Keep the app open until it is done; you can
   listen meanwhile. If it is cut off, the next sync goes on with it. Later ones copy only what is new. A sample that was replaced under
   the same name is not noticed: disconnect and connect again for that.
 - **Marks go both ways.** What you changed on one side only counts, also when you took something off. If you changed the same mark on both,
   the phone's counts. Each tag and each shuffled pad is a mark of its own.
-- **Without the Mac**, marks wait on the phone. The menu says how many kits have such marks. Those of a kit that was renamed or moved on the
-  Mac meanwhile stay on the phone, and the menu names it.
+- **Without the Mac**, marks wait on the phone. The top of the list says how many kits have such marks. Those of a kit that was renamed or moved on the
+  Mac meanwhile stay on the phone, and the list names it.
 
 The code is never sent; both sides make a key from it, and sign everything with that. Nobody without it can read or change your kits,
 but the samples are not encrypted on their way: who can listen in on your Wi-Fi could record them. The Mac gives out only the samples of the

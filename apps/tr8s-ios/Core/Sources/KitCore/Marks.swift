@@ -29,7 +29,7 @@ public struct Marks: Sendable, Equatable {
     }
 
     /// These, with what was changed between two others.
-    func with(changesFrom old: Marks, to new: Marks) -> Marks {
+    public func with(changesFrom old: Marks, to new: Marks) -> Marks {
         var both = self
         if new.favourite != old.favourite { both.star(new.favourite) }
         if new.hidden != old.hidden { both.hide(new.hidden) }

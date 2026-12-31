@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 
 /// The Mac's kits on the phone: the list, the samples and the marks, to listen to without a connection. Marks are changed here first.
@@ -8,7 +9,9 @@ import Foundation
 /// On the main actor, like the app's library: so marks can't be changed in the middle of being taken over.
 @MainActor
 public final class Mirror {
-    private struct State: Codable {
+    private struct State: Codable, Equatable {
+        /// The hash of the list that is here.
+        var list: String?
         /// The marks as the Mac last told them; none for a kit without.
         var last: [Kit.ID: Marks] = [:]
         /// Kits marked here since.
@@ -20,6 +23,7 @@ public final class Mirror {
     public let folder: URL
     let mac: MacLink
     private var state = State()
+    private var saved: State?
     private var fetching: [String: Task<Void, Error>] = [:]
     private var isClosed = false
 
@@ -53,17 +57,26 @@ public final class Mirror {
 
     private func save() throws {
         try checkOpen()
+        guard state != saved else { return }
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try JSONEncoder().encode(state).write(to: stateFile, options: .atomic)
+        saved = state
     }
 
     // MARK: - The list and the samples
 
-    /// Gets the list. Returns whether it is another one than before.
+    private struct Here: Decodable { let list: String? }
+
+    /// Gets the list, if the Mac has another one. Returns whether it has.
     public func updateList() async throws -> Bool {
+        let here = try? JSONDecoder().decode(Here.self, from: await mac.ask("/here"))
+        if let list = here?.list, list == state.list, isFilled { return false }
         let data = try await mac.ask("/kits")
         try checkOpen()
-        if data == (try? Data(contentsOf: listFile)) { return false }
+        let isSame = data == (try? Data(contentsOf: listFile))
+        state.list = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+        defer { try? save() }
+        if isSame { return false }
         _ = try JSONDecoder().decode(KitList.self, from: data) // whole, before it takes the old one's place
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try data.write(to: listFile, options: .atomic)

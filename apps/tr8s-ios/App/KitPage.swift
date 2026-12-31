@@ -52,7 +52,7 @@ struct KitPage: View {
                 PadCell(kit: kit, pad: pad, isLit: lit.contains(pad), isMissing: isReady && player.missing.contains(pad), isReady: isReady)
             }
             if kit.isShuffled {
-                Button("Undo shuffle", systemImage: "arrow.uturn.backward") { library.unshuffle(kit) }
+                Button("Reset shuffled pads", systemImage: "arrow.counterclockwise") { library.unshuffle(kit) }
                     .font(.caption)
                     .frame(maxWidth: .infinity, minHeight: isShort ? 44 : 50)
             }

@@ -4,6 +4,13 @@ import SwiftUI
 /// The kits by folder. One that is picked opens with the others of the list to its left and right.
 struct LibraryView: View {
     @Environment(Library.self) private var library
+    @State private var undone: Undone?
+
+    /// To be scrolled to; also when it is the same kit again.
+    private struct Undone: Equatable {
+        let kit: Kit.ID
+        let id = UUID()
+    }
 
     var body: some View {
         @Bindable var library = library
@@ -11,8 +18,11 @@ struct LibraryView: View {
             list
                 .navigationTitle("Kits")
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { MacMenu() }
-                    ToolbarItem(placement: .topBarTrailing) { FilterMenu() }
+                    ToolbarItemGroup(placement: .topBarLeading) { MacButtons() }
+                    ToolbarItemGroup(placement: .topBarTrailing) {
+                        UndoButton { undone = Undone(kit: $0) }
+                        FilterMenu()
+                    }
                 }
                 .searchable(text: $library.filter.words, prompt: "Name, folder or tag")
                 .navigationDestination(for: Picked.self) { KitPager(kits: $0.kits, start: $0.kit) }
@@ -27,26 +37,50 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private var list: some View {
-        let groups = library.groups()
-        let kits = groups.flatMap(\.kits).map(\.id)
+        let (rows, kits) = library.list()
         if !library.isOpen {
             ProgressView("Getting the kits ready…")
         } else if library.kits.isEmpty && library.isConnected {
             NoList()
-        } else if groups.isEmpty {
+        } else if kits.isEmpty {
             NothingShown()
         } else {
-            List {
-                if library.toCopy > 0 { Copying(left: library.toCopy) }
-                ForEach(groups) { group in
-                    Section(group.id) {
-                        ForEach(group.kits) { kit in
-                            NavigationLink(value: Picked(kit: kit.id, kits: kits)) { KitRow(kit: kit) }
+            ScrollViewReader { place in
+                List {
+                    MacStatus()
+                    if library.toCopy > 0 { Copying(left: library.toCopy) }
+                    ForEach(rows) { row in
+                        if let kit = row.kit {
+                            NavigationLink(value: Picked(kit: kit.id, kits: kits)) { KitRow(kit: kit) }.padding(.leading, CGFloat(row.depth) * 16)
+                        } else {
+                            FolderRow(row: row)
                         }
                     }
                 }
+                .onChange(of: undone) { if let undone { withAnimation { place.scrollTo(Row.id(of: undone.kit), anchor: .center) } } }
             }
         }
+    }
+}
+
+/// Press it to open or close the folder.
+private struct FolderRow: View {
+    @Environment(Library.self) private var library
+    let row: Row
+
+    var body: some View {
+        Button { withAnimation { library.toggle(folder: row.id) } } label: {
+            HStack {
+                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tint).rotationEffect(.degrees(row.isOpen ? 90 : 0))
+                Text((row.id as NSString).lastPathComponent).fontWeight(.semibold)
+                Spacer()
+                Text("\(row.count)").foregroundStyle(.secondary)
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .padding(.leading, CGFloat(row.depth) * 16)
+        .accessibilityValue(row.isOpen ? "open" : "closed")
     }
 }
 
@@ -61,7 +95,8 @@ private struct NoList: View {
             } description: {
                 Text(trouble)
             } actions: {
-                Button("Try again") { Task { await library.sync() } }.disabled(library.isSyncing)
+                Button("Try again") { Task { await library.syncNow() } }.disabled(library.isSyncing)
+                MacStatus()
             }
         } else {
             ProgressView("Getting the list of kits from the Mac…")

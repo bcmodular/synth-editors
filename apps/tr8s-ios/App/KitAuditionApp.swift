@@ -14,7 +14,7 @@ struct KitAuditionApp: App {
                 .preferredColorScheme(.dark)
                 .tint(Look.accent)
                 .task { await library.open() }
-                .onChange(of: phase) { if phase == .active && library.isOpen { Task { await library.sync() } } }
+                .task(id: phase == .active && library.isOpen) { if phase == .active && library.isOpen { await library.follow() } }
         }
     }
 }

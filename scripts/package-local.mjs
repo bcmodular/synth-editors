@@ -8,7 +8,7 @@
 //                                               out which apps the push changes, and builds those in the
 //                                               background, so the push doesn't wait
 //
-// One build at a time (a lock on the stage). Progress goes to ~/Library/Logs/synth-editors-package.log in the
+// One build at a time (the lock of scripts/localApps.cjs). Progress goes to ~/Library/Logs/synth-editors-package.log in the
 // background, with a notification at the end. scripts/localApps.cjs says where builds wait and where they go.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
@@ -18,10 +18,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const local = createRequire(import.meta.url)("./localApps.cjs");
-const { APPS, ROOT, STAGE } = local;
+const { APPS, ROOT } = local;
 const LOG = path.join(os.homedir(), "Library", "Logs", "synth-editors-package.log");
-const LOCK = path.join(STAGE, "lock");
-const LOCK_STALE_MS = 15 * 60_000;
 const NO_COMMIT = /^0+$/;
 const SHARED = /^(packages\/|package-lock\.json$|scripts\/(localApps|package-local)\.)/; // these change every app
 const OUTCOME = {
@@ -57,20 +55,9 @@ function appsPushed(stdin) {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const lockAge = () => Date.now() - (fs.statSync(LOCK, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
-
-// Waits for any other build to end, then takes the lock. A lock left by a build that died is taken over.
+// Waits for any other build or install to end, then takes the lock.
 async function takeLock() {
-  fs.mkdirSync(STAGE, { recursive: true });
-  for (;;) {
-    try {
-      fs.mkdirSync(LOCK);
-      return;
-    } catch {
-      if (lockAge() > LOCK_STALE_MS) fs.rmSync(LOCK, { recursive: true, force: true });
-      else await sleep(3000);
-    }
-  }
+  while (!local.tryLock()) await sleep(3000);
 }
 
 function run(cmd, args, cwd) {
@@ -101,10 +88,10 @@ function buildElectron(id) {
 // Builds one app onto the stage, then installs it. Returns what happened, in words.
 function packageApp(id) {
   try {
-    fs.utimesSync(LOCK, new Date(), new Date()); // still alive
+    local.keepLock();
     if (id === "tr8s") buildPython(id);
     else buildElectron(id);
-    return OUTCOME[local.installStaged(id)];
+    return OUTCOME[local.installLocked(id)];
   } catch (e) {
     return `FAILED (${e.message})`;
   }
@@ -119,7 +106,7 @@ function notify(text) {
 function installWaiting(ids) {
   for (const id of APPS.filter((a) => !ids.includes(a))) {
     try {
-      const went = local.installStaged(id) === "installed";
+      const went = local.installLocked(id) === "installed";
       if (went) say(`${local.productName(id)}: installed the build that was waiting`);
     } catch (e) {
       say(`${local.productName(id)}: couldn't install the waiting build (${e.message})`);
@@ -140,7 +127,7 @@ async function packageAll(ids, background) {
     if (background) notify(lines.join("\n"));
     return lines.every((l) => !l.includes("FAILED"));
   } finally {
-    fs.rmSync(LOCK, { recursive: true, force: true });
+    local.unlock();
   }
 }
 

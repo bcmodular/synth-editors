@@ -83,8 +83,9 @@ class LibraryFolder:
                 self.uploads.moved(old_samples, config.KIT_SAMPLES)
             self.follow_samples(old_samples + os.sep, config.KIT_SAMPLES + os.sep)
         else:
-            self.kept = None  # the kit on the pads is not in this library, nor are those Back would bring
+            self.kept = None  # the kit on the pads is not in this library, nor are those Undo would bring
             self.history.clear()
+            self.show_undo()
         self.library.shelf.folder = config.SONGS_DIR
         self.library.shelf.scan()
         self.library.show_bar()  # its help says where the library is
@@ -97,7 +98,7 @@ class LibraryFolder:
     def follow_samples(self, old, new):
         """The samples of an opened kit that is on the pads have moved too."""
         now = lambda p: new + p[len(old):] if p and p.startswith(old) else p
-        pads = [s.__dict__ for s in self.slots] + [pad for before in self.history for pad in before[0]]
+        pads = [s.__dict__ for s in self.slots] + [pad for step in self.history if step.pads for pad in step.pads[0]]
         for pad in pads:
             pad['src'] = now(pad['src'])
         self.kit = self.kit and [now(p) for p in self.kit]

@@ -13,8 +13,10 @@ from tkinterdnd2 import DND_FILES
 import config
 from config import APP, MAC
 from actions.shortcuts import plain
+from actions.undoing import kits_text, Step
 from kits import kit_marks
 from kits import library as lib
+from kits.merge import Kept
 from tr8s import pack
 from window.look import BG, DIM, F, px
 from window.tree_list import TreeList
@@ -33,7 +35,7 @@ class Browser(TreeList):
     HELP = f"""Click: put the kit on the pads and hear it
 {'⌘' if MAC else 'Ctrl'}-click or ⇧-click: select more than one
 F: favourite · H: hide · R: reviewed (✓)
-Right-click: the same, tags, and Undo shuffles
+Right-click: the same, and Reset shuffled pads
 Drop folders here to add them
 Packs from Roland (.t8p) in a folder show their kits"""
     KIT = 'kit:'  # tree id prefix of a kit: its path
@@ -53,13 +55,13 @@ Packs from Roland (.t8p) in a folder show their kits"""
         self.bar = ButtonBar(self, BG)
         self.bar.pack(fill='x', pady=(0, 6))
         self.bar.add(f'{STAR} Favourite', self.toggle_favourite, key='favourite')
+        self.bar.add(f'{REVIEWED} Reviewed', self.toggle_reviewed, key='reviewed')
         self.bar.add('Hide', self.toggle_hidden, key='hide')
-        self.bar.add('Tags ▾', self.menu, key='tags')
         self.hide_box = ttk.Checkbutton(self.bar, variable=self.hide_hidden, command=self.refill, takefocus=False)
         self.bar.add(widget=self.hide_box, key='hidden', gap=px(12))
         self.bar.explain(favourite='Mark the selected kits as favourites, or not (F).',
                          hide='Hide the selected kits, or show them again (H).',
-                         tags='Tags for the selected kits, such as Clean or Acoustic.',
+                         reviewed='Mark the selected kits as listened to, or not (R). The iPhone app leaves them out then.',
                          hidden='On: hidden kits are left out. Off: they are in the list, in gray.')
         Tip(self.hide_box, self.bar.tips['hidden'])
         self.add_tree('Kit')
@@ -268,14 +270,16 @@ Packs from Roland (.t8p) in a folder show their kits"""
     def show_marks(self):
         """The buttons above the list, for what is selected now."""
         kits = self.selected()
-        for key in ('favourite', 'hide', 'tags'):
+        for key in ('favourite', 'reviewed', 'hide'):
             self.bar.enable(key, bool(kits))
         self.bar.light('favourite', bool(kits) and all(k.marks.favourite for k in kits))
+        self.bar.light('reviewed', bool(kits) and self.all_reviewed())
         self.bar.say('hide', 'Unhide' if self.all_hidden() else 'Hide')
+        self.app.kits_selected(kits)
 
     def toggle_favourite(self):
         on = not all(k.marks.favourite for k in self.selected())
-        self.mark(lambda m: m.starred(on))
+        self.mark('star' if on else 'unstar', lambda m: m.starred(on))
 
     def all_reviewed(self):
         return all(k.marks.reviewed for k in self.selected())
@@ -283,7 +287,7 @@ Packs from Roland (.t8p) in a folder show their kits"""
     def toggle_reviewed(self):
         """Listened to: a ✓ here, and off the list in the iPhone app."""
         on = not self.all_reviewed()
-        self.mark(lambda m: m._replace(reviewed=on))
+        self.mark('review' if on else 'unreview', lambda m: m._replace(reviewed=on))
 
     def all_hidden(self):
         kits = self.selected()
@@ -292,30 +296,36 @@ Packs from Roland (.t8p) in a folder show their kits"""
     def toggle_hidden(self):
         """Hide the selected kits, or if they all are, bring them back."""
         on = not self.all_hidden()
-        self.mark(lambda m: m.hide(on))
+        self.mark('hide' if on else 'unhide', lambda m: m.hide(on))
 
-    def toggle_tag(self, tag):
-        """Give the selected kits this tag, or if they all have it, take it off."""
-        on = not all(tag in k.marks.tags for k in self.selected())
-        self.mark(lambda m: m._replace(tags=tuple(t for t in m.tags if t != tag) + ((tag,) if on else ())))
+    def tag(self, tag):
+        self.mark('tag', lambda m: m._replace(tags=m.tags if tag in m.tags else (*m.tags, tag)))
+
+    def untag(self, tag):
+        self.mark('untag', lambda m: m._replace(tags=tuple(t for t in m.tags if t != tag)))
 
     def new_tag(self):
         tag = ' '.join((ask_text(self, 'New tag', 'Tag for the selected kits:') or '').split())
         if tag:
-            tag = next((t for t in self.all_tags() if t.lower() == tag.lower()), tag)
-            self.mark(lambda m: m._replace(tags=m.tags if tag in m.tags else (*m.tags, tag)))
+            self.tag(next((t for t in self.all_tags() if t.lower() == tag.lower()), tag))
 
-    def mark(self, change):
-        """Change the Marks of the selected kits, in their folders and in the list."""
-        failed = []
+    def mark(self, what, change):
+        """Change the Marks of the selected kits, in their folders and in the list. what: for Undo."""
+        failed, done = [], []
         for kit in self.selected():
             try:
                 with kit_marks.LOCK:
-                    marks = change(kit_marks.read(kit.path))  # as it is now: the phone may have changed it
+                    was = kit_marks.read(kit.path)  # as it is now: the phone may have changed it
+                    marks = change(was)
                     kit_marks.write(kit.path, marks)
                 self.marked[kit.path] = marks
+                if marks != was:
+                    done.append((kit, Kept(was), Kept(marks)))
             except (OSError, ValueError) as ex:
                 failed.append(f'{kit.name}: {ex}')
+        if done:
+            self.app.add_step(Step(f'{what} {kits_text([kit for kit, _, _ in done])}',
+                                   marks=tuple((kit.path, before, after) for kit, before, after in done)))
         self.lib = self.with_marks(self.lib)
         self.show_marked()
         if failed:
@@ -327,6 +337,19 @@ Packs from Roland (.t8p) in a folder show their kits"""
         before, self.lib = self.lib, self.with_marks(self.lib)
         if self.lib != before:
             self.refill()
+
+    def show_undone(self, paths):
+        """The marks of these kits were put back: show them and select the kits, without putting one on the pads."""
+        self.marked.update({p: kit_marks.read(p) for p in paths})
+        self.lib = self.with_marks(self.lib)
+        self.refill()
+        rows = [row for row in (f'{self.KIT}{p}' for p in paths) if self.tree.exists(row)]
+        if rows:
+            self.shown = tuple(rows)
+            self.tree.selection_set(self.shown)
+            self.tree.focus(rows[0])
+            self.tree.see(rows[0])
+        self.show_marks()
 
     def show_marked(self):
         """Only the rows of the selected kits change: the list stays where it is. When they leave it, the next kit is
@@ -373,20 +396,15 @@ Packs from Roland (.t8p) in a folder show their kits"""
         kits = self.selected()
         if not kits:
             return
-        menu, self.ticks = tk.Menu(self, tearoff=0, font=F['base']), []
-        rows = [(f'{STAR} Favourite', all(k.marks.favourite for k in kits), self.toggle_favourite),
-                ('Hidden', self.all_hidden(), self.toggle_hidden),
-                (f'{REVIEWED} Reviewed', self.all_reviewed(), self.toggle_reviewed)]
-        rows += [(t, all(t in k.marks.tags for k in kits), lambda t=t: self.toggle_tag(t)) for t in self.all_tags()]
-        for text, on, act in rows:
-            self.ticks.append(tk.BooleanVar(value=on))  # kept: a menu does not keep its variables
-            menu.add_checkbutton(label=text, variable=self.ticks[-1], command=act)
-        menu.insert_separator(3)
-        if len(rows) > 3:
-            menu.add_separator()
-        menu.add_command(label='New tag…', command=self.new_tag)
+        menu = tk.Menu(self, tearoff=0, font=F['base'])
+        for on, give, take, act in (
+                (all(k.marks.favourite for k in kits), 'Make a favourite', 'No favourite any more', self.toggle_favourite),
+                (self.all_reviewed(), 'Mark as reviewed', 'Not reviewed yet', self.toggle_reviewed),
+                (self.all_hidden(), 'Hide', 'Unhide', self.toggle_hidden)):
+            menu.add_command(label=take if on else give, command=act)
+        menu.add_separator()
         mixed = self.shuffled(kits)
-        menu.add_command(label='Undo shuffles', command=lambda: self.app.unshuffle(mixed), state='normal' if mixed else 'disabled')
+        menu.add_command(label='Reset shuffled pads', command=lambda: self.app.unshuffle(mixed), state='normal' if mixed else 'disabled')
         menu.tk_popup(self.winfo_pointerx(), self.winfo_pointery())
 
     @staticmethod

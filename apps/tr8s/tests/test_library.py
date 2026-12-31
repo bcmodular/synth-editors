@@ -99,7 +99,7 @@ def check_picked(project):
 
 def check_again(kept, project):
     # open it again: still the same kit; a swap is kept under the same names, without asking
-    ui.back()
+    ui.undo()
     assert ui.kept is None and ui.slots[0].name == 'BD 1' and kept_text() == ''
     ui.dirty = False
     check_picked(project)
@@ -242,14 +242,14 @@ def check_tags(project):
 
 
 def check_shortcuts():
-    # Back, Search and the views by key; not while typing, or in another window
+    # Undo, Search and the views by key; not while typing, or in another window
     did, held = [], 'Command' if config.MAC else 'Control'
-    ui.back = lambda: did.append('back')
+    ui.undo = lambda: did.append('undo')
     ui.add_shortcuts()
     ui.show_view(app.BUILD)
     for widget in (b.tree, b.search_box):
         quiet.press(widget, f'<{held}-Key-z>')
-    assert did == ['back']
+    assert did == ['undo']
     other = device.tk.Toplevel(root)
     quiet.press(other, f'<{held}-Key-z>')
     other.destroy()
@@ -258,14 +258,14 @@ def check_shortcuts():
     assert ui.view == app.LIBRARY and ui.list_shown() is ui.library
     quiet.press(ui.library.tree, f'<{held}-Key-z>')
     quiet.press(ui.library.tree, f'<{held}-Key-1>')
-    assert ui.view == app.BUILD and did == ['back']
+    assert ui.view == app.BUILD and did == ['undo']
     focused = []
     b.search_box.focus_set = lambda: focused.append('search')
     quiet.press(b.tree, f'<{held}-Key-f>')
     b.tree.focus_set = lambda: focused.append('list')
     quiet.press(b.search_box, '<Return>')
     assert focused == ['search', 'list']
-    del b.search_box.focus_set, b.tree.focus_set, ui.back
+    del b.search_box.focus_set, b.tree.focus_set, ui.undo
     ui.add_shortcuts()
 
 

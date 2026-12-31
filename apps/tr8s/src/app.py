@@ -29,6 +29,7 @@ from actions.phone import Phone
 from actions.sending import Sending
 from actions.shortcuts import Shortcuts
 from actions.trying import Trying
+from actions.undoing import Undoing
 from kits import keep
 from kits import library as lib
 from kits.sent import Sent
@@ -48,7 +49,7 @@ VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
 
 
 class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKit, Auditioning, SongChecking, Listening,
-          Flashing, Shortcuts, LibraryFolder, Phone):
+          Flashing, Shortcuts, LibraryFolder, Phone, Undoing):
     def __init__(self, root):
         cfg = self.load_settings()
         if cfg.get('library'):
@@ -64,7 +65,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
             self.sent.moved(old, new)
         self.groove, self.pattern, self.bpm = groove.Player(preview.out), 0, groove.PATTERNS[0].bpm
         preview.out.name, preview.out.missing = cfg.get('output'), False
-        self.history, self.kit_name = [], None  # pads before each kit folder, Shuffle…; the name a kit folder gave
+        self.history, self.kit_name = [], None  # undoing.Step for each thing done; the name a kit folder gave
         self.kit = None  # the files of the kit folder on the pads
         self.loaded = None  # that folder, if it is one of the list, and what Shuffle left there (shuffled.Loaded)
         self.unsaved = set()  # folders that could not take a shuffle: said once
@@ -75,6 +76,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
         self.lag = cfg.get('lag', 0)  # ms that the TR-8S plays after this computer, when both do
         self.cols, self.pads, self.sel = 0, [], 0
+        self.several = False  # are several kits selected in Build? Then its pads and samples are covered
         self.touch = 0  # trackpad pixels not yet scrolled
         self.start_phone()
         self.set_up_window(cfg.get('geometry', '1560x900'))
@@ -215,7 +217,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
     def drop_files(self, e):
         """Files dropped beside the pads and lists: samples for the pads, or backups for the library."""
         if self.view == BUILD:
-            return self.drop(e, None)
+            return e.action if self.several else self.drop(e, None)
         self.library.add_backups([p for p in self.root.tk.splitlist(e.data) if p.lower().endswith('.bin')])
         return e.action
 
@@ -224,7 +226,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
             return
         if e.char == ' ':
             self.play_pattern(self.pattern)
-        elif e.char in KEYS:
+        elif e.char in KEYS and not self.several:
             self.play(KEYS.index(e.char))
 
     # ---- settings ----

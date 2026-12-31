@@ -41,8 +41,9 @@ def _content(folder):
 
 
 def check(folder):
-    """OSError or ValueError: the folder's file cannot be read, so it must not be written either."""
-    _content(folder)
+    """OSError or ValueError: the file for this kit cannot be read, so it must not be written either."""
+    packed = _in_pack(folder)
+    _content(packed[0] if packed else folder)
 
 
 def _in_pack(path):

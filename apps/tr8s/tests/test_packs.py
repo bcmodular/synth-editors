@@ -96,7 +96,7 @@ def check_marks():
     file = os.path.join(folder, kit_marks.FILE)
     kits = {k.name: k.path for k in b.lib.kits}
     b.tree.selection_set(b.KIT + kits['First'], b.KIT + kits['Second/2'])
-    b.toggle_tag('Clean')
+    b.tag('Clean')
     b.tree.selection_set(b.KIT + kits['Second/2'])
     b.toggle_favourite()
     with open(file) as f:
@@ -108,7 +108,10 @@ def check_marks():
     assert kit_marks.read(kits['First']).tags == ('Clean',) and kit_marks.read(folder).tags == ('Own',)
     kit_marks.write(folder, kit_marks.Marks())
     b.toggle_favourite()
-    b.toggle_tag('Clean')
+    b.untag('Clean')
+    ui.undo()
+    assert kit_marks.read(kits['Second/2']).tags == ('Clean',)
+    b.untag('Clean')
     b.toggle_hidden()
     assert labels()[:2] == ['First  ·  Clean', 'Sampled  (1)']
     for name in ('Second/2', 'First'):
@@ -127,9 +130,9 @@ def check_pads():
     assert ui.slots[4].name == 'Sound 0 4'
     assert ui.on_pads().body() == bodies[0]
     click('Second/2')
-    ui.back()
+    ui.undo()
     assert ui.on_pads().body() == bodies[0] and ui.name.get() == 'First'
-    ui.back()
+    ui.undo()
     assert ui.meta is mine and all(s.empty() for s in ui.slots) and text() == ''
     click('Sampled')
     assert ui.audition is None and not ui.groove.playing  # nothing plays: a click only puts it on the pads
@@ -146,7 +149,7 @@ def check_pads():
 def check_adding():
     # to the library: with its settings, and the tags it has in the list. It opens in Build again
     click('First')
-    b.toggle_tag('Clean')
+    b.tag('Clean')
     fields.clear()
     assert ui.add_to_library()
     project = os.path.join(config.KITS_DIR, 'First.tr8proj')
@@ -177,7 +180,7 @@ def check_audition(dev):
     assert (ui, 4) in ui.flashes
     ui.clear(3)  # an empty pad plays the sound that the TR-8S starts with
     assert t8k.kit_tones(dev.kits[127])[3] == t8k.DEFAULT_ROM[3][0]
-    ui.back()
+    ui.undo()
     assert dev.kits[127] == bodies[1]
     return before
 

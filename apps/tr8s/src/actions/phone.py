@@ -13,6 +13,7 @@ class Phone:
     def start_phone(self):
         """Only once a phone is paired: until then this app opens nothing to the network."""
         self.phone, self.pairing = PhoneServer(), None
+        self.phone_shown = False  # does the button say that a phone is there?
         if self.phone.key:
             self.phone.start()
 
@@ -21,6 +22,10 @@ class Phone:
             self.browser.marked_on_phone(self.phone.marked.get())
         if self.pairing and not self.phone.offered:
             self.pairing.destroy()  # the phone has used the code
+        if self.phone.is_here() != self.phone_shown:
+            self.phone_shown = not self.phone_shown
+            self.bar.say('phone', 'iPhone connected' if self.phone_shown else 'iPhone…')
+            self.bar.light('phone', self.phone_shown)
         self.root.after(LOOK, self.follow_phone)
 
     def phone_window(self):

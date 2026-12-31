@@ -259,10 +259,11 @@ class Pads:
     def toggle(self, i, key):
         s = self.slots[i]
         if s.audio is not None:
+            self.remember('change a pad')
             setattr(s, key, not getattr(s, key))
             self.refresh()
 
     def clear(self, i):
-        self.remember()
+        self.remember('empty a pad')
         self.slots[i].clear()
         self.refresh()

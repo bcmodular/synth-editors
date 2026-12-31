@@ -192,8 +192,8 @@ def check_both_build(kits, notes, dev):
     ui.refresh()
     assert not [x for x in dev.log[n:] if x[0] == 'put'] and ui.along and notes.mute == ['BD', 'SD']
     assert ui.sounds['BD'][0] is ui.slots[0].audio
-    ui.history.append(was)
-    ui.back()
+    ui.remember('x', was)
+    ui.undo()
     assert here() == (True, True) and all(s.empty() for s in ui.slots)  # nothing on the pads: it plays on
     ui.show_view(app.LIBRARY)
     assert ui.along and ui.heard is ui.picked.slots and here() == (True, True)

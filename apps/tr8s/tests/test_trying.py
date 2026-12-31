@@ -1,4 +1,4 @@
-"""Trying kits: a kit folder onto the pads, its list of samples, Back and Shuffle."""
+"""Trying kits: a kit folder onto the pads, its list of samples, Undo and Shuffle."""
 import os
 import time
 import types as types_
@@ -15,7 +15,7 @@ from tr8s import t8k
 
 
 def check_loading():
-    # a kit folder goes onto the pads that suit each sound; Back returns to what was there
+    # a kit folder goes onto the pads that suit each sound; Undo returns to what was there
     for s in ui.slots:
         s.clear()
     ui.name.set('NEW KIT')
@@ -33,9 +33,9 @@ def check_loading():
     assert {t8k.SLOTS[i]: s.name for i, s in enumerate(ui.slots)} == want and ui.name.get() == 'DIRT KIT'
     b.load()  # the second click of a double-click changes nothing
     assert len(ui.history) == 1
-    ui.back()
+    ui.undo()
     assert [s.name for s in ui.slots] == ['', '', 'mine'] + [''] * 8 and ui.name.get() == 'NEW KIT' and not ui.history
-    ui.back()  # nothing left: nothing happens
+    ui.undo()  # nothing left: nothing happens
     # after a refill the kit is still selected: that must not load it again
     root.update()
     b.fill()
@@ -63,7 +63,7 @@ def check_samples_list():
     assert ui.slots[4].name == 'BD B' and tree.set(spare_kick, 'pad') == 'HT' and ui.sel == 5
     check_dragging(rows_, spare_kick)
     for _ in range(3):
-        ui.back()
+        ui.undo()
     assert ui.slots[2].name == 'mine' and not tree.get_children()
 
 
@@ -104,9 +104,9 @@ def check_shuffle():
     ui.shuffle(1)
     assert ui.slots[1].name == 'SD 1'
     while ui.history:
-        ui.back()
+        ui.undo()
     assert ui.slots[2].name == 'mine' and ui.kit is None
-    assert not os.path.exists(os.path.join(os.path.dirname(three[0]), kit_marks.FILE))  # Back takes them out again
+    assert not os.path.exists(os.path.join(os.path.dirname(three[0]), kit_marks.FILE))  # Undo takes them out again
     return three
 
 
@@ -129,8 +129,8 @@ def check_shuffle_keeps():
         ui.slots[i].clear()
         ui.shuffle(i)
     assert [ui.slots[i].name for i in (2, 3, 4)] == ['Tom Lo A', 'Tom Mid A', 'Tom Hi A']
-    ui.back()
-    ui.back()
+    ui.undo()
+    ui.undo()
     assert ui.slots[3].audio is None and ui.slots[2].name == 'Tom Lo A'
 
 

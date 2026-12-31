@@ -36,6 +36,7 @@ class Files:
             self.kit_name = kit.kept.title  # not typed: the next kit folder brings its own name
         self.name.set(kit.name)
         self.history.clear()
+        self.show_undo()
         self.refresh()
         self.dirty = False
         self.show_kept()

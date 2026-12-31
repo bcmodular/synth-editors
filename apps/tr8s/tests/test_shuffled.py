@@ -38,13 +38,13 @@ def check_shuffle_stays():
 
 
 def check_shuffle_undone(kit):
-    # with Back, and with Undo shuffles, which Back undoes too
-    ui.back()
+    # with Undo, and with Reset shuffled pads, which Undo takes back too
+    ui.undo()
     assert on_pads()[0] == mixed[1] and kept()['pads']['BD'] == 'Kicks/BD 2.wav'
     assert b.shuffled([kit, dirt]) == [kit]
     ui.unshuffle([kit])
     assert on_pads()[0] == mixed[0] and kept() == dict(reviewed=True)
-    ui.back()
+    ui.undo()
     assert on_pads()[0] == mixed[1] and kept()['pads']['BD'] == 'Kicks/BD 2.wav'
 
 

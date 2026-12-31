@@ -41,7 +41,7 @@ def _pads(last, phone, here):
 
 
 def take(folder, last, phone):
-    """Put what changed on the phone in a kit folder's file. Returns whether that changed it. OSError or ValueError: it could not."""
+    """Put what changed on the phone, or what Undo puts back, in a kit's file. Returns whether that changed it. OSError or ValueError: it could not."""
     with kit_marks.LOCK:
         kit_marks.check(folder)
         here = read(folder)
@@ -49,7 +49,8 @@ def take(folder, last, phone):
         if both == here:
             return False
         kit_marks.write(folder, both.marks)
-        kit_marks.write_pads(folder, both.pads)
+        if both.pads != here.pads:  # never for a kit in a pack
+            kit_marks.write_pads(folder, both.pads)
         return True
 
 

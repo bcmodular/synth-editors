@@ -10,7 +10,7 @@ separate from his: please don't report its problems to him. It adds:
 
 - running on macOS;
 - looping patterns to hear a kit in context, through a sound output of your choice;
-- kit folders, Shuffle and Back, for trying kits quickly;
+- kit folders, Shuffle and Undo, for trying kits quickly;
 - sorting samples by what their names say, and a saved index for large libraries;
 - a base kit for new kits;
 - a Build view for making kits and a Library view for the finished ones and the TR-8S's kit slots;
@@ -149,7 +149,7 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
 | **Load folder…** | Loads the samples in a folder onto the free pads that suit them: kicks on BD, snares on SD, and so on. |
 | **Save draft…** | Saves the kit to go on with later. The library doesn't list drafts. |
 | **Kit name** | Up to 16 characters, shown on the TR-8S display. |
-| **← Back** | See [Trying kits](#trying-kits-kit-folders-shuffle-back). |
+| **Undo** | See [Trying kits](#trying-kits-kit-folders-shuffle-undo). |
 | **Add to library…** | Puts a finished copy of the kit in the [library](#adding-a-kit-to-the-library). |
 
 ### Kit folders
@@ -160,17 +160,19 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   there. With more sounds than pads, some are left out: they are in the list next to it.
 - **Search** looks at the names of kits, their folders and their tags. All folders are open while you search, and
   afterwards as they were. **Close all folders** closes the ones you opened.
-- **Tags.** Select a kit, or several with ⌘-click or ⇧-click, and press **Tags ▾**, or right-click it. **New tag…** makes one.
+- **Tags** are in the box above the kit's samples. Select a kit, or several with ⌘-click or ⇧-click: **+ Tag** gives them one that other
+  kits have, or a new one, and a click on a tag takes it off. With several kits, a tag says how many of them have it.
   A tag that no kit has is gone. A kit you add to the library takes the tags of its folder along.
+- **With several kits selected**, the samples and pads are covered: they are those of one kit.
 - **★ Favourite**, or the **F** key, marks the selected kits, or unmarks them if they all are.
 - **Hide**, or the **H** key, takes the selected kits off the list, for kits you don't expect to use. The next kit is selected
   then, but not put on the pads. Nothing is deleted. Untick **Hide hidden** to see them
   in grey: select one and press **Unhide**, or **H** again. While they are off the list, Search says how many of them match.
   A kit is a favourite or hidden, not both.
-- **Reviewed**, the **R** key or in the right-click menu, puts a ✓ behind the selected kits: you have listened to them. They stay
+- **✓ Reviewed**, or the **R** key, puts a ✓ behind the selected kits: you have listened to them. They stay
   in this list, but [Kit Audition](../tr8s-ios/README.md), the iPhone app, leaves them out.
 - **iPhone…**, at the top, connects Kit Audition over Wi-Fi. It copies these kits, and marks and shuffles go both ways while this app is
-  open. Kits in packs stay here.
+  open. The button is orange, **iPhone connected**, while Kit Audition is open on the phone. Kits in packs stay here.
 - **The row of filters** has **★** and every tag, with how many kits have them. With several tags on, you see the kits that
   have any of them; with ★ as well, only the favourites among those. **All** turns the filters off.
 - Tags, favourites, shuffles and what is hidden or reviewed are saved in `tr8s-kit.json` in the kit's own folder, so they go along when you copy or move it. It is
@@ -239,7 +241,7 @@ click the lit pattern, or press **Space**, to stop.
   plays a sound of its own for the pads with a sample.
 - The patterns are plain text in `src/sound/groove.py`: add your own there. They are not sent to the TR-8S.
 
-### Trying kits: kit folders, Shuffle, Back
+### Trying kits: kit folders, Shuffle, Undo
 
 Start a pattern, then:
 
@@ -251,10 +253,11 @@ Start a pattern, then:
   either the sound stays and the pad's Shuffle is grey. Without a kit folder, a pad's samples come
   from the folder its own sample is in.
 - **A kit stays as you shuffled it:** the next time it loads that way, also in [Kit Audition](../tr8s-ios/README.md), and shuffles made
-  there load here. For the kit's own pads, use **Undo shuffles** in the right-click menu of the list. Only
+  there load here. For the kit's own pads, use **Reset shuffled pads** in the right-click menu of the list. Only
   Shuffle is kept, not samples you load or clear yourself, and not for kits of a pack.
-- **← Back** undoes the last kit folder, Shuffle, sample load or ✕, up to 100 steps. Changes made with Edit, Mono, 22.05 kHz
-  or Fit since that step go too.
+- **Undo**, or **⌘Z**, takes back what you did last, up to 100 steps: a kit folder or samples you loaded, Shuffle, ✕, Mono, 22.05 kHz, Fit,
+  and also favourites, tags, and kits you hid or reviewed. Its tip says what is next. Changes made with Edit are not a step of their own:
+  they go with the step before them. A mark that the iPhone made meanwhile stays.
 
 ### Adding a kit to the library
 
@@ -492,7 +495,7 @@ internet.
 | Kit folder: F | Mark the selected kits as favourites, or unmark them if they all are |
 | Kit folder: H | Hide the selected kits, or bring them back if they all are |
 | Kit folder: R | Mark the selected kits as reviewed, or unmark them if they all are |
-| ⌘Z (in Build) | Back: undo the last kit folder, Shuffle, sample load or ✕ |
+| ⌘Z (in Build) | Undo |
 | ⌘F | Search in the list; Enter goes from there to the list |
 | ⌘1 / ⌘2 | Build / Library (on Windows, all of these are with Ctrl) |
 | Sample in this kit: click / double-click / drag | Hear it / load it into the selected pad / load it into that instrument |
@@ -582,7 +585,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 |---|---|
 | `build_view.py`, `library_view.py` | The two views |
 | `tree_list.py`, `browser.py`, `kit_list.py` | What the two lists share; the kit folders in Build; the kits in Library |
-| `kit_samples.py` | The list of samples in a kit |
+| `kit_samples.py`, `tag_box.py` | The list of samples in a kit; the tags above it |
 | `kit_strip.py`, `slot_map.py` | In Library: the picked kit with its outputs; the map of kit slots |
 | `editor.py`, `memory.py`, `rules.py`, `add_window.py` | The windows: the sample editor, the TR-8S memory, the rules, adding a kit to the library |
 | `device.py` | Reading a connected TR-8S and picking one of its kits |
@@ -592,7 +595,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 | `src/actions/` | What the window can do |
 |---|---|
 | `pads.py`, `patterns.py`, `flashing.py` | The pads on screen; playing patterns; the light in a pad's header when it sounds |
-| `trying.py`, `files.py`, `shortcuts.py` | Loading samples, kit folders and Shuffle; opening and saving; the keys |
+| `trying.py`, `undoing.py`, `files.py`, `shortcuts.py` | Loading samples, kit folders and Shuffle; Undo; opening and saving; the keys |
 | `library_folder.py` | Choosing the library's folder, and moving it there |
 | `phone.py` | Connecting the iPhone app, and showing the marks it makes |
 | `sending.py`, `base_kit.py` | Kits to the TR-8S over USB; the kit whose settings new ones start from |

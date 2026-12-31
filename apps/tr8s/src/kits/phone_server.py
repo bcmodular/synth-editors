@@ -16,6 +16,7 @@ import socket
 import socketserver
 import subprocess
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qsl, urlsplit
 
@@ -27,6 +28,7 @@ PORT = 52808  # or another, if something else has it
 LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'  # none that look like another
 CODE = 12  # letters: 60 bits
 ROUNDS = 200_000  # makes each guess at a code slow
+GONE = 40  # s without a word from the phone: the app is not open there any more
 MOST = 20_000_000  # bytes in a request
 
 
@@ -51,6 +53,7 @@ class PhoneServer:
         self.folders = None  # {kit's name on the phone: library.KitFolder}; None: not read yet
         self.key = self.offered = None  # of the paired phone; of the code that is shown now
         self.marked = queue.SimpleQueue()  # lists of kit folders whose marks the phone changed
+        self.seen, self.listed = None, (None, None)  # when the phone last asked; the kits it got the list of, and that list's hash
         self.session, self.used, self.guard = secrets.token_hex(16), set(), threading.Lock()
         self.http = self.advert = None
         self.port = PORT
@@ -100,8 +103,12 @@ class PhoneServer:
         if not self.key:
             self.stop()
 
+    def is_here(self):
+        """Is the app open on the phone? It asks every few seconds then."""
+        return self.seen is not None and time.monotonic() - self.seen < GONE
+
     def forget(self):
-        self.key = None
+        self.key = self.seen = None
         with contextlib.suppress(FileNotFoundError):
             os.remove(config.PHONE)
         self.end_offer()
@@ -121,6 +128,7 @@ class PhoneServer:
             key = next((key for key in (self.key, self.offered) if key and fits(key)), None)
             if key:
                 self.used.add(nonce)
+                self.seen = time.monotonic()
                 if key == self.offered:
                     self._pair()
             return key
@@ -130,12 +138,14 @@ class PhoneServer:
     def answer(self, what, body):
         """(status, content) for a request that is signed."""
         folders, url = self.folders, urlsplit(what)
-        if url.path == '/here':  # is this the right Mac, and does it know this phone?
-            return 200, b''
+        if url.path == '/here':  # is this the right Mac, and does it know this phone? And has the list changed?
+            return 200, _json(dict(list=self.listed[1] if self.listed[0] is folders else None))
         if folders is None:
             return 503, b'the kit folders are still being read'
         if url.path == '/kits':
-            return 200, _json(dict(kits=[phone_list.entry(name, kit) for name, kit in folders.items()]))
+            content = _json(dict(kits=[phone_list.entry(name, kit) for name, kit in folders.items()]))
+            self.listed = folders, hashlib.sha256(content).hexdigest()
+            return 200, content
         if url.path == '/sample':
             return self._sample(folders, dict(parse_qsl(url.query)))
         if url.path == '/marks':

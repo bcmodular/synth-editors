@@ -1,4 +1,5 @@
 """Syncing with the iPhone app: the list of kits, who may ask, and marks made on both sides."""
+import hashlib
 import http.client
 import json
 import os
@@ -62,7 +63,7 @@ def check_pairing():
     assert len(code) == phone_server.CODE
     assert Client('A' * 12).ask('/kits')[0] == 403 and ui.pairing
     client = Client(code)
-    assert client.ask('/here') == (200, b'')
+    assert not phone.is_here() and client.ask('/here')[0] == 200 and phone.is_here()
     ui.follow_phone()
     assert not ui.pairing and phone_server.PhoneServer().key == client.key
     assert os.stat(config.PHONE).st_mode & 0o77 == 0
@@ -82,7 +83,13 @@ def check_only_the_phone(client):
 
 
 def check_list(client):
-    kits = json.loads(client.ask('/kits')[1])['kits']
+    known = lambda: json.loads(client.ask('/here')[1])['list']
+    assert known() is None
+    listed = client.ask('/kits')[1]
+    assert known() == hashlib.sha256(listed).hexdigest()  # the phone gets the list again only when it is another
+    phone.show(b.lib)
+    assert known() is None
+    kits = json.loads(listed)['kits']
     assert [k['folder'] for k in kits] == [DIRT, HARD]
     assert kits[0]['pads'] == dict(BD='BD A.wav', SD='SD A.wav', LT='Tom Lo A.wav', MT='Tom Mid A.wav', HT='Tom Hi A.wav', RS='Rim A.wav',
                                    HC='Clap A.wav', CH='CH A.wav', OH='OH A.wav', CC='Crash A.wav', RC='Ride A.wav')

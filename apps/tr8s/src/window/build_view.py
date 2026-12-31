@@ -11,6 +11,7 @@ from window.add_window import add_kit
 from window.browser import Browser
 from window.kit_samples import KitSamples
 from window.look import ACCENT, BG, DIM, F, LINE, PANEL, TEXT, WARN, px
+from window.tag_box import Cover
 from window.tips import Tip, mark
 from window.widgets import ButtonBar, wrap
 
@@ -24,7 +25,6 @@ BAR_TIPS = {
     'Open…': 'A draft, a kit of the library, or a .t8k file.',
     'Load folder…': 'Put the samples of a folder on the pads, by type.',
     'Save draft…': 'Save the kit to go on with later. It is not in the library.',
-    '← Back': 'Undo the last kit, Shuffle or load.',
     'add': 'Put the finished kit in the Library view, from where it goes to the TR-8S.'}
 
 
@@ -33,9 +33,9 @@ class BuildView:
         self.add_build_bar(parent)
         panes = tk.PanedWindow(parent, orient='horizontal', bg=LINE, sashwidth=5, bd=0)
         panes.pack(fill='both', expand=True, padx=(10, 0))
-        self.browser = Browser(panes, self, roots, hide_hidden)
         kit = ttk.Frame(panes)
-        self.samples_list = KitSamples(panes, self)
+        self.samples_list, self.pads_cover = KitSamples(panes, self), None
+        self.browser = Browser(panes, self, roots, hide_hidden)
         panes.add(self.browser, minsize=240, width=320)
         panes.add(self.samples_list, minsize=150, width=px(290))
         panes.add(kit, minsize=360)
@@ -49,6 +49,18 @@ class BuildView:
         self.build_said = wrap(tk.Label(head, bg=BG, fg=ACCENT, font=F['small'], anchor='w', justify='left'))
         self.build_said.pack(side='left', fill='x', expand=True, padx=px(8))
         self.add_pads(kit)
+        self.pads_cover = Cover(kit)
+        self.show_undo()
+
+    def kits_selected(self, kits):
+        """The kits selected in the list are others, or marked in another way. The pads and samples are those of one kit."""
+        self.samples_list.tags.show(kits)
+        if self.pads_cover:
+            self.several = len(kits) > 1
+            self.samples_list.cover.show(self.several)
+            self.pads_cover.show(self.several, f'{len(kits)} kits are selected.\nSelect one to see its pads.')
+            for key in ('add', 'Load folder…', 'Save draft…'):
+                self.build_bar.enable(key, not self.several)
 
     def add_build_bar(self, parent):
         bar = self.build_bar = ButtonBar(parent, BG)
@@ -58,7 +70,7 @@ class BuildView:
             bar.add(text, act)
         bar.add('Kit name', gap=px(14))
         bar.add(widget=ttk.Entry(bar, font=F['base'], textvariable=self.name, width=18))
-        bar.add('← Back', self.back, gap=px(14))
+        bar.add('Undo', self.undo, key='undo', gap=px(14))
         bar.add('Add to library…', self.add_to_library, key='add', gap=px(14))
         bar.add('', key='kept', fg=DIM)
         bar.explain(**BAR_TIPS)
@@ -107,7 +119,7 @@ class BuildView:
         kit, was = self.on_pads(), self.state()
         if not add_kit(self, kit):
             return False
-        self.remember(was)
+        self.remember('the kit\'s name and place', was)
         self.kept, self.kit_name = kit.kept, kit.name  # not typed: the next kit folder brings its own name
         self.name.set(kit.name)
         self.refresh()

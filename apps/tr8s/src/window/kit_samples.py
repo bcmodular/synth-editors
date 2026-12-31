@@ -11,6 +11,7 @@ from kits import sounds
 from sound import preview
 from tr8s import t8k
 from window.look import BG, DIM, F, USED, px
+from window.tag_box import Cover, TagBox
 from window.tips import mark
 from window.widgets import cut_middle, dragged
 
@@ -24,6 +25,8 @@ class KitSamples(tk.Frame):
     def __init__(self, parent, app):
         super().__init__(parent, bg=BG)
         self.app, self.press_at, self.shown = app, None, ()  # shown: the selection last played
+        self.tags = TagBox(self, app)
+        self.tags.pack(fill='x', pady=(0, px(12)))
         head = tk.Frame(self, bg=BG)
         head.pack(fill='x', pady=(0, 6))
         tk.Label(head, text='SAMPLES IN THIS KIT', bg=BG, fg=DIM, font=F['small_bold']).pack(side='left')
@@ -39,6 +42,7 @@ class KitSamples(tk.Frame):
         tree.config(yscrollcommand=bar.set)
         bar.pack(side='right', fill='y')
         tree.pack(fill='both', expand=True)
+        self.cover = Cover(box)
         tree.bind('<Configure>', lambda e: self.after_idle(self.fit_names))
         tree.bind('<<TreeviewSelect>>', lambda e: self.play_selected())
         tree.bind('<Double-1>', lambda e: self.load())

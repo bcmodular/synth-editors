@@ -17,7 +17,7 @@ class Shortcuts:
     def add_shortcuts(self):
         command = 'Command' if MAC else 'Control'
         for key, act in {
-            'z': self.back_key,
+            'z': self.undo_key,
             'f': lambda e: self.list_shown().search_box.focus_set(),
             '1': lambda e: self.show_view(BUILD),
             '2': lambda e: self.show_view(LIBRARY),
@@ -32,6 +32,6 @@ class Shortcuts:
     def list_shown(self):
         return self.library if self.view == LIBRARY else self.browser
 
-    def back_key(self, e):
+    def undo_key(self, e):
         if self.view == BUILD and not isinstance(e.widget, ttk.Entry):  # not for a name that is being typed
-            self.back()
+            self.undo()

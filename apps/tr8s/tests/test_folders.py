@@ -15,6 +15,7 @@ from window import browser, quiet, widgets
 
 top, kits_in = f'd:{drums}|', f'd:{drums}|{os.path.join("Box From Mars", "WAV", "Kits")}'
 chips = lambda: [it['text'] for it in b.chips.items]
+tag_box = lambda: [it['text'] for it in ui.samples_list.tags.bar.items]
 marks_file = lambda kit: os.path.join(kit.path, kit_marks.FILE)
 select = lambda *kits: (b.tree.selection_set([b.KIT + k.path for k in kits]), b.show_marks())
 
@@ -88,11 +89,13 @@ def check_curated():
 def check_tags():
     # tags and favourites: in a file in the kit folder, so another computer has them too
     select()
-    assert b.bar.dead == {'favourite', 'hide', 'tags'}
+    assert b.bar.dead == {'favourite', 'reviewed', 'hide'}
     assert chips() == ['All 2', '★ 0'] and b.hide_box.cget('text') == 'Hide hidden (0)'  # no tags but the user's own
     select(dirt, hard_kit)
-    b.toggle_tag('Clean')
+    b.tag('Clean')
+    assert tag_box() == ['Clean  ×', '+ Tag'] and ui.several
     select(dirt)
+    assert not ui.several
     b.toggle_favourite()
     assert b.bar.lit == {'favourite'} and not b.bar.dead
     assert json.load(open(marks_file(dirt))) == dict(tags=['Clean'], favourite=True)
@@ -106,6 +109,25 @@ def check_tags():
     assert chips() == ['All 2', '★ 1', 'Clean 2', 'Lo Fi 1']
     b.rescan()  # read back from the folders
     assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True, False, False) and b.lib.kits[1].marks == (('Clean',), False, False, False)
+
+
+def check_undo_marks():
+    # only what was done goes back: the phone tagged one of the kits meanwhile
+    before = kit_marks.read(dirt.path), kit_marks.read(hard_kit.path)
+    select(dirt, hard_kit)
+    assert tag_box() == ['Clean  ×', 'Lo Fi (1 of 2)  ×', '+ Tag']
+    b.untag('Clean')
+    b.toggle_hidden()
+    assert shown() == []
+    kit_marks.write(hard_kit.path, kit_marks.read(hard_kit.path)._replace(tags=('Phone',)))
+    ui.undo()
+    assert shown() == ['Dirt Kit', 'Hard Kit'] and len(b.selected()) == 2
+    ui.undo()
+    assert kit_marks.read(dirt.path) == before[0]._replace(tags=('Lo Fi', 'Clean'))
+    assert kit_marks.read(hard_kit.path) == before[1]._replace(tags=('Phone', 'Clean'))
+    kit_marks.write(dirt.path, before[0])
+    kit_marks.write(hard_kit.path, before[1])
+    b.rescan()
 
 
 def check_tag_filter():
@@ -122,7 +144,7 @@ def check_tag_filter():
     assert shown() == ['Dirt Kit', 'Hard Kit']
     b.pick('Clean')
     select(dirt)
-    b.toggle_tag('Lo Fi')  # the last kit with it: it leaves the list, and the tag is gone
+    b.untag('Lo Fi')  # the last kit with it: it leaves the list, and the tag is gone
     assert shown() == [] and not b.tags
     b.pick(None)
     assert shown() == ['Dirt Kit', 'Hard Kit'] and b.chips.lit == {'None'}
@@ -133,10 +155,10 @@ def check_other_marks():
         json.dump(dict(tags=['Clean', 3], note='mine'), f)
     b.rescan()
     select(hard_kit)
-    b.toggle_tag('Clean')
+    b.untag('Clean')
     assert json.load(open(marks_file(hard_kit))) == dict(note='mine')  # what else is in it stays
     select(dirt)
-    b.toggle_tag('Clean')
+    b.untag('Clean')
     b.toggle_favourite()
     assert not os.path.exists(marks_file(dirt))
     with open(marks_file(hard_kit), 'w') as f:
@@ -257,7 +279,7 @@ def check_starring():
     b.toggle_favourite()
     b.pick(None)
     b.hide_box.invoke()
-    assert shown() == ['Dirt Kit', 'Hard Kit'] and b.bar.items[1]['text'] == 'Hide'
+    assert shown() == ['Dirt Kit', 'Hard Kit'] and b.bar.items[2]['text'] == 'Hide'
     select()
 
 
@@ -333,6 +355,7 @@ check_audio_files()
 check_search()
 check_curated()
 check_tags()
+check_undo_marks()
 check_tag_filter()
 check_other_marks()
 check_reviewed()

@@ -48,7 +48,7 @@ def fill():
     put(old, 'my notes.txt')
     ui.sent.slots = {5: dict(path=kit, mark='m', name='AB ONE', tones=[1])}
     ui.uploads.files = {ui.uploads.key(ui.slots[0].src): [dict(id=624)], '/elsewhere/a.wav': [dict(id=625)]}
-    ui.history.append(([dict(s.__dict__) for s in ui.slots], 'x', None, ui.kit, None))
+    ui.remember('x')
     return old, kit
 
 
@@ -114,7 +114,7 @@ def check_move(old, kit):
 def check_records(new, now):
     assert ui.sent.slots[5]['path'] == now and json.load(open(config.SENT))['5']['path'] == now
     assert ui.uploads.key(ui.slots[0].src) in ui.uploads.files and '/elsewhere/a.wav' in ui.uploads.files
-    for src in [s.src for s in ui.slots] + [p['src'] for p in ui.history[-1][0]] + ui.kit:
+    for src in [s.src for s in ui.slots] + [p['src'] for p in ui.history[-1].pads[0]] + ui.kit:
         assert src.startswith(new) and os.path.exists(src)
     # a kit saved before the move finds its samples; the next start uses the folder
     assert all(s.src.startswith(new) and os.path.exists(s.src) for s in pad_kit.load(now).slots)

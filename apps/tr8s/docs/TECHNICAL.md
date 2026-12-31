@@ -199,7 +199,7 @@ They take about 15 seconds. On a Mac the windows stay hidden and never take the 
 - `.t8k` round-trips;
 - the block maths, Fit and de-click;
 - the fades;
-- the kit folders and what counts as a kit, tags, favourites and hidden kits, and type detection;
+- the kit folders and what counts as a kit, tags, favourites, hidden and reviewed kits, and type detection;
 - packs: reading and refusing damaged ones, their kits in the list, on the pads and in the library, and auditioning them from
   Build;
 - the sound output: kept open from kit to kit, opened again when it was unplugged, and one that never answers again;

@@ -105,7 +105,7 @@ def check_tags():
     b.new_tag()
     assert chips() == ['All 2', '★ 1', 'Clean 2', 'Lo Fi 1']
     b.rescan()  # read back from the folders
-    assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True, False) and b.lib.kits[1].marks == (('Clean',), False, False)
+    assert b.lib.kits[0].marks == (('Clean', 'Lo Fi'), True, False, False) and b.lib.kits[1].marks == (('Clean',), False, False, False)
 
 
 def check_tag_filter():
@@ -147,6 +147,25 @@ def check_other_marks():
     b.toggle_favourite()  # never written over
     assert 'Hard Kit' in errors[-1] and open(marks_file(hard_kit)).read() == 'not json' and not b.lib.kits[1].marks.favourite
     os.remove(marks_file(hard_kit))
+    select()
+
+
+def check_reviewed():
+    # R: a mark for the iPhone app, which leaves the kit out; here it stays in the list, whatever else it is
+    select(dirt)
+    b.toggle_favourite()
+    quiet.press(b.tree, '<Key-r>')
+    assert json.load(open(marks_file(dirt))) == dict(favourite=True, reviewed=True) and shown() == ['Dirt Kit', 'Hard Kit']
+    assert b.tree.item(b.KIT + dirt.path, 'text') == f'★ Dirt Kit  ({len(KIT)})  ✓'
+    b.rescan()
+    assert b.lib.kits[0].marks.reviewed and not b.lib.kits[1].marks.reviewed
+    select(dirt, hard_kit)  # one of them is: both
+    b.toggle_reviewed()
+    assert all(k.marks.reviewed for k in b.lib.kits)
+    b.toggle_reviewed()
+    select(dirt)
+    b.toggle_favourite()
+    assert not os.path.exists(marks_file(dirt)) and not os.path.exists(marks_file(hard_kit))
     select()
 
 
@@ -316,6 +335,7 @@ check_curated()
 check_tags()
 check_tag_filter()
 check_other_marks()
+check_reviewed()
 check_hiding()
 n = check_index()
 check_missing_drive(n)

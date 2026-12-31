@@ -1,4 +1,4 @@
-"""The tags of a kit folder, and whether it is a favourite or hidden: in a small file inside the folder, so they go where it goes.
+"""The tags of a kit folder, and whether it is a favourite, hidden or reviewed: in a small file inside the folder, so they go where it goes.
 Those of the kits in a pack (.t8p) are in such a file beside the pack."""
 import json
 import os
@@ -14,6 +14,7 @@ class Marks(NamedTuple):
     tags: tuple = ()
     favourite: bool = False
     hidden: bool = False  # left out of the list, or grey; never a favourite too
+    reviewed: bool = False  # listened to; the iPhone app (apps/tr8s-ios) leaves it out then, this one only shows it
 
     def starred(self, on):
         return self._replace(favourite=on, hidden=self.hidden and not on)
@@ -61,7 +62,7 @@ def read(path):
 def _marks(content):
     tags = content.get('tags')
     tags = [t for t in tags if isinstance(t, str) and t.strip()] if isinstance(tags, list) else []
-    marks = Marks(tuple(dict.fromkeys(tags)), hidden=content.get('hidden') is True)
+    marks = Marks(tuple(dict.fromkeys(tags)), hidden=content.get('hidden') is True, reviewed=content.get('reviewed') is True)
     return marks.starred(True) if content.get('favourite') is True else marks
 
 
@@ -86,7 +87,7 @@ def _marked(content, marks):
     content = {k: v for k, v in content.items() if k not in Marks._fields}
     if marks.tags:
         content['tags'] = list(marks.tags)
-    return {**content, **{k: True for k in ('favourite', 'hidden') if getattr(marks, k)}}
+    return {**content, **{k: True for k in ('favourite', 'hidden', 'reviewed') if getattr(marks, k)}}
 
 
 def _save(folder, content):

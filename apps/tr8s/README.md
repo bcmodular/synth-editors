@@ -167,9 +167,11 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   then, but not put on the pads. Nothing is deleted. Untick **Hide hidden** to see them
   in grey: select one and press **Unhide**, or **H** again. While they are off the list, Search says how many of them match.
   A kit is a favourite or hidden, not both.
+- **Reviewed**, the **R** key or in the right-click menu, puts a ✓ behind the selected kits: you have listened to them. They stay
+  in this list, but [Kit Audition](../tr8s-ios/README.md), the iPhone app, leaves them out.
 - **The row of filters** has **★** and every tag, with how many kits have them. With several tags on, you see the kits that
   have any of them; with ★ as well, only the favourites among those. **All** turns the filters off.
-- Tags, favourites and what is hidden are saved in `tr8s-kit.json` in the kit's own folder, so they go along when you copy or move it. It is
+- Tags, favourites and what is hidden or reviewed are saved in `tr8s-kit.json` in the kit's own folder, so they go along when you copy or move it. It is
   the only file the app writes there.
 - **What counts as a kit:** a folder with 5 to 40 single hits that is called a kit, or has a kick, a snare or clap, and a
   hat. Kits repeated for several samplers are listed once. If at least three quarters of the folders with samples in a
@@ -463,7 +465,7 @@ during an upload, delete or optimize.
 | `*.t8k` | A TR-8S kit file, the same format the TR-8S exports. |
 | `*.t8p` | A pack of patterns and their kits, from Roland or exported from a TR-8S. |
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, kit folders), the last TR-8S read, which kits were sent to which slot, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
-| `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite or hidden. Beside packs: the same for the kits in them. |
+| `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite, hidden or reviewed. Beside packs: the same for the kits in them. |
 | `Documents\TR-8S Kit Loader\` | The kits in the library. **Library folder…** moves this folder and the ones below. Older versions also wrote kit files in `For SD card`, which the app doesn't use any more. Older versions sorted them into groups; the app moves those kits here when it starts. |
 | `Documents\TR-8S Kit Loader\Drafts\` | Drafts. |
 | `Documents\TR-8S Kit Loader\Songs\` | Copies of the song kits on the TR-8S (`.tr8song`): one file for each version of a kit, with its samples. |
@@ -483,6 +485,7 @@ Nothing is sent anywhere except to your TR-8S over USB. The app never connects t
 | Kit folder: click / ⌘-click, ⇧-click / right-click | Put it on the pads / select several / tags, favourite and hide |
 | Kit folder: F | Mark the selected kits as favourites, or unmark them if they all are |
 | Kit folder: H | Hide the selected kits, or bring them back if they all are |
+| Kit folder: R | Mark the selected kits as reviewed, or unmark them if they all are |
 | ⌘Z (in Build) | Back: undo the last kit folder, Shuffle, sample load or ✕ |
 | ⌘F | Search in the list; Enter goes from there to the list |
 | ⌘1 / ⌘2 | Build / Library (on Windows, all of these are with Ctrl) |

@@ -22,6 +22,7 @@ from window.tips import Tip
 from window.widgets import ask_text, button, ButtonBar
 
 STAR = '★'
+REVIEWED = '✓'
 ALSO = 'd:also'  # the row that says how many hidden kits match the search
 
 
@@ -31,8 +32,8 @@ class Browser(TreeList):
     TITLE = 'KIT FOLDERS'
     HELP = f"""Click: put the kit on the pads and hear it
 {'⌘' if MAC else 'Ctrl'}-click or ⇧-click: select more than one
-F: favourite · H: hide
-Right-click: favourite, hide and tags
+F: favourite · H: hide · R: reviewed (✓)
+Right-click: the same, and tags
 Drop folders here to add them
 Packs from Roland (.t8p) in a folder show their kits"""
     KIT = 'kit:'  # tree id prefix of a kit: its path
@@ -65,7 +66,7 @@ Packs from Roland (.t8p) in a folder show their kits"""
         self.tree.tag_configure('hidden', foreground=DIM)
         self.tree.bind('<Double-1>', lambda e: self.load())
         self.tree.bind('<Return>', lambda e: self.load())
-        for keys, act in (('hH', self.toggle_hidden), ('fF', self.toggle_favourite)):
+        for keys, act in (('hH', self.toggle_hidden), ('fF', self.toggle_favourite), ('rR', self.toggle_reviewed)):
             for key in keys:
                 self.tree.bind(f'<Key-{key}>', plain(act))
         for right in ('<Button-2>', '<Button-3>'):  # which one a right-click is depends on the system and its Tk
@@ -224,7 +225,8 @@ Packs from Roland (.t8p) in a folder show their kits"""
         tags = f'  ·  {", ".join(kit.marks.tags)}' if kit.marks.tags else ''
         star = f'{STAR} ' if kit.marks.favourite else ''
         count = f'  ({kit.samples})' if kit.samples else ''  # a kit of a pack can have built-in sounds only
-        return dict(text=f'{star}{kit.name}{count}{tags}', tags=('hidden',) if kit.marks.hidden else ())
+        reviewed = f'  {REVIEWED}' if kit.marks.reviewed else ''
+        return dict(text=f'{star}{kit.name}{count}{reviewed}{tags}', tags=('hidden',) if kit.marks.hidden else ())
 
     def folder(self, root, rel, open_all):
         iid = f'd:{root}|{rel}'
@@ -272,6 +274,14 @@ Packs from Roland (.t8p) in a folder show their kits"""
     def toggle_favourite(self):
         on = not all(k.marks.favourite for k in self.selected())
         self.mark(lambda m: m.starred(on))
+
+    def all_reviewed(self):
+        return all(k.marks.reviewed for k in self.selected())
+
+    def toggle_reviewed(self):
+        """Listened to: a ✓ here, and off the list in the iPhone app."""
+        on = not self.all_reviewed()
+        self.mark(lambda m: m._replace(reviewed=on))
 
     def all_hidden(self):
         kits = self.selected()
@@ -355,13 +365,14 @@ Packs from Roland (.t8p) in a folder show their kits"""
             return
         menu, self.ticks = tk.Menu(self, tearoff=0, font=F['base']), []
         rows = [(f'{STAR} Favourite', all(k.marks.favourite for k in kits), self.toggle_favourite),
-                ('Hidden', self.all_hidden(), self.toggle_hidden)]
+                ('Hidden', self.all_hidden(), self.toggle_hidden),
+                (f'{REVIEWED} Reviewed', self.all_reviewed(), self.toggle_reviewed)]
         rows += [(t, all(t in k.marks.tags for k in kits), lambda t=t: self.toggle_tag(t)) for t in self.all_tags()]
         for text, on, act in rows:
             self.ticks.append(tk.BooleanVar(value=on))  # kept: a menu does not keep its variables
             menu.add_checkbutton(label=text, variable=self.ticks[-1], command=act)
-        menu.insert_separator(2)
-        if len(rows) > 2:
+        menu.insert_separator(3)
+        if len(rows) > 3:
             menu.add_separator()
         menu.add_command(label='New tag…', command=self.new_tag)
         menu.tk_popup(self.winfo_pointerx(), self.winfo_pointery())

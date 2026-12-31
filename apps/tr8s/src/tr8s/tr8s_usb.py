@@ -460,10 +460,13 @@ class TR8S:
         n, ch = x.shape
         want = x.T.astype('<i2').tobytes()
         alike = (t for t in tones if (t['size'], t['channels']) == (n * 2, ch))
-        return next((t['id'] for t in alike if self._rate(t) == rate and self._audio(t, len(want)) == want), None)
+        return next((t['id'] for t in alike if self._place_and_rate(t) == (t['address'], rate)
+                     and self._audio(t, len(want)) == want), None)
 
-    def _rate(self, tone):
-        return int.from_bytes(self.get_data('pcmTone', tone['id'])[24:28], 'little')
+    def _place_and_rate(self, tone):
+        """Where it is now: the list may be from an earlier read."""
+        pcmt = self.get_data('pcmTone', tone['id'])
+        return int.from_bytes(pcmt[:4], 'little'), int.from_bytes(pcmt[24:28], 'little')
 
     def _audio(self, tone, size):
         return self.get_data('sample', tone['address'], size)

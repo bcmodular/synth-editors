@@ -131,7 +131,7 @@ def check_song_heard(kits, dev):
     song = backup.Kit('', 25, 'Song', tones, [f'S {i}' for i in range(11)], t8k.with_instruments(kits[3].body, kits[3].body, []))
     shelf = ui.library.shelf
     copy = shelf.add(song, {t: (entry, entry) for t in tones[:2]}, {t: np.full((900, 1), 9000, 'int16') for t in tones[:2]})
-    shelf.songs[copy.kit.path] = copy = copy._replace(samples={t: dict(rate=44100) for t in tones[:2]})
+    shelf.songs[copy.kit.path] = copy = copy._replace(samples={t: dict(rate=44100, entry='') for t in tones[:2]})
     puts = lambda: [x for x in dev.log if x[0] == 'put']
     load, songs.load = songs.load, lambda kit: ('Song', [(f'S {i}', np.full((900, 1), 9000, 'int16'), 44100) if t >= 624 else
                                                          (f'S {i}', t, None) for i, t in enumerate(tones)], backup.settings(kit))

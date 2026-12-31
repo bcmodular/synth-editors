@@ -19,6 +19,8 @@ class Listening:
     heard = None  # the pads (Slot) of the kit that is heard; None: those in Build
     here = False  # while the TR-8S is borrowed: is only this computer heard?
     along = False  # while the TR-8S is heard: does this computer play the kit's samples along with it?
+    whole = None  # the pads (Slot) of the kit whose samples the TR-8S plays as well, from its own memory
+    pad_samples = None  # the samples on the TR-8S that the pads in Build were at the last look
     looked = ()  # what was on the pads at the last look: their audio and sounds, and the kit's settings
     live = None  # live.Live, while MIDI notes play the kit
     midi_in = None  # the MIDI input picked last
@@ -61,8 +63,8 @@ class Listening:
         self.light_pattern()
 
     def needs_tr8s(self, kit):
-        """Are there sounds of this kit on the TR-8S? Built-in ones, or all of it when it was sent."""
-        return any(s.audio is None and s.rom is not None for s in kit.slots) or self.sent_slot(kit) is not None
+        """Are there sounds of this kit on the TR-8S? Built-in ones, or all of it."""
+        return kit.built_in() or self.sent_slot(kit) is not None or self.stored.tones(kit.sampled()) is not None
 
     def song(self, kit):
         """The copy of a song kit (songs.Song) that this is, if the TR-8S has it in its own slot, just like this; or None."""
@@ -129,7 +131,7 @@ class Listening:
 
     def set_along(self, kit):
         """The TR-8S plays this kit now: play its samples here with it, if they are not there."""
-        self.along = kit.mixed() and self.sent_slot(kit) is None
+        self.along = kit.mixed() and self.whole is not kit.slots and self.sent_slot(kit) is None
 
     def listen_there(self):
         """Hear the TR-8S from now on. Returns whether a pattern was playing here."""
@@ -153,8 +155,10 @@ class Listening:
 
     def pads_changed(self):
         """Another kit or other sounds on the pads in Build are what the user wants to hear now."""
-        now = self.on_pads_now()
-        if len(now) == len(self.looked) and all(a is b for a, b in zip(now, self.looked)):
+        now, was = self.on_pads_now(), self.pad_samples
+        self.pad_samples = self.stored.tones([s for s in self.slots if s.audio is not None])  # other settings make another sample
+        same_sounds = len(now) == len(self.looked) and all(a is b for a, b in zip(now, self.looked))
+        if same_sounds and self.pad_samples == was:
             return
         self.looked = now
         if self.there is self.slots:

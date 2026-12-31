@@ -148,9 +148,12 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
 - **Read TR-8S:** (about 10 seconds) reads the firmware version, free memory, every kit (name, pad tone ids) and every user sample (name,
   size, address).
 - **Send:**
+  0. reads the free memory, the kit slot, and the samples that the kit has only there. Everything is read (as above) only when the
+     free memory or one of those samples is not as at the last read;
   1. copies the kit in the slot as in **Songs** below, unless this computer has it or it is in the scratch slot; if that
      fails, nothing is sent;
-  2. compares each pad's processed audio with the samples already on the TR-8S, so identical audio is re-used;
+  2. looks each pad up in `src/kits/stored.py`, and checks that sample's TONE and PCMT entries (name, size, place). One that is not
+     known there is compared with the audio of the samples on the TR-8S that have its length, so identical audio is re-used;
   3. uploads only the new samples;
   4. writes the kit;
   5. reads it back to verify.
@@ -160,7 +163,10 @@ Without an answer, or with one that makes no sense, the app takes channel 10 and
   Rx Prog Chg off it takes the kit data but keeps playing the kit it was on. Tried on a
   TR-8S: a kit that was not written is heard, and stays in the slot when other kits are picked there. Not known yet:
   whether switching the TR-8S off and on brings back the slot's saved kit.
-  A kit with samples goes there with the factory built-in sound on those pads, and gets no notes for them: they play on
+  When all of a kit's samples are on the TR-8S (`stored.py`, checked as in Send), the kit goes there with those. What is known: samples
+  that were sent, those of copied songs, and those of a kit heard in the slot it was sent to. Optimize moves samples: then they
+  are found by their audio at the next send. Tried on simulated hardware only.
+  Any other kit with samples goes there with the factory built-in sound on those pads, and gets no notes for them: they play on
   the computer. The notes follow the computer's sound (`Notes.in_time`): each step is due when that place in the loop is heard, from
   the time the sound output gives for each block (`Player.note_time`). That time is steady to 0.04 ms, while the
   moments the output asks for a block vary by 8 ms. What is left is a fixed difference, set by ear (`lag`).

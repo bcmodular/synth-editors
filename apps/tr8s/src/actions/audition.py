@@ -329,9 +329,18 @@ class Auditioning:
             raise
 
     def audition_kit(self, kit, start):
-        """Hear a kit (PadKit) on the TR-8S; pads with a sample on this computer."""
+        """Hear a kit (PadKit) on the TR-8S; its samples too if they are all there, or else on this computer."""
         try:
-            body = kit.body(device.base_params())
+            there = self.samples_there(kit)
+        except Exception as ex:
+            return self.lost(ex)
+        if not there and not kit.built_in():
+            self.hear_here(kit, start, '')
+            return self.say(f'{kit.name} is heard on this computer: its samples are no longer on the TR-8S as they were. Send '
+                            'it to hear it there.')
+        self.whole = kit.slots if there else None
+        try:
+            body = kit.body(device.base_params(), there)
         except ValueError:  # it was made here, and there is no base kit yet
             return self.hear_here(kit, start, 'Press Read TR-8S in the Library view once, then try again.')
         if self.along and self.audition.has(body):  # only its samples changed
@@ -343,12 +352,26 @@ class Auditioning:
         self.hear_there(kit, f'in kit slot {self.audition.slot + 1}, not saved', start,
                         lambda start: self.audition.hear(kit.name, body, start))
 
+    def samples_there(self, kit):
+        """The numbers of the kit's samples on the TR-8S; None if they are not all there."""
+        if not self.stored.tones(kit.sampled()):
+            return None
+        there = [self.stored.find(self.audition.dev, s) for s in kit.sampled()]
+        return None if None in there else there
+
     def audition_sent(self, kit, slot, start):
         """Hear a kit of the library in the slot it was sent to, or a song in its own."""
         song = self.song(kit)
         how = f'in its own kit slot, {songs.place(slot)}' if song else f'in kit slot {slot + 1}, as you sent it'
-        self.hear_there(kit, how, start,
-                        lambda start: self.audition.hear_slot(kit.name, slot, start, song and song.kit.body))
+
+        def change(start):
+            playing = self.audition.hear_slot(kit.name, slot, start, song and song.kit.body)
+            if not song and not self.stored.tones(kit.sampled()):  # sent before the app kept which samples these are
+                tones = self.audition.dev.read_kit(slot)['tones']
+                if tones == self.sent.slots[slot]['tones']:
+                    self.stored.add_kit(self.audition.dev, tones, kit.slots)
+            return playing
+        self.hear_there(kit, how, start, change)
 
     def hear_there(self, kit, how, start, change):
         """change(start): put the TR-8S on the kit, and say whether the pattern is to play. how: where the kit is then, for

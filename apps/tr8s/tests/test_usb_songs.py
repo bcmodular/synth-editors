@@ -6,8 +6,9 @@ import numpy as np
 from bench import make_backup, tmp  # first: it sets the paths
 from the_app import rows, ui
 import config
+from actions import audition
 from simulated import SimulatedTr8s
-from tr8s import backup, songs
+from tr8s import backup, songs, t8k
 from window import kit_list
 
 SONG = 88
@@ -58,6 +59,21 @@ def check_faults():
     assert 'No song kit has changed' in look()
 
 
+def check_heard():
+    # a song is heard in its slot; with another output in the one for trying kits, with its own samples and unsaved
+    audition.SWITCH = 0.001
+    before = dev.contents()
+    ui.show_view('library')
+    ui.pick_kit(ui.library.shelf.by_slot()[SONG][0].kit)
+    ui.play_pattern(0)
+    assert ui.on_tr8s() and dev.kit_now == SONG and dev.contents() == before
+    ui.set_pad_output(0, 5)
+    assert ui.on_tr8s() and not ui.along and dev.kit_now == 127
+    assert t8k.kit_tones(dev.kits[127]) == t8k.kit_tones(dev.kits[SONG]) and t8k.kit_outputs(dev.kits[127])[0] == 5
+    ui.play_pattern(0)
+    assert dev.contents() == before
+
+
 def check_not_there():
     dev.dead = {'TR-8S CTRL', 'TR-8S'}
     assert 'No answer from a TR-8S' in look()
@@ -73,4 +89,5 @@ ui.library.add_backups([path])  # it names the built-in sounds
 ui.library.pick(kit_list.SONGS)
 check_copies()
 check_faults()
+check_heard()
 check_not_there()

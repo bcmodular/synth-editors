@@ -120,7 +120,8 @@ Without the driver you can still build kits, edit samples and hear them on the c
 4. Drag the kit from the list onto a slot.
 
 It takes about 9 seconds per memory block to upload new samples. Samples that are already on the TR-8S are re-used
-and take no time.
+and take no time: such a kit is sent in a few seconds. The app reads all of the TR-8S (10 seconds) only when its samples have changed
+since the last time.
 
 ## The main window
 
@@ -416,9 +417,10 @@ sound where it is.
 | Kit | Where you hear it |
 |---|---|
 | Built-in sounds only | On the TR-8S, in kit slot 128, the scratch slot. |
-| Your own samples only | On the computer. |
+| Your own samples only, not (all) on the TR-8S | On the computer. |
 | Both | Together: the built-in sounds on the TR-8S, the samples on the computer, in time with each other. |
 | One you have sent, and not changed since | On the TR-8S, all of it, in the slot it is in. |
+| Any other whose samples are all on the TR-8S, also with other outputs or colors | On the TR-8S, in kit slot 128. |
 | A song that is still in its slot | On the TR-8S, all of it, in that slot. The app reads the slot first; if it has another version now, the copy plays as above. |
 
 1. On the TR-8S, set **UTILITY → MIDI → Rx Prog Chg** to **ON**. With it off, the TR-8S keeps playing the kit it is on;
@@ -630,7 +632,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 |---|---|
 | `pad_kit.py`, `slot.py` | A kit as the app works on it, whatever it was read from; one pad and its settings |
 | `library.py`, `sounds.py` | The saved index of the kit folders, and memory accounting; what a sample is, from its name, and which pad it suits |
-| `keep.py`, `relocate.py`, `kit_marks.py`, `shuffled.py`, `sent.py`, `trash.py` | The library's files; copying them to another folder; tags, favourites and hidden kits; what Shuffle left on a kit's pads; which kits were sent where; the Trash |
+| `keep.py`, `relocate.py`, `kit_marks.py`, `shuffled.py`, `sent.py`, `stored.py`, `trash.py` | The library's files; copying them to another folder; tags, favourites and hidden kits; what Shuffle left on a kit's pads; which kits were sent where; which sounds are samples on the TR-8S; the Trash |
 | `phone_server.py`, `phone_list.py`, `merge.py` | The iPhone app: answering it over Wi-Fi; the list of kits; putting together marks made on both sides |
 
 | `src/sound/` | Sound on the computer |

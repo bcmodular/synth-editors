@@ -4,6 +4,7 @@ from tkinter import messagebox
 from config import APP
 from kits import library as lib
 from kits.slot import KIT_MAX, SLOT_MAX
+from kits.stored import entry
 from tr8s import backup, songs, t8k
 from window.device import base_params, on_device, read_device
 from window.memory import details, unused_tones
@@ -78,7 +79,7 @@ class Sending:
     def send_kit(self, kit, slot):
         """Put a kit (PadKit) straight into a kit slot over USB. Samples already on the TR-8S (identical audio) are
         re-used instead of stored again; only new ones are uploaded. Saved on the TR-8S, no WRITE needed."""
-        state = read_device(self, self.root)
+        state = on_device(self, self.root, lambda dev: self.as_it_was(dev, kit, slot), 'Reading the TR-8S')
         if not state or not self.may_send(kit, slot, state):
             return
         built = self.build(kit)
@@ -94,6 +95,7 @@ class Sending:
                 self.progress.show(f'Writing {name} into kit slot {songs.place(slot)}…', 1)
                 params = self.settings_for(kit, dev.get_data('kit', slot), self.is_update(kit, state['kits'][slot]))
                 dev.write_kit(slot, t8k.kit_body(name, ids, kit.meta['colors'], params))
+            return self.now_there(dev, state, slot, sent['tones'])
         if on_device(self, self.root, work, 'Sending the kit') is None:
             read_device(self, self.root)  # show what did reach the TR-8S
             return
@@ -101,6 +103,23 @@ class Sending:
             self.sent.add(kit.source, self.mem.state['kits'][slot])
         self.tr8s_changed()
         self.is_sent(name, slot, sent, sum(1 for p in pads if p[2] is None))
+
+    def as_it_was(self, dev, kit, slot):
+        """What is on the TR-8S, without reading all of it: as at the last read, but for this kit slot. None if its samples
+        changed since then: the free memory, or a sample that the kit has only there."""
+        state = self.mem.state
+        if not state or dev.read_storage() != state['storage']:
+            return None
+        listed = {t['id']: t for t in state['tones']}
+        if any(dev.read_tone(s.rom) != listed.get(s.rom) for s in kit.slots if s.on_tr8s()):
+            return None
+        return self.now_there(dev, state, slot, state['tones'])
+
+    @staticmethod
+    def now_there(dev, state, slot, tones):
+        """The state after a change to this kit slot, and maybe new samples. tones: all there are now."""
+        kits = [dev.read_kit(slot) if k['id'] == slot else k for k in state['kits']]
+        return dict(version=dev.version, storage=dev.read_storage(), kits=kits, tones=sorted(tones, key=lambda t: t['id']))
 
     def may_send(self, kit, slot, state):
         """Can the pads play, and may what is in the slot be replaced?"""
@@ -163,12 +182,16 @@ class Sending:
             return x
         done = lambda pct, text: self.progress.show(f'{t8k.SLOTS[i]}: {text}', (i + pct / 100) / len(t8k.SLOTS))
         done(0, f'is {name} already on the TR-8S?')
-        t = dev.find_sample(x, rate, tones)
+        t = self.stored.find(dev, s)
+        if t is None:  # the slow way: by its audio
+            t = dev.find_sample(x, rate, tones)
         sent['new' if t is None else 'reused'] += 1
         if t is None:
             record = t8k.sample_record(name, x, rate, 0, category=TR8S_CATEGORY.get(s.type, 0))
             t = dev.upload_sample(*record, lambda pct: done(pct, f'uploading {name}… {pct}%'))
             tones.append(dev.read_tone(t))  # a second pad with the same sample re-uses this one
+            self.stored.sent(t)
+        self.stored.add(s, t, entry(dev, t))
         if s.src:
             self.uploads.add(s.src, s.params(), next(x for x in tones if x['id'] == t))
         return t

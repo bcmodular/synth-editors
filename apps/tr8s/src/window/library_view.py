@@ -95,6 +95,9 @@ class LibraryView:
             return False
         if self.place_of(kit) in self.changed:
             kit.meta['outputs'] = self.changed[self.place_of(kit)]
+        song = not isinstance(source, str) and self.library.shelf.songs.get(source.path)
+        if song:
+            self.stored.add_song(song, kit.slots)
         self.picked = kit
         self.show_picked()
         return True

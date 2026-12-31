@@ -82,10 +82,9 @@ class Progress:
 
 
 def run_on(dev, app, parent, work):
-    """Run work(dev), and read the whole TR-8S back."""
+    """Run work(dev). Returns what is on the TR-8S then: what work says, or else all of it is read."""
     with Progress(app, parent) as progress:
-        work(dev)
-        state = dev.read_all(progress.reading)
+        state = work(dev) or dev.read_all(progress.reading)
         if not os.path.exists(config.KIT_PARAMS):  # one-time copy from the user's own TR-8S (an empty "----" kit if any)
             k = next((k['id'] for k in state['kits'] if k['name'].strip('-') == ''), 0)
             save_kit_params(dev.get_data('kit', k))
@@ -93,7 +92,7 @@ def run_on(dev, app, parent, work):
 
 
 def on_device(app, parent, work, what):
-    """Open the TR-8S over USB, run work(dev), which can report with app.progress.show, read the whole machine back and keep that as the memory snapshot.
+    """Open the TR-8S over USB, run work(dev), which can report with app.progress.show, and keep what is on it then (run_on) as the memory snapshot.
     Problems are reported, never raised. Returns the live state, or None."""
     app.end_audition()  # one at a time, and with the audition slot's own kit back in it
     app.stop_songs()

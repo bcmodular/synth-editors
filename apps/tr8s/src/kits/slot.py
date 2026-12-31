@@ -1,4 +1,5 @@
 """One pad: its sample, and the settings applied to it on the way to the TR-8S."""
+import hashlib
 import os
 
 import numpy as np
@@ -21,6 +22,8 @@ SLOT_KEYS = ('name', 'rom', 'src', 'type', 'mono', 'lo', 'fit', 'start', 'end', 
 
 class Slot:
     """One pad. `audio` is never modified; everything else is applied to what goes to the TR-8S (non-destructive)."""
+
+    hashed = None, ''  # audio, and what it comes down to
 
     def __init__(self):
         self.clear()
@@ -61,6 +64,13 @@ class Slot:
 
     def params(self):
         return {k: getattr(self, k) for k in PARAM_KEYS}
+
+    def key(self):
+        """What the pad's sample comes down to, with all that is applied to it: the same for the same sound on the TR-8S."""
+        if self.hashed[0] is not self.audio:
+            self.hashed = self.audio, hashlib.sha1(np.ascontiguousarray(self.audio)).hexdigest()
+        settings = [float(v) for v in self.params().values()]
+        return hashlib.sha1(f'{self.hashed[1]} {self.audio.shape} {settings}'.encode()).hexdigest()
 
     def fit_frames(self, lo=None):
         """Longest length (44.1 kHz frames) that fits in one 128 KB block with this pad's Mono / 22.05 kHz settings:

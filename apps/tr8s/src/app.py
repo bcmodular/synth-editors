@@ -34,6 +34,7 @@ from actions.undoing import Undoing
 from kits import keep
 from kits import library as lib
 from kits.sent import Sent
+from kits.stored import Stored
 from kits.slot import Slot
 from sound import groove, output, preview
 from tr8s import t8k
@@ -63,6 +64,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.mem = lib.Snapshot(config.MEMORY)
         self.uploads = lib.Uploads(config.UPLOADS)
         self.sent = Sent(config.SENT)
+        self.stored = Stored(config.STORED)
         for old, new in keep.leave_groups(config.KITS_DIR):
             self.sent.moved(old, new)
         self.groove, self.pattern, self.bpm = groove.Player(preview.out), 0, groove.PATTERNS[0].bpm

@@ -257,7 +257,7 @@ click the lit pattern, or press **Space**, to stop.
 - **MIDI in ▾** plays the kit from a sequencer or keyboard instead: pick the MIDI input it comes in on. The app listens
   for the TR-8S's own notes on channel 10 (BD 36, SD 38, LT 43, MT 47, HT 50, RS 37, HC 39, CH 42, OH 46, CC 49, RC 51). The button is lit
   while notes come in. Each pad sounds where a pattern would play it: samples on the computer, and for what is on the TR-8S the app
-  passes the notes on over USB, in time with the samples.
+  passes the notes on over USB, in time with the samples. While notes come in, no pattern starts.
 - So send the sequencer's notes to the computer **instead of** the TR-8S. If they reach the TR-8S as well, it plays them twice: tick
   **These notes also reach the TR-8S directly** in the menu, and the app passes none on. The TR-8S then also plays sounds of its own for the pads
   with a sample.
@@ -419,6 +419,7 @@ sound where it is.
 | Your own samples only | On the computer. |
 | Both | Together: the built-in sounds on the TR-8S, the samples on the computer, in time with each other. |
 | One you have sent, and not changed since | On the TR-8S, all of it, in the slot it is in. |
+| A song that is still in its slot | On the TR-8S, all of it, in that slot. The app reads the slot first; if it has another version now, the copy plays as above. |
 
 1. On the TR-8S, set **UTILITY → MIDI → Rx Prog Chg** to **ON**. With it off, the TR-8S keeps playing the kit it is on;
    the app says so. The TR-8S forgets this when it is switched off, unless you write its system settings.

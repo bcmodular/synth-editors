@@ -82,7 +82,7 @@ class SongChecking:
             self.library.say_songs(f'Looking for changed song kits on the TR-8S… {work.part:.0%}')
             self.root.after(150, self.follow_songs)
             return
-        self.checking = None
+        self.checking, self.replaced = None, frozenset()
         self.library.say_songs(self.found_songs(work))
         self.library.show_changes()
 

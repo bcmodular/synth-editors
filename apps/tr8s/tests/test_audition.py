@@ -13,7 +13,7 @@ import app
 from actions import audition
 from kits import pad_kit
 from sound import live
-from tr8s import t8k
+from tr8s import backup, songs, t8k
 from tr8s import tr8s_usb as usb
 from window import device
 real_device, real_pick = usb.TR8S, device.pick_kit
@@ -37,7 +37,8 @@ class SpareSlot:
     read_kit = lambda self, k: device_state(500)['kits'][k]
     read_midi = lambda self: dict(channel=2, kit_channel=4, notes=list(range(60, 71)), programs=self.follows)
     current_kit = lambda self: self.now
-    get_data = lambda self, kind, k: self.kit
+    saved = {}  # {kit slot: what is saved there}, for songs
+    get_data = lambda self, kind, k: self.saved.get(k, self.kit)
     play_port = lambda self: self
     close_port = lambda self: self.log.append('port closed')
     close = lambda self: self.log.append('closed')
@@ -118,8 +119,43 @@ def check_places(kits):
     check_heard_outputs(kits, dev)
     check_views(kits, dev)
     check_sent_heard(kits, dev)
+    check_song_heard(kits, dev)
     genre()
     check_given_back(dev)
+
+
+def check_song_heard(kits, dev):
+    # a copy of a song is heard on the TR-8S in its own slot, all of it, for as long as that has the same kit; nothing is put there
+    tones = [624, 625] + [30 + i for i in range(9)]
+    entry = np.zeros(64, 'uint8').tobytes()
+    song = backup.Kit('', 25, 'Song', tones, [f'S {i}' for i in range(11)], t8k.with_instruments(kits[3].body, kits[3].body, []))
+    shelf = ui.library.shelf
+    copy = shelf.add(song, {t: (entry, entry) for t in tones[:2]}, {t: np.full((900, 1), 9000, 'int16') for t in tones[:2]})
+    shelf.songs[copy.kit.path] = copy = copy._replace(samples={t: dict(rate=44100) for t in tones[:2]})
+    puts = lambda: [x for x in dev.log if x[0] == 'put']
+    load, songs.load = songs.load, lambda kit: ('Song', [(f'S {i}', np.full((900, 1), 9000, 'int16'), 44100) if t >= 624 else
+                                                         (f'S {i}', t, None) for i, t in enumerate(tones)], backup.settings(kit))
+    ui.pick_kit(copy.kit)
+    assert here() == (True, True)  # not known to be there: its samples play here
+    pick(kits[0])
+    shelf.seen[25], dev.saved = copy.mark, {25: copy.kit.body}
+    n = len(puts())
+    ui.pick_kit(copy.kit)
+    assert here() == (False, True) and dev.now == 25 and puts()[n:] == [] and 'in its own kit slot, 2-10' in said()
+    assert not ui.audition.notes.mute and not ui.along
+    check_song_replaced(kits, dev, copy)
+    songs.load, dev.saved, ui.replaced = load, {}, frozenset()
+    os.remove(copy.kit.path)
+    shelf.seen.clear()
+    shelf.scan()
+
+
+def check_song_replaced(kits, dev, copy):
+    pick(kits[0])
+    dev.saved = {25: kits[2].body}  # changed on the TR-8S since the last check
+    ui.pick_kit(copy.kit)
+    assert here() == (True, True) and ui.sent_slot(ui.picked) is None and dev.now == 127
+    pick(kits[0])
 
 
 def struck(notes, seconds):
@@ -365,10 +401,18 @@ def check_midi_in(kits):
     now.sampler.note([0x99, 36, 100])
     ui.light_pattern()
     assert 'midi' in ui.pat_bar.lit
+    check_not_both(now.sampler)
     ui.set_midi(None)
     assert now.closed and text() == 'MIDI in: off ▾' and 'midi' not in ui.pat_bar.lit
     check_given_back(SpareSlot.last)
     ui.dirty, live.Live = False, real
+
+
+def check_not_both(sampler):
+    # no pattern starts while a sequencer plays
+    assert not genre() and not ui.pattern_on() and 'Stop the sequencer' in ui.build_said.cget('text')
+    sampler.heard -= 3
+    assert genre() and not genre()
 
 
 def came(*numbers):

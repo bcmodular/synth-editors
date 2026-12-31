@@ -11,7 +11,7 @@ from tkinter import messagebox
 from config import APP
 from actions.sending import SCRATCH
 from sound import groove
-from tr8s import t8k
+from tr8s import songs, t8k
 from window import device
 
 VELOCITY = {level: round(127 * level ** 0.8) for level in groove.LEVELS.values()}
@@ -21,6 +21,10 @@ REST, RETRY = 10_000, 2_000  # ms: from the last pad that was played until the T
 HOLD = 0.3  # s that a pad pressed in the window is held
 SOON = 0.5  # s for the sound of this computer to begin
 TRIES = 5  # so many times SWITCH, before it counts as not changed
+
+
+class Replaced(Exception):
+    """The kit slot has another kit now. args: was the pattern playing, or to start?"""
 
 
 class Notes:
@@ -232,9 +236,11 @@ class Audition:
         """Is this what is in the slot, and heard?"""
         return not self.stuck and body == self.body
 
-    def hear_slot(self, name, slot, start):
-        """The same with a kit that is saved in a slot of the TR-8S. Nothing is put there."""
+    def hear_slot(self, name, slot, start, body=None):
+        """The same with a kit that is saved in a slot of the TR-8S. Nothing is put there. body: what must be in it."""
         playing = self.pause() or start
+        if body and songs.mark(self.dev.get_data('kit', slot)) != songs.mark(body):
+            raise Replaced(playing)
         if self.used and slot == self.slot:
             self.give_back()
         self.moved = True
@@ -272,6 +278,7 @@ class Auditioning:
     """Borrowing the TR-8S to hear kits on it, and giving it back (part of App)."""
     audition = None  # while the TR-8S is borrowed
     there = None  # the pads (Slot) of the kit that was put on it last
+    replaced = frozenset()  # the copies of songs that turned out to be no longer in their slot
 
     def borrow(self):
         """Get the TR-8S, if that is not so yet. Returns why that did not work, or None."""
@@ -337,9 +344,11 @@ class Auditioning:
                         lambda start: self.audition.hear(kit.name, body, start))
 
     def audition_sent(self, kit, slot, start):
-        """Hear a kit of the library in the slot it was sent to."""
-        self.hear_there(kit, f'in kit slot {slot + 1}, as you sent it', start,
-                        lambda start: self.audition.hear_slot(kit.name, slot, start))
+        """Hear a kit of the library in the slot it was sent to, or a song in its own."""
+        song = self.song(kit)
+        how = f'in its own kit slot, {songs.place(slot)}' if song else f'in kit slot {slot + 1}, as you sent it'
+        self.hear_there(kit, how, start,
+                        lambda start: self.audition.hear_slot(kit.name, slot, start, song and song.kit.body))
 
     def hear_there(self, kit, how, start, change):
         """change(start): put the TR-8S on the kit, and say whether the pattern is to play. how: where the kit is then, for
@@ -350,6 +359,9 @@ class Auditioning:
         except device.Playing as ex:
             self.let_go_later(RETRY)
             return self.hear_here(kit, start, f'{ex} Then try again.')
+        except Replaced as ex:
+            self.replaced |= {kit.source.path}
+            return self.hear_kit(kit, *ex.args)
         except Exception as ex:
             return self.lost(ex)
         self.there = None if self.audition.stuck else kit.slots

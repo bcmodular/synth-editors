@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import messagebox
 
 from config import APP, MAC
-from actions.listening import LIBRARY
+from actions.listening import COMING, LIBRARY
 from sound import groove, preview
 from window.look import F, px
 
@@ -18,6 +18,8 @@ class Patterns:
         the one playing."""
         if self.pattern_on() and k == self.pattern:
             self.stop_pattern()
+        elif not self.pattern_on() and self.notes_come_in(COMING):
+            self.say('MIDI notes play the kit now. Stop the sequencer to play a pattern.')
         else:
             if k != self.pattern:
                 self.pattern, self.bpm = k, groove.PATTERNS[k].bpm

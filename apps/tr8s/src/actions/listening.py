@@ -7,10 +7,11 @@ from tkinter import messagebox
 from config import APP
 from sound import live
 from sound.dsp import resample
-from tr8s import t8k
+from tr8s import backup, t8k
 from window.look import F
 
 
+COMING = 2  # s: a sequencer that played a note so lately is still playing
 BUILD, LIBRARY = 'build', 'library'  # the two views of the window
 
 
@@ -63,10 +64,26 @@ class Listening:
         """Are there sounds of this kit on the TR-8S? Built-in ones, or all of it when it was sent."""
         return any(s.audio is None and s.rom is not None for s in kit.slots) or self.sent_slot(kit) is not None
 
+    def song(self, kit):
+        """The copy of a song kit (songs.Song) that this is, if the TR-8S has it in its own slot, just like this; or None."""
+        if not isinstance(kit.source, backup.Kit):
+            return None
+        if self.is_replaced(kit) or self.place_of(kit) in self.changed:  # changed: it has other outputs here
+            return None
+        shelf = self.library.shelf
+        song = shelf.songs.get(kit.source.path)
+        return song if song and shelf.there(song) else None
+
+    def is_replaced(self, kit):
+        """Is it the copy of a song whose slot turned out to have another version?"""
+        return isinstance(kit.source, backup.Kit) and kit.source.path in self.replaced
+
     def sent_slot(self, kit):
         """The kit slot that has this kit with samples, just as it is in the library; or None."""
         if not kit.sampled():
             return None
+        if song := self.song(kit):
+            return song.kit.slot
         there = self.sent.there(self.mem.state).items()
         return next((slot for slot, (path, now) in there if now and path == kit.source), None)
 
@@ -89,8 +106,13 @@ class Listening:
             return f'You hear {kit.name} without {silent} pad{"s" if silent > 1 else ""} with a built-in sound. {why}'
         if self.view == BUILD:
             return ''
+        return f'{kit.name} is heard on this computer.{self.told_older(kit)}'
+
+    def told_older(self, kit):
+        if self.is_replaced(kit):
+            return ' The TR-8S has another version in its slot now.'
         older = any(path == kit.source for path, _ in self.sent.there(self.mem.state).values())
-        return f'{kit.name} is heard on this computer.' + (' It has changed since you sent it to the TR-8S.' if older else '')
+        return ' It has changed since you sent it to the TR-8S.' if older else ''
 
     def hear_on_tr8s(self, kit, start):
         """Hear this kit on the TR-8S, which is borrowed: it may be there still, from before this computer was heard."""
@@ -236,5 +258,5 @@ class Listening:
             self.light_pattern()
         self.root.after(200, lambda: self.follow_midi(now))
 
-    def notes_come_in(self):
-        return self.live is not None and time.monotonic() - self.live.sampler.heard < 0.5
+    def notes_come_in(self, within=0.5):
+        return self.live is not None and time.monotonic() - self.live.sampler.heard < within

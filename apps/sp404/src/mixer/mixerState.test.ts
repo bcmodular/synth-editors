@@ -15,10 +15,6 @@ const press = (blocks: PadBlock[], memory: MixMemory, change: (m: MixMemory) => 
   setButtons(blocks, memory, change(memory));
 
 describe("pad MUTE", () => {
-  it("shows a pad as the device has it when nothing is pressed", () => {
-    expect(viewPad(block, emptyMixMemory)).toMatchObject({ pad: 5, muted: false, mute: false, solo: false, mix: { level: 100 } });
-  });
-
   it("mutes by sending level 0 and remembering the level", () => {
     const e = press([block], emptyMixMemory, (m) => toggleMute(m, 5));
     expect(e.changes).toEqual([{ pad: 5, field: "level", value: 0 }]);

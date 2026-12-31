@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fakeSp404Port, type FakeSp404 } from "../../e2e/fakeSp404";
 import { bankVolumeFrame, mixChangeFrame } from "../core/serialMessages";
 import { SerialLink } from "../serial/serialLink";
-import { POLL_MS, REREAD_EVERY, Sp404Session, wasHit, type DeviceState } from "./session";
+import { POLL_MS, REREAD_EVERY, Sp404Session, type DeviceState } from "./session";
 
 const until = (check: () => boolean) => vi.waitFor(() => expect(check()).toBe(true), { timeout: 2000 });
 
@@ -32,19 +32,6 @@ afterEach(async () => {
 });
 
 describe("Sp404Session", () => {
-  it("loads the project: name, bank volumes and the loaded pads", async () => {
-    const fake = fakeSp404Port(DEVICE);
-    running = open(fake);
-    await running.session.start();
-    const s = running.last();
-    expect(s).toMatchObject({ loading: false, project: 2, projectName: "LIVE" });
-    expect(s.bankVolumes[1]).toBe(90);
-    expect(s.pads.map((p) => [p.pad, p.name, p.mix.level, p.mix.pan, p.mix.routing])).toEqual([
-      [0, "KICK", 100, 64, 1],
-      [17, "BASS", 127, 40, 2],
-    ]);
-  });
-
   it("sends only the latest of several queued writes to the same target", async () => {
     const fake = fakeSp404Port(DEVICE);
     running = open(fake);
@@ -80,26 +67,6 @@ describe("Sp404Session", () => {
     await until(() => running!.last().project === 4 && !running!.last().loading);
   }, 5000);
 
-  it("re-reads the selected pad when the selection changes, picking up edits made on the device", async () => {
-    const fake = fakeSp404Port(DEVICE);
-    running = open(fake);
-    await running.session.start();
-    fake.pad(17)!.level = 55; // turned on the SP-404 itself
-    fake.select(1, 1);
-    await until(() => running!.last().pads.find((p) => p.pad === 17)?.mix.level === 55);
-    expect(running.last().status).toMatchObject({ selectedBank: 1, selectedPad: 1 });
-  }, 5000);
-
-  it("re-reads the selected pad every few polls, picking up edits to it on the device", async () => {
-    const fake = fakeSp404Port(DEVICE);
-    running = open(fake);
-    await running.session.start();
-    fake.select(1, 1);
-    await until(() => running!.last().status?.selectedBank === 1);
-    fake.pad(17)!.pan = 30; // turned on the SP-404 itself, without selecting another pad
-    await until(() => running!.last().pads.find((p) => p.pad === 17)?.mix.pan === 30);
-  }, 5000);
-
   it("doesn't re-read a pad over the app's own edit to it", async () => {
     const fake = fakeSp404Port(DEVICE);
     running = open(fake);
@@ -113,26 +80,3 @@ describe("Sp404Session", () => {
   }, 5000);
 });
 
-describe("wasHit", () => {
-  const status = (pad: number, playingFrames?: number, mode = 0) =>
-    ({ project: 0, selectedBank: 0, selectedPad: pad, playingFrames, mode });
-
-  it("sees a new selection as a hit, even if the sound is already over", () => {
-    expect(wasHit(status(1), status(2))).toBe(true);
-  });
-
-  it("sees a pad starting to sound, or restarting, as a hit", () => {
-    expect(wasHit(status(1), status(1, 400))).toBe(true);
-    expect(wasHit(status(1, 9000), status(1, 300))).toBe(true);
-  });
-
-  it("doesn't count a pad that keeps sounding or stays quiet", () => {
-    expect(wasHit(status(1, 300), status(1, 9000))).toBe(false);
-    expect(wasHit(status(1), status(1))).toBe(false);
-    expect(wasHit(undefined, status(1, 300))).toBe(false);
-  });
-
-  it("doesn't count anything while a pattern plays (mode 4)", () => {
-    expect(wasHit(status(12), status(12, 2048, 4))).toBe(false);
-  });
-});

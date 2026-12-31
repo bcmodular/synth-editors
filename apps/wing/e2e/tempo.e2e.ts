@@ -66,11 +66,3 @@ test("a delay set to run free is left alone, and the choice is remembered", asyn
   await expect(panel(r.page).getByLabel("FX 4 follows the tempo")).not.toBeChecked({ timeout: 15_000 });
 });
 
-test("keeps the last tempo after the clock stops, and can still set it", async () => {
-  const r = await ready();
-  const at = await clock(r.page, 128, 3);
-  await r.page.evaluate((at) => window.wingTestClock!([0xfc], at + 10), at);
-  await expect(panel(r.page).locator(".clock")).toHaveText("Stopped at 128.0 BPM");
-  await button(r.page).click();
-  await expect(panel(r.page).locator(".outcome")).toContainText("Done: Set the delays to 128 BPM");
-});

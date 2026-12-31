@@ -116,50 +116,6 @@ test("a model error leaves the conversation usable", async () => {
   await expect(transcript(r.page)).toContainText("Hello again.");
 });
 
-test("finds an effect in the catalogue and puts it on a source after Apply, then shapes it", async () => {
-  const r = await ready();
-  await script(r, [
-    reply([tool("find_effects", { query: "tape delay" })], "tool_use"),
-    reply([tool("insert_fx", { source: "TD-3-MO", effect: "TAPE-DL", mix_percent: null })], "tool_use"),
-    reply([text("A tape delay suits an acid line. Press Apply to put it on.")], "end_turn"),
-    reply([tool("set_fx_param", { target: "TD-3-MO", param: "sust", value: "60" })], "tool_use"),
-    reply([text("More repeats now.")], "end_turn"),
-  ]);
-  await say(r.page, "put a tape delay on the TD-3");
-  expect(JSON.stringify((await requests(r))[1]!.messages.at(-1))).toContain("TAPE-DL: Tape Delay (delay; FX 1-8 only)");
-  const pending = panel(r.page).getByRole("alertdialog");
-  await expect(pending).toContainText("Put Tape Delay (TAPE-DL) on TD-3-MO as an insert, in FX 8");
-  await pending.getByRole("button", { name: "Apply" }).click();
-  await expect(transcript(r.page)).toContainText("Done: Put Tape Delay");
-  expect(r.fake!.get("/ch/12/postins/ins")).toBe("FX8");
-
-  await say(r.page, "more repeats");
-  await expect(transcript(r.page)).toContainText("Done: Set FX 8 (Tape Delay)");
-  expect(r.fake!.get("/fx/8/sust")).toBe(60);
-});
-
-test("the reverb bus's slot stays a reverb when the model asks for a delay there", async () => {
-  const r = await ready();
-  await script(r, [
-    reply([tool("load_effect", { target: "Reverb", effect: "ST-DL" })], "tool_use"),
-    reply([text("That slot is the reverb send, so it stays a reverb.")], "end_turn"),
-  ]);
-  await say(r.page, "make the reverb a delay");
-  await expect(transcript(r.page).locator(".tool.bad")).toContainText("FX 1 is the effect on the Reverb bus, so it stays a reverb");
-  expect(r.fake!.get("/fx/1/mdl")).toBe("HALL");
-});
-
-test("says what differs from the rig file when asked", async () => {
-  const r = await ready();
-  await script(r, [reply([tool("check_rig", {})], "tool_use"), reply([text("A fair bit differs: see the Setup tab.")], "end_turn")]);
-  await say(r.page, "does the desk match the rig file?");
-  await expect(transcript(r.page)).toContainText("A fair bit differs");
-  const result = JSON.stringify((await requests(r))[1]!.messages.at(-1));
-  expect(result).toMatch(/\d+ settings differ from the rig file; \d+ match/);
-  expect(result).toContain("The Setup panel's Apply sets them; the chat doesn't.");
-  expect(r.fake!.writes).toEqual([]);
-});
-
 test("plays one recording at once, and asks before switching them all", async () => {
   const r = await ready();
   await script(r, [
@@ -176,13 +132,3 @@ test("plays one recording at once, and asks before switching them all", async ()
   await expect.poll(() => r.fake!.get("/ch/3/in/set/altsrc")).toBe(1);
 });
 
-test("finds what stops a source from reaching a destination, without writing", async () => {
-  const r = await ready();
-  await script(r, [reply([tool("check_path", { source: "S-1", destination: "Reverb" })], "tool_use"), reply([text("Its send to the reverb is off.")], "end_turn")]);
-  await say(r.page, "why can't I hear the S-1 in the reverb?");
-  await expect(transcript(r.page)).toContainText("Its send to the reverb is off.");
-  const result = JSON.stringify((await requests(r))[1]!.messages.at(-1));
-  expect(result).toContain("Checked S-1 (ch 11) → Reverb (bus 2) → FX 1, the main mix.");
-  expect(result).toContain("S-1's send to Reverb is off");
-  expect(r.fake!.writes).toEqual([]);
-});

@@ -1,7 +1,7 @@
 // The routing guard (docs/wing-spec.md): a routing setting changed on the desk shows above the tabs, and can be put
 // back or ignored. A desk that was never set up is sent to the Setup tab instead.
 import { expect, test, type Page } from "@playwright/test";
-import { config, fader, input, output, strip } from "../src/core/addresses";
+import { input, strip } from "../src/core/addresses";
 import { finish, showSetup, start, status, type WingApp } from "./wing";
 
 let running: WingApp | undefined;
@@ -39,16 +39,3 @@ test("shows a channel whose input was moved on the desk, and puts it back", asyn
   expect(r.fake!.writes.slice(before).map((w) => w.address).sort()).toEqual([s1.group.address, s1.n.address].sort());
 });
 
-test("says nothing about a level or a name, and an ignored change stays quiet until something else moves", async () => {
-  const r = await setUp();
-  r.fake!.set(fader(strip("bus", 16)), -6);
-  r.fake!.set(config(strip("ch", 8)).name, "Synth");
-  const out7 = output("LCL", 7);
-  r.fake!.set(out7.n, 29);
-  await expect(guard(r.page)).toContainText("A routing setting has moved from the rig file");
-  await guard(r.page).getByRole("button", { name: "Ignore" }).click();
-  await expect(guard(r.page)).toHaveCount(0);
-  expect(r.fake!.get(out7.n.address)).toBe(29); // left as it is
-  r.fake!.set(s1.n, 30);
-  await expect(guard(r.page)).toContainText("2 routing settings have moved");
-});

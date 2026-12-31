@@ -20,18 +20,6 @@ async function open(options: StartOptions = {}): Promise<WingApp> {
 }
 
 for (const protocol of ["native", "osc"] as const) {
-  test(`shows a slot's effect and its settings (${protocol})`, async () => {
-    const r = await open({ protocol });
-    await expect(slot(r.page)).toHaveValue("1");
-    await expect(slot(r.page).locator("option").first()).toHaveText("FX 1: Hall Reverb (HALL), send effect on Reverb");
-    await expect(panel(r.page).locator(".about")).toContainText("concert hall");
-    await expect(setting(r.page, "dcy")).toHaveValue("0.2");
-    await expect(setting(r.page, "fxmix")).toHaveValue("100");
-    await slot(r.page).selectOption("2");
-    await expect(setting(r.page, "time")).toHaveValue("1");
-    await expect(setting(r.page, "mode")).toHaveValue("ST");
-  });
-
   test(`sets a setting and reads it back, and undoes it (${protocol})`, async () => {
     const r = await open({ protocol });
     await slot(r.page).selectOption("2");

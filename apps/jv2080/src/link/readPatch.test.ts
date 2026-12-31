@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { emptyPatch, PATCH_BLOCKS, patchComplete, patchName } from "../core/patch";
 import { addrToInt, dt1Packets, type Address } from "../core/sysex";
 import { readPatch } from "./readPatch";
@@ -39,9 +39,13 @@ describe("readPatch", () => {
     expect(jv.notes.filter((n) => n.includes("2 packet(s)"))).toHaveLength(4);
   });
 
-  it("stops at the first block that doesn't arrive", { timeout: 3000 }, async () => {
+  it("stops at the first block that doesn't arrive", async () => {
+    vi.useFakeTimers();
     const jv = fakeJv([], false);
-    expect(await readPatch(jv, emptyPatch(), () => {})).toBe(false);
+    const read = readPatch(jv, emptyPatch(), () => {});
+    await vi.advanceTimersByTimeAsync(5000);
+    vi.useRealTimers();
+    expect(await read).toBe(false);
     expect(jv.notes).toEqual([expect.stringMatching(/^Common: 0\/74 bytes in 0 packet/)]);
   });
 });

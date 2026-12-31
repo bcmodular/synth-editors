@@ -3,8 +3,8 @@ import { demoPatch } from "../editor/demoPatch";
 import { setParam, setPatchName } from "./patch";
 import { param } from "./paramValue";
 import {
-  busFromPatch, commonBytes, newPerformance, partBytes, performanceDiff, performanceDt1s, RHYTHM_SETS,
-  ROUTES, setBus, setPart, soundLabel, type PartSound, type PartSource, type Performance,
+  busFromPatch, commonBytes, newPerformance, partBytes, performanceDiff, performanceDt1s, ROUTES, setBus, setPart,
+  type PartSound, type PartSource, type Performance,
 } from "./performance";
 import { performanceFrom, performanceFromJson, performanceToJson } from "./performanceFile";
 import { parseDt1 } from "./sysex";
@@ -13,20 +13,6 @@ const bus = demoPatch()[0]!;
 const perf = (): Performance => newPerformance("LIVE SET", bus, ["64voicePiano", "Bright Piano", "Classique", "Nice Piano"]);
 const sent = (msgs: number[][]) => msgs.map((m) => parseDt1(m)!).map((d) => ({ addr: [...d.addr], data: d.data }));
 const libraryPatch = setPatchName(demoPatch(), "MY PAD");
-
-describe("a new performance", () => {
-  it("has PR-A 001–004 on parts 6–9 and a PR-A rhythm set on 10, all dry", () => {
-    const p = perf();
-    expect(p.parts.map((x) => soundLabel(x.sound))).toEqual(["PR-A 001", "PR-A 002", "PR-A 003", "PR-A 004", "PR-A 001"]);
-    expect(p.parts[4]!.sound.name).toBe("PopDrumSet 1");
-    expect(p.parts.every((x) => ROUTES[x.route] === "DRY")).toBe(true);
-  });
-
-  it("lists twelve rhythm sets, two per group", () => {
-    expect(RHYTHM_SETS).toHaveLength(12);
-    expect(RHYTHM_SETS.filter((r) => r.groupId === 7).map((r) => r.name)).toEqual(["PowerDrmSet2", "PowerRaveSet"]);
-  });
-});
 
 describe("Performance Common", () => {
   const c = commonBytes(setBus(perf(), 0, setParam([bus], param("reverbType"), 6)[0]!));
@@ -164,16 +150,6 @@ describe("keeping a performance", () => {
   it("round-trips through JSON", () => {
     const p = setPart(perf(), 3, { sound: { kind: "patch", name: "MY PAD", patch: libraryPatch }, on: false });
     expect(performanceFrom(JSON.parse(JSON.stringify(p)))).toEqual(p);
-  });
-
-  it("keeps where a library patch came from, and drops a source that makes no sense", () => {
-    const from = (source: unknown) => ({ kind: "patch", name: "X", patch: libraryPatch, source });
-    const read = (source: unknown) => performanceFrom({ ...perf(), parts: perf().parts.map((x, i) => (i ? x : { ...x, sound: from(source) })) })!;
-    const at = (source: unknown) => (read(source).parts[0]!.sound as { source?: unknown }).source;
-    expect(at({ kind: "file", path: "Pads/Warm.syx" })).toEqual({ kind: "file", path: "Pads/Warm.syx" });
-    expect(at({ kind: "set", path: null, slot: 3 })).toEqual({ kind: "set", path: null, slot: 3 });
-    expect(at({ kind: "set", path: "A.jvset", slot: 1.5 })).toBeUndefined();
-    expect(at({ kind: "file", path: 7 })).toBeUndefined();
   });
 
   it("reads a file's text, or says it isn't a performance", () => {

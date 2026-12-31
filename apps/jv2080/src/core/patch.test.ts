@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  blockComplete, bufferToPatch, decodeSyx, emptyPatch, encodeSyx, getParam, nameBytes, PATCH_BLOCKS, paramAddress, paramDt1,
+  applyDt1, blockComplete, bufferToPatch, decodeSyx, emptyPatch, encodeSyx, getParam, nameBytes, PATCH_BLOCKS, paramAddress, paramDt1,
   patchComplete, patchName, patchToDt1s, placeDt1, receivedCount, setParam, setPatchName, type Patch,
 } from "./patch";
 import { param } from "./paramValue";
@@ -116,5 +116,19 @@ describe("patch name", () => {
     expect(nameBytes("Piano")).toEqual([80, 105, 97, 110, 111, 32, 32, 32, 32, 32, 32, 32]);
     expect(nameBytes("A very long patch name")).toHaveLength(12);
     expect(nameBytes("é~x")).toEqual([32, 32, 120, 32, 32, 32, 32, 32, 32, 32, 32, 32]);
+  });
+});
+
+describe("applyDt1", () => {
+  const blank: Patch = PATCH_BLOCKS.map((b) => new Array<number>(b.size).fill(0));
+
+  it("returns a new patch with the bytes placed, leaving the original alone", () => {
+    const next = applyDt1(blank, [0x03, 0x00, 0x12, 0x51], [99]);
+    expect(next[2]![0x51]).toBe(99);
+    expect(blank[2]![0x51]).toBe(0);
+  });
+
+  it("returns the same patch for an address outside it", () => {
+    expect(applyDt1(blank, [0x00, 0x00, 0x00, 0x00], [1])).toBe(blank);
   });
 });

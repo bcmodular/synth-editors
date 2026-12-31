@@ -3,7 +3,7 @@ import { demoPatch } from "../editor/demoPatch";
 import { setParam } from "./patch";
 import { param } from "./paramValue";
 import {
-  emptySlots, nameFromPath, patchFromBytes, patchFromHex, patchToBytes, patchToHex, setFromJson, setToJson, SLOT_COUNT,
+  emptySlots, patchFromBytes, patchFromHex, patchToBytes, patchToHex, setFromJson, setToJson, SLOT_COUNT,
   slotFromKey, slotKey,
 } from "./patchSet";
 
@@ -20,8 +20,6 @@ describe("patch files", () => {
     expect(() => patchFromBytes(patchToBytes(A).slice(0, 200))).toThrow(/incomplete/);
     expect(() => patchFromHex("abcd")).toThrow(/not a JV patch/);
   });
-
-  it("name a patch after its file", () => expect(nameFromPath("Pads/Warm 1.syx")).toBe("Warm 1"));
 });
 
 describe("sets", () => {

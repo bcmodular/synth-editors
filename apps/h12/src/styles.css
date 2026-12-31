@@ -169,7 +169,7 @@ button.on {
   margin-bottom: 6px;
 }
 
-/* The four tabs along the top. Hidden tabs stay mounted, so nothing is lost by switching. */
+/* The five tabs along the top. Hidden tabs stay mounted, so nothing is lost by switching. */
 .tabs {
   display: flex;
   gap: 4px;
@@ -314,6 +314,15 @@ button.on {
 
 .enable .check {
   margin-top: 0;
+}
+
+.notice {
+  border-color: var(--sync);
+  padding: 10px 20px;
+}
+
+.notice p {
+  margin: 0;
 }
 
 .result p {

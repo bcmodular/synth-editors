@@ -91,6 +91,7 @@ export interface DeckState {
   active?: { target: Target; channel: number };
   off: boolean;
   sync?: SyncState;
+  drums?: boolean; // Audition drums (core/oxi.ts): the OXI's drums go to the Mac, not the TR-8S; none until read
   pedalCc: number;
   last?: Readonly<Record<string, string>>; // per device with variants: the label of the variant it was last on
   playback?: readonly Recording[]; // the Wing's channels with a recording to play; none while the Wing isn't found
@@ -98,7 +99,7 @@ export interface DeckState {
   chosen?: string; // the device the right deck shows (its label), if chosen; else the one played
 }
 
-export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "keys" | "playback" | "blank";
+export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "keys" | "playback" | "drums" | "blank";
 
 export interface KeyView {
   kind: KeyKind;
@@ -190,6 +191,7 @@ export type DeckAction =
   | { kind: "switch"; target: Target; channel: number }
   | { kind: "off" }
   | { kind: "sync"; device: SyncDevice; mode: SyncMode }
+  | { kind: "drums"; on: boolean } // Audition drums on or off
   | { kind: "pad" } // open the number pad for the pedal's CC
   | { kind: "editor"; editor: string } // open a device's editor, or its maker's app, on the editor screen
   | { kind: "choose"; device: string } // the device the right deck shows (writes nothing)

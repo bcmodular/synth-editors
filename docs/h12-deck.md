@@ -46,12 +46,14 @@ pressed.
     The lit one is amber. The Thru5 synths share one sync setting (MIDI Out 1), so changing it from the TD-3-MO
     changes it for the Volcas too. The iPad has its own (MIDI Out 2). Custom sync bits (set in HxMIDI Tools) light
     no sync key; the left strip says Custom.
+    The TR-8S has **Audition drums** after them, lit while the OXI's drums go to the Mac instead of to it
+    (docs/h12-spec.md › OXI to the Mac).
   - **Row 3:** its recording on the Wing (see **Playback**); the keys between are kept for its Reaper track (arm for
     recording).
 - **The strips** of three small screens on the right of each deck (display only, `src/core/deckStrip.ts`). Left:
   what the keys play, large (`ch 8`, or the SP-404's mode with its channel below; DAW), its sync mode, and the H12
   (Ready, Writing, Waiting, or Problem: see the app). Right: what the chosen synth's channel on the Wing hears, what went wrong in
-  Reaper (see **Playback**), and one kept for later.
+  Reaper (see **Playback**), and **OXI drums: To Mac** while Audition drums is on, whichever synth is chosen.
 - **On a device key** the maker's logo and the name sit at the same heights on every key (`src/deck/keyImage.ts`,
   `LOGO_AT` and `NAME_AT`), so logos line up with logos and names with names; the OXI's logo is centred.
 - **The window's Deck tab** draws the same pictures as the decks (`src/deck/pictures.ts`), upright, with the strips

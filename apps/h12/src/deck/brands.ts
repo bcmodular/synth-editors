@@ -36,9 +36,9 @@ export const brandOf = (name: string | undefined): Brand => (name && BRANDS[name
 
 const SYNC = "#ffb347";
 
-// A key's accent: its brand's colour, amber for a sync mode, white for DAW.
+// A key's accent: its brand's colour, amber for a sync mode and Audition drums, white for DAW.
 export function accentOf(k: KeyView): string {
-  if (k.kind === "sync") return SYNC;
+  if (k.kind === "sync" || k.kind === "drums") return SYNC;
   return brandOf(k.brand).colour;
 }
 

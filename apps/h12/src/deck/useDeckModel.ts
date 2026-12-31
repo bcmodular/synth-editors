@@ -1,5 +1,5 @@
 // The two decks' keys (core/deckPair.ts) and the strips beside them (core/deckStrip.ts) over the app's target
-// switching, sync modes and pedal CC: what each deck shows now, and a press that does what the key says. Choosing a
+// switching, sync modes, OXI routes and pedal CC: what each deck shows now, and a press that does what the key says. Choosing a
 // synth on the left only changes what the right one shows; the right one's Keys → here routes the keys, its Pedal key
 // turns it into a number pad for the CC (core/deckPad.ts) until Set or Cancel, its Launch App key opens the synth's editor
 // on the editor screen (mainProcess.ts), and its Playback keys switch channels on the Wing to their recordings
@@ -15,6 +15,7 @@ import deckJson from "../deck.json";
 import { mainProcess, type FaceRole } from "../mainProcess";
 import { useChosen } from "./useChosen";
 import { useLastVariants } from "./useLastVariants";
+import type { Oxi } from "../oxi/useOxi";
 import type { Playback } from "../playback/usePlayback";
 import type { Sync } from "../sync/useSync";
 import type { Targets } from "../targets/useTargets";
@@ -41,17 +42,25 @@ function runLocal(a: DeckAction, local: Local): void {
   else if (a.kind === "playback") local.playback(a.channel, a.on);
 }
 
+// What the H12's settings are changed through.
+interface Writers {
+  t: Targets;
+  s: Sync;
+  o: Oxi;
+}
+
 // A press that writes to the H12.
-function write(a: DeckAction, t: Targets, s: Sync): void {
+function write(a: DeckAction, { t, s, o }: Writers): void {
   if (a.kind === "switch") void t.switchTo(a.target, a.channel);
   else if (a.kind === "off") void t.switchOff();
   else if (a.kind === "sync") s.setDeviceMode(a.device, a.mode);
+  else if (a.kind === "drums") o.audition(a.on);
 }
 
-const WRITES: ReadonlySet<DeckAction["kind"]> = new Set(["switch", "off", "sync"]);
+const WRITES: ReadonlySet<DeckAction["kind"]> = new Set(["switch", "off", "sync", "drums"]);
 
-function run(a: DeckAction, t: Targets, s: Sync, local: Local): void {
-  if (WRITES.has(a.kind)) write(a, t, s);
+function run(a: DeckAction, writers: Writers, local: Local): void {
+  if (WRITES.has(a.kind)) write(a, writers);
   else runLocal(a, local);
 }
 
@@ -75,8 +84,8 @@ function usePending(busy: boolean) {
   return [pending, setPending] as const;
 }
 
-const stateOf = (t: Targets, s: Sync): DeckState => ({ ready: t.ready, busy: !!t.busy || !!s.busy,
-  active: t.active, off: t.off, sync: s.state, pedalCc: t.pedalCc });
+const stateOf = ({ t, s, o }: Writers): DeckState => ({ ready: t.ready, busy: [t, s, o].some((w) => !!w.busy),
+  active: t.active, off: t.off, sync: s.state, drums: o.state?.drums, pedalCc: t.pedalCc });
 
 // What a press on the number pad leads to: a new number, the pad closed, or the CC set (and the pad closed).
 function after(a: PadAction, setDraft: (d: string | undefined) => void, setCc: (cc: number) => void) {
@@ -125,11 +134,11 @@ function facesOf(f: Faces): DeckFace[] {
 
 const NO_WING: Playback = { recordings: undefined, set: () => undefined };
 
-export function useDeckModel(t: Targets, s: Sync, wing: Playback = NO_WING) {
+export function useDeckModel(t: Targets, s: Sync, o: Oxi, wing: Playback = NO_WING) {
   const parsed = useMemo(() => parseDeck(deckJson, t.targets), [t.targets]);
   const slots: DeckDevice[] = "slots" in parsed ? parsed.slots : [];
   const [chosen, choose] = useChosen();
-  const read = stateOf(t, s);
+  const read = stateOf({ t, s, o });
   const { last, pick } = useLastVariants(slots, read);
   const state: DeckState = { ...read, last, chosen, playback: wing.recordings, reaper: wing.reaper };
   const pad = usePad(t, state);
@@ -141,8 +150,8 @@ export function useDeckModel(t: Targets, s: Sync, wing: Playback = NO_WING) {
     pad.setDraft(undefined);
     const a = pressPair(role, slots, state, index);
     if (WRITES.has(a.kind)) setPending(`${role}:${index}`);
-    run(a, t, s, { setDraft: pad.setDraft, choose, pick, playback: wing.set });
-  }, [slots, state, t, s, setPending, pad, pick, wing]);
+    run(a, { t, s, o }, { setDraft: pad.setDraft, choose, pick, playback: wing.set });
+  }, [slots, state, t, s, o, setPending, pad, pick, wing]);
 
   const h12 = h12Tile({ problem: t.readProblem, ready: t.ready, busy: state.busy });
   const faces = facesOf({ slots, state, pad: pad.pad, pending, h12 });

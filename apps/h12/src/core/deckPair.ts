@@ -6,7 +6,7 @@
 // shows what the keys play (channel, sync mode) and the H12.
 // Right, for DAW: Keys → here, and Launch App, for Reaper. For the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
 // channel or mode it goes to on it, for a device with variants), Pedal, Launch App (a device with an editor, ours or its maker's); row 2 its
-// sync modes, and its maker's app at the end for a device with both; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
+// sync modes, Audition drums after the TR-8S's, and its maker's app at the end for a device with both; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
 // the synth and its track from the DAW, All bottom right does every recorded channel. Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
 // device the keys don't play pick where Keys → here goes, and write nothing.
 
@@ -15,6 +15,7 @@ import {
   syncKeys, TOP, topKey, type DeckAction, type DeckDevice, type DeckState, type KeyView,
 } from "./deckLayout";
 import { stripTiles, type StripTile } from "./deckStrip";
+import { TR8S_OUT } from "./oxi";
 import type { LanesOutcome } from "./reaperLanes";
 import { recordingFor, type Recording } from "./wingPlayback";
 
@@ -25,6 +26,7 @@ const STEPS = 3; // ▼, now, ▲: keys 0–2 on the right
 const PEDAL = 3;
 const EDITOR = 4;
 const SYNC_FROM = 5; // row 2 on the right
+const DRUMS = 8; // after the sync modes, for the TR-8S
 const MAKERS_APP = 9; // the end of row 2, past the sync modes: under Editor
 const PLAYBACK = 10; // row 3 on the right
 const ALL = KEYS - 1;
@@ -137,6 +139,15 @@ function allKey(s: DeckState): KeyView {
     name: any ? "All channels back to live" : "All recordings play", lit: any, enabled: true };
 }
 
+const isTr8s = (d: DeckDevice) => d.variants[0]!.target.output === TR8S_OUT;
+
+// Audition drums: lit while the OXI's drums go to the Mac (for the TR-8S Kit Loader) instead of to the TR-8S.
+function drumsKey(s: DeckState): KeyView {
+  const hint = s.drums ? "the OXI's drums go to the Mac; press for the TR-8S" : "the OXI's drums to the Mac instead of the TR-8S";
+  return { kind: "drums", label: "Audition drums", hint, name: "Audition drums", lit: !!s.drums,
+    enabled: s.ready && !s.busy && s.drums !== undefined };
+}
+
 // The keys for the chosen device, put on `keys`.
 function putDeviceKeys(keys: KeyView[], d: DeckDevice, s: DeckState): void {
   if (d.variants.length > 1) variantKeys(d, s).forEach((k, i) => (keys[i] = k));
@@ -145,6 +156,7 @@ function putDeviceKeys(keys: KeyView[], d: DeckDevice, s: DeckState): void {
   if (d.editor) keys[EDITOR] = editorKey(d);
   if (d.makersApp) keys[MAKERS_APP] = makersAppKey(d);
   syncKeys(d, s).forEach((k, i) => (keys[SYNC_FROM + i] = k));
+  if (isTr8s(d)) keys[DRUMS] = drumsKey(s);
   const r = recordingOf(d, s);
   if (r) keys[PLAYBACK] = playbackKey(d, r);
 }
@@ -184,11 +196,17 @@ function pressKeysHere(d: DeckDevice, s: DeckState): DeckAction {
   return { kind: "switch", target: to.target, channel: to.channel };
 }
 
+const pressDrums = (s: DeckState): DeckAction => (s.drums === undefined ? NONE : { kind: "drums", on: !s.drums });
+
+// The sync modes, and Audition drums after the TR-8S's.
+const pressRow2 = (d: DeckDevice, s: DeckState, index: number): DeckAction =>
+  (index === DRUMS && isTr8s(d) ? pressDrums(s) : pressSync(index - SYNC_FROM, d.sync));
+
 function pressFor(d: DeckDevice, s: DeckState, index: number): DeckAction {
   if (index === KEYS_HERE) return pressKeysHere(d, s);
   if (index < STEPS) return d.variants.length > 1 ? pressStepOf(index, d, s) : NONE;
   if (index === PEDAL) return { kind: "pad" };
-  return index >= SYNC_FROM && index < TOP ? pressSync(index - SYNC_FROM, d.sync) : NONE;
+  return index >= SYNC_FROM && index < TOP ? pressRow2(d, s, index) : NONE;
 }
 
 // Keys → here on DAW's page: the keys off every synth.
@@ -230,10 +248,14 @@ const REAPER_PROBLEMS: Partial<Record<LanesOutcome, StripTile>> = {
 };
 const reaperTile = (s: DeckState): StripTile => (s.reaper && REAPER_PROBLEMS[s.reaper]) || EMPTY;
 
+// Audition drums, whichever synth is chosen: the TR-8S gets nothing from the OXI until it's off.
+const drumsTile = (s: DeckState): StripTile =>
+  (s.drums ? { top: "OXI drums", big: "To Mac", bottom: "not TR-8S", tone: "warn" } : EMPTY);
+
 // The strips: on the left, with the synths, what the keys play, its sync mode and the H12; on the right, what the
-// chosen synth's channel on the Wing hears, Reaper if the last switch went wrong there, and one kept for later.
+// chosen synth's channel on the Wing hears, Reaper if the last switch went wrong there, and Audition drums while it's on.
 export const pairTiles = (slots: readonly DeckDevice[], s: DeckState, h12: StripTile): Record<DeckRole, StripTile[]> =>
-  ({ left: stripTiles(slots, s, h12), right: [wingTile(slots, s), reaperTile(s), EMPTY] });
+  ({ left: stripTiles(slots, s, h12), right: [wingTile(slots, s), reaperTile(s), drumsTile(s)] });
 
 export const pairKeys = (slots: readonly DeckDevice[], s: DeckState): Record<DeckRole, KeyView[]> =>
   ({ left: leftKeys(slots, s), right: rightKeys(slots, s) });

@@ -105,8 +105,9 @@ matter most. For UI behaviour, give the user a short "what to try" list instead.
   lock and `--show-on=<screen>` through `packages/editor-window`. For the makers' own apps (`electron/makersApps.json`) a
   helper with the Accessibility permission moves the window (`native/WindowPlacer.swift`; any change to it loses the permission).
 - Only `src/core/switcher.ts` writes to the H12, and it refuses any setting outside its allowed list:
-  `SWITCH_SETTINGS` (`core/targets.ts`) for targets, `SYNC_SETTINGS` (`core/sync.ts`) for sync modes and
-  `CLOCK_GUARD_SETTINGS` (`core/clockGuard.ts`) for blocking clock on inputs other than the Nome II's; the last two's
+  `SWITCH_SETTINGS` (`core/targets.ts`) for targets, `SYNC_SETTINGS` (`core/sync.ts`) for sync modes,
+  `OXI_SETTINGS` (`core/oxi.ts`) for the OXI's routes to the Mac and Audition drums, and
+  `CLOCK_GUARD_SETTINGS` (`core/clockGuard.ts`) for blocking clock on inputs other than the Nome II's; the last three's
   entries carry a bit mask (a write changing any other bit is refused). All H12 traffic goes through one queue
   (`settings/useWriter.ts`). Findings on the real H12 are in `apps/h12/README.md`.
 - `src/core/` is pure logic (frames, encodings, the port probe) with vitest tests beside it; `src/hub/` is Web MIDI

@@ -3,14 +3,15 @@
 Picks one target synth for the Launchkey 49 Mk4 and the DOREMIDI pedal by writing routing and mapper settings to the
 CME H12MIDI Pro over SysEx. Requirements: [docs/h12-spec.md](../../docs/h12-spec.md).
 
-The app has a **read-only check** of the H12, **target switching**, **sync modes** and the **clock guard** (the only
-parts that write to the H12), a **MIDI monitor**, a **clock forwarder** for the Launchkey's arpeggiator, and a
+The app has a **read-only check** of the H12, **target switching**, **sync modes**, the **OXI's routes to the Mac** and the
+**clock guard** (the only parts that write to the H12), a **MIDI monitor**, a **clock forwarder** for the Launchkey's arpeggiator, and a
 read-only **dump and rule check**. Two **AJAZZ decks** are its hardware switch: they choose the synth, open its
-editor, and switch its channel on the Wing Rack and its tracks in Reaper between live and recorded. It has four tabs:
+editor, and switch its channel on the Wing Rack and its tracks in Reaper between live and recorded. It has five tabs:
 
 - **Deck** (shown at first): the two AJAZZ decks' keys and strips, drawn as the decks show them; a click does what a
   press on a deck does. Under them only problems and a line saying what the last press did.
 - **Sync**: every device's sync mode at once, All External, and Start/Stop from the Nome II.
+- **OXI**: whether OXI 1 and OXI 2 go to the Mac too, and Audition drums;
 - **MIDI monitor**: the log, and **Enable**, the H12's copy to the Mac.
 - **Device status**: the H12 check with the backup (**Back up now**, **Restore**), the AJAZZ decks' connection and
   brightness (**Recheck decks** looks for them again, **Swap decks** swaps their sides), the Launchkey clock, and the
@@ -108,6 +109,14 @@ Until the Nome II's input (MIDI In 1, index 24) lets Start/Stop through, no devi
 Start/Stop through** clears bits 9 and 13–15 of that input's filter (never the clock bit), and only when every device
 is External or Free, so nothing starts unexpectedly: **All External** first. **Block Start/Stop again** puts them
 back. Like targets, the filters' previous values are kept before the first write; **Restore** puts them back too.
+
+## The OXI's routes to the Mac
+
+The **OXI** tab sends OXI 1 (its drums among them) and OXI 2 to the Mac as well as to the synths, on `H12MIDI-Pro Port 2`
+and `Port 3`. **Audition drums** sends OXI 1 to the Mac *instead of* to the TR-8S, for the TR-8S Kit Loader; the right
+deck has a key for it when the TR-8S is chosen. The H12 keeps these with the app closed, so while Audition drums is on
+the app says so above every tab. `core/switcher.ts` refuses a write that changes any other route of the OXI's
+(`OXI_SETTINGS`, docs/h12-spec.md › OXI to the Mac). Not yet tried on the hardware (2026-12-31).
 
 ## MIDI monitor
 

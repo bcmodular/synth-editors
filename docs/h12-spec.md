@@ -110,6 +110,26 @@ Clear bits 9, 13, 14 and 15 of the message filter on **input 24** (MIDI In 1, No
 - **Presets of modes:** optional saved sets, e.g. "All external (OXI)", "TR-8S + TB-3 own sequencers", applied in one go.
 - **While running:** changing a device to Own sequencer mid-song only takes effect at the next Start. Show a hint ("starts on next play").
 
+## OXI to the Mac
+
+Added 2026-12-31, with the new layout of the H12's Mac ports: OXI 1 (its drums among them) has the Mac's Port 2 and
+OXI 2 has Port 3, neither routed at first. Three switches, each a read-modify-write of one input's routing (setting 0),
+changing only these bits (`src/core/oxi.ts`):
+
+| Switch | Input | On | Off |
+|---|---|---|---|
+| **OXI 1 to the Mac** | 4 (OXI ONE MKII-1) | bit 17 set | bit 17 clear |
+| **OXI 2 to the Mac** | 5 (OXI ONE MKII-2) | bit 18 set | bit 18 clear |
+| **Audition drums** | 4 | bit 17 set, bit 2 (the TR-8S) clear | bit 17 clear, bit 2 set |
+
+- With either of the first two on, the synths keep playing.
+- **Audition drums** is for the TR-8S Kit Loader, which plays samples on the Mac and passes the notes for built-in sounds
+  on to the TR-8S over its own USB: the notes must not reach the TR-8S directly too. In it, choose Port 2 under MIDI in.
+- Taking OXI 1 off the Mac while Audition drums is on ends it, so the drums never reach nothing.
+- The H12 keeps the routes with the app closed, so while Audition drums is on the app says so above every tab, and on
+  the right deck's strip.
+- The TR-8S's clock comes from the Nome II, so none of this affects it.
+
 ## Clock guard
 
 Clock must come only from the Nome II (MIDI In 1). The rule check on the dump found other inputs routed to synths with
@@ -231,7 +251,7 @@ Value ranges for "all values": word 0 and word 1 = `0x7F007F00`.
 - **One writer:** HxMIDI Tools must be closed while the tool writes. Detect and warn if possible.
 - **SysEx port:** CME says to send to "its USB MIDI port". On start-up, send the status request `F0 00 20 63 0F 26 01 00 01 F7` (serial and firmware) to each H12 output port and use the one that answers. Check that this SysEx doesn't leak to synths on that lane; if it does, filter SysEx (message-filter bit 7) on the affected synth outputs, or ask before changing filters.
 - **Firmware check:** read the firmware from that status answer and warn if it's not 4.7 or later. (As built: it also refuses to switch targets on 5.0 or later, whose mapper format differs.)
-- **No other changes:** only touch the routing of inputs 25, 26 and 3 (the LPK25), mappers 18–23, the sync bits (9, 12–15) of the output message filters listed under Sync mode, the one-off change to input 24, and the clock bit (12) of the other inputs' message filters (Clock guard). Never touch channel filters, other inputs' routing, TRS type, preset names or USB reservations.
+- **No other changes:** only touch the routing of inputs 25, 26 and 3 (the LPK25), mappers 18–23, the bits of the OXI's two inputs' routing listed under OXI to the Mac, the sync bits (9, 12–15) of the output message filters listed under Sync mode, the one-off change to input 24, and the clock bit (12) of the other inputs' message filters (Clock guard). Never touch channel filters, other inputs' routing, TRS type, preset names or USB reservations.
 
 ## Nice to have
 

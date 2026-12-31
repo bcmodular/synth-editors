@@ -116,6 +116,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         bind_touchpad(root.bind_all, self.touchpad)
         root.drop_target_register(DND_FILES)
         root.dnd_bind('<<Drop>>', self.drop_files)
+        root.bind('<FocusIn>', lambda e: e.widget is root and self.browser.look_again(), add='+')
         root.bind_all('<Key>', self.key)
         self.add_shortcuts()
 

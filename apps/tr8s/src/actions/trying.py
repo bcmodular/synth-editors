@@ -221,10 +221,7 @@ class Trying:
     def near(self, i):
         """The kit's samples of this type that are not on a pad yet, or if there are none, of a similar type. Without a
         kit: those next to the pad's own sample."""
-        pad, spare = t8k.SLOTS[i], self.spare(i)
-        same = dict.fromkeys((self.kind(i), sounds.PAD_TYPES[pad]))
-        near = [p for k in same for p in self.same_height(i, spare.get(k, []))]
-        return near or [p for k in sounds.SIMILAR.get(pad, ()) for p in spare.get(k, [])]
+        return shuffled.choices(t8k.SLOTS[i], self.slots[i].src, self.kind(i), self.spare(i))
 
     def spare(self, i):
         """{type: paths} of the kit's samples that are not on a pad, or without a kit, of those next to pad i's own."""
@@ -239,10 +236,3 @@ class Trying:
         """The samples in the same folder as this one."""
         folder = os.path.dirname(src or '')
         return folder_hits(folder) if os.path.isdir(folder) else []
-
-    def same_height(self, i, paths):
-        """Low toms stay low: those named as this pad's height, or else those whose name does not say."""
-        s, pad = self.slots[i], t8k.SLOTS[i]
-        want = s.src and sounds.height(s.src) or pad
-        height = {p: sounds.height(p) if lib.categorize(p) == 'Tom' else want for p in paths}
-        return [p for p in paths if height[p] == want] or [p for p in paths if height[p] is None]

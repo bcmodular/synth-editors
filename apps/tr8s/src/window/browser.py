@@ -4,6 +4,7 @@ import os
 import queue
 import re
 import threading
+import time
 import tkinter as tk
 from collections import Counter
 from tkinter import filedialog, messagebox, ttk
@@ -13,7 +14,7 @@ from tkinterdnd2 import DND_FILES
 import config
 from config import APP, MAC
 from actions.shortcuts import plain
-from kits import kit_marks
+from kits import kit_marks, phone_list
 from kits import library as lib
 from tr8s import pack
 from window.look import BG, DIM, F, px
@@ -23,6 +24,7 @@ from window.widgets import ask_text, button, ButtonBar
 
 STAR = '★'
 REVIEWED = '✓'
+AWAY = 60  # s
 ALSO = 'd:also'  # the row that says how many hidden kits match the search
 
 
@@ -95,7 +97,9 @@ Packs from Roland (.t8p) in a folder show their kits"""
                         self.index.load()
                         out.put(self.index.library(roots))
                     self.index.update(roots, lambda n: setattr(self, 'read', n), lambda: self.scan != mine)
-                    out.put(self.index.library(roots))
+                    found = self.index.library(roots)
+                    out.put(found)
+                    phone_list.write(found)
             except lib.Cancelled:
                 pass
             except Exception as ex:  # shown in the window: a thread's own errors would go unseen
@@ -104,12 +108,17 @@ Packs from Roland (.t8p) in a folder show their kits"""
             gc.enable()
             out.put(None)
 
-        self.read, self.marked = 0, {}
+        self.read, self.marked, self.scanned = 0, {}, time.monotonic()
         thread = threading.Thread(target=work, daemon=True)
         thread.start()
         if self.WAIT:
             thread.join()
         self.follow(mine, out)
+
+    def look_again(self):
+        """Back in this window after a while: the phone may have marked kits meanwhile."""
+        if time.monotonic() - self.scanned > AWAY and not self.app.pattern_on():
+            self.rescan()
 
     def follow(self, mine, out):
         """Show what scan `mine` finds, until it ends or a newer one replaces it."""
@@ -307,7 +316,7 @@ Packs from Roland (.t8p) in a folder show their kits"""
         """Change the Marks of the selected kits, in their folders and in the list."""
         failed = []
         for kit in self.selected():
-            marks = change(kit.marks)
+            marks = change(kit_marks.read(kit.path))  # as it is now: the phone may have changed it
             try:
                 kit_marks.write(kit.path, marks)
                 self.marked[kit.path] = marks

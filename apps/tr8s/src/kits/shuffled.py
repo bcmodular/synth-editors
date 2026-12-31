@@ -19,15 +19,30 @@ def differ(one, other):
     return bool(one and other) and one.path == other.path and one.pads != other.pads
 
 
-def _inside(folder, path):
+def inside(folder, path):
     """A sample's name in the file, the same on every computer: 'Kicks/BD 1.wav'."""
     return unicodedata.normalize('NFC', os.path.relpath(path, folder).replace(os.sep, '/'))
+
+
+def choices(pad, src, kind, by_type):
+    """The samples that Shuffle may put on a pad with this sample of this kind, of those in {type: paths}: the same type, or if there
+    are none, a similar one."""
+    same = dict.fromkeys((kind, sounds.PAD_TYPES[pad]))
+    near = [p for k in same for p in _same_height(pad, src, by_type.get(k, []))]
+    return near or [p for k in sounds.SIMILAR.get(pad, ()) for p in by_type.get(k, [])]
+
+
+def _same_height(pad, src, paths):
+    """Low toms stay low: those named as this pad's height, or else those whose name does not say."""
+    want = src and sounds.height(src) or pad
+    height = {p: sounds.height(p) if sounds.categorize(p) == 'Tom' else want for p in paths}
+    return [p for p in paths if height[p] == want] or [p for p in paths if height[p] is None]
 
 
 def load(kit):
     """(Loaded, {pad index: path}) for a library.KitFolder. A sample that is not in the kit any more doesn't count."""
     kept = kit_marks.pads(kit.path)
-    files = {_inside(kit.path, p): p for p in kit.files}
+    files = {inside(kit.path, p): p for p in kit.files}
     shuffled = {t8k.SLOTS.index(pad): files[name] for pad, name in kept.items() if pad in t8k.SLOTS and name in files}
     return Loaded(kit.path, kept), {**sounds.place(kit.files), **shuffled}
 
@@ -38,6 +53,6 @@ def keep(loaded, files, i, sample):
         return loaded
     pads = {k: v for k, v in kit_marks.pads(loaded.path).items() if k != t8k.SLOTS[i]}
     if sounds.place(files).get(i) != sample:
-        pads[t8k.SLOTS[i]] = _inside(loaded.path, sample)
+        pads[t8k.SLOTS[i]] = inside(loaded.path, sample)
     kit_marks.write_pads(loaded.path, pads)
     return loaded._replace(pads=pads)

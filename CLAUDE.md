@@ -63,9 +63,15 @@ Editor, JV-2080 Editor, SP40MORE, S-1 Editor, H12 Target Switcher, TR-8S Kit Loa
 six at once. A running app keeps its old build until it has quit.
 
 The e2e tests run with the window hidden and out of the Dock; `E2E_SHOW=1` shows it, to watch a test.
-A change is done when the unit tests, the typecheck and the changed app's e2e suite pass (and its hardware suite, if
-there is one and the device is connected). The user often has `npm run dev:tb3`
+A change is done when the typecheck, the unit tests and the changed app's e2e suite pass. Don't re-run e2e tests after a
+refactor that the typecheck and unit tests cover. Run a hardware suite before a release and after a change to the device
+link or protocol code, with the user's go-ahead. The user often has `npm run dev:tb3`
 open and tests on the hardware as work goes along, so keep the app runnable between commits.
+
+A test has to earn its place ([docs/testing-review.md](docs/testing-review.md)): add one only for a failure you wouldn't
+see by using the app (wrong bytes on the wire, a write to a device or to the user's files, more cases than a hand check
+covers), and don't add a test file beside every new source file. Tests that could prevent corruption on the hardware
+matter most. For UI behaviour, give the user a short "what to try" list instead.
 
 ## TB-3 editor
 

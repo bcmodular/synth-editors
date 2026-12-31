@@ -84,24 +84,17 @@ than any missing automated test.
 | Run by area, not by app | Only worth it for the JV-2080 and the Wing, the two 1.1 min suites |
 | Stop running the X32's suite | Done: the app is removed |
 | Thin the settled suites | Done, for all six apps |
-| Fewer new end-to-end tests | Followed in practice; not yet written into `CLAUDE.md` |
+| Fewer new end-to-end tests | The rule in `CLAUDE.md` |
 | A protected list | Replaced by the rule: what protects a device or your files is what was kept |
-| Hardware suites on purpose | Still to decide |
+| Hardware suites on purpose | In `CLAUDE.md`'s "done" wording |
 | One app launch per test file | Not worth doing at these sizes |
 
 ## Still open
 
 ### 1. Write the rule into `CLAUDE.md`
 
-The rule is in a session memory, not in the repo, so another session or contributor won't follow it. The
-"done" sentence also still says to run a hardware suite whenever the device is connected. Suggested wording:
-
-> A test has to earn its place: add one only for a failure you wouldn't see by using the app (wrong bytes on the
-> wire, a write to a device or to the user's files, more cases than a hand check covers), and don't add a test
-> file beside every new source file. For UI behaviour, give the user a short "what to try" list instead.
-> A change is done when the typecheck, the unit tests and the changed app's end-to-end suite pass. Don't re-run
-> end-to-end tests after a refactor that the typecheck and unit tests cover. Run a hardware suite before a
-> release and after a change to the device link or protocol code, with the user's go-ahead.
+Done on 2026-12-31: the rule and a new "done" sentence are in `CLAUDE.md` › Commands. Hardware suites now run before
+a release and after a change to the device link or protocol code, not whenever the device is connected.
 
 ### 2. Unit tests under 1 s
 
@@ -136,7 +129,7 @@ D1–D8 in [remaining-topics.md](remaining-topics.md) are unchanged by any of th
 
 | # | Decision | Suggest |
 |---|---|---|
-| 1 | The rule and the new "done" wording in `CLAUDE.md` | Do |
+| 1 | The rule and the new "done" wording in `CLAUDE.md` | Done |
 | 2 | Unit tests under 1 s: fake timers in four files, shared workers | Do; about an hour |
 | 3 | Strip the fakes' unused helpers, and look for source code nothing uses | Do |
 | 4 | Review the TR-8S, Kit Audition and Song Manager tests by the same rule | When their sessions are done |

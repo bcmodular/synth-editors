@@ -110,19 +110,6 @@ function loadOnce(url: string | undefined): Promise<Logo | undefined> {
   return loaded.get(url)!;
 }
 
-const shown = new Map<string, Promise<string | undefined>>();
-
-// A logo as the window shows it: its prepared image (background taken away), as a URL for an <img>.
-export function logoSrc(url: string): Promise<string | undefined> {
-  if (!shown.has(url)) {
-    shown.set(url, loadOnce(url).then(async (logo) => {
-      if (!logo) return undefined;
-      return URL.createObjectURL(await (logo.image as OffscreenCanvas).convertToBlob({ type: "image/png" }));
-    }));
-  }
-  return shown.get(url)!;
-}
-
 export interface KeyLogos {
   own?: Logo;
   maker?: Logo;

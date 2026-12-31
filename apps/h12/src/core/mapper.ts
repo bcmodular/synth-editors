@@ -3,7 +3,6 @@
 
 export const MapperMessage = { noteOn: 0, noteOff: 1, cc: 2, programChange: 3, pitchBend: 4, channelAT: 5 } as const;
 
-export const MAPPER_WORDS = 6;
 // Word 3's init flag. Before firmware 5.0 it takes the whole top byte, 5A, and at power-up the H12 resets every
 // setting to factory defaults if any mapper lacks it (CME, 2026-11-19). From 5.0 it is 5 in bits 26–24; the app only
 // writes the 4.x format, and won't switch targets on 5.0 or later (status.ts mapperFormatProblem).

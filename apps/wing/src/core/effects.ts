@@ -32,7 +32,6 @@ export interface Effect {
 
 // In the order of the desk's own list, which is how a desk that answers with a number counts them.
 export const EFFECTS = catalog.effects as Effect[];
-export const MODEL_CODES: string[] = EFFECTS.map((e) => e.code);
 
 const same = (a: string, b: string): boolean => a.trim().toLowerCase() === b.trim().toLowerCase();
 

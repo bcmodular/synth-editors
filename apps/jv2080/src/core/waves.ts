@@ -27,11 +27,3 @@ export const waveCount = (group: WaveGroup) => NAMES[group].length;
 export function waveName(group: WaveGroup, number: number): string | undefined {
   return NAMES[group][number];
 }
-
-// Panel style, eg. "INT-A 001 Ac Piano1 A". Waves from other groups show their raw bytes.
-export function waveLabel(type: number, id: number, number: number): string {
-  const group = waveGroupOf(type, id);
-  const no = String(number + 1).padStart(3, "0");
-  if (!group) return `group ${type}/${id} ${no}`;
-  return `${group} ${no} ${waveName(group, number) ?? "?"}`;
-}

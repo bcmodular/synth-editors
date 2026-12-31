@@ -15,11 +15,6 @@ export function allLedsOff(): number[] {
 
 const clamp63 = (v: number) => Math.max(0, Math.min(63, Math.round(v)));
 
-// r, g, b are 0–63.
-export function ledRgb(led: number, r: number, g: number, b: number): number[] {
-  return [...HEADER, 0x0b, led, clamp63(r), clamp63(g), clamp63(b), 0xf7];
-}
-
 export type Rgb = readonly [number, number, number];
 
 // Several LEDs in one message (the Pro takes up to 78 led/r/g/b groups after 0x0B).

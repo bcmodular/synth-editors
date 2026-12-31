@@ -16,8 +16,6 @@ export interface DiscoveryReply {
   bytes: Uint8Array;
 }
 
-// The desk answers discovery, and takes its native protocol, on this port; OSC is on the next (electron/main.cjs).
-export const DISCOVERY_PORT = 2222;
 export const QUERY = new TextEncoder().encode("WING?");
 
 export const readIdentity = (bytes: Uint8Array): DeskInfo | null => parseInfo(new TextDecoder().decode(bytes).replace(/\0+$/, ""));

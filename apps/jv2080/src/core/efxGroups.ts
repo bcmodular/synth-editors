@@ -31,7 +31,3 @@ export const EFX_GROUPS: readonly EfxGroup[] = [
 ];
 
 export const EFX_CELLS = 9; // cells per row: the longest group
-
-export function efxGroupOf(type: number): EfxGroup | undefined {
-  return EFX_GROUPS.find((g) => g.types.some((x) => x.type === type));
-}

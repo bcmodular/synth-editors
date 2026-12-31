@@ -64,10 +64,6 @@ export function spectrogramStep(sg: Spectrogram, now: number, range: LevelRange)
   }
 }
 
-// The level at screen column x (0 = oldest, on the left) and row y (0 = lowest frequency).
-export const levelAt = (sg: Spectrogram, x: number, y: number) =>
-  sg.levels[((sg.head + x) % sg.width) * sg.rows + y]!;
-
 // Magma (from matplotlib, sampled at nine stops), dark for quiet to pale yellow for loud.
 const MAGMA: readonly (readonly [number, number, number])[] = [
   [0, 0, 4], [28, 16, 68], [79, 18, 123], [129, 37, 129], [181, 54, 122],

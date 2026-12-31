@@ -54,8 +54,6 @@ export function paramMode(p: FxParam, syncOn = false): ParamMode {
   return { display: p.display, unit: p.unit, starts: p.starts };
 }
 
-export const isDiscrete = (p: FxParam, syncOn = false): boolean => paramMode(p, syncOn).starts !== undefined;
-
 // ---- display text
 
 const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];

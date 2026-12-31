@@ -20,12 +20,6 @@ export function envelopeLevel(spec: EnvelopeSpec, raw: number): number {
   return (raw - spec.center) / spec.center;
 }
 
-// The raw value at a drawn level, clamped to the parameter's range.
-export function rawAtLevel(spec: EnvelopeSpec, v: number): number {
-  const raw = spec.center === undefined ? v * spec.levelMax : spec.center + v * spec.center;
-  return Math.max(0, Math.min(spec.levelMax, Math.round(raw)));
-}
-
 // Start, the end of each stage, and the sustain hold before the release stage. Five or six nodes: start, T1, T2,
 // T3, the end of the hold, then T4.
 export function envelopeNodes(spec: EnvelopeSpec, sustain: number): EnvelopeNode[] {

@@ -27,7 +27,6 @@ export const DECKS: readonly DeckModelInfo[] = [
 
 // The vendor-defined collection that takes the commands (not the keyboard-like ones beside it).
 export const USAGE_PAGE = 0xffa0;
-export const USAGE = 1;
 
 export const deckInfo = (device: { vendorId: number; productId: number }): DeckModelInfo | undefined =>
   DECKS.find((d) => d.vendorId === device.vendorId && d.productId === device.productId);

@@ -134,7 +134,6 @@ export const paramByKey = (key: string): Param => {
   return p;
 };
 export const paramByCc = (cc: number): Param | undefined => BY_CC.get(cc);
-export const paramsIn = (section: Section) => PARAMS.filter((p) => p.section === section);
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 

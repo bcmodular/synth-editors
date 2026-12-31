@@ -209,9 +209,3 @@ export const VOICE_FLOW: VoiceFlow = {
   mix: MIX,
   out: [896, CHAIN_Y],
 };
-
-// Every parameter a block or path stands for, for a check that they are real.
-export const voiceIds = (f: VoiceFlow): string[] => [
-  ...f.blocks.flatMap((b) => [...b.ids, ...(b.value ? [b.value] : []), ...(b.off ? [b.off] : [])]),
-  ...f.edges.flatMap((e) => (e.gain ? gainIds(e.gain) : [])),
-];

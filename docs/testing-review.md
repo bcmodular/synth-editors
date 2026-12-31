@@ -106,9 +106,10 @@ about 0.6 s, since it reads the fake desk over TCP.
 
 ### 3. Dead code left by the cuts
 
-- The fake devices and harnesses still have helpers that only deleted tests used (the fake BCR, Launchpad and
-  audio input, for example).
-- Some source code may now be used by nothing but a deleted test. I haven't checked.
+Done on 2026-12-31. The harnesses lost the helpers only deleted tests used (22 of them: the SP-404's controller
+helpers, the H12's second-deck helpers, the JV-2080's controller and panel-patch helpers). The fake devices keep their
+controller ports, since the apps look for them. 13 exports in the apps' and packages' source that nothing used
+went too. 21 more are used only by a test (captured frames and test fixtures, mostly) and stay.
 
 ### 4. Suites not reviewed
 
@@ -131,7 +132,7 @@ D1–D8 in [remaining-topics.md](remaining-topics.md) are unchanged by any of th
 |---|---|---|
 | 1 | The rule and the new "done" wording in `CLAUDE.md` | Done |
 | 2 | Unit tests under 1 s: fake timers in four files, shared workers | Done |
-| 3 | Strip the fakes' unused helpers, and look for source code nothing uses | Do |
+| 3 | Strip the fakes' unused helpers, and look for source code nothing uses | Done |
 | 4 | Review the TR-8S, Kit Audition and Song Manager tests by the same rule | When their sessions are done |
 | 5 | OSC half of the Wing's end-to-end tests down to a connection and one write | Optional |
 | 6 | Bring back any of the cuts listed above | Your call |

@@ -22,6 +22,9 @@ final class Player {
         let node = source.node()
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: nil)
+        #if DEBUG // for trying the app in the simulator without a sound (README)
+        if UserDefaults.standard.bool(forKey: "silent") { engine.mainMixerNode.outputVolume = 0 }
+        #endif
         watch(AVAudioSession.interruptionNotification) // a call, or another app's sound
         watch(AVAudioSession.routeChangeNotification) { note in // headphones pulled out: not on through the speaker
             note.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt

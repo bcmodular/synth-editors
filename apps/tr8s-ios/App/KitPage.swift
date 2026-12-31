@@ -1,9 +1,8 @@
 import KitCore
 import SwiftUI
 
-/// A kit's name, its star, and its pads with a light for each.
+/// A kit's name, and its pads with a light for each.
 struct KitPage: View {
-    @Environment(Library.self) private var library
     @Environment(Player.self) private var player
     let kit: Kit
     /// Is this the kit on the screen? Only its lights go on.
@@ -15,25 +14,12 @@ struct KitPage: View {
                 Text(kit.name).font(.largeTitle.bold()).multilineTextAlignment(.center)
                 Text(kit.group).foregroundStyle(.secondary)
             }
-            star
             TimelineView(.animation(minimumInterval: 1 / 30, paused: !(isShown && player.isPlaying))) { _ in
                 PadGrid(kit: kit, lit: isShown ? player.lit() : [], missing: isShown ? player.missing : [])
             }
             Spacer(minLength: 0)
         }
         .padding()
-    }
-
-    private var star: some View {
-        let on = library.favourites.contains(kit.id)
-        return Button { library.toggleFavourite(kit) } label: {
-            Label(on ? "Favourite" : "Add to favourites", systemImage: on ? "star.fill" : "star")
-                .font(.headline)
-                .padding(.horizontal, 24)
-                .frame(minHeight: 50)
-                .background(.quaternary, in: .capsule)
-        }
-        .sensoryFeedback(.impact, trigger: on)
     }
 }
 

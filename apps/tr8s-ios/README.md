@@ -22,6 +22,9 @@ It needs Xcode with an iOS simulator, and iOS 18 or later. Open `KitAudition.xco
 choose your team under Signing & Capabilities; with a free Apple account the app stops opening after 7 days, until
 you install it again.
 
+To try a debug build in the simulator without a sound (it plays through the Mac), start it with
+`xcrun simctl launch booted com.bcmodular.kitaudition -silent YES`.
+
 The tests run on the Mac, without a simulator, from the repo root:
 
 ```bash

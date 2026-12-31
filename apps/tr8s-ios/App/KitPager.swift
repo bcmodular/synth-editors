@@ -19,6 +19,7 @@ struct KitPager: View {
         @Bindable var player = player
         VStack(spacing: 20) {
             pages
+            StarButton(kit: kits[place])
             PatternButtons()
             controls
         }
@@ -70,6 +71,24 @@ struct KitPager: View {
         .font(.title)
         .frame(width: 56, height: 56)
         .disabled(!kits.indices.contains(next))
+    }
+}
+
+/// Not on the page itself: a page that still slides after a swipe takes no taps, and this is what follows one.
+private struct StarButton: View {
+    @Environment(Library.self) private var library
+    let kit: Kit
+
+    var body: some View {
+        let on = library.favourites.contains(kit.id)
+        Button { library.toggleFavourite(kit) } label: {
+            Label(on ? "Favourite" : "Add to favourites", systemImage: on ? "star.fill" : "star")
+                .font(.headline)
+                .frame(maxWidth: .infinity, minHeight: 50)
+                .background(.quaternary, in: .rect(cornerRadius: 10))
+        }
+        .sensoryFeedback(.impact, trigger: library.favourites)
+        .padding(.horizontal)
     }
 }
 

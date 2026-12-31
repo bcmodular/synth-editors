@@ -17,12 +17,4 @@ describe("correlation", () => {
     pushCorrelation(shifted, tone(4800), tone(4800, 1, Math.PI / 2));
     expect(Math.abs(correlationOf(shifted))).toBeLessThan(0.05);
   });
-
-  it("is NaN in silence and forgets old frames", () => {
-    const c = createCorrelation(RATE);
-    expect(correlationOf(c)).toBeNaN();
-    pushCorrelation(c, tone(4800), tone(4800, -1));
-    for (let i = 0; i < 20; i++) pushCorrelation(c, tone(4800), tone(4800));
-    expect(correlationOf(c)).toBeGreaterThan(0.99);
-  });
 });

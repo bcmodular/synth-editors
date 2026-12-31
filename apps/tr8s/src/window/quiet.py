@@ -8,7 +8,8 @@ from config import MAC
 
 # what makes this a normal app with a Dock icon, and what brings it or a window to the front: these do nothing here
 TO_FRONT = dict(NSApplication=['activateIgnoringOtherApps:', 'activate', 'setActivationPolicy:'],
-                NSWindow=['makeKeyAndOrderFront:', 'orderFront:', 'orderFrontRegardless', 'makeKeyWindow'])
+                NSWindow=['makeKeyAndOrderFront:', 'orderFront:', 'orderFrontRegardless', 'makeKeyWindow',
+                          'orderWindow:relativeTo:'])  # the last one: Tk's focus_force
 kept = []  # the functions macOS calls now: they must not be cleaned up
 
 
@@ -33,17 +34,3 @@ def replace(objc, cls, method):
     if found:
         kept.append(ctypes.CFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p)(lambda *a: True))
         objc.method_setImplementation(found, ctypes.cast(kept[-1], ctypes.c_void_p))
-
-
-def press(widget, *keys):
-    """Type these keys in a widget. That takes a window that is not withdrawn; hide() keeps it off the screen."""
-    root = widget.nametowidget('.')
-    root.deiconify()
-    root.update()
-    widget.focus_force()
-    root.update()
-    assert root.focus_get() is widget
-    for key in keys:
-        widget.event_generate(key)
-    root.update()
-    root.withdraw()

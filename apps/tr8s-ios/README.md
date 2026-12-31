@@ -13,6 +13,8 @@ sines and noise at the first start.
 - Shows one kit at a time. Swipe, or use the arrows, for the next one: the pattern goes on from the same place in the bar.
 - Plays the Kit Loader's nine patterns. A pattern's button starts it, and stops it when it already plays.
 - Lights up each pad as it sounds. Press a pad to hear its sample, also over a pattern.
+- Mutes a pad when you hold it, and brings it back when you hold it again: patterns leave it out. That ends when you go to another kit or
+  shuffle the pad; it is not saved.
 - Shuffles a pad: its arrows bring the next of the kit's samples that suits it and is on no other pad. The kit stays that way, here and in
   the Kit Loader, until **Reset shuffled pads**.
 - Marks a kit as favourite, reviewed or hidden, and gives it tags. **Reviewed** and **Hide** go on to the next kit; pressed again, they

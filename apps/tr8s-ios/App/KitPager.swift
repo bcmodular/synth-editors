@@ -39,7 +39,7 @@ struct KitPager: View {
         .sensoryFeedback(.selection, trigger: shown)
         .task(id: kit) { await bring() }
         .onChange(of: phase) { if phase == .background { player.stop() } }
-        .onDisappear { player.stop() }
+        .onDisappear { player.leave() }
         .problem($player.problem)
     }
 

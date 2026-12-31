@@ -49,7 +49,8 @@ struct KitPage: View {
     private func grid(lit: Set<Pad>) -> some View {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
             ForEach(Pad.allCases, id: \.self) { pad in
-                PadCell(kit: kit, pad: pad, isLit: lit.contains(pad), isMissing: isReady && player.missing.contains(pad), isReady: isReady)
+                PadCell(kit: kit, pad: pad, isLit: lit.contains(pad), isMissing: isReady && player.missing.contains(pad),
+                        isMuted: isReady && player.muted.contains(pad), isReady: isReady)
             }
             if kit.isShuffled {
                 Button("Reset shuffled pads", systemImage: "arrow.counterclockwise") { library.unshuffle(kit) }
@@ -60,7 +61,7 @@ struct KitPage: View {
     }
 }
 
-/// Press it to hear it; the arrows bring another of the kit's samples.
+/// Press it to hear it, hold it to mute it in patterns; the arrows bring another of the kit's samples.
 private struct PadCell: View {
     @Environment(Library.self) private var library
     @Environment(Player.self) private var player
@@ -69,17 +70,27 @@ private struct PadCell: View {
     let pad: Pad
     let isLit: Bool
     let isMissing: Bool
+    let isMuted: Bool
     /// Not while its samples are on their way.
     let isReady: Bool
+    /// It was held just now: letting go is no press.
+    @State private var isHeld = false
 
     private var sample: String { ((kit.pads[pad] ?? "") as NSString).deletingPathExtension }
 
     var body: some View {
         HStack(spacing: 0) {
-            Button { player.hit(pad) } label: { label }
-                .buttonStyle(PadStyle())
+            Button { if !isHeld { player.hit(pad) } } label: { label }
+                .buttonStyle(PadStyle { isHeld = false })
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                    isHeld = true
+                    player.toggleMute(pad)
+                })
+                .sensoryFeedback(.impact, trigger: isMuted)
                 .disabled(kit.pads[pad] == nil || isMissing || !isReady)
                 .accessibilityLabel("\(pad.rawValue), \(isMissing ? "sample missing" : sample)")
+                .accessibilityValue(isMuted ? "muted" : "")
+                .accessibilityAction(named: isMuted ? "Unmute" : "Mute") { player.toggleMute(pad) }
             if kit.another(for: pad) != nil {
                 Button("Shuffle \(pad.rawValue)", systemImage: "shuffle", action: shuffle)
                     .labelStyle(.iconOnly)
@@ -90,7 +101,7 @@ private struct PadCell: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .background(Look.color(pad).opacity(0.16), in: .rect(cornerRadius: 8))
+        .background(isMuted ? AnyShapeStyle(.quaternary) : AnyShapeStyle(Look.color(pad).opacity(0.16)), in: .rect(cornerRadius: 8))
         .opacity(kit.pads[pad] == nil || isMissing ? 0.35 : 1)
     }
 
@@ -99,7 +110,9 @@ private struct PadCell: View {
             HStack(spacing: 6) {
                 Circle().fill(isLit ? .white : Look.color(pad).opacity(0.45)).frame(width: 9, height: 9)
                 Text(pad.rawValue).font(.subheadline.monospaced())
+                if isMuted { Image(systemName: "speaker.slash.fill").font(.caption2) }
             }
+            .foregroundStyle(isMuted ? .secondary : .primary)
             Text(sample).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
         }
         .padding(.leading, 10)
@@ -121,7 +134,10 @@ private struct PadCell: View {
 }
 
 private struct PadStyle: ButtonStyle {
+    let onPress: () -> Void
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.background(.white.opacity(configuration.isPressed ? 0.25 : 0), in: .rect(cornerRadius: 8))
+            .onChange(of: configuration.isPressed) { if configuration.isPressed { onPress() } }
     }
 }

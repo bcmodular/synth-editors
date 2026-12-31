@@ -9,6 +9,8 @@ final class Player {
     private(set) var pattern = Pattern.all[0]
     /// Pads of the kit whose sample can't be read.
     private(set) var missing: Set<Pad> = []
+    /// Pads that patterns leave out, until another kit comes or this one is left. Never saved.
+    private(set) var muted: Set<Pad> = []
     var problem: String?
 
     private var kit: Kit?
@@ -60,8 +62,23 @@ final class Player {
     /// The kit to play, now or at the next start. The same kit again when Shuffle changed it.
     func show(_ kit: Kit) {
         guard kit != self.kit else { return }
-        if kit.id != self.kit?.id { wanted = nil }
+        if kit.id != self.kit?.id { (wanted, muted) = (nil, []) }
+        muted = muted.filter { kit.pads[$0] == self.kit?.pads[$0] } // Shuffle brought another sample: it is to be heard
         self.kit = kit
+        prepare()
+    }
+
+    /// Pressed by itself, a muted pad still sounds.
+    func toggleMute(_ pad: Pad) {
+        muted.formSymmetricDifference([pad])
+        prepare()
+    }
+
+    /// The kit's page is closed.
+    func leave() {
+        stop()
+        guard !muted.isEmpty else { return }
+        muted = []
         prepare()
     }
 
@@ -134,8 +151,9 @@ final class Player {
         guard let kit else { return }
         let known = loaded?.kit.id == kit.id ? loaded?.sounds ?? [:] : [:]
         let pattern = isPlaying ? pattern : nil
+        let muted = muted
         preparing = Task {
-            let ready = await Self.make(kit, pattern, known)
+            let ready = await Self.make(kit, pattern, muted, known)
             guard !Task.isCancelled else { return }
             loaded = (kit, ready.sounds)
             missing = Set(Pad.allCases.filter { pad in kit.sample(on: pad).map { ready.sounds[$0] == nil } ?? false })
@@ -151,10 +169,10 @@ final class Player {
     }
 
     @concurrent
-    private static func make(_ kit: Kit, _ pattern: Pattern?,
+    private static func make(_ kit: Kit, _ pattern: Pattern?, _ muted: Set<Pad>,
                              _ known: [URL: Audio]) async -> (loop: Loop?, sounds: [URL: Audio]) {
         let sounds = kit.load(known)
-        let pads = kit.pads.keys.compactMap { pad in kit.sample(on: pad).flatMap { sounds[$0] }.map { (pad, $0) } }
+        let pads = Set(kit.pads.keys).subtracting(muted).compactMap { pad in kit.sample(on: pad).flatMap { sounds[$0] }.map { (pad, $0) } }
         return (pattern.map { Loop($0, Dictionary(uniqueKeysWithValues: pads)) }, sounds)
     }
 
@@ -162,6 +180,6 @@ final class Player {
     func lit() -> Set<Pad> {
         guard let heard, heard.kit.id == kit?.id else { return [] }
         let session = AVAudioSession.sharedInstance()
-        return heard.pattern.struck(at: source.place, ago: session.outputLatency + session.ioBufferDuration, within: 0.09)
+        return heard.pattern.struck(at: source.place, ago: session.outputLatency + session.ioBufferDuration, within: 0.09).subtracting(muted)
     }
 }

@@ -18,7 +18,7 @@ public struct Audio: Sendable, Equatable {
         self.init(left: .init(repeating: 0, count: frames), right: .init(repeating: 0, count: frames))
     }
 
-    static let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
+    public static let format = AVAudioFormat(standardFormatWithSampleRate: rate, channels: 2)!
 
     struct Unreadable: Error {}
 

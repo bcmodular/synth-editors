@@ -2,26 +2,37 @@ import AVFoundation
 import KitCore
 import Observation
 
-/// Plays a pattern with a kit, over and over. Another kit or pattern comes in at the same place in the bar.
+/// Plays a pattern with a kit, over and over, and single pads. Another kit, pattern or sample comes in at the same place in the bar.
 @Observable
 final class Player {
     private(set) var isPlaying = false
     private(set) var pattern = Pattern.all[0]
     /// Pads of the kit whose sample can't be read.
-    private(set) var missing: [Pad] = []
+    private(set) var missing: Set<Pad> = []
     var problem: String?
 
     @ObservationIgnored private var kit: Kit?
-    @ObservationIgnored private var loaded: (kit: Kit, sounds: [Pad: Audio])?
+    @ObservationIgnored private var loaded: (kit: Kit, sounds: [URL: Audio])?
+    /// What is heard now, from the pattern.
+    @ObservationIgnored private var heard: (kit: Kit, pattern: Pattern)?
+    /// A pad that was pressed before its sample was read.
+    @ObservationIgnored private var wanted: Pad?
     @ObservationIgnored private var preparing: Task<Void, Never>?
-    @ObservationIgnored private var halting: Task<Void, Never>?
+    @ObservationIgnored private var resting: Task<Void, Never>?
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private let source = LoopSource()
+    @ObservationIgnored private let hits = Dictionary(uniqueKeysWithValues: Pad.allCases.map { ($0, AVAudioPlayerNode()) })
 
     init() {
         let node = source.node()
         engine.attach(node)
         engine.connect(node, to: engine.mainMixerNode, format: nil)
+        node.volume = 0.7 // room for a pad on top of a pattern
+        for node in hits.values {
+            engine.attach(node)
+            engine.connect(node, to: engine.mainMixerNode, format: Audio.format)
+            node.volume = 0.5
+        }
         #if DEBUG // for trying the app in the simulator without a sound (README)
         if UserDefaults.standard.bool(forKey: "silent") { engine.mainMixerNode.outputVolume = 0 }
         #endif
@@ -41,11 +52,13 @@ final class Player {
         }
     }
 
-    /// The kit to play, now or at the next start.
+    // MARK: - What to play
+
+    /// The kit to play, now or at the next start. The same kit again when Shuffle changed it.
     func show(_ kit: Kit) {
         guard kit != self.kit else { return }
+        if kit.id != self.kit?.id { wanted = nil }
         self.kit = kit
-        missing = []
         prepare()
     }
 
@@ -61,56 +74,91 @@ final class Player {
     }
 
     private func start() {
-        halting?.cancel()
-        engine.stop()
-        source.reset()
-        do {
-            try AVAudioSession.sharedInstance().setCategory(.playback) // heard with the phone on silent too
-            try AVAudioSession.sharedInstance().setActive(true)
-            try engine.start()
-            isPlaying = true
-            prepare()
-        } catch {
-            problem = "The sound can't start: \(error.localizedDescription)"
-        }
+        guard wake() else { return }
+        isPlaying = true
+        heard = nil
+        prepare()
     }
 
     func stop() {
         guard isPlaying else { return }
         isPlaying = false
-        preparing?.cancel()
+        heard = nil
         source.stop()
-        halting = Task {
-            try? await Task.sleep(for: .milliseconds(150)) // until it has faded out
+        rest()
+    }
+
+    /// Plays one pad's sample, also over a pattern.
+    func hit(_ pad: Pad) {
+        guard let kit, let loaded, loaded.kit == kit else { return wanted = pad }
+        wanted = nil
+        guard let buffer = kit.sample(on: pad).flatMap({ loaded.sounds[$0] })?.buffer(), let node = hits[pad], wake() else { return }
+        node.scheduleBuffer(buffer, at: nil, options: .interrupts)
+        node.play()
+        if !isPlaying { rest() }
+    }
+
+    // MARK: - The sound output
+
+    /// Is the output open?
+    private func wake() -> Bool {
+        resting?.cancel()
+        if engine.isRunning { return true }
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback) // heard with the phone on silent too
+            try AVAudioSession.sharedInstance().setActive(true)
+            try engine.start()
+            return true
+        } catch {
+            problem = "The sound can't start: \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    /// Closes the output when nothing has played for a while: open, it uses the battery.
+    private func rest() {
+        resting?.cancel()
+        resting = Task {
+            try? await Task.sleep(for: .seconds(5)) // longer than any single hit
             if !Task.isCancelled { engine.stop() }
         }
     }
 
-    /// Reads the kit and works out its loop, away from the main thread. A newer request takes the place of one under way.
+    /// Reads the kit, and works out its loop if a pattern plays, away from the main thread. A newer request takes the place of
+    /// one under way.
     private func prepare() {
         preparing?.cancel()
-        guard isPlaying, let kit else { return }
-        let known = loaded?.kit == kit ? loaded?.sounds : nil
-        preparing = Task { [pattern] in
+        guard let kit else { return }
+        let known = loaded?.kit.id == kit.id ? loaded?.sounds ?? [:] : [:]
+        let pattern = isPlaying ? pattern : nil
+        preparing = Task {
             let ready = await Self.make(kit, pattern, known)
             guard !Task.isCancelled else { return }
             loaded = (kit, ready.sounds)
-            missing = Pad.allCases.filter { kit.pads[$0] != nil && ready.sounds[$0] == nil }
-            source.set(ready.loop)
+            missing = Set(Pad.allCases.filter { pad in kit.sample(on: pad).map { ready.sounds[$0] == nil } ?? false })
+            if let loop = ready.loop, let pattern { play(loop, of: kit, pattern) }
+            if let wanted { hit(wanted) }
         }
     }
 
-    @concurrent
-    private static func make(_ kit: Kit, _ pattern: Pattern,
-                             _ known: [Pad: Audio]?) async -> (loop: Loop, sounds: [Pad: Audio]) {
-        let sounds = known ?? kit.load()
-        return (Loop(pattern, sounds), sounds)
+    private func play(_ loop: Loop, of kit: Kit, _ pattern: Pattern) {
+        guard isPlaying else { return }
+        if heard == nil { source.start(loop) } else { source.set(loop) }
+        heard = (kit, pattern)
     }
 
-    /// The pads that are heard now.
+    @concurrent
+    private static func make(_ kit: Kit, _ pattern: Pattern?,
+                             _ known: [URL: Audio]) async -> (loop: Loop?, sounds: [URL: Audio]) {
+        let sounds = kit.load(known)
+        let pads = kit.pads.keys.compactMap { pad in kit.sample(on: pad).flatMap { sounds[$0] }.map { (pad, $0) } }
+        return (pattern.map { Loop($0, Dictionary(uniqueKeysWithValues: pads)) }, sounds)
+    }
+
+    /// The pads that the pattern plays now, as heard.
     func lit() -> Set<Pad> {
-        guard isPlaying, loaded?.kit == kit else { return [] }
+        guard let heard, heard.kit.id == kit?.id else { return [] }
         let session = AVAudioSession.sharedInstance()
-        return pattern.struck(at: source.place, ago: session.outputLatency + session.ioBufferDuration, within: 0.09)
+        return heard.pattern.struck(at: source.place, ago: session.outputLatency + session.ioBufferDuration, within: 0.09)
     }
 }

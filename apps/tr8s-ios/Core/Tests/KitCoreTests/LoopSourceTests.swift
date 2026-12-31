@@ -44,9 +44,22 @@ struct LoopSourceTests {
         let last = next(source, 10)
         #expect(last[0] > 0 && last[9] == 0)
         #expect(next(source, 5) == [0, 0, 0, 0, 0])
-        source.reset()
         source.set(loop(100))
+        #expect(next(source, 2) == [0, 0]) // only a start does it
+        source.start(loop(100))
         #expect(next(source, 2) == [1, 2])
+    }
+
+    @Test func aStartGoesBackToTheBeginning() {
+        let source = LoopSource()
+        source.start(loop(100))
+        _ = next(source, 50)
+        source.start(loop(100, plus: 1000)) // while it plays: the old one fades out under it
+        #expect(next(source, 10)[9] == 1010)
+        source.stop()
+        source.start(loop(100)) // before the stop was heard
+        _ = next(source, 10)
+        #expect(next(source, 1) == [11])
     }
 
     @Test func theLatestOfSeveralNewLoopsPlays() {

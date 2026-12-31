@@ -9,6 +9,7 @@ public final class LoopSource: @unchecked Sendable {
     private struct Box {
         var next: Loop? // to play from now on
         var done: [Loop] = [] // no longer played; room is kept for one, so adding it takes no memory
+        var restart = false // `next` starts at its beginning
         var stop = false
         var place = 0.0
     }
@@ -22,26 +23,27 @@ public final class LoopSource: @unchecked Sendable {
 
     public init() {}
 
-    /// Play this from now on.
-    public func set(_ loop: Loop) {
+    /// Play this from its beginning.
+    public func start(_ loop: Loop) { hand(loop, restart: true) }
+
+    /// Play this from now on, from the same place in the bar.
+    public func set(_ loop: Loop) { hand(loop, restart: false) }
+
+    private func hand(_ loop: Loop, restart: Bool) {
         box.withLock { box in
             box.done = []
             box.done.reserveCapacity(1)
             box.next = loop
+            if restart {
+                box.restart = true
+                box.stop = false
+            }
         }
     }
 
     /// Fade out over one block.
     public func stop() {
         box.withLock { $0.stop = true }
-    }
-
-    /// Ready for a new start. Only while no audio thread calls `fill`.
-    public func reset() {
-        now = nil
-        position = 0
-        silent = false
-        box.withLock { $0 = Box() }
     }
 
     /// How far round the loop the last block was, 0 to 1.
@@ -51,6 +53,7 @@ public final class LoopSource: @unchecked Sendable {
     public func fill(_ left: UnsafeMutableBufferPointer<Float>, _ right: UnsafeMutableBufferPointer<Float>) {
         var old: Loop?
         var stop = false
+        var restart = false
         // Without the lock (rare) this block carries on as before, and the next one sees the change.
         box.withLockIfAvailableUnchecked { box in
             stop = box.stop
@@ -58,18 +61,22 @@ public final class LoopSource: @unchecked Sendable {
                 old = now
                 now = next
                 box.next = nil
+                restart = box.restart
+                box.restart = false
                 if let old { box.done.append(old) }
             }
         }
         left.update(repeating: 0)
         right.update(repeating: 0)
-        guard let now, !silent else { return }
-        let start = position
-        if let old {
-            position = Int((Double(start) / Double(old.loop.frames) * Double(now.loop.frames)).rounded())
-            old.add(from: start, to: left, right, gain: (1, 0))
+        if let old, !silent { old.add(from: position, to: left, right, gain: (1, 0)) }
+        if restart {
+            position = 0
+            silent = false
+        } else if let old, let now {
+            position = Int((Double(position) / Double(old.loop.frames) * Double(now.loop.frames)).rounded())
         }
-        now.add(from: position, to: left, right, gain: (old == nil ? 1 : 0, 1))
+        guard let now, !silent else { return }
+        now.add(from: position, to: left, right, gain: (old == nil || restart ? 1 : 0, 1))
         position += left.count
         if stop { fadeOut(left, right) }
         let place = Double(position % now.loop.frames) / Double(now.loop.frames)

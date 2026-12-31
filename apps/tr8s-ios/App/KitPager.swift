@@ -3,44 +3,46 @@ import SwiftUI
 
 /// One kit at a time: swipe for the next one, while the pattern goes on.
 struct KitPager: View {
+    @Environment(Library.self) private var library
     @Environment(Player.self) private var player
     @Environment(\.scenePhase) private var phase
-    let kits: [Kit]
+    let kits: [Kit.ID]
     @State private var shown: Kit.ID?
+    @State private var isShort = false
 
-    init(kits: [Kit], start: Kit) {
+    init(kits: [Kit.ID], start: Kit.ID) {
         self.kits = kits
-        _shown = State(initialValue: start.id)
+        _shown = State(initialValue: start)
     }
 
-    private var place: Int { kits.firstIndex { $0.id == shown } ?? 0 }
+    private var place: Int { kits.firstIndex { $0 == shown } ?? 0 }
+    /// As it is now: Shuffle may have changed it. None for a moment while the pages are laid out.
+    private var kit: Kit? { shown.flatMap(library.kit) }
 
     var body: some View {
         @Bindable var player = player
-        VStack(spacing: 20) {
+        VStack(spacing: isShort ? 8 : 16) {
             pages
-            StarButton(kit: kits[place])
+            if let kit { MarkButtons(kit: kit, next: next) }
             PatternButtons()
             controls
         }
-        .padding(.bottom)
+        .padding(.bottom, isShort ? 4 : 16)
+        .environment(\.isShort, isShort)
+        .onGeometryChange(for: Bool.self) { $0.size.height < 660 } action: { isShort = $0 }
         .navigationTitle("\(place + 1) of \(kits.count)")
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: shown)
-        .onChange(of: shown, initial: true) { if shown != nil { player.show(kits[place]) } }
+        .onChange(of: kit, initial: true) { if let kit { player.show(kit) } }
         .onChange(of: phase) { if phase == .background { player.stop() } }
         .onDisappear { player.stop() }
-        .alert("Something went wrong", isPresented: .constant(player.problem != nil)) {
-            Button("OK") { player.problem = nil }
-        } message: {
-            Text(player.problem ?? "")
-        }
+        .problem($player.problem)
     }
 
     private var pages: some View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: 0) {
-                ForEach(kits) { kit in
+                ForEach(kits.compactMap(library.kit)) { kit in
                     KitPage(kit: kit, isShown: kit.id == shown).containerRelativeFrame(.horizontal)
                 }
             }
@@ -57,39 +59,31 @@ struct KitPager: View {
             Button(player.isPlaying ? "Stop" : "Play", systemImage: player.isPlaying ? "stop.circle.fill" : "play.circle.fill") {
                 player.toggle()
             }
-            .font(.system(size: 72))
+            .font(.system(size: isShort ? 48 : 64))
             step("Next kit", "forward.fill", by: 1)
         }
         .labelStyle(.iconOnly)
     }
 
     private func step(_ name: String, _ image: String, by step: Int) -> some View {
-        let next = place + step
-        return Button(name, systemImage: image) {
-            withAnimation { shown = kits[next].id }
-        }
-        .font(.title)
-        .frame(width: 56, height: 56)
-        .disabled(!kits.indices.contains(next))
+        Button(name, systemImage: image) { go(by: step) }
+            .font(.title)
+            .frame(width: 56, height: isShort ? 48 : 56)
+            .disabled(!kits.indices.contains(place + step))
+    }
+
+    private func next() { go(by: 1) }
+
+    private func go(by step: Int) {
+        guard kits.indices.contains(place + step) else { return }
+        let kit = kits[place + step]
+        withAnimation { shown = kit }
     }
 }
 
-/// Not on the page itself: a page that still slides after a swipe takes no taps, and this is what follows one.
-private struct StarButton: View {
-    @Environment(Library.self) private var library
-    let kit: Kit
-
-    var body: some View {
-        let on = library.favourites.contains(kit.id)
-        Button { library.toggleFavourite(kit) } label: {
-            Label(on ? "Favourite" : "Add to favourites", systemImage: on ? "star.fill" : "star")
-                .font(.headline)
-                .frame(maxWidth: .infinity, minHeight: 50)
-                .background(.quaternary, in: .rect(cornerRadius: 10))
-        }
-        .sensoryFeedback(.impact, trigger: library.favourites)
-        .padding(.horizontal)
-    }
+extension EnvironmentValues {
+    /// Is the screen a low one, as of an iPhone SE? Then everything is a little smaller, so that all pads fit.
+    @Entry var isShort = false
 }
 
 /// The patterns, the one that plays filled in.

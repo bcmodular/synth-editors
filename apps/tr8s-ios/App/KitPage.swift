@@ -1,48 +1,102 @@
 import KitCore
 import SwiftUI
 
-/// A kit's name, and its pads with a light for each.
+/// A kit's name, and its pads: a light for each, its sample, and Shuffle.
 struct KitPage: View {
+    @Environment(Library.self) private var library
     @Environment(Player.self) private var player
+    @Environment(\.isShort) private var isShort
     let kit: Kit
     /// Is this the kit on the screen? Only its lights go on.
     let isShown: Bool
 
     var body: some View {
-        VStack(spacing: 20) {
-            VStack(spacing: 4) {
-                Text(kit.name).font(.largeTitle.bold()).multilineTextAlignment(.center)
-                Text(kit.group).foregroundStyle(.secondary)
+        ScrollView { // only with large text there is anything to scroll
+            VStack(spacing: isShort ? 8 : 14) {
+                VStack(spacing: isShort ? 0 : 2) {
+                    Text(kit.name).font(isShort ? .title3.bold() : .title.bold()).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(kit.group).font(isShort ? .caption : .subheadline).foregroundStyle(.secondary).lineLimit(1)
+                }
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !(isShown && player.isPlaying))) { _ in
+                    grid(lit: isShown ? player.lit() : [])
+                }
             }
-            TimelineView(.animation(minimumInterval: 1 / 30, paused: !(isShown && player.isPlaying))) { _ in
-                PadGrid(kit: kit, lit: isShown ? player.lit() : [], missing: isShown ? player.missing : [])
-            }
-            Spacer(minLength: 0)
+            .padding(.horizontal)
+            .padding(.top, isShort ? 4 : 16)
         }
-        .padding()
+        .scrollBounceBehavior(.basedOnSize)
+    }
+
+    private func grid(lit: Set<Pad>) -> some View {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
+            ForEach(Pad.allCases, id: \.self) { pad in
+                PadCell(kit: kit, pad: pad, isLit: lit.contains(pad), isMissing: isShown && player.missing.contains(pad))
+            }
+            if kit.isShuffled {
+                Button("Undo shuffle", systemImage: "arrow.uturn.backward") { library.unshuffle(kit) }
+                    .font(.caption)
+                    .frame(maxWidth: .infinity, minHeight: isShort ? 44 : 50)
+            }
+        }
     }
 }
 
-private struct PadGrid: View {
+/// Press it to hear it; the arrows bring another of the kit's samples.
+private struct PadCell: View {
+    @Environment(Library.self) private var library
+    @Environment(Player.self) private var player
+    @Environment(\.isShort) private var isShort
     let kit: Kit
-    let lit: Set<Pad>
-    let missing: [Pad]
+    let pad: Pad
+    let isLit: Bool
+    let isMissing: Bool
+
+    private var sample: String { ((kit.pads[pad] ?? "") as NSString).deletingPathExtension }
 
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 4)) {
-            ForEach(Pad.allCases, id: \.self) { pad in
-                HStack(spacing: 6) {
-                    Circle()
-                        .fill(lit.contains(pad) ? .white : Look.color(pad).opacity(0.45))
-                        .frame(width: 9, height: 9)
-                    Text(pad.rawValue).font(.subheadline.monospaced())
-                }
-                .frame(maxWidth: .infinity, minHeight: 40)
-                .background(Look.color(pad).opacity(0.16), in: .rect(cornerRadius: 8))
-                .opacity(kit.pads[pad] == nil || missing.contains(pad) ? 0.3 : 1)
-                .accessibilityElement()
-                .accessibilityLabel(missing.contains(pad) ? "\(pad.rawValue), sample missing" : pad.rawValue)
+        HStack(spacing: 0) {
+            Button { player.hit(pad) } label: { label }
+                .buttonStyle(PadStyle())
+                .disabled(kit.pads[pad] == nil || isMissing)
+                .accessibilityLabel("\(pad.rawValue), \(isMissing ? "sample missing" : sample)")
+            if kit.another(for: pad) != nil {
+                Button("Shuffle \(pad.rawValue)", systemImage: "shuffle", action: shuffle)
+                    .labelStyle(.iconOnly)
+                    .font(.caption)
+                    .frame(width: 36, height: isShort ? 44 : 50)
+                    .contentShape(.rect)
+                    .buttonStyle(.plain)
+                    .foregroundStyle(.secondary)
             }
         }
+        .background(Look.color(pad).opacity(0.16), in: .rect(cornerRadius: 8))
+        .opacity(kit.pads[pad] == nil || isMissing ? 0.35 : 1)
+    }
+
+    private var label: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+                Circle().fill(isLit ? .white : Look.color(pad).opacity(0.45)).frame(width: 9, height: 9)
+                Text(pad.rawValue).font(.subheadline.monospaced())
+            }
+            Text(sample).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+        }
+        .padding(.leading, 10)
+        .frame(maxWidth: .infinity, minHeight: isShort ? 44 : 50, alignment: .leading)
+        .contentShape(.rect)
+    }
+
+    /// The new sample is heard at once, unless a pattern plays it soon anyway.
+    private func shuffle() {
+        library.shuffle(pad, of: kit)
+        guard let now = library.kit(kit.id) else { return }
+        player.show(now)
+        if !player.isPlaying { player.hit(pad) }
+    }
+}
+
+private struct PadStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.background(.white.opacity(configuration.isPressed ? 0.25 : 0), in: .rect(cornerRadius: 8))
     }
 }

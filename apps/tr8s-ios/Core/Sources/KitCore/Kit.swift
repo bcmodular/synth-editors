@@ -1,21 +1,51 @@
 import Foundation
 
-/// A folder of samples, and which one goes on which pad.
+/// A folder of samples, and which one is on which pad.
 public struct Kit: Sendable, Identifiable, Hashable {
-    /// Its folder, from the library's: "Made-up kits/Warm Tape".
+    /// Its folder, from the library's: "Dusty/Warm Tape".
     public let id: String
     public let url: URL
-    public let pads: [Pad: String]
+    public private(set) var pads: [Pad: String]
+    /// The samples that suit a pad and are on none, as it came. What Shuffle takes off a pad joins them.
+    let spares: [Pad: [String]]
+    private let own: [Pad: String]
+
+    init(id: String, url: URL, pads: [Pad: String], spares: [Pad: [String]] = [:]) {
+        self.id = id
+        self.url = url
+        self.pads = pads
+        self.spares = spares
+        own = pads
+    }
 
     public var name: String { url.lastPathComponent }
     /// The folder it is listed under.
     public var group: String { (id as NSString).deletingLastPathComponent }
+    public var isShuffled: Bool { pads != own }
 
-    /// Its samples, ready to play. Pads whose file can't be read are left out.
-    public func load() -> [Pad: Audio] {
-        var sounds: [Pad: Audio] = [:]
-        for (pad, file) in pads {
-            sounds[pad] = try? Audio(file: url.appending(path: file))
+    public func sample(on pad: Pad) -> URL? {
+        pads[pad].map { url.appending(path: $0) }
+    }
+
+    /// What Shuffle would put on this pad: the next of its samples that is on no pad, so that every one comes by.
+    public func another(for pad: Pad) -> String? {
+        let now = pads[pad] ?? ""
+        let free = Set((spares[pad] ?? []) + [own[pad]].compactMap(\.self)).subtracting(pads.values)
+        return free.min { ($0 <= now ? 1 : 0, $0) < ($1 <= now ? 1 : 0, $1) }
+    }
+
+    public mutating func shuffle(_ pad: Pad) {
+        if let next = another(for: pad) { pads[pad] = next }
+    }
+
+    /// Every pad as it came.
+    public mutating func unshuffle() { pads = own }
+
+    /// Its samples by file, ready to play, taken from `known` where they are there already. Those that can't be read are left out.
+    public func load(_ known: [URL: Audio] = [:]) -> [URL: Audio] {
+        var sounds: [URL: Audio] = [:]
+        for url in Pad.allCases.compactMap(sample) {
+            sounds[url] = known[url] ?? (try? Audio(file: url))
         }
         return sounds
     }
@@ -29,13 +59,16 @@ public struct KitList: Codable, Sendable {
     struct Entry: Codable, Sendable {
         let folder: String
         let pads: [Pad: String]
+        var spares: [Pad: [String]]?
     }
 
     let kits: [Entry]
 
     public static func read(_ library: URL) throws -> [Kit] {
         let list = try JSONDecoder().decode(KitList.self, from: Data(contentsOf: library.appending(path: file)))
-        return list.kits.map { Kit(id: $0.folder, url: library.appending(path: $0.folder), pads: $0.pads) }
+        return list.kits.map {
+            Kit(id: $0.folder, url: library.appending(path: $0.folder), pads: $0.pads, spares: $0.spares ?? [:])
+        }
     }
 
     func write(to library: URL) throws {

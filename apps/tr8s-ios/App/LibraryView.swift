@@ -4,47 +4,90 @@ import SwiftUI
 /// The kits by folder. One that is picked opens with the others of the list to its left and right.
 struct LibraryView: View {
     @Environment(Library.self) private var library
-    @State private var favouritesOnly = false
 
     var body: some View {
         @Bindable var library = library
         NavigationStack {
             list
                 .navigationTitle("Kits")
-                .toolbar {
-                    Toggle("Favourites only", systemImage: favouritesOnly ? "star.fill" : "star", isOn: $favouritesOnly)
-                }
+                .toolbar { FilterMenu() }
                 .navigationDestination(for: Picked.self) { KitPager(kits: $0.kits, start: $0.kit) }
         }
-        .alert("Something went wrong", isPresented: .constant(library.problem != nil)) {
-            Button("OK") { library.problem = nil }
-        } message: {
-            Text(library.problem ?? "")
-        }
+        .problem($library.problem)
     }
 
-    /// A kit, and all that were in the list then: a kit doesn't drop out from under a swipe when it loses its star.
+    /// A kit, and all that were in the list then: a kit doesn't drop out from under a swipe when its marks change.
     struct Picked: Hashable {
-        let kit: Kit
-        let kits: [Kit]
+        let kit: Kit.ID
+        let kits: [Kit.ID]
     }
 
     @ViewBuilder private var list: some View {
-        let groups = library.groups(favouritesOnly: favouritesOnly)
-        let kits = groups.flatMap(\.kits)
+        let groups = library.groups()
+        let kits = groups.flatMap(\.kits).map(\.id)
         if !library.isOpen {
             ProgressView("Getting the kits ready…")
         } else if groups.isEmpty {
-            ContentUnavailableView(favouritesOnly ? "No favourites yet" : "No kits", systemImage: "star")
+            NothingShown()
         } else {
             List(groups) { group in
                 Section(group.id) {
                     ForEach(group.kits) { kit in
-                        NavigationLink(value: Picked(kit: kit, kits: kits)) { KitRow(kit: kit) }
+                        NavigationLink(value: Picked(kit: kit.id, kits: kits)) { KitRow(kit: kit) }
                     }
                 }
             }
         }
+    }
+}
+
+/// Why the list is empty, and the way out.
+private struct NothingShown: View {
+    @Environment(Library.self) private var library
+
+    var body: some View {
+        @Bindable var library = library
+        let filter = library.filter
+        let reviewed = library.count { filter.passes($0) && $0.reviewed }
+        ContentUnavailableView {
+            Label(reviewed > 0 ? "All reviewed" : "No matching kits", systemImage: reviewed > 0 ? "checkmark.circle" : "line.3.horizontal.decrease.circle")
+        } actions: {
+            if reviewed > 0 { Button("Show reviewed (\(reviewed))") { library.filter.showsReviewed = true } }
+            if filter.isNarrowed { Button("Show all kits") { library.filter = KitFilter() } }
+        }
+    }
+}
+
+private struct FilterMenu: View {
+    @Environment(Library.self) private var library
+
+    var body: some View {
+        @Bindable var library = library
+        Menu {
+            Toggle("Favourites only (\(library.count(where: \.favourite)))", systemImage: "star", isOn: $library.filter.favouritesOnly)
+            Section("Also show") {
+                Toggle("Reviewed (\(library.count(where: \.reviewed)))", isOn: $library.filter.showsReviewed)
+                Toggle("Hidden (\(library.count(where: \.hidden)))", isOn: $library.filter.showsHidden)
+            }
+            if !library.tags.isEmpty {
+                Section("With any of these tags") {
+                    ForEach(library.tags, id: \.self) { tag in
+                        Toggle(tag, isOn: $library.filter.tags[contains: tag])
+                    }
+                }
+            }
+        } label: {
+            Label("Filter", systemImage: "line.3.horizontal.decrease")
+                .symbolVariant(library.filter == KitFilter() ? .none : .circle.fill)
+        }
+        .menuActionDismissBehavior(.disabled)
+    }
+}
+
+private extension Set {
+    subscript(contains element: Element) -> Bool {
+        get { contains(element) }
+        set { if newValue { insert(element) } else { remove(element) } }
     }
 }
 
@@ -53,19 +96,42 @@ private struct KitRow: View {
     let kit: Kit
 
     var body: some View {
-        let favourite = library.favourites.contains(kit.id)
+        let marks = library.marks(of: kit.id)
         HStack {
-            Text(kit.name)
-            Spacer()
-            if favourite {
-                Image(systemName: "star.fill").foregroundStyle(.tint).accessibilityLabel("Favourite")
+            VStack(alignment: .leading) {
+                Text(kit.name)
+                if !marks.tags.isEmpty { Text(marks.tags.joined(separator: ", ")).font(.caption).foregroundStyle(.secondary) }
             }
+            Spacer()
+            if marks.reviewed { Image(systemName: "checkmark").foregroundStyle(.secondary).accessibilityLabel("Reviewed") }
+            if marks.favourite { Image(systemName: "star.fill").foregroundStyle(.tint).accessibilityLabel("Favourite") }
         }
+        .opacity(marks.hidden ? 0.45 : 1)
         .swipeActions(edge: .leading) {
-            Button(favourite ? "Not a favourite" : "Favourite", systemImage: favourite ? "star.slash" : "star") {
-                library.toggleFavourite(kit)
+            Button(marks.favourite ? "Unstar" : "Favourite", systemImage: marks.favourite ? "star.slash" : "star") {
+                library.mark(kit) { $0.star(!marks.favourite) }
             }
             .tint(.orange)
+        }
+        .swipeActions(edge: .trailing) {
+            Button(marks.reviewed ? "Not reviewed" : "Reviewed", systemImage: "checkmark") {
+                library.mark(kit) { $0.reviewed = !marks.reviewed }
+            }
+            .tint(.green)
+            Button(marks.hidden ? "Unhide" : "Hide", systemImage: marks.hidden ? "eye" : "eye.slash") {
+                library.mark(kit) { $0.hide(!marks.hidden) }
+            }
+            .tint(.gray)
+        }
+    }
+}
+
+extension View {
+    /// Shows what went wrong, until it is dismissed.
+    func problem(_ text: Binding<String?>) -> some View {
+        alert("Something went wrong", isPresented: Binding { text.wrappedValue != nil } set: { if !$0 { text.wrappedValue = nil } }) {
+        } message: {
+            Text(text.wrappedValue ?? "")
         }
     }
 }

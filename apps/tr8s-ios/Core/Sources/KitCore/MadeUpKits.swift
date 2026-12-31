@@ -31,6 +31,16 @@ public enum MadeUpKits {
         .HC: "Clap.wav", .CH: "Hat Closed.wav", .OH: "Hat Open.wav", .CC: "Crash.wav", .RC: "Ride.wav",
     ]
 
+    /// The samples that are on no pad, for Shuffle: the pads they suit, the sound they are made as, and how much higher.
+    static let extras: [(file: String, pads: [Pad], as: Pad, pitch: Double)] = [
+        ("Kick 2.wav", [.BD], .BD, 1.3), ("Kick 3.wav", [.BD], .BD, 0.75), ("Snare 2.wav", [.SD], .SD, 1.35),
+        ("Hat Closed 2.wav", [.CH], .CH, 1.5), ("Tom 4.wav", [.LT, .MT, .HT], .MT, 1.8),
+    ]
+
+    static let spares: [Pad: [String]] = extras.reduce(into: [:]) { spares, extra in
+        for pad in extra.pads { spares[pad, default: []].append(extra.file) }
+    }
+
     /// Writes the kits into this folder, unless they are there. kits.json goes last: with it, all of them are.
     public static func write(to library: URL) async throws {
         guard !FileManager.default.fileExists(atPath: library.appending(path: KitList.file).path) else { return }
@@ -40,13 +50,19 @@ public enum MadeUpKits {
             }
             try await group.waitForAll()
         }
-        try KitList(kits: recipes.map { .init(folder: $0.folder, pads: files) }).write(to: library)
+        try KitList(kits: recipes.map { .init(folder: $0.folder, pads: files, spares: spares) }).write(to: library)
     }
 
     private static func write(_ recipe: Recipe, to folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         for (pad, file) in files {
             try write(recipe.sound(pad), to: folder.appending(path: file))
+        }
+        for extra in extras {
+            var other = recipe
+            other.pitch *= extra.pitch
+            other.metal *= extra.pitch
+            try write(other.sound(extra.as), to: folder.appending(path: extra.file))
         }
     }
 

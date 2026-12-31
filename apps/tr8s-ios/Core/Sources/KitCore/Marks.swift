@@ -1,26 +1,53 @@
 import Foundation
 
-/// Whether a kit is a favourite, in the small file the TR-8S Kit Loader keeps in each kit folder. It follows the rules of
-/// apps/tr8s/src/kits/kit_marks.py: a favourite is never hidden, and a file with nothing left in it is removed.
-/// Whatever else is in the file, tags included, stays.
-public enum Marks {
+/// The tags of a kit, and whether it is a favourite, hidden or reviewed: in the small file the TR-8S Kit Loader keeps in each kit
+/// folder. It follows the rules of apps/tr8s/src/kits/kit_marks.py. Whatever else is in the file stays.
+public struct Marks: Sendable, Equatable {
     static let file = "tr8s-kit.json"
-    private static let favourite = "favourite", hidden = "hidden"
+
+    public var tags: [String] = []
+    public private(set) var favourite = false
+    /// Not wanted. Never a favourite too.
+    public private(set) var hidden = false
+    /// Listened to: done with, in this app.
+    public var reviewed = false
+
+    public init() {}
+
+    public mutating func star(_ on: Bool) {
+        favourite = on
+        if on { hidden = false }
+    }
+
+    public mutating func hide(_ on: Bool) {
+        hidden = on
+        if on { favourite = false }
+    }
 
     /// The file is there, but isn't one of ours, or is damaged. It is left alone.
     public struct NotMarks: LocalizedError {
         public var errorDescription: String? { "The kit's \(file) can't be read, so it was left as it is." }
     }
 
-    public static func isFavourite(_ folder: URL) -> Bool {
-        (try? content(folder))?[favourite] as? Bool == true
+    /// Those of this kit folder; none if its file can't be read.
+    public init(of folder: URL) {
+        guard let content = try? Self.content(folder) else { return }
+        for case let tag as String in content["tags"] as? [Any] ?? [] where !tag.allSatisfy(\.isWhitespace) {
+            if !tags.contains(tag) { tags.append(tag) }
+        }
+        hidden = content["hidden"] as? Bool == true
+        reviewed = content["reviewed"] as? Bool == true
+        if content["favourite"] as? Bool == true { star(true) }
     }
 
-    public static func setFavourite(_ on: Bool, in folder: URL) throws {
-        var content = try content(folder)
-        content[favourite] = on ? true : nil
-        if on { content[hidden] = nil }
-        let url = folder.appending(path: file)
+    /// Saves these in the kit's file, or removes it when nothing is left in it.
+    public func write(to folder: URL) throws {
+        var content = try Self.content(folder)
+        content["tags"] = tags.isEmpty ? nil : tags
+        for (key, on) in ["favourite": favourite, "hidden": hidden, "reviewed": reviewed] {
+            content[key] = on ? true : nil
+        }
+        let url = folder.appending(path: Self.file)
         if !content.isEmpty {
             let options: JSONSerialization.WritingOptions = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
             try JSONSerialization.data(withJSONObject: content, options: options).write(to: url, options: .atomic)

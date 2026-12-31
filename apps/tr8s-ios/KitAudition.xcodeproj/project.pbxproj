@@ -6,17 +6,40 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
 		7E8500000000000000000017 /* KitCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7E8500000000000000000016 /* KitCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
 		7E8500000000000000000005 /* KitAudition.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KitAudition.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		7E8500000000000000000019 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
 		7E8500000000000000000018 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = App;
 			sourceTree = "<group>";
 		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		7E8500000000000000000006 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7E8500000000000000000017 /* KitCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
 		7E8500000000000000000002 = {
 			isa = PBXGroup;
 			children = (
 				7E8500000000000000000018 /* App */,
+				7E8500000000000000000019 /* Config.xcconfig */,
 				7E8500000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -29,31 +52,12 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		7E8500000000000000000006 /* Frameworks */ = {
-			isa = PBXFrameworksBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				7E8500000000000000000017 /* KitCore in Frameworks */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7E8500000000000000000007 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		7E8500000000000000000008 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
 		7E8500000000000000000004 /* KitAudition */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 7E8500000000000000000012 /* target */;
+			buildConfigurationList = 7E8500000000000000000012 /* Build configuration list for PBXNativeTarget "KitAudition" */;
 			buildPhases = (
 				7E8500000000000000000007 /* Sources */,
 				7E8500000000000000000006 /* Frameworks */,
@@ -74,13 +78,16 @@
 			productReference = 7E8500000000000000000005 /* KitAudition.app */;
 			productType = "com.apple.product-type.application";
 		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
 		7E8500000000000000000001 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				BuildIndependentTargetsInParallel = 1;
 				LastUpgradeCheck = 2700;
 			};
-			buildConfigurationList = 7E8500000000000000000011 /* project */;
+			buildConfigurationList = 7E8500000000000000000011 /* Build configuration list for PBXProject "KitAudition" */;
 			developmentRegion = en;
 			hasScannedForEncodings = 0;
 			knownRegions = (
@@ -90,7 +97,7 @@
 			mainGroup = 7E8500000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				7E8500000000000000000015 /* Core */,
+				7E8500000000000000000015 /* XCLocalSwiftPackageReference "Core" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 7E8500000000000000000003 /* Products */;
@@ -100,17 +107,40 @@
 				7E8500000000000000000004 /* KitAudition */,
 			);
 		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		7E8500000000000000000008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		7E8500000000000000000007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
 		7E8500000000000000000009 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
-				ENABLE_USER_SCRIPT_SANDBOXING = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
-				SDKROOT = iphoneos;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -121,10 +151,10 @@
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
 				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				SDKROOT = iphoneos;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				SWIFT_COMPILATION_MODE = wholemodule;
 				VALIDATE_PRODUCT = YES;
 			};
@@ -132,6 +162,7 @@
 		};
 		7E8500000000000000000013 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7E8500000000000000000019 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -154,6 +185,7 @@
 		};
 		7E8500000000000000000014 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = 7E8500000000000000000019 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -174,7 +206,10 @@
 			};
 			name = Release;
 		};
-		7E8500000000000000000011 /* project */ = {
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		7E8500000000000000000011 /* Build configuration list for PBXProject "KitAudition" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				7E8500000000000000000009 /* Debug */,
@@ -183,7 +218,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7E8500000000000000000012 /* target */ = {
+		7E8500000000000000000012 /* Build configuration list for PBXNativeTarget "KitAudition" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
 				7E8500000000000000000013 /* Debug */,
@@ -192,14 +227,21 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		7E8500000000000000000015 /* Core */ = {
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		7E8500000000000000000015 /* XCLocalSwiftPackageReference "Core" */ = {
 			isa = XCLocalSwiftPackageReference;
 			relativePath = Core;
 		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
 		7E8500000000000000000016 /* KitCore */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = KitCore;
 		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 7E8500000000000000000001 /* Project object */;
 }

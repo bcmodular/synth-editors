@@ -27,7 +27,9 @@ It stops when you leave the kit, lock the phone or unplug the headphones.
 ## Running it
 
 It needs Xcode with an iOS simulator, and iOS 18 or later. Open `KitAudition.xcodeproj` and press Run. For your own iPhone, first
-choose your team under Signing & Capabilities; with a free Apple account the app stops opening after 7 days, until
+add your Apple account to Xcode and put your team's ID in `apps/tr8s-ios/Local.xcconfig`, which is not committed:
+`DEVELOPMENT_TEAM = ABCDE12345`. (Xcode shows the ID in the project file once you choose the team under Signing & Capabilities; take it
+out there.) With a free Apple account the app stops opening after 7 days, until
 you install it again.
 
 To try a debug build in the simulator without a sound (it plays through the Mac), start it with

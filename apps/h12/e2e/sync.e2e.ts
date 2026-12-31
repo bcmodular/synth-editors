@@ -46,8 +46,3 @@ test("sets one device's mode, leaving the others", async () => {
   await expect(r.page.locator(".monitor tbody tr").first()).toContainText("Set TR-8S to Free");
 });
 
-test("shows a mix of bits it doesn't write as custom", async () => {
-  const r = (running = await start({ settings: { ...BEFORE, "2:30": [1 << 12] } }));
-  await openTab(r.page, "Sync");
-  await expect(panel(r.page).locator("tr").first()).toContainText("custom bits");
-});

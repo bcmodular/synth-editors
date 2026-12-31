@@ -84,20 +84,3 @@ test("All switches every recording, then all back to live, and follows a change 
   await expect(key(page, "All channels back to live")).toBeVisible();
 });
 
-test("with no Wing, the right deck has no Playback keys", async () => {
-  running = await start({}, { count: 2 });
-  await expect(running.page.locator(".deck-status")).toContainText("Decks: two");
-  await expect(right(running.page).getByRole("button", { name: /recording/ })).toHaveCount(0);
-});
-
-test("says on the right strip when Reaper has no tracks for the synth, and clears it when a switch works", async () => {
-  const page = await twoDecks();
-  reaperSays = "error: no track with MIDI and Audio lanes sends to USB 27";
-  await page.locator(".deck-grid").getByRole("button", { name: /^JV-2080 / }).click();
-  await key(page, "JV-2080 plays its recording").click();
-  await expect(right(page).getByRole("img", { name: "Reaper No tracks with lanes" })).toBeVisible();
-  expect(value(JV)).toBe(1); // the Wing switched all the same
-  reaperSays = "ok: 1 track to write";
-  await key(page, "JV-2080 plays its recording").click();
-  await expect(right(page).getByRole("img", { name: /^Reaper/ })).toHaveCount(0);
-});

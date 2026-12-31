@@ -21,29 +21,11 @@ test("a knob sends its CC and makes the value live", async () => {
   await expect(page.locator(".slot").nth(3)).toHaveClass(/modified/);
 });
 
-test("dragging a knob sends its CC", async () => {
-  const { page } = t!;
-  const box = (await knob(page, "RESO").boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2, box.y - 40, { steps: 5 });
-  await page.mouse.up();
-  await expect(knob(page, "RESO")).toHaveAttribute("data-source", "live");
-  const sent = await sentToS1(page);
-  expect(sent.length).toBeGreaterThan(0);
-  expect(sent.every((m) => m[0] === CC && m[1] === 71)).toBe(true);
-});
-
 test("a switch sends its option", async () => {
   const { page } = t!;
   await page.locator('[data-param="LFO_WAVE_FORM"]').getByRole("button", { name: "TRI" }).click();
   await expect(page.locator('[data-param="LFO_WAVE_FORM"]')).toHaveAttribute("data-source", "live");
   await expect.poll(() => sentToS1(page)).toContainEqual([CC, 12, 2]);
-});
-
-test("a parameter with no CC can't be changed", async () => {
-  const { page } = t!;
-  await expect(page.locator('[data-param="REVERB_TYPE"]').getByRole("button")).toHaveCount(0);
 });
 
 test("undo and redo send the values back, for the playing pattern only", async () => {

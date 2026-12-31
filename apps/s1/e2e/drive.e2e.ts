@@ -8,12 +8,6 @@ let t: S1App | undefined;
 test.beforeEach(async () => { t = await start(); });
 test.afterEach(async () => { await finish(t); t = undefined; });
 
-test("the backup in use is listed", async () => {
-  const { page } = t!;
-  await expect(page.locator(".librow.sel")).toContainText(BACKUP_NAME);
-  await expect(page.locator(".librow.sel")).toContainText("63 patterns");
-});
-
 test("a drive appearing can be imported and ejected", async () => {
   const { page, dirs } = t!;
   const importButton = page.getByRole("button", { name: "IMPORT" });

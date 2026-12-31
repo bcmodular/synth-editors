@@ -30,7 +30,6 @@
     "wing:setup": "npm run setup -w @synth-editors/wing --",
     "test:tr8s": "npm run selftest -w @synth-editors/tr8s",
     "test:tr8s-ios": "apps/tr8s/.venv/bin/python -B apps/tr8s-ios/tools/make_data.py --check && swift test --package-path apps/tr8s-ios/Core",
-    "test:tr8s-ios": "apps/tr8s/.venv/bin/python -B apps/tr8s-ios/tools/make_data.py --check && swift test --package-path apps/tr8s-ios/Core",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "package:tb3": "npm run package -w @synth-editors/tb3",
     "package:sp404": "npm run package -w @synth-editors/sp404",

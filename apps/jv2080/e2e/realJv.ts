@@ -6,7 +6,7 @@ import { bufferToPatch, emptyPatch, PATCH_BLOCKS, patchToDt1s, placeDt1, type Pa
 import { parseDt1, rq1 } from "../src/core/sysex";
 
 export const HW = process.env.JV_HW === "1";
-export const HW_PORT = process.env.JV_PORT ?? "H12MIDI-Pro Port 5"; // where the JV sits in the studio
+export const HW_PORT = process.env.JV_PORT ?? "H12MIDI-Pro Port 7"; // where the JV sits in the studio
 const GAP_MS = 30; // between bulk messages: the app's pace (link/readPatch.ts) with room to spare
 const REPLY_MS = 1500;
 

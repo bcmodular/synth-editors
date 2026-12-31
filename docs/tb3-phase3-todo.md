@@ -22,7 +22,7 @@ what the TB-3 holds (RQ1) and compares it with what it should hold.
 
 ```bash
 npm run test:e2e                                  # fake TB-3: also checks which blocks were sent
-TB3_PORT="H12MIDI-Pro Port 4" npm run test:tb3    # the real TB-3; puts its sound back afterwards
+TB3_PORT="H12MIDI-Pro Port 6" npm run test:tb3    # the real TB-3; puts its sound back afterwards
 ```
 
 - [x] Recall a slot: only the changed blocks go, and the TB-3 matches the editor.

@@ -45,8 +45,8 @@ npm run test:e2e:jv2080                           # Playwright against a fake JV
 npm run test:e2e:h12                              # Playwright against a fake H12, fake decks, a fake Wing and Reaper
 npm run test:e2e:wing                             # Playwright against a fake Wing (e2e/fakeWing.ts)
 npm run test:e2e:s1                               # Playwright against a fake S-1 and a fake backup drive
-TB3_PORT="H12MIDI-Pro Port 4" npm run test:tb3    # Playwright against the real TB-3 (restores its sound afterwards)
-npm run test:jv2080                               # the same against the real JV-2080 (JV_PORT, default H12 Port 5)
+TB3_PORT="H12MIDI-Pro Port 6" npm run test:tb3    # Playwright against the real TB-3 (restores its sound afterwards)
+npm run test:jv2080                               # the same against the real JV-2080 (JV_PORT, default H12 Port 7)
 npm run test:h12                                  # the read-only check on the real H12
 npm run dev:tr8s                                  # TR-8S Kit Loader (Python: setup in apps/tr8s/README.md)
 npm run test:tr8s                                 # its tests (15 s, hidden), without a TR-8S; npm test doesn't cover it
@@ -79,7 +79,7 @@ matter most. For UI behaviour, give the user a short "what to try" list instead.
 - `src/editor/` holds the React editor; `useSession` owns the session state (slots, active patch, morph).
 - `src/ui/` holds generic controls (faders, dialogs, tooltips).
 - The TB-3 talks Roland SysEx (DT1 to write, RQ1 to read back). In the studio it is on MIDI channel 2, behind the
-  H12MIDI-Pro interface on Port 4, or on its own USB port (`TB3_PORT="TB-3"`, with Roland's driver). Over USB it drops
+  H12MIDI-Pro interface on Port 6, or on its own USB port (`TB3_PORT="TB-3"`, with Roland's driver). Over USB it drops
   messages that arrive too close together, so every send goes through `editor/pacer.ts`.
 - End-to-end tests (`apps/tb3/e2e/`): `tb3.ts` is the harness. It gives each test a throwaway profile and library,
   reads the TB-3 back with RQ1, and restores the TB-3's sound at the end. `fakeTb3.ts` stands in for the hardware.

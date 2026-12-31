@@ -56,7 +56,7 @@ node apps/song-manager/scripts/try-bridge.ts ports
 ```
 
 ```bash
-node apps/song-manager/scripts/try-bridge.ts demo --in "H12MIDI-Pro Port 3" --out "H12MIDI-Pro Port 2" --channel 6 --notes 36,38
+node apps/song-manager/scripts/try-bridge.ts demo --in "H12MIDI-Pro Port 3" --out "H12MIDI-Pro Port 3" --channel 6 --notes 36,38
 ```
 
 ```bash

@@ -3,7 +3,7 @@
 //   node apps/song-manager/scripts/try-bridge.ts check
 //   node apps/song-manager/scripts/try-bridge.ts ports
 //   node apps/song-manager/scripts/try-bridge.ts watch
-//   node apps/song-manager/scripts/try-bridge.ts demo --in "H12MIDI-Pro Port 3" --out "H12MIDI-Pro Port 2" --channel 6
+//   node apps/song-manager/scripts/try-bridge.ts demo --in "H12MIDI-Pro Port 3" --out "H12MIDI-Pro Port 3" --channel 6
 //   node apps/song-manager/scripts/try-bridge.ts cleanup
 //   node apps/song-manager/scripts/try-bridge.ts send '{"type":"add-marker","bar":5,"name":"Chorus"}'
 //

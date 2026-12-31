@@ -1,7 +1,7 @@
 // Harness for the end-to-end tests: launches the built app in Electron with a throwaway profile and
 // patch library, wired either to the fake TB-3 (default) or to the real one (TB3_HW=1).
 //
-// The real TB-3's port is the one named TB-3, or TB3_PORT (e.g. "H12MIDI-Pro Port 4") when it sits
+// The real TB-3's port is the one named TB-3, or TB3_PORT (e.g. "H12MIDI-Pro Port 6") when it sits
 // behind an interface.
 // With the real TB-3 the tests overwrite its current sound (the edit buffer, not stored patterns).
 // They start from what it holds, and put that back at the end of each test.

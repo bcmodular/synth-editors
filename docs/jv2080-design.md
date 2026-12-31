@@ -217,7 +217,7 @@ that keeps its memory by address, answers RQ1s, loads presets on a program chang
 reading on start, edits with undo, the bank browser, EFX start values, a JV that doesn't answer, the library, a
 relaunch, the controllers and CC learn, and since 2026-12-08 the USER backup and writes and the Performance tab
 (45 tests in all). `npm run test:jv2080` runs them on the real JV (`JV_PORT`, default H12MIDI-Pro
-Port 5): each test sends the JV its patch first and puts the JV's own back at the end; the tests that need the fake
+Port 7): each test sends the JV its patch first and puts the JV's own back at the end; the tests that need the fake
 are skipped (the write and Performance tests among them).
 
 ## Open questions

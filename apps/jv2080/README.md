@@ -23,7 +23,7 @@ From the repo root:
 ```bash
 npm run dev:jv2080                 # Vite dev server + Electron window (DevTools on port 9230)
 npm run test:e2e:jv2080            # Playwright against a fake JV-2080
-npm run test:jv2080                # the same on the real JV (JV_PORT, default "H12MIDI-Pro Port 5")
+npm run test:jv2080                # the same on the real JV (JV_PORT, default "H12MIDI-Pro Port 7")
 npm run package:jv2080             # Mac DMGs; add -- --win for a Windows installer
 ```
 

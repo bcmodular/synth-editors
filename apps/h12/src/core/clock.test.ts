@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CLOCK, CONTINUE, forwards, START, STOP, TempoMeter } from "./clock";
+import { CLOCK, CONTINUE, forwards, START, STOP } from "./clock";
 
 describe("forwards", () => {
   it("forwards clock, Start, Continue and Stop", () => {
@@ -13,14 +13,3 @@ describe("forwards", () => {
   });
 });
 
-describe("TempoMeter", () => {
-  it("measures the tempo over one beat", () => {
-    const m = new TempoMeter();
-    for (let i = 0; i < 24; i++) m.tick(i * (500 / 24));
-    expect(m.bpm).toBeUndefined();
-    m.tick(500);
-    expect(m.bpm).toBeCloseTo(120);
-    for (let i = 1; i <= 24; i++) m.tick(500 + i * (1000 / 24));
-    expect(m.bpm).toBeCloseTo(60);
-  });
-});

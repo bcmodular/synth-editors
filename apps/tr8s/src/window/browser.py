@@ -273,6 +273,12 @@ Packs from Roland (.t8p) in a folder show their kits"""
         if len(kits) == 1:
             self.app.load_kit(kits[0])
 
+    def let_go(self):
+        """Select nothing: what is on the pads is not one of these any more. The arrow keys go on from here."""
+        self.shown = ()
+        self.tree.selection_set(())
+        self.show_marks()
+
     def show_marks(self):
         """The buttons above the list, for what is selected now."""
         kits = self.selected()

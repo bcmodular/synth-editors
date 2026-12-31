@@ -1,4 +1,7 @@
-"""Playing a kit on this computer from MIDI notes, such as those a sequencer sends to the TR-8S. No window code."""
+"""Playing a kit from MIDI notes, such as those a sequencer sends to the TR-8S: samples on this computer, and what is on the TR-8S
+there, with the notes passed on to it. No window code."""
+import queue
+import threading
 import time
 from collections import deque
 
@@ -9,8 +12,10 @@ from tr8s import t8k, tr8s_notes
 
 RATE = groove.RATE
 BLOCK = 256  # frames: a note sounds one block after it came in, always as late as the one before
+ECHO = 0.015  # s: no one plays a pad again so soon
 CUT = int(RATE * groove.CUT_MS / 1000)
 PADS = dict(zip(tr8s_notes.NOTE_NUMBERS, t8k.SLOTS))
+ON, OFF = 0x90 | tr8s_notes.CHANNEL, 0x80 | tr8s_notes.CHANNEL
 
 
 class Voice:
@@ -43,16 +48,19 @@ class Sampler:
     def __init__(self):
         self.sounds, self.notes, self.voices = {}, deque(), []
         self.struck = deque(maxlen=64)  # the pads that were hit, for the window
+        self.passed = lambda pad, velocity, at: None  # gets every note too, velocity 0 when it ends (Relay.put)
         self.since, self.heard = time.monotonic(), 0  # when the last block was made; when the last note came in
 
     def note(self, message, now=None):
         """A MIDI message: a note on for one of the TR-8S's pads plays it."""
-        if message[0] != 0x90 | tr8s_notes.CHANNEL:
+        if message[0] not in (ON, OFF) or message[1] not in PADS:
             return
-        _, number, velocity = message
-        if velocity and number in PADS:
-            self.heard = time.monotonic() if now is None else now
-            self.notes.append((self.heard, PADS[number], velocity))
+        pad, velocity = PADS[message[1]], message[2] if message[0] == ON else 0
+        now = time.monotonic() if now is None else now
+        if velocity:
+            self.heard = now
+            self.notes.append((now, pad, velocity))
+        self.passed(pad, velocity, now)
 
     def fill(self, out, now):
         out[:] = 0
@@ -74,6 +82,39 @@ class Sampler:
             self.voices.append(Voice(pad, audio, level, at))
 
 
+class Relay:
+    """Passes notes on to the TR-8S, in a thread: `delay` s after they came in, for the samples on this computer take a moment."""
+
+    def __init__(self):
+        self.to, self.delay = None, 0  # to(pad, velocity): audition.Notes.pass_on, while the TR-8S is heard
+        self.waiting = queue.SimpleQueue()
+        self.last = {}  # {pad: when it was passed on}
+        threading.Thread(target=self.run, daemon=True).start()
+
+    def put(self, pad, velocity, at):
+        to = self.to
+        if to is None or self.is_echo(pad, velocity, at):
+            return
+        self.waiting.put((at + self.delay, to, pad, velocity))
+        if velocity:
+            self.last[pad] = at + self.delay
+
+    def is_echo(self, pad, velocity, at):
+        """Did the TR-8S, or a hub, send back what it just got? Passed on again, that would never end."""
+        return velocity and 0 <= at - self.last.get(pad, -1) < ECHO
+
+    def close(self):
+        self.to = None
+        self.waiting.put(None)
+
+    def run(self):
+        while note := self.waiting.get():
+            at, to, pad, velocity = note
+            while (rest := at - time.monotonic()) > 0:
+                time.sleep(rest - 0.02 if rest > 0.03 else 0.0005)  # macOS can be 10 ms late after a long sleep
+            to(pad, velocity)
+
+
 def ports():
     """The MIDI inputs of this computer."""
     import rtmidi  # imported here so the app still starts without the MIDI library
@@ -90,6 +131,8 @@ class Live:
     def __init__(self, output, port):
         import rtmidi
         self.output, self.sampler, self.midi = output, Sampler(), rtmidi.MidiIn()
+        self.relay = Relay()
+        self.sampler.passed = self.relay.put
         try:
             names = self.midi.get_ports()
             if port not in names:
@@ -98,14 +141,21 @@ class Live:
                                       latency='low', blocksize=BLOCK)
         except Exception:
             self.midi.delete()
+            self.relay.close()
             raise
         output.users.add(self)
         self.midi.set_callback(lambda event, _: self.sampler.note(event[0]))
         self.midi.open_port(names.index(port))
 
+    def pass_on(self, to, lag):
+        """Pass the notes on to this (see Relay). lag: s after the samples here are heard, or None when none are."""
+        self.relay.delay = 0 if lag is None else max(0, BLOCK / RATE + self.stream.latency + lag)
+        self.relay.to = to
+
     def close(self):
         self.midi.cancel_callback()
         self.midi.close_port()
         self.midi.delete()
+        self.relay.close()
         self.output.users.discard(self)
         self.output.close(self.stream)

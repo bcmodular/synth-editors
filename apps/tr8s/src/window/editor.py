@@ -34,6 +34,7 @@ class Editor(tk.Toplevel):
         self.app, self.s, self.color, self.drag = app, app.slots[i], HEX[app.meta['colors'][i]], None
         self.v0, self.v1 = 0.0, float(len(self.s.audio))  # visible frames (zoom)
         self.proc = self.pending = self.later = None
+        self.was = app.state()  # for Undo: the first change here makes the kit a draft
         self.title(f'Edit {t8k.SLOTS[i]} — {self.s.name}')
         place(self, app.root, (px(1120), px(500)))
         self.minsize(px(760), px(400))
@@ -272,8 +273,15 @@ class Editor(tk.Toplevel):
 
     def settle(self):
         self.later = None
+        self.told()
         self.app.refresh()
         self.update_device()
+
+    def told(self):
+        """The app hears of the first change: all of them are one step for Undo."""
+        if self.was or not self.app.draft:
+            self.app.change('edit a pad', self.was)
+            self.was = None
 
     def update_device(self):
         """Is this pad's sample on the TR-8S with exactly these settings? (else sending stores another copy)"""
@@ -315,4 +323,5 @@ class Editor(tk.Toplevel):
 
     def rename(self):
         self.s.name = self.nm.get()[:16]
+        self.told()
         self.app.refresh()

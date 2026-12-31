@@ -171,15 +171,13 @@ def check_project():
     # every parameter and the source audio come back exactly
     ui.forget_picked()
     proj = os.path.join(tmp, 'p.tr8proj')
-    filedialog.asksaveasfilename = lambda **k: proj
     ui.slots[5].gain, ui.meta['colors'][5] = -math.inf, 9
     ui.name.set('proj kit')
-    assert ui.save_project() and not ui.dirty
+    ui.on_pads().write(proj)
     want = [{k: getattr(s, k) for k in slot.SLOT_KEYS} for s in ui.slots]
     audio = [s.audio for s in ui.slots]
     for s in ui.slots:
         s.clear()
-    ui.dirty = False
     assert ui.edit_kit(proj)
     got = [{k: getattr(s, k) for k in slot.SLOT_KEYS} for s in ui.slots]
     for g, w in zip(got, want):

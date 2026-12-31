@@ -51,9 +51,14 @@ class KitSamples(tk.Frame):
         tree.bind('<B1-Motion>', self.drag)
         tree.bind('<ButtonRelease-1>', self.release)
 
+    def paths(self):
+        """The kit's samples, and those on the pads that are not of it: dropped there, or of another kit."""
+        kit = {os.path.abspath(p): p for p in self.app.kit or ()}
+        return [*kit.values(), *(s.src for s in self.app.slots if s.src and s.src not in kit)]
+
     def show(self):
-        """The kit's samples by type, with the pads they are on."""
-        kinds = {p: lib.categorize(p) for p in self.app.kit or ()}
+        """All of them by type, with the pads they are on."""
+        kinds = {p: lib.categorize(p) for p in self.paths()}
         paths = tuple(sorted(kinds, key=lambda p: (sounds.TYPE_NAMES.index(kinds[p]), p.lower())))
         if paths != self.tree.get_children():
             self.tree.delete(*self.tree.get_children())

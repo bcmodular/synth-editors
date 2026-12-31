@@ -15,10 +15,10 @@ class Trying:
     def assign(self, paths, start=None):
         if not paths:
             return messagebox.showinfo(APP, 'No WAV, AIFF or FLAC files found.')
-        free = range(start, 11) if start is not None else self.free_pads()
+        free = self.free_pads() if start is None else [i for i in range(start, 11) if i == start or not self.is_locked(i)]
         errors = [f'{len(paths) - len(free)} file(s) skipped: no free pads'] if len(paths) > len(free) else []
         known = []
-        self.remember('load samples')
+        self.change('load samples')
         for i, p in zip(free, paths):
             error = self.put(self.slots[i], p)
             if error:
@@ -35,7 +35,7 @@ class Trying:
                                      'again as a near-duplicate and use more memory. Pads show ⚠ when that happens.')
 
     def free_pads(self):
-        return [i for i, s in enumerate(self.slots) if s.empty()]
+        return [i for i, s in enumerate(self.slots) if s.empty() and not self.is_locked(i)]
 
     @staticmethod
     def warn(errors):
@@ -62,9 +62,9 @@ class Trying:
         pads = sounds.place([os.path.join(d, f) for f in sorted(os.listdir(d)) if is_audio(f)], free, True)
         if not pads:
             return messagebox.showinfo(APP, 'No WAV, AIFF or FLAC files found.' if free else 'No free pads.')
-        self.remember('load folder')
+        self.change('load folder')
         if len(free) == len(self.slots):
-            self.kit, self.loaded, self.kept = folder_hits(d), None, None
+            self.kit, self.kept = folder_hits(d), None
         errors = self.put_all(self.slots, pads)
         self.refresh()
         self.warn(errors)
@@ -85,22 +85,27 @@ class Trying:
         self.use_device_settings(slot)  # already on the TR-8S: same settings, so it is re-used
 
     def load_kit(self, kit, undoable=True):
-        """Put a kit folder, or a kit of a pack, on the pads in place of what is there. Undo returns to that."""
+        """Put a kit folder, or a kit of a pack, on the pads in place of what is there, but for the locked ones. Undo returns to that."""
         loaded, new, meta, errors = self.of_pack(kit) if kit.packed else self.of_folder(kit)
         if all(s.empty() for s in new):
             return messagebox.showerror(APP, f'Could not load the kit "{kit.name}". Is its drive connected?\n\n' +
                                         '\n'.join(errors[:3]))
-        if (self.contents(new), meta.get('kit')) == (self.contents(self.slots), self.meta.get('kit')):
+        if self.locked:
+            self.load_around(kit, new, meta)
+            return self.warn(errors)
+        if not self.draft and (self.contents(new), meta.get('kit')) == (self.contents(self.slots), self.meta.get('kit')):
             return  # a double-click: its first click loaded it
         if undoable:
+            self.save_draft()
             self.remember(f'load {kit.name}')
+        self.leave_draft()
         self.kit, self.loaded, self.kept, self.meta = kit.files, loaded, None, meta
         for s, n in zip(self.slots, new):
             s.__dict__.update(n.__dict__)
-        if self.name.get() in ('NEW KIT', self.kit_name):  # never over a name the user typed
-            self.kit_name = kit.name if kit.packed else safe(kit.name).upper()[:16].strip()
-            self.name.set(self.kit_name)
+        self.kit_name = kit.name if kit.packed else safe(kit.name).upper()[:16].strip()
+        self.set_name(self.kit_name)
         self.refresh()
+        self.draft_list.show()
         self.warn(errors)
 
     def of_folder(self, kit):
@@ -109,7 +114,7 @@ class Trying:
         loaded, placed = shuffled.load(kit)
         new = [Slot() for _ in t8k.SLOTS]
         errors = self.put_all(new, placed)
-        return loaded, new, self.own_meta(), errors
+        return loaded, new, {'colors': list(t8k.DEFAULT_COLORS)}, errors
 
     def of_pack(self, kit):
         """(None, pads, meta, errors) for a kit of a pack: as it is there, with its own colors and settings."""
@@ -118,11 +123,7 @@ class Trying:
             packed = pad_kit.load(pack.kit(file, place))
         except (OSError, ValueError) as ex:
             return None, [Slot() for _ in t8k.SLOTS], self.meta, [str(ex)]
-        return None, packed.slots, {**packed.meta, 'packed': kit.path, 'before': self.own_meta()}, []
-
-    def own_meta(self):
-        """The settings that a kit folder gets: never those of a pack's kit that was clicked before it."""
-        return self.meta.get('before', self.meta)
+        return None, packed.slots, {**packed.meta, 'packed': kit.path}, []
 
     @staticmethod
     def contents(slots):
@@ -130,11 +131,12 @@ class Trying:
         return [(s.src, s.rom, s.params()) for s in slots]
 
     def shuffle(self, i):
-        """Give pad i another sample of its type: the next one of the kit. An empty pad gets the type it is for."""
+        """Give pad i another sample of its type: the next one of the kit. An empty pad gets the type it is for. A kit folder stays that
+        way; anything else becomes a draft."""
         new, kind = self.another(i)
         if not new:
             return messagebox.showinfo(APP, f'No other {kind.lower()} of this kit could be loaded. Is its drive connected?')
-        self.remember('shuffle')
+        (self.remember if self.loaded else self.change)('shuffle')
         self.slots[i].__dict__.update(new.__dict__)
         self.save_shuffle(lambda: self.keep_shuffle(i))
         self.refresh()

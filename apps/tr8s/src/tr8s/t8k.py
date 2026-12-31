@@ -94,6 +94,15 @@ def with_outputs(kit, outputs):
     return kit[:OUTPUT_OFS] + bytes(outputs) + kit[OUTPUT_OFS + 11:]
 
 
+def with_instruments(kit, other, pads):
+    """`kit` with the instruments of `other` on these pads (0-10): their tuning, decay and so on."""
+    kit = bytearray(kit)
+    for i in pads:
+        o = INST_OFS + i * INST_STRIDE
+        kit[o:o + INST_STRIDE] = other[o:o + INST_STRIDE]
+    return bytes(kit)
+
+
 def _read_chunks(d):
     """{tag: (item count, body)}, each checked against its checksums."""
     chunks, p = {}, 0x40

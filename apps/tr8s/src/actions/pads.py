@@ -78,7 +78,8 @@ class Pads:
     PAD_BUTTONS = [[('play', '▶'), ('shuffle', 'Shuffle'), ('edit', 'Edit')],
                    [('mono', 'Mono'), ('lo', '22.05 kHz'), ('fit', 'Fit')]]
 
-    TIPS = dict(clear='Empty the pad.', mute='Mute the pad in patterns (M), until you load another kit. Not saved.', head='Pick the color of this pad on the TR-8S.', play='Hear the pad.',
+    TIPS = dict(clear='Empty the pad.', mute='Mute the pad in patterns (M), until you load another kit. Not saved.',
+                lock='Lock the pad (L): a kit you click then goes on the other pads only.', head='Pick the color of this pad on the TR-8S.', play='Hear the pad.',
                 shuffle='Another sample of the same type from the kit, one that is on no pad. The kit stays that way.',
                 edit='Start, end, fades, filters and volume.', mono='One channel: half the memory.',
                 lo='Half the memory, but no treble above 11 kHz: for long, dark sounds.',
@@ -117,7 +118,7 @@ class Pads:
             return
         color = self.pad_color(i)
         key = (w, self.zoom, color, id(s.audio), tuple(s.params().items()), p['texts'], p['spare'],
-               self.meta['colors'][i])
+               self.meta['colors'][i], self.is_locked(i))
         if p['drawn'] == key:
             return
         p['drawn'] = key
@@ -149,18 +150,30 @@ class Pads:
             cv.config(height=h)
 
     def draw_header(self, i, hh):
-        """The top of pad i, `hh` high: key, instrument and color, the light, M and ✕."""
+        """The top of pad i, `hh` high: key, instrument and color, the light, the lock, M and ✕."""
         cv, g, color = self.pads[i]['cv'], px(6), self.pad_color(i)
         w = cv.winfo_width()
         cv.create_rectangle(0, 0, w, hh, fill=color, width=0, tags='head')
-        cv.create_text(g, hh / 2, anchor='w', text=f'{KEYS[i]}   {t8k.SLOTS[i]}   ·   {t8k.COLORS[self.meta["colors"][i]]}',
-                       fill='#111', font=F['bold'], tags='head')
-        r, x, m = px(4), w - g - px(50), w - g - px(28)
+        r, x, k, m = px(4), w - g - px(72), w - g - px(50), w - g - px(28)
+        text = f'{KEYS[i]}   {t8k.SLOTS[i]}'
+        full = f'{text}   ·   {t8k.COLORS[self.meta["colors"][i]]}'
+        cv.create_text(g, hh / 2, anchor='w', text=full if g + F['bold'].measure(full) < x - 2 * r else text, fill='#111',
+                       font=F['bold'], tags='head')
         cv.create_oval(x - r, hh / 2 - r, x + r, hh / 2 + r, fill=led(color, False), width=0, tags=('led', 'head'))
+        self.draw_lock(i, k, hh)
         cv.create_rectangle(m - px(9), px(2), m + px(9), hh - px(2), width=0, tags='b:mute',
                             fill=ACCENT if self.is_muted(i) else color)
         cv.create_text(m, hh / 2, text='M', fill='#111', font=F['bold'], tags='b:mute')
         cv.create_text(w - g, hh / 2, anchor='e', text='✕', fill='#111', font=F['bold'], tags='b:clear')
+
+    def draw_lock(self, i, x, hh):
+        """A padlock at x, closed on orange when the pad is locked."""
+        cv, on, y = self.pads[i]['cv'], self.is_locked(i), hh / 2
+        cv.create_rectangle(x - px(9), px(2), x + px(9), hh - px(2), width=0, tags='b:lock', fill=ACCENT if on else self.pad_color(i))
+        cv.create_rectangle(x - px(5), y - px(1), x + px(5), y + px(6), fill='#111', width=0, tags='b:lock')
+        left = x - px(3) if on else x + px(1)  # open: the bow stands to the side
+        cv.create_line(left, y, left, y - px(4), left + px(1), y - px(6), left + px(5), y - px(6), left + px(6), y - px(4),
+                       left + px(6), y - px(1 if on else 3), fill='#111', width=px(1.5), tags='b:lock')
 
     def draw_buttons(self, i, row, y, bh):
         """One row of pad i's buttons, `bh` high."""
@@ -189,7 +202,8 @@ class Pads:
         """A click on pad i: its buttons, the header (TR-8S color), the ✕, or anywhere else = select and play."""
         tags = e.widget.gettags('current')
         act = next((t[2:] for t in tags if t.startswith('b:')), None)
-        acts = dict(clear=self.clear, play=self.play, edit=self.edit, shuffle=self.shuffle, mute=self.toggle_mute)
+        acts = dict(clear=self.clear, play=self.play, edit=self.edit, shuffle=self.shuffle, mute=self.toggle_mute,
+                    lock=self.toggle_lock)
         if act in acts:
             acts[act](i)
         elif act:
@@ -243,10 +257,15 @@ class Pads:
                           relief='solid' if k == self.meta['colors'][i] else 'flat')
             sw.grid(row=k // 6, column=k % 6, padx=1, pady=1)
             sw.bind('<Enter>', lambda _, c=cname: label.config(text=c))
-            sw.bind('<Button-1>', lambda _, k=k: (self.meta['colors'].__setitem__(i, k), top.destroy(), self.refresh()))
+            sw.bind('<Button-1>', lambda _, k=k: (top.destroy(), self.set_color(i, k)))
         top.bind('<FocusOut>', lambda _: top.destroy())
         top.bind('<Escape>', lambda _: top.destroy())
         top.focus_force()
+
+    def set_color(self, i, color):
+        self.change('pick a color')
+        self.meta = {**self.meta, 'colors': [color if k == i else c for k, c in enumerate(self.meta['colors'])]}
+        self.refresh()
 
     def play(self, i):
         """Play pad i of the kit in this view, where its sound is."""
@@ -272,7 +291,7 @@ class Pads:
     def toggle(self, i, key):
         s = self.slots[i]
         if s.audio is not None:
-            self.remember('change a pad')
+            self.change('change a pad')
             setattr(s, key, not getattr(s, key))
             self.refresh()
 
@@ -283,6 +302,6 @@ class Pads:
         self.update_groove()
 
     def clear(self, i):
-        self.remember('empty a pad')
+        self.change('empty a pad')
         self.slots[i].clear()
         self.refresh()

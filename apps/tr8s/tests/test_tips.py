@@ -75,7 +75,7 @@ def check_bars():
 def check_marks():
     # what the windows said all the time is under a ? now
     marks = [w.tip.what for w in all_widgets(root) if w.winfo_class() == 'Label' and w.cget('text') == '?' and hasattr(w, 'tip')]
-    assert len(marks) == 6 and all(isinstance(m, str) and m for m in marks)
+    assert len(marks) == 7 and all(isinstance(m, str) and m for m in marks)
     for words in ('Space:', 'Right-click:', 'selected pad', 'Drag a kit onto a slot', 'Backups:', 'memory blocks'):
         assert sum(words in m for m in marks) == 1, words
 

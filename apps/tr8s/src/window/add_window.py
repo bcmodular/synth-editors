@@ -32,7 +32,7 @@ def add_kit(app, kit):
 
 def kit_folder(app, kit):
     """The kit folder or kit of a pack (library.KitFolder) the kit was made from, or None if it is not in the list now."""
-    folder = os.path.dirname(kit.files[0]) if kit.files else kit.meta.get('packed')
+    folder = kit.meta.get('origin') or (os.path.dirname(kit.files[0]) if kit.files else kit.meta.get('packed'))
     return next((k for k in app.browser.lib.kits if k.path == folder), None)
 
 

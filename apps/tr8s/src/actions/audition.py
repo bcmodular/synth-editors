@@ -33,10 +33,35 @@ class Notes:
         self.thread, self.ending, self.problem = None, threading.Event(), None
         self.struck = deque(maxlen=64)  # the pads the pattern hit, for the window
         self.leader, self.lag, self.mute = None, 0, ()  # see follow
+        self.passing, self.passed = frozenset(), set()  # the pads that notes from MIDI in play here; those held now
 
     def send(self, message):
         with self.lock:  # a pad can be pressed while the pattern plays
             self.port(message)
+
+    def pass_pads(self, pads):
+        """Let notes from MIDI in play these pads, and end the held ones of other pads."""
+        with self.lock:
+            self.passing = frozenset(pads)
+            over = self.passed - self.passing
+            self.passed -= over
+        try:
+            self.off([(self.notes[pad], 0) for pad in over])
+        except Exception as ex:  # as in pass_on
+            self.problem = ex
+
+    def pass_on(self, pad, velocity):
+        """A note from MIDI in, in a thread of its own; velocity 0 ends it."""
+        try:
+            with self.lock:
+                if velocity and pad in self.passing:
+                    self.port([0x90 | self.channel, self.notes[pad], velocity])
+                    self.passed.add(pad)
+                elif not velocity and pad in self.passed:
+                    self.port([0x80 | self.channel, self.notes[pad], 0])
+                    self.passed.discard(pad)
+        except Exception as ex:  # the cable was pulled out: the window says so at the next kit
+            self.problem = ex
 
     def press(self, i):
         """Play pad i (0-10) once."""
@@ -189,6 +214,7 @@ class Audition:
         self.ready()
         playing = self.notes.playing
         self.notes.stop()
+        self.notes.pass_pads(())
         if self.notes.problem:
             raise self.notes.problem
         self.kit, self.body, self.stuck = None, None, False
@@ -229,6 +255,7 @@ class Audition:
         """Give the slot its own kit back, and the TR-8S the kit it was on."""
         try:
             self.notes.stop()
+            self.notes.pass_pads(())
             if self.changed_kits():
                 self.ready()
             if self.used:
@@ -353,6 +380,7 @@ class Auditioning:
             return False
         if not self.on_tr8s() or self.there is not kit.slots:
             self.hear_on_tr8s(kit, False)
+            self.update_midi()
         self.let_go_later(REST)
         return self.on_tr8s() and self.there is kit.slots
 
@@ -374,8 +402,11 @@ class Auditioning:
         self.light_pattern()
 
     def play_notes(self):
-        """The picked pattern and tempo, for the TR-8S, and what it leaves out: muted pads, and those that this computer plays."""
-        quiet = self.quiet()
-        mute = [pad for pad, s in zip(t8k.SLOTS, self.sounding()) if pad in quiet or (self.along and s.audio is not None)]
-        self.audition.notes.follow(self.groove if self.along else None, self.lag / 1000, mute)
+        """The picked pattern and tempo, for the TR-8S."""
+        self.audition.notes.follow(self.groove if self.along else None, self.lag / 1000, self.not_there())
         self.audition.notes.set(groove.PATTERNS[self.pattern], self.bpm)
+
+    def not_there(self):
+        """What the TR-8S leaves out: muted pads, and those that this computer plays."""
+        quiet = self.quiet()
+        return [pad for pad, s in zip(t8k.SLOTS, self.sounding()) if pad in quiet or (self.along and s.audio is not None)]

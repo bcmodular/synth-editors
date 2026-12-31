@@ -23,14 +23,16 @@ DEFAULT_OUTPUTS = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 0]
 @dataclass(eq=False)
 class PadKit:
     """meta: colors, and what the kit brought along: kit (its data on the TR-8S), devid, base, outputs (when set here), tags (of its kit folder),
-    packed (library.KitFolder.path, for a kit of a pack) and before (the meta that a kit folder goes on with then).
-    files: the kit folder it was made from. kept: where it is in the library (keep.Kept). source: what it was read from."""
+    packed (library.KitFolder.path, for a kit of a pack) and origin (that path of the kit a draft began with, once others were loaded into it).
+    files: the kit folder it was made from. kept: where it is in the library (keep.Kept). source: what it was read from.
+    locked: the pads of a draft that stay when a kit is loaded."""
     name: str
     slots: list
     meta: dict
     files: list = None
     kept: tuple = None
     source: object = None
+    locked: frozenset = frozenset()
 
     def sampled(self):
         """The pads with a sample of the user's."""
@@ -74,7 +76,8 @@ class PadKit:
     # A project is a zip: project.json (settings, every pad parameter) + the untouched source audio as .npy,
     # so it reopens exactly as left even if the original sample files move or were never files (opened kits).
 
-    def write(self, path):
+    def write(self, path, quick=False):
+        """quick: larger, for a file that is written again and again."""
         b64 = lambda b: base64.b64encode(b).decode() if b else None
         doc = dict(version=2, name=self.name, colors=self.meta['colors'], outputs=self.meta.get('outputs'),
                    kit=b64(self.meta.get('kit')), devid=b64(self.meta.get('devid')), base=self.meta.get('base'),
@@ -82,9 +85,10 @@ class PadKit:
                    slots=[{k: getattr(s, k) for k in SLOT_KEYS} for s in self.slots])
         if self.meta.get('tags'):
             doc['tags'] = self.meta['tags']
+        doc.update({k: v for k, v in dict(origin=self.meta.get('origin'), locked=sorted(self.locked)).items() if v})
         os.makedirs(os.path.dirname(path), exist_ok=True)
         tmp = path + '.tmp'  # write aside, then swap, so a failed save never destroys the previous project
-        with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as z:
+        with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED, compresslevel=1 if quick else None) as z:
             z.writestr('project.json', json.dumps(doc))
             for i, s in enumerate(self.slots):
                 if s.audio is not None:
@@ -135,10 +139,10 @@ def read_project(path):
                  for i, d in enumerate(doc['slots'])]
     unb64 = lambda s: base64.b64decode(s) if s else None
     meta = dict(colors=doc['colors'], kit=unb64(doc.get('kit')), devid=unb64(doc.get('devid')), base=doc.get('base'),
-                outputs=doc.get('outputs'), tags=doc.get('tags'))
+                outputs=doc.get('outputs'), tags=doc.get('tags'), origin=doc.get('origin'))
     files = doc.get('kit_files') and [config.sample_now(p) for p in doc['kit_files']]
     return PadKit(doc['name'], slots, {k: v for k, v in meta.items() if v is not None}, files,
-                  keep.of_doc(doc) if doc.get('kept') else None, path)
+                  keep.of_doc(doc) if doc.get('kept') else None, path, frozenset(doc.get('locked', ())))
 
 
 def project_slot(d, audio):

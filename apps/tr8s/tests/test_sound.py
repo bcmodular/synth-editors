@@ -291,6 +291,19 @@ def check_notes():
     assert not s.notes and [live.PADS[n] for n in (36, 38, 51)] == ['BD', 'SD', 'RC']
 
 
+def check_relay():
+    # notes go on to the TR-8S after the delay, in order; what comes straight back does not go round for ever
+    r, came = live.Relay(), []
+    r.put('BD', 100, time.monotonic())  # nothing listens
+    r.to, r.delay = lambda pad, velocity: came.append((pad, velocity, time.monotonic())), 0.03
+    start = time.monotonic()
+    for pad, velocity, at in (('BD', 100, 0), ('SD', 90, 0.001), ('BD', 100, 0.032), ('BD', 0, 0.034), ('BD', 80, 0.08)):
+        r.put(pad, velocity, start + at)
+    time.sleep(0.2)
+    r.close()
+    assert [c[:2] for c in came] == [('BD', 100), ('SD', 90), ('BD', 0), ('BD', 80)] and 0.03 <= came[0][2] - start < 0.06, came
+
+
 check_filters()
 check_guard()
 check_rendering()
@@ -306,3 +319,4 @@ check_labels()
 check_output()
 check_sampler()
 check_notes()
+check_relay()

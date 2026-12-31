@@ -114,7 +114,7 @@ Without the driver you can still build kits, edit samples and hear them on the c
 
 1. In **Build**, click **+ Folder** and add a folder with drum kits. Click a kit: it goes on the pads. Or drag samples onto
    the pads.
-2. Change what you like, then click **Add to library…**.
+2. Change what you like: that makes it a [draft](#drafts), which saves itself. When it is finished, click **Add to library…**.
 3. In **Library**, connect the TR-8S by USB and press **Read TR-8S (USB)**. The map shows its 128 kit slots, and the memory
    bar its real memory.
 4. Drag the kit from the list onto a slot.
@@ -140,17 +140,32 @@ Rest the pointer on a button to see what it does, or on a **?** for how that par
 
 ![Build](docs/main-window.png)
 
-From left to right: your kit folders, the samples in the kit on the pads, and the pads.
+From left to right: your drafts and kit folders, the samples in the kit on the pads, and the pads.
 
 | Button | What it does |
 |---|---|
-| **New kit** | Empties all pads. |
-| **Open…** | Opens a draft (`.tr8proj`) or a TR-8S kit (`.t8k`). The samples of an opened kit appear on the pads and can be edited. |
+| **New kit** | Empties all pads. A draft stays in the list. |
+| **Open…** | Opens a kit of the library (`.tr8proj`) or a TR-8S kit (`.t8k`). The samples of an opened kit appear on the pads and can be edited. |
 | **Load folder…** | Loads the samples in a folder onto the free pads that suit them: kicks on BD, snares on SD, and so on. |
-| **Save draft…** | Saves the kit to go on with later. The library doesn't list drafts. |
 | **Kit name** | Up to 16 characters, shown on the TR-8S display. |
 | **Undo** | See [Trying kits](#trying-kits-kit-folders-shuffle-undo). |
 | **Add to library…** | Puts a finished copy of the kit in the [library](#adding-a-kit-to-the-library). |
+
+### Drafts
+
+The kit folders are what you build from; a draft is what you are building.
+
+- **The first change makes a draft:** drop a sample on a pad, edit or empty one, lock one, change a color, the name or a switch. The kit
+  it came from stays as it is. Clicking through kits makes none, and neither does Shuffle on a kit folder, which
+  [the kit keeps itself](#trying-kits-kit-folders-shuffle-undo).
+- **It saves itself**, with a copy of every sample, its settings, colors, name and locks. The files are in `Drafts` in the library folder.
+- **Click** a draft to go on with it. The one on the pads is orange. **Delete**, or the Delete key, moves the selected ones to the Trash.
+- **Lock pads** with the padlock in their header, or **L** for the selected pad. A kit you click then goes on the *other* pads of the
+  draft: keep a kick you like and try the rest of every kit around it. A pad that kit has no sound for gets empty. Colors, name and
+  outputs stay the draft's. With no pad locked, a kit you click takes the place of the draft, which stays in the list.
+- **Add to library…** finishes it: it leaves the drafts. **Undo** brings it back. A kit from the library that you change is a draft too, until
+  you press **Update in library…**.
+- Drafts are not on the iPhone.
 
 ### Kit folders
 
@@ -203,7 +218,7 @@ saved in a `tr8s-kit.json` beside the packs.
 
 ### Samples in this kit
 
-Every sample of the kit on the pads, by type, with the pads it is on. **Click** one to hear it, **drag** it onto an instrument
+Every sample of the kit on the pads, and those you put there yourself, by type, with the pads it is on. **Click** one to hear it, **drag** it onto an instrument
 (the pad under the pointer is outlined), or **double-click** it to load it into the selected pad.
 
 ### Pads
@@ -214,6 +229,7 @@ Each pad shows:
   saved in the kit;
 - **M**, or the **M** key for the selected pad, which mutes it: patterns, and MIDI notes that this app plays, leave it out. The pad is gray then, and you can
   still click it to hear it. It ends when you load another kit or put another sound on the pad. It is not saved, and a kit is sent with all its pads;
+- a padlock, or the **L** key for the selected pad, which [locks it](#drafts);
 - **✕**, which empties the pad (it then plays the built-in 909 sound);
 - the waveform, which you click to select the pad and hear it;
 - the sample name and type, and its length, size and memory blocks;
@@ -239,10 +255,12 @@ click the lit pattern, or press **Space**, to stop.
   choice; the Mac's own sound setting stays as it is. It uses the first two channels of that output. While the chosen
   output is not connected, sound goes to the Mac's own output and the button says so.
 - **MIDI in ▾** plays the kit from a sequencer or keyboard instead: pick the MIDI input it comes in on. The app listens
-  for the TR-8S's own notes on channel 10, so a sequencer that plays the TR-8S needs no changes, only a copy of its MIDI
-  sent to the computer. The button is lit while notes come in. Turn the TR-8S down for a kit of
-  samples, or you hear both. Built-in sounds play on the TR-8S, from the same notes. For a kit that has both, the TR-8S also
-  plays a sound of its own for the pads with a sample.
+  for the TR-8S's own notes on channel 10 (BD 36, SD 38, LT 43, MT 47, HT 50, RS 37, HC 39, CH 42, OH 46, CC 49, RC 51). The button is lit
+  while notes come in. Each pad sounds where a pattern would play it: samples on the computer, and for what is on the TR-8S the app
+  passes the notes on over USB, in time with the samples.
+- So send the sequencer's notes to the computer **instead of** the TR-8S. If they reach the TR-8S as well, it plays them twice: tick
+  **These notes also reach the TR-8S directly** in the menu, and the app passes none on. The TR-8S then also plays sounds of its own for the pads
+  with a sample.
 - The patterns are plain text in `src/sound/groove.py`: add your own there. They are not sent to the TR-8S.
 
 ### Trying kits: kit folders, Shuffle, Undo
@@ -257,11 +275,11 @@ Start a pattern, then:
   either the sound stays and the pad's Shuffle is grey. Without a kit folder, a pad's samples come
   from the folder its own sample is in.
 - **A kit stays as you shuffled it:** the next time it loads that way, also in [Kit Audition](../tr8s-ios/README.md), and shuffles made
-  there load here. For the kit's own pads, use **Reset shuffled pads** in the right-click menu of the list. Only
-  Shuffle is kept, not samples you load or clear yourself, and not for kits of a pack.
+  there load here. For the kit's own pads, use **Reset shuffled pads** in the right-click menu of the list. Any
+  other change, and Shuffle on a kit of a pack, makes a [draft](#drafts).
 - **Undo**, or **⌘Z**, takes back what you did last, up to 100 steps: a kit folder or samples you loaded, Shuffle, ✕, Mono, 22.05 kHz, Fit,
-  and also favourites, tags, and kits you hid or reviewed. Its tip says what is next. Changes made with Edit are not a step of their own:
-  they go with the step before them. A mark that the iPhone made meanwhile stays.
+  and also favourites, tags, and kits you hid or reviewed. Its tip says what is next. All you do in one Edit window is one step.
+  Taking back the change that began a draft takes the draft away. A mark that the iPhone made meanwhile stays.
 
 ### Adding a kit to the library
 
@@ -479,7 +497,7 @@ during an upload, delete or optimize.
 | `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, kit folders), the last TR-8S read, which kits were sent to which slot, the key of a connected iPhone (`phone.json`), which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
 | `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite, hidden or reviewed, and the samples that Shuffle put on its pads. Beside packs: the same for the kits in them, without the shuffles. |
 | `Documents\TR-8S Kit Loader\` | The kits in the library. **Library folder…** moves this folder and the ones below. Older versions also wrote kit files in `For SD card`, which the app doesn't use any more. Older versions sorted them into groups; the app moves those kits here when it starts. |
-| `Documents\TR-8S Kit Loader\Drafts\` | Drafts. |
+| `Documents\TR-8S Kit Loader\Drafts\` | [Drafts](#drafts), saved by the app itself. |
 | `Documents\TR-8S Kit Loader\Songs\` | Copies of the song kits on the TR-8S (`.tr8song`): one file for each version of a kit, with its samples. |
 | `Documents\TR-8S Kit Loader\Kit samples\` | The samples of kits you opened, as WAV files. |
 

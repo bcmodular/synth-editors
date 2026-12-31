@@ -32,9 +32,10 @@ class Shortcuts:
     def list_shown(self):
         return self.library if self.view == LIBRARY else self.browser
 
-    def mute_key(self, e):
+    def pad_key(self, e, act):
+        """A letter for the selected pad."""
         if self.view == BUILD and not self.several:
-            plain(lambda: self.toggle_mute(self.sel))(e)
+            plain(lambda: act(self.sel))(e)
 
     def undo_key(self, e):
         if self.view == BUILD and not isinstance(e.widget, ttk.Entry):  # not for a name that is being typed

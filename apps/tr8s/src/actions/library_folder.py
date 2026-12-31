@@ -16,6 +16,7 @@ def short(path):
 
 class LibraryFolder:
     def choose_library(self):
+        self.save_draft()
         picked = filedialog.askdirectory(title=f'Where should the library be? Now: {short(config.KITS_DIR)}')
         if not picked:
             return
@@ -81,9 +82,9 @@ class LibraryFolder:
                 self.sent.moved_all({os.path.join(old, f): os.path.join(new, f) for f in moved})
             with contextlib.suppress(OSError):
                 self.uploads.moved(old_samples, config.KIT_SAMPLES)
-            self.follow_samples(old_samples + os.sep, config.KIT_SAMPLES + os.sep)
+            self.follow_files(old + os.sep, new + os.sep)
         else:
-            self.kept = None  # the kit on the pads is not in this library, nor are those Undo would bring
+            self.kept, self.draft, self.locked = None, None, frozenset()  # not in this library, nor are those Undo would bring
             self.history.clear()
             self.show_undo()
         self.library.shelf.folder = config.SONGS_DIR
@@ -92,14 +93,17 @@ class LibraryFolder:
         self.changed.clear()
         self.picked = None
         self.show_kept()
+        self.draft_list.show()
         self.tr8s_changed()
         return True
 
-    def follow_samples(self, old, new):
-        """The samples of an opened kit that is on the pads have moved too."""
+    def follow_files(self, old, new):
+        """The draft on the pads and the samples of an opened kit have moved too."""
         now = lambda p: new + p[len(old):] if p and p.startswith(old) else p
-        pads = [s.__dict__ for s in self.slots] + [pad for step in self.history if step.pads for pad in step.pads[0]]
+        pads = [s.__dict__ for s in self.slots] + [pad for step in self.history for pad in step.pad_dicts()]
         for pad in pads:
             pad['src'] = now(pad['src'])
-        self.kit = self.kit and [now(p) for p in self.kit]
+        self.kit = self.kit and list(map(now, self.kit))
+        self.draft, self.saved = now(self.draft), None
+        self.history = [step.moved(now) for step in self.history]
         self.samples_list.show()

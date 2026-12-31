@@ -19,6 +19,7 @@ import config
 from config import APP, ASSETS, MAC, VERSION, take_over_settings
 from actions.audition import Auditioning
 from actions.base_kit import BaseKit
+from actions.drafting import Drafting
 from actions.files import Files
 from actions.flashing import Flashing
 from actions.library_folder import LibraryFolder
@@ -46,10 +47,11 @@ from window.tips import Tip
 from window.widgets import bind_touchpad, button, ButtonBar, Legend
 
 VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
+PAD_KEYS = dict(m='toggle_mute', M='toggle_mute', l='toggle_lock', L='toggle_lock')
 
 
 class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKit, Auditioning, SongChecking, Listening,
-          Flashing, Shortcuts, LibraryFolder, Phone, Undoing):
+          Flashing, Shortcuts, LibraryFolder, Phone, Undoing, Drafting):
     def __init__(self, root):
         cfg = self.load_settings()
         if cfg.get('library'):
@@ -57,7 +59,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.root, self.meta, self.dirty = root, {'colors': list(t8k.DEFAULT_COLORS)}, False
         self.slots = [Slot() for _ in t8k.SLOTS]
         self.name = tk.StringVar(value='NEW KIT')
-        self.name.trace_add('write', lambda *_: setattr(self, 'dirty', True))
+        self.name.trace_add('write', lambda *_: self.name_typed())
         self.mem = lib.Snapshot(config.MEMORY)
         self.uploads = lib.Uploads(config.UPLOADS)
         self.sent = Sent(config.SENT)
@@ -74,6 +76,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.sounds, self.rendered = {}, None  # pad audio for the patterns; what the loop now playing was made from
         self.progress = None  # device.Progress, while something is done on the TR-8S
         self.zoom = cfg.get('zoom', 1.0) if cfg.get('zoom') in ZOOMS else 1.0
+        self.midi_direct = cfg.get('midi_direct', False)
         self.lag = cfg.get('lag', 0)  # ms that the TR-8S plays after this computer, when both do
         self.cols, self.pads, self.sel = 0, [], 0
         self.muted = set()  # pads of the kit in Build that patterns and MIDI notes leave out: never saved
@@ -164,6 +167,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         if MAC:
             pat.add(self.output_text(), self.output_menu, key='output', gap=px(12))
         pat.add(self.midi_text(), self.midi_menu, key='midi')
+        pat.explain(midi='Play the kit from a sequencer or keyboard: the notes sound where a pattern would, on this computer or the TR-8S.')
         where = f'The TR-8S and this {"Mac" if MAC else "computer"} play this kit together. If you hear the TR-8S too '
         pat.explain(sooner=where + 'late, press this.', later=where + 'early, press this.',
                     lag='How much later than this computer the TR-8S gets its notes.')
@@ -229,8 +233,8 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
             self.play_pattern(self.pattern)
         elif e.char in KEYS and not self.several:
             self.play(KEYS.index(e.char))
-        elif e.char in 'mM':
-            self.mute_key(e)
+        elif e.char in PAD_KEYS:
+            self.pad_key(e, getattr(self, PAD_KEYS[e.char]))
 
     # ---- settings ----
 
@@ -248,12 +252,14 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         with open(config.SETTINGS + '.tmp', 'w', encoding='utf-8') as f:
             json.dump(dict(zoom=self.zoom, geometry=self.root.geometry(), output=preview.out.name,
                            roots=self.browser.roots, hide_hidden=self.browser.hide_hidden.get(),
-                           backups=self.library.backups, view=self.view, library=library, lag=self.lag), f)
+                           backups=self.library.backups, view=self.view, library=library, lag=self.lag,
+                           midi_direct=self.midi_direct), f)
         os.replace(config.SETTINGS + '.tmp', config.SETTINGS)
 
     def quit(self):
         if self.progress:
             return
+        self.save_draft()
         self.end_audition()
         self.stop_songs()
         self.phone.stop()
@@ -276,6 +282,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.select(self.sel)
         self.show_memory()
         self.dirty = True
+        self.save_later()
         self.show_kept()
 
     def show_memory(self):

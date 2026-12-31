@@ -21,6 +21,7 @@ class Listening:
     looked = ()  # what was on the pads at the last look: their audio and sounds, and the kit's settings
     live = None  # live.Live, while MIDI notes play the kit
     midi_in = None  # the MIDI input picked last
+    midi_direct = False  # do its notes reach the TR-8S without this app too? Then they are not passed on
 
     def on_tr8s(self):
         return self.audition is not None and not self.here
@@ -170,9 +171,18 @@ class Listening:
     # ---- MIDI notes ----
 
     def update_midi(self):
-        """Give the MIDI notes the same sounds; none while only the TR-8S is heard, because the notes play it too."""
+        """Let the MIDI notes play what a pattern would: samples here, and what is on the TR-8S there."""
+        there = self.on_tr8s()
+        passes = self.live and there and not self.notes_go_there()
+        if self.audition:
+            self.audition.notes.pass_pads(set(t8k.SLOTS) - {*self.not_there()} if passes else ())
         if self.live:
-            self.live.sampler.sounds = {} if self.on_tr8s() and not self.along else {pad: made[2] for pad, made in self.sounds.items()}
+            self.live.sampler.sounds = {} if there and not self.along else {pad: made[2] for pad, made in self.sounds.items()}
+            self.live.pass_on(self.audition.notes.pass_on if passes else None, self.lag / 1000 if self.along else None)
+
+    def notes_go_there(self):
+        """Does the TR-8S have the notes already? Also when they are its own."""
+        return self.midi_direct or 'TR-8S' in self.midi_in
 
     def midi_text(self):
         return f'MIDI in: {self.midi_in if self.live else "off"} ▾'
@@ -188,7 +198,15 @@ class Listening:
         for name in ['', *names]:
             menu.add_radiobutton(label=name or 'Off', value=name, variable=self.midi_var,
                                  command=lambda name=name: self.set_midi(name or None))
+        menu.add_separator()
+        self.direct_var = tk.BooleanVar(value=self.midi_direct)
+        menu.add_checkbutton(label='These notes also reach the TR-8S directly', variable=self.direct_var, command=self.set_direct)
         menu.tk_popup(self.root.winfo_pointerx(), self.root.winfo_pointery())
+
+    def set_direct(self):
+        """Kept in the settings: it depends on the cables."""
+        self.midi_direct = self.direct_var.get()
+        self.update_midi()
 
     def set_midi(self, port):
         """Play the kit from this MIDI input; None: stop."""

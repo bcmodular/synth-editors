@@ -139,6 +139,9 @@ matter most. For UI behaviour, give the user a short "what to try" list instead.
   finished kits, outputs, the map of kit slots, sending). They pass a kit as a `PadKit` (`kits/pad_kit.py`). `app.py` has the
   `App` class, made of mixins (README › Code layout): give a method a name no other part has.
 - Tags, favourites, hidden and reviewed kits, and what Shuffle put on a kit's pads (`kits/shuffled.py`) are in `tr8s-kit.json` in the user's kit folders, or beside their packs (`kits/kit_marks.py`): the only file the app writes there. Hold `kit_marks.LOCK` from reading that file until writing it: the iPhone's marks come in on another thread.
+- A source kit's own file only gets marks and shuffles. Any other change to the pads goes through `change()` (`actions/drafting.py`), which
+  makes them a draft; `remember()` alone is for what replaces the pads.
+- MIDI in passes notes on to the TR-8S over USB (`sound/live.py`, `Relay`). This app never writes to the H12: a route for it belongs in `apps/h12`.
 - Help goes beside the pointer or under a **?** (`window/tips.py`), never permanently in a window; what is happening now stays visible.
 - A sound stream's callback never ends its stream (`CallbackStop`): that froze the app on 2026-12-30 (`sound/output.py`).
   Closing one can hang inside macOS too: open and close streams only through `Output.open` / `Output.close`, which never keep the

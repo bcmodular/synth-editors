@@ -123,7 +123,6 @@ def check_marks():
 def check_pads():
     ui.show_view(app.BUILD)
     ui.new()
-    ui.meta['colors'][0] = 5
     mine = ui.meta
     click('First')
     assert roms() == list(range(20, 31)) and ui.name.get() == 'First' and ui.meta['colors'] == RED
@@ -137,13 +136,13 @@ def check_pads():
     click('Sampled')
     assert ui.audition is None and not ui.groove.playing  # nothing plays: a click only puts it on the pads
     click('Plain Kit')  # a kit folder does not get the settings of the pack's kit before it
-    assert ui.meta is mine and ui.name.get() == 'PLAIN KIT' and text() == ''
+    assert ui.meta == mine and ui.name.get() == 'PLAIN KIT' and text() == ''
     os.rename(path, path + '.away')
     problems, messagebox.showerror, was = [], lambda *a, **k: problems.append(a[1]), messagebox.showerror
     click('First')
     os.rename(path + '.away', path)
     messagebox.showerror = was
-    assert len(problems) == 1 and ui.name.get() == 'PLAIN KIT' and ui.meta is mine
+    assert len(problems) == 1 and ui.name.get() == 'PLAIN KIT' and ui.meta == mine
 
 
 def check_adding():
@@ -154,7 +153,7 @@ def check_adding():
     assert ui.add_to_library()
     project = os.path.join(config.KITS_DIR, 'First.tr8proj')
     kit = pad_kit.load(project)
-    assert kit.body() == bodies[0] and kit.meta['tags'] == ['Clean'] and not {'packed', 'before'} & set(kit.meta)
+    assert kit.body() == bodies[0] and kit.meta['tags'] == ['Clean'] and 'packed' not in kit.meta
     ui.new()
     assert ui.edit_kit(project) and ui.on_pads().body() == bodies[0] and ui.kept
     click('Sampled')

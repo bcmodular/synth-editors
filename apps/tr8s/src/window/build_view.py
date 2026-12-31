@@ -9,6 +9,7 @@ from kits.slot import KIT_MAX
 from tr8s import t8k
 from window.add_window import add_kit
 from window.browser import Browser
+from window.draft_list import DraftList
 from window.kit_samples import KitSamples
 from window.look import ACCENT, BG, DIM, F, LINE, PANEL, TEXT, WARN, px
 from window.tag_box import Cover
@@ -18,14 +19,14 @@ from window.widgets import ButtonBar, wrap
 PADS_HELP = """Click a pad: select it and hear it
 1 to 0, and -: play the pads
 Space: play or stop the pattern, which follows your changes
-Drop samples on a pad, or drag them there from the list
+Drop samples from the Finder on a pad, or drag them there from the list
+Lock a pad with the padlock, or L: a kit you click goes on the other pads
 Click the colored header: the pad's color on the TR-8S"""
 BAR_TIPS = {
     'New kit': 'Empty the pads.',
-    'Open…': 'A draft, a kit of the library, or a .t8k file.',
+    'Open…': 'A kit of the library, or a .t8k file.',
     'Load folder…': 'Put the samples of a folder on the pads, by type.',
-    'Save draft…': 'Save the kit to go on with later. It is not in the library.',
-    'add': 'Put the finished kit in the Library view, from where it goes to the TR-8S.'}
+    'add': 'It is finished: put it in the Library view, from where it goes to the TR-8S. It is no draft any more then.'}
 
 
 class BuildView:
@@ -35,8 +36,12 @@ class BuildView:
         panes.pack(fill='both', expand=True, padx=(10, 0))
         kit = ttk.Frame(panes)
         self.samples_list, self.pads_cover = KitSamples(panes, self), None
-        self.browser = Browser(panes, self, roots, hide_hidden)
-        panes.add(self.browser, minsize=240, width=320)
+        left = ttk.Frame(panes)
+        self.draft_list = DraftList(left, self)
+        self.draft_list.pack(fill='x')
+        self.browser = Browser(left, self, roots, hide_hidden)
+        self.browser.pack(fill='both', expand=True)
+        panes.add(left, minsize=240, width=320)
         panes.add(self.samples_list, minsize=150, width=px(290))
         panes.add(kit, minsize=360)
         head = ttk.Frame(kit, padding=(8, 0, 10, 0))
@@ -51,6 +56,7 @@ class BuildView:
         self.add_pads(kit)
         self.pads_cover = Cover(kit)
         self.show_undo()
+        self.draft_list.show()
 
     def kits_selected(self, kits):
         """The kits selected in the list are others, or marked in another way. The pads and samples are those of one kit."""
@@ -59,14 +65,13 @@ class BuildView:
             self.several = len(kits) > 1
             self.samples_list.cover.show(self.several)
             self.pads_cover.show(self.several, f'{len(kits)} kits are selected.\nSelect one to see its pads.')
-            for key in ('add', 'Load folder…', 'Save draft…'):
+            for key in ('add', 'Load folder…'):
                 self.build_bar.enable(key, not self.several)
 
     def add_build_bar(self, parent):
         bar = self.build_bar = ButtonBar(parent, BG)
         bar.pack(fill='x', padx=10, pady=(0, 8))
-        for text, act in [('New kit', self.new), ('Open…', self.open), ('Load folder…', self.load_folder),
-                          ('Save draft…', self.save_project)]:
+        for text, act in [('New kit', self.new), ('Open…', self.open), ('Load folder…', self.load_folder)]:
             bar.add(text, act)
         bar.add('Kit name', gap=px(14))
         bar.add(widget=ttk.Entry(bar, font=F['base'], textvariable=self.name, width=18))
@@ -98,6 +103,7 @@ class BuildView:
             cv.tag_bind('btn', '<Leave>', lambda e, cv=cv: self.pad_hover(cv, False))
             cv.tip = Tip(cv, lambda x, y, i=i: self.pad_tip(i, x, y))
             cv.drop_target_register(DND_FILES)
+            cv.dnd_bind('<<DropEnter>>', lambda e, i=i: (self.select(i), e.action)[1])
             cv.dnd_bind('<<Drop>>', lambda e, i=i: self.drop(e, i))
             self.pads.append(dict(frame=cv, cv=cv, texts=None, spare=True, drawn=None))
 
@@ -120,8 +126,9 @@ class BuildView:
         if not add_kit(self, kit):
             return False
         self.remember('the kit\'s name and place', was)
+        self.drop_draft()
         self.kept, self.kit_name = kit.kept, kit.name  # not typed: the next kit folder brings its own name
-        self.name.set(kit.name)
+        self.set_name(kit.name)
         self.refresh()
         self.dirty = False
         self.show_kept()
@@ -132,4 +139,4 @@ class BuildView:
     def show_kept(self):
         """Next to Add to library: the group the kit is in there, and whether it has changed since."""
         self.build_bar.say('add', 'Update in library…' if self.kept else 'Add to library…')
-        self.build_bar.say('kept', 'In the library' + (', changed since' if self.dirty else '') if self.kept else '')
+        self.build_bar.say('kept', 'In the library' + (', changed since' if self.dirty else '') if self.kept else 'Draft' if self.draft else '')

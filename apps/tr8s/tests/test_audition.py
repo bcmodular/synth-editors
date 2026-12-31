@@ -340,7 +340,11 @@ class FakeLive:
     def __init__(self, output, port):
         if port == 'gone':
             raise ValueError('gone is not connected')
-        self.sampler, self.closed = live.Sampler(), False
+        self.sampler, self.closed, self.lag = live.Sampler(), False, None
+        self.sampler.passed = lambda pad, velocity, at: self.to and self.to(pad, velocity)
+
+    def pass_on(self, to, lag):
+        self.to, self.lag = to, lag
 
     def close(self):
         self.closed = True
@@ -367,14 +371,40 @@ def check_midi_in(kits):
     ui.dirty, live.Live = False, real
 
 
+def came(*numbers):
+    """What the TR-8S gets when these pads are hit and let go."""
+    SpareSlot.last.log.clear()
+    for status in (0x99, 0x89):
+        for n in numbers:
+            ui.live.sampler.note([status, n, 90])
+    return SpareSlot.last.log
+
+
+def check_midi_both(kits):
+    assert came(36, 38, 43) == [(0x92, 62, 90), (0x82, 62, 0)] and ui.live.lag == ui.lag / 1000
+    dev = SpareSlot.last
+    dev.log.clear()
+    ui.live.sampler.note([0x99, 43, 90])
+    pick(kits[0])  # a note that is held when the kit changes ends first
+    assert dev.log[:2] == [(0x92, 62, 90), (0x82, 62, 0)]
+    pick(kits[3])
+
+
 def check_midi_there(kits, sampler):
-    # silent here while the TR-8S is heard: the notes play it too. It is borrowed for as long as MIDI in is on
+    # each pad sounds where a pattern would play it: the notes for what is on the TR-8S are passed on. It is borrowed for as long
+    # as MIDI in is on
     pick(kits[1])
     assert list(sampler.sounds) == t8k.SLOTS and here() == (False, False)
     pick(kits[0])
     assert sampler.sounds == {} and SpareSlot.last.kit == kits[0].body and here() == (False, False)
+    assert came(36, 51) == [(0x92, 60, 90), (0x92, 70, 90), (0x82, 60, 0), (0x82, 70, 0)] and ui.live.lag is None
+    ui.midi_direct = True  # they have reached the TR-8S already
+    ui.update_midi()
+    assert came(36) == []
+    ui.midi_direct = False
     pick(kits[3])
     assert list(sampler.sounds) == ['BD', 'SD'] and ui.along
+    check_midi_both(kits)
     genre()
     genre()
     assert ui.audition and here() == (False, False)

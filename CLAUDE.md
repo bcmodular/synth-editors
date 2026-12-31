@@ -19,6 +19,7 @@ apps/wing/           Wing Rack chat control over its native protocol (OSC as fal
 apps/s1/             S-1 editor: reads and sends CCs, reads program changes and the backup drive (steps 1–2 built: docs/s1-design.md)
 apps/tr8s/           TR-8S Kit Loader: Python and Tk, not Electron; based on Luka Margiani's TR8orS Kit Loader (apps/tr8s/README.md)
 apps/tr8s-ios/       Kit Audition, the TR-8S Kit Loader's iPhone companion: Swift; first version, made-up kits only (apps/tr8s-ios/README.md)
+apps/tr8s-ios/       Kit Audition, the TR-8S Kit Loader's iPhone companion: Swift; first version, made-up kits only (apps/tr8s-ios/README.md)
 apps/song-manager/   Song Manager: only the Reaper bridge so far, no app window (apps/song-manager/README.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
 packages/osc/        OSC 1.0 encode and decode, shared by apps/wing and apps/h12
@@ -50,6 +51,7 @@ npm run test:jv2080                               # the same against the real JV
 npm run test:h12                                  # the read-only check on the real H12
 npm run dev:tr8s                                  # TR-8S Kit Loader (Python: setup in apps/tr8s/README.md)
 npm run test:tr8s                                 # its tests (15 s, hidden), without a TR-8S; npm test doesn't cover it
+npm run test:tr8s-ios                             # Kit Audition's core (Swift, on the Mac), and whether its patterns are up to date
 npm run test:wing                                 # read-only checks on the real Wing
 WING_HOST=192.168.0.192 npm run wing:set          # the Wing's named settings and their values; `-- <setting> <value>` changes one
 WING_HOST=192.168.0.192 npm run wing:setup        # what differs between the Wing and the rig file; `-- --apply` applies it (Setup's code)
@@ -137,6 +139,14 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   Closing one can hang inside macOS too: open and close streams only through `Output.open` / `Output.close`, which never keep the
   window waiting, and don't stop a pattern's stream from kit to kit (`groove.Player` keeps it open, silent).
 - Read paths as `config.NAME`, never `from config import NAME`: the tests point them elsewhere.
+
+## Kit Audition (iPhone)
+
+- Its patterns, and the loudness its player is tested against, come from `apps/tr8s/src/sound/groove.py`: after changing a pattern or
+  `render` there, run `apps/tr8s/.venv/bin/python -B apps/tr8s-ios/tools/make_data.py`.
+- `Core/` is a Swift package without a window, tested on the Mac; `App/` is SwiftUI. `Marks.swift` follows the rules of
+  `apps/tr8s/src/kits/kit_marks.py`, and `tr8s-kit.json` is the only file the app may ever write in a kit folder of the user's.
+- `LoopSource.fill` runs on the audio thread: no waiting for locks, no memory taken or freed there.
 
 ## Kit Audition (iPhone)
 

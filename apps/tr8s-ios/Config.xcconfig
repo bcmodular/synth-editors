@@ -1,3 +1,0 @@
-// Your own Google client ID goes in Local.xcconfig, which is not committed (README › Google Drive):
-// GOOGLE_CLIENT_ID = 123-abc.apps.googleusercontent.com
-#include? "Local.xcconfig"

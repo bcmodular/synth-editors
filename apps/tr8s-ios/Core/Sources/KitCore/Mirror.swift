@@ -1,68 +1,54 @@
 import Foundation
 
-/// A kit library in Google Drive, and what the phone has of it: the list of kits, all marks, and the samples of the kits that were
-/// opened. Marks are changed here first and sent when there is a connection. The TR-8S Kit Loader writes the list; Drive's own
-/// app on the Mac carries both ways.
+/// The Mac's kits on the phone: the list, the samples and the marks, to listen to without a connection. Marks are changed here first.
+/// At a sync the Mac gets what changed here since the last one, puts it together with what changed there (apps/tr8s/src/kits/merge.py),
+/// and tells how all marks are now. Only this side remembers how they were at the last sync, once the Mac has confirmed: a sync that is
+/// cut off is simply done again.
 ///
-/// On the main actor, like the app's library: so marks can't be changed in the middle of being merged.
+/// On the main actor, like the app's library: so marks can't be changed in the middle of being taken over.
 @MainActor
 public final class Mirror {
-    /// What Drive had when it was last looked at.
-    struct Remote: Codable {
-        var file: Drive.Item?
-        var marks = Marks()
-    }
-
-    struct State: Codable {
-        var library: String? // the folder with the list
-        var list: Drive.Item?
-        var marks: [Kit.ID: Remote] = [:]
+    private struct State: Codable {
+        /// The marks as the Mac last told them; none for a kit without.
+        var last: [Kit.ID: Marks] = [:]
+        /// Kits marked here since.
         var waiting: Set<Kit.ID> = []
-        var folders: [String: String] = [:] // which kit a folder in Drive is, "" for none
-    }
-
-    public struct NoLibrary: LocalizedError {
-        public var errorDescription: String? {
-            "There is no \(KitList.file) in this Google Drive yet. Open the TR-8S Kit Loader on the Mac once, with your kit folder in "
-                + "Build, and give Google Drive a moment."
-        }
-    }
-
-    public struct Gone: LocalizedError {
-        let name: String
-        public var errorDescription: String? { "\(name) is not in Google Drive. It may still be on its way from the Mac." }
+        /// Those of them that the Mac has no kit for.
+        var missing: [Kit.ID] = []
     }
 
     public let folder: URL
-    let drive: Drive
-    private(set) var state = State()
-    private var children: [String: [Drive.Item]] = [:]
+    let mac: MacLink
+    private var state = State()
     private var fetching: [String: Task<Void, Error>] = [:]
     private var isClosed = false
 
     /// folder: the phone's copy.
-    public init(folder: URL, drive: Drive) {
-        (self.folder, self.drive) = (folder, drive)
+    public init(folder: URL, mac: MacLink) {
+        (self.folder, self.mac) = (folder, mac)
         if let data = try? Data(contentsOf: stateFile), let state = try? JSONDecoder().decode(State.self, from: data) { self.state = state }
     }
 
-    private var stateFile: URL { folder.appending(path: "drive.json") }
+    private var stateFile: URL { folder.appending(path: "sync.json") }
+    private var listFile: URL { folder.appending(path: KitList.file) }
 
-    /// Is there a list to show before Drive is asked?
-    public var isFilled: Bool { FileManager.default.fileExists(atPath: folder.appending(path: KitList.file).path) }
+    /// Is there a list to show before the Mac is asked?
+    public var isFilled: Bool { FileManager.default.fileExists(atPath: listFile.path) }
 
-    /// How many kits have marks that are not in Drive yet.
+    /// How many kits have marks that the Mac doesn't have yet.
     public var waiting: Int { state.waiting.count }
 
-    /// Removes the phone's copy. What is still under way writes nothing more: a later connection must not find half of an old one,
-    /// or it would take marks for removed that are in Drive.
+    /// Kits with such marks that were not on the Mac at the last sync: renamed, moved or deleted there. Their marks are kept.
+    public var missing: [Kit.ID] { state.missing.filter(state.waiting.contains) }
+
+    /// Removes the phone's copy. What is still under way writes nothing more, so a later connection doesn't find half of an old one.
     public func close() {
         isClosed = true
         fetching.values.forEach { $0.cancel() }
         try? FileManager.default.removeItem(at: folder)
     }
 
-    /// To be asked after every wait for Drive.
+    /// To be asked after every wait for the Mac.
     private func checkOpen() throws { if isClosed { throw CancellationError() } }
 
     private func save() throws {
@@ -71,53 +57,68 @@ public final class Mirror {
         try JSONEncoder().encode(state).write(to: stateFile, options: .atomic)
     }
 
-    // MARK: - The list
+    // MARK: - The list and the samples
 
-    /// Gets the list if there is a new one. Returns whether there was.
+    /// Gets the list. Returns whether it is another one than before.
     public func updateList() async throws -> Bool {
-        let found = try await drive.named(KitList.file).sorted { ($0.modifiedTime ?? "") > ($1.modifiedTime ?? "") }
-        guard let file = found.first(where: { $0.id == state.list?.id }) ?? found.first, let library = file.parents?.first
-        else { throw NoLibrary() }
-        let isSame = Self.same(file, state.list) && library == state.library
-        if isFilled && isSame { return false }
-        let data = try await drive.download(file.id)
+        let data = try await mac.ask("/kits")
         try checkOpen()
-        let kits = Set(try JSONDecoder().decode(KitList.self, from: data).kits.map(\.folder)) // whole, before it takes the old one's place
+        if data == (try? Data(contentsOf: listFile)) { return false }
+        _ = try JSONDecoder().decode(KitList.self, from: data) // whole, before it takes the old one's place
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try data.write(to: folder.appending(path: KitList.file), options: .atomic)
-        (state.library, state.list) = (library, file)
-        state.folders = state.folders.filter { kits.contains($0.value) } // others may have a new name
-        children = [:]
-        try save()
+        try data.write(to: listFile, options: .atomic)
         return true
     }
 
-    // MARK: - Samples
-
     /// Does the phone have everything on the kit's pads?
-    public func has(_ kit: Kit) -> Bool { missing(kit).isEmpty }
+    public func has(_ kit: Kit) -> Bool { Self.lacking(kit, Set(kit.pads.values)).isEmpty }
 
-    private func missing(_ kit: Kit) -> [String] {
-        Set(kit.pads.values).filter { !FileManager.default.fileExists(atPath: kit.url.appending(path: $0).path) }.sorted()
-    }
-
-    /// Downloads the samples on the kit's pads that the phone doesn't have.
+    /// Copies the samples on the kit's pads that the phone doesn't have.
     public func fetch(_ kit: Kit) async throws {
-        let tasks = missing(kit).map { sample in
-            let path = "\(kit.id)/\(sample)"
-            let task = fetching[path] ?? Task { try await fetch(path, to: kit.url.appending(path: sample)) }
-            fetching[path] = task
-            return task
-        }
+        let tasks = Self.lacking(kit, Set(kit.pads.values)).map { task(for: Sample(kit: kit, name: $0)) }
         for task in tasks { try await task.value }
     }
 
-    private func fetch(_ path: String, to url: URL) async throws {
-        defer { fetching[path] = nil }
-        let file = try await find(path)
-        let data = try await drive.download(file.id)
-        try checkOpen()
-        try await Self.store(data, url)
+    public struct Sample: Sendable {
+        let kit: Kit
+        let name: String
+        var url: URL { kit.url.appending(path: name) }
+    }
+
+    /// The samples that the phone doesn't have: first all that are on pads, then those that Shuffle can put there.
+    @concurrent
+    public static func lacking(_ kits: [Kit]) async -> [Sample] {
+        let onPads = kits.map { Set($0.pads.values) }
+        let others = zip(kits, onPads).map { Set($0.spares.values.joined()).subtracting($1) }
+        return [onPads, others].flatMap { zip(kits, $0).flatMap { kit, names in lacking(kit, names).map { Sample(kit: kit, name: $0) } } }
+    }
+
+    private nonisolated static func lacking(_ kit: Kit, _ names: Set<String>) -> [String] {
+        names.filter { !FileManager.default.fileExists(atPath: kit.url.appending(path: $0).path) }.sorted()
+    }
+
+    /// Copies these, a few at once. left: called with how many are still to come. One that the Mac can't read is passed over.
+    public func copy(_ samples: [Sample], left: (Int) -> Void) async throws {
+        for start in stride(from: 0, to: samples.count, by: 4) {
+            for task in samples[start..<min(start + 4, samples.count)].map(task) {
+                do { try await task.value } catch MacLink.Failure.refused {}
+            }
+            try Task.checkCancellation()
+            try checkOpen()
+            left(max(0, samples.count - start - 4))
+        }
+    }
+
+    private func task(for sample: Sample) -> Task<Void, Error> {
+        let path = sample.url.path
+        let task = fetching[path] ?? Task {
+            defer { fetching[path] = nil }
+            let data = try await mac.ask("/sample?kit=\(Self.encoded(sample.kit.id))&name=\(Self.encoded(sample.name))")
+            try checkOpen()
+            try await Self.store(data, sample.url)
+        }
+        fetching[path] = task
+        return task
     }
 
     @concurrent
@@ -126,43 +127,8 @@ public final class Mirror {
         try data.write(to: url, options: .atomic)
     }
 
-    /// A file or folder by its path in the library. What the folders hold is remembered, but looked at again before giving up.
-    private func find(_ path: String) async throws -> Drive.Item {
-        if let item = try await walk(path) { return item }
-        children = [:]
-        guard let item = try await walk(path) else { throw Gone(name: path) }
-        return item
-    }
-
-    private func walk(_ path: String) async throws -> Drive.Item? {
-        guard let library = state.library else { throw NoLibrary() }
-        var at = Drive.Item(id: library, name: "")
-        for name in path.split(separator: "/") {
-            guard let next = try await inside(at.id).first(where: { $0.name == name }) else { return nil }
-            at = next
-        }
-        return at
-    }
-
-    private func inside(_ folder: String) async throws -> [Drive.Item] {
-        if let known = children[folder] { return known }
-        let found = try await drive.children(of: folder)
-        children[folder] = found
-        return found
-    }
-
-    /// The samples' size on the phone, in bytes.
-    public func size() -> Int {
-        let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.fileSizeKey])
-        return files?.reduce(0) { $0 + ((($1 as? URL)?.resourceValue(\.fileSize)) ?? 0) } ?? 0
-    }
-
-    /// Removes the samples from the phone. The list and the marks stay.
-    public func removeSamples(of kits: [Kit]) {
-        for kit in kits {
-            let files = FileManager.default.enumerator(at: kit.url, includingPropertiesForKeys: nil)?.allObjects as? [URL] ?? []
-            for file in files where file.lastPathComponent != Marks.file && !file.hasDirectoryPath { try? FileManager.default.removeItem(at: file) }
-        }
+    private static func encoded(_ text: String) -> String {
+        text.addingPercentEncoding(withAllowedCharacters: .alphanumerics.intersection(CharacterSet(charactersIn: "\u{0}"..."\u{7f}"))) ?? ""
     }
 
     // MARK: - Marks
@@ -173,97 +139,40 @@ public final class Mirror {
         try save()
     }
 
-    /// Brings the marks on the phone and in Drive together. changed: called for each kit whose marks are others now.
+    private struct Change: Encodable {
+        let last, now: Marks
+    }
+
+    private struct Answer: Decodable {
+        let marks: [Kit.ID: Marks]
+        let missing: [Kit.ID]
+        let failed: [Kit.ID: String]
+    }
+
+    /// Brings the marks on the phone and the Mac together. changed: called for each kit whose marks are others now.
     public func syncMarks(of kits: [Kit], changed: (Kit, Marks) -> Void) async throws {
-        let kits = Dictionary(kits.map { ($0.id, $0) }) { first, _ in first }
-        let there = try await marksInDrive(kits)
-        defer { try? save() } // also of what was done before the connection was lost
-        let news = kits.values.filter { !Self.same(there[$0.id], state.marks[$0.id]?.file) }
-        for start in stride(from: 0, to: news.count, by: 8) {
-            try await bring(news[start..<min(start + 8, news.count)], there, changed)
-        }
-        state.waiting.formIntersection(kits.keys) // the folders of others are gone
-        for kit in state.waiting.sorted().compactMap({ kits[$0] }) { try await send(kit) }
-    }
-
-    /// Gets the marks of a few kits at once.
-    private func bring(_ kits: ArraySlice<Kit>, _ there: [Kit.ID: Drive.Item], _ changed: (Kit, Marks) -> Void) async throws {
-        let contents = try await drive.download(kits.compactMap { there[$0.id] })
+        let sent = Dictionary(uniqueKeysWithValues: state.waiting.map { id in
+            (id, Change(last: state.last[id] ?? Marks(), now: Marks(of: folder.appending(path: id))))
+        })
+        let answer = try JSONDecoder().decode(Answer.self, from: await mac.ask("/marks", JSONEncoder().encode(["changed": sent])))
         try checkOpen()
-        for kit in kits {
-            let file = there[kit.id]
-            if let new = take(file, file.flatMap { contents[$0.id] }, for: kit) { changed(kit, new) }
+        for kit in kits where answer.failed[kit.id] == nil && !answer.missing.contains(kit.id) {
+            if let new = take(answer.marks[kit.id] ?? Marks(), since: sent[kit.id]?.now, for: kit) { changed(kit, new) }
         }
+        state.missing = answer.missing
+        try save()
+        if let (id, why) = answer.failed.min(by: { $0.key < $1.key }) { throw MacLink.Failure.refused("\(id): \(why)") }
     }
 
-    private static func same(_ one: Drive.Item?, _ other: Drive.Item?) -> Bool {
-        one?.id == other?.id && one?.md5Checksum == other?.md5Checksum
-    }
-
-    /// The kits' marks files. Should a kit have two, the newer one counts.
-    private func marksInDrive(_ kits: [Kit.ID: Kit]) async throws -> [Kit.ID: Drive.Item] {
-        var found: [Kit.ID: Drive.Item] = [:]
-        for file in try await drive.named(Marks.file).sorted(by: { ($0.modifiedTime ?? "") < ($1.modifiedTime ?? "") }) {
-            if let parent = file.parents?.first, let kit = try await path(of: parent), kits[kit] != nil { found[kit] = file }
-        }
-        return found
-    }
-
-    /// The path in the library of a folder in Drive, or nil for one that is somewhere else.
-    private func path(of folder: String) async throws -> String? {
-        if let known = state.folders[folder] { return known.isEmpty ? nil : known }
-        let item = try await drive.item(folder)
-        var path = "" // the top of the Drive
-        if let parent = item.parents?.first {
-            if parent == state.library { path = item.name } else if let above = try await self.path(of: parent) { path = "\(above)/\(item.name)" }
-        }
-        state.folders[folder] = path
-        return path.isEmpty ? nil : path
-    }
-
-    /// Puts what Drive has now together with what was changed on the phone. Returns the kit's marks if they are others now.
-    private func take(_ file: Drive.Item?, _ content: Data?, for kit: Kit) -> Marks? {
+    /// Takes over the Mac's marks, with what was changed here since they were sent. Returns the kit's marks if they are others now.
+    private func take(_ theirs: Marks, since sent: Marks?, for kit: Kit) -> Marks? {
+        let last = state.last[kit.id]
+        guard state.waiting.contains(kit.id) || theirs != last ?? Marks() else { return nil }
         let mine = Marks(of: kit.url)
-        let last = state.marks[kit.id]?.marks ?? Marks()
-        let local = kit.url.appending(path: Marks.file)
-        try? FileManager.default.removeItem(at: local)
-        if let content { // as it is, for what else is in it
-            try? FileManager.default.createDirectory(at: kit.url, withIntermediateDirectories: true)
-            try? content.write(to: local, options: .atomic)
-        }
-        let theirs = Marks(of: kit.url)
-        let both = theirs.with(changesFrom: last, to: mine)
-        try? both.write(to: kit.url) // a damaged file is left alone
-        state.marks[kit.id] = file.map { Remote(file: $0, marks: theirs) }
+        let both = theirs.with(changesFrom: sent ?? last ?? Marks(), to: mine)
+        do { try both.write(to: kit.url) } catch { return nil } // next time again
+        state.last[kit.id] = theirs == Marks() ? nil : theirs
         if both == theirs { state.waiting.remove(kit.id) } else { state.waiting.insert(kit.id) }
         return both == mine ? nil : both
-    }
-
-    /// Sends the marks of one kit.
-    private func send(_ kit: Kit) async throws {
-        try checkOpen()
-        let mine = Marks(of: kit.url)
-        let content = try? Data(contentsOf: kit.url.appending(path: Marks.file))
-        let old = state.marks[kit.id]?.file
-        var new: Drive.Item?
-        switch (old, content) {
-        case (let old?, let content?): new = try await drive.updateMarks(old, content)
-        case (let old?, nil): try await drive.trashMarks(old)
-        case (nil, let content?):
-            let folder = try await find(kit.id).id
-            new = try await drive.createMarks(in: folder, content)
-            state.folders[folder] = kit.id
-        case (nil, nil): break
-        }
-        try checkOpen()
-        state.marks[kit.id] = new.map { Remote(file: $0, marks: mine) }
-        if Marks(of: kit.url) == mine { state.waiting.remove(kit.id) } // else it was changed again meanwhile
-        try save()
-    }
-}
-
-private extension URL {
-    func resourceValue<T>(_ key: KeyPath<URLResourceValues, T?>) -> T? {
-        try? resourceValues(forKeys: [.fileSizeKey])[keyPath: key]
     }
 }

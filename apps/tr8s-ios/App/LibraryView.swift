@@ -11,7 +11,7 @@ struct LibraryView: View {
             list
                 .navigationTitle("Kits")
                 .toolbar {
-                    ToolbarItem(placement: .topBarLeading) { DriveMenu() }
+                    ToolbarItem(placement: .topBarLeading) { MacMenu() }
                     ToolbarItem(placement: .topBarTrailing) { FilterMenu() }
                 }
                 .searchable(text: $library.filter.words, prompt: "Name, folder or tag")
@@ -36,10 +36,13 @@ struct LibraryView: View {
         } else if groups.isEmpty {
             NothingShown()
         } else {
-            List(groups) { group in
-                Section(group.id) {
-                    ForEach(group.kits) { kit in
-                        NavigationLink(value: Picked(kit: kit.id, kits: kits)) { KitRow(kit: kit) }
+            List {
+                if library.toCopy > 0 { Copying(left: library.toCopy) }
+                ForEach(groups) { group in
+                    Section(group.id) {
+                        ForEach(group.kits) { kit in
+                            NavigationLink(value: Picked(kit: kit.id, kits: kits)) { KitRow(kit: kit) }
+                        }
                     }
                 }
             }
@@ -47,22 +50,38 @@ struct LibraryView: View {
     }
 }
 
-/// Connected, and no list of kits from Drive yet.
+/// Connected, and no list of kits from the Mac yet.
 private struct NoList: View {
     @Environment(Library.self) private var library
 
     var body: some View {
         if let trouble = library.trouble {
             ContentUnavailableView {
-                Label("No kits yet", systemImage: "exclamationmark.icloud")
+                Label("No kits yet", systemImage: "laptopcomputer.trianglebadge.exclamationmark")
             } description: {
                 Text(trouble)
             } actions: {
                 Button("Try again") { Task { await library.sync() } }.disabled(library.isSyncing)
             }
         } else {
-            ProgressView("Getting the list of kits from Google Drive…")
+            ProgressView("Getting the list of kits from the Mac…")
         }
+    }
+}
+
+/// Samples are on their way from the Mac.
+private struct Copying: View {
+    let left: Int
+
+    var body: some View {
+        HStack {
+            ProgressView()
+            VStack(alignment: .leading) {
+                Text("Copying from the Mac: \(left) samples left")
+                Text("Keep this app open. You can listen meanwhile.").font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .font(.footnote)
     }
 }
 

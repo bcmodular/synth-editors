@@ -8,7 +8,6 @@
 
 		7E8500000000000000000017 /* KitCore in Frameworks */ = {isa = PBXBuildFile; productRef = 7E8500000000000000000016 /* KitCore */; };
 		7E8500000000000000000005 /* KitAudition.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KitAudition.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		7E8500000000000000000019 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		7E8500000000000000000018 /* App */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = App;
@@ -18,7 +17,6 @@
 			isa = PBXGroup;
 			children = (
 				7E8500000000000000000018 /* App */,
-				7E8500000000000000000019 /* Config.xcconfig */,
 				7E8500000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -134,7 +132,6 @@
 		};
 		7E8500000000000000000013 /* Debug */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7E8500000000000000000019 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
@@ -157,7 +154,6 @@
 		};
 		7E8500000000000000000014 /* Release */ = {
 			isa = XCBuildConfiguration;
-			baseConfigurationReference = 7E8500000000000000000019 /* Config.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;

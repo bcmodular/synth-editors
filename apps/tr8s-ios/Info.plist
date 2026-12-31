@@ -2,7 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>GoogleClientID</key>
-	<string>$(GOOGLE_CLIENT_ID)</string>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>To find the TR-8S Kit Loader on your Mac, and copy your kits from it.</string>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_tr8skits._tcp</string>
+	</array>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
 </dict>
 </plist>

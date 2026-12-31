@@ -1,7 +1,7 @@
 import KitCore
 import SwiftUI
 
-/// The kits, those in Google Drive or the made-up ones, with their marks, and which of them the list shows.
+/// The kits, those of the Mac or the made-up ones, with their marks, and which of them the list shows.
 @Observable
 final class Library {
     struct Group: Identifiable {
@@ -15,34 +15,37 @@ final class Library {
     /// What went wrong last, to be shown.
     var problem: String?
 
-    // Google Drive
+    // The Mac
     private(set) var isConnected = false
     private(set) var isSyncing = false
     private(set) var synced: Date?
-    /// Why the last look into Drive failed. Not worth an alert: the phone goes on with what it has.
+    /// Why the last sync failed. Not worth an alert: the phone goes on with what it has.
     private(set) var trouble: String?
+    /// How many kits have marks that the Mac doesn't have yet, and those of them it has no kit for.
     private(set) var waiting = 0
-    /// How many kits are still to come of those to be downloaded.
-    private(set) var toDownload = 0
+    private(set) var missing: [Kit.ID] = []
+    /// How many samples are still to be copied.
+    private(set) var toCopy = 0 {
+        didSet { UIApplication.shared.isIdleTimerDisabled = toCopy > 0 } // the copying stops when the phone locks
+    }
 
     private var marks: [Kit.ID: Marks] = [:]
     @ObservationIgnored private var places: [Kit.ID: Int] = [:]
     @ObservationIgnored private var mirror: Mirror?
-    @ObservationIgnored private var web: Web = Network()
+    @ObservationIgnored private var link: MacLink?
     @ObservationIgnored private var soon: Task<Void, Never>?
-    @ObservationIgnored private var downloading: Task<Void, Never>?
+    @ObservationIgnored private var copying: Task<Void, Never>?
     @ObservationIgnored private var again = false
 
     private static let madeUp = URL.documentsDirectory.appending(path: "Made-up kits")
-    private static let drive = URL.applicationSupportDirectory.appending(path: "Drive")
+    private static let copy = URL.applicationSupportDirectory.appending(path: "Mac")
 
-    /// Reads the kits that are on the phone, then looks into Drive. Without a connection to Drive it shows made-up ones, which it
-    /// makes at the first start.
+    /// Reads the kits that are on the phone, then syncs with the Mac. Until it is paired with one it shows made-up ones, which it makes
+    /// at the first start.
     func open() async {
-        #if DEBUG
-        await pretend()
-        #endif
-        if let token = Keychain.token, mirror == nil { connect(GoogleTokens(refresh: token)) }
+        if let key = Keychain.key.flatMap(PairingKey.init(kept:)), mirror == nil {
+            connect(MacLink(key: key, address: UserDefaults.standard.url(forKey: "mac")))
+        }
         await read()
         isOpen = true
         await sync()
@@ -81,48 +84,48 @@ final class Library {
         return (kits, marks)
     }
 
-    // MARK: - Google Drive
+    // MARK: - The Mac
 
-    /// The app's own ID at Google; nil in a build without one (README).
-    static let client = (Bundle.main.object(forInfoDictionaryKey: "GoogleClientID") as? String).flatMap { $0.isEmpty ? nil : $0 }
-
-    func finish(_ sign: GoogleSignIn, _ back: URL) async {
-        do {
-            let tokens = try await sign.finish(back, web)
-            Keychain.token = tokens.refresh
-            connect(tokens)
-            show(([], [:]))
-            await read()
-            await sync()
-        } catch {
-            problem = error.localizedDescription
-        }
+    /// Pairs with the Mac that shows this code. Returns what went wrong. The kits that were copied before stay.
+    func pair(_ code: String) async -> String? {
+        guard let key = PairingKey(code: code) else { return "The code has \(PairingKey.length) letters and digits." }
+        let link = MacLink(key: key)
+        do { try await link.connect() } catch { return error.localizedDescription }
+        Keychain.key = key.toKeep
+        let isNew = mirror == nil
+        copying?.cancel()
+        connect(link)
+        if isNew { show(([], [:])) }
+        await read()
+        Task { await sync() }
+        return nil
     }
 
-    private func connect(_ tokens: GoogleTokens) {
-        let account = GoogleAccount(client: Self.client ?? "", tokens: tokens, web: web)
-        mirror = Mirror(folder: Self.drive, drive: Drive(account: account, web: web))
+    private func connect(_ link: MacLink) {
+        self.link = link
+        mirror = Mirror(folder: Self.copy, mac: link)
         isConnected = true
-        var folder = Self.drive // it can be downloaded again
+        var folder = Self.copy // it can be copied again
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         try? folder.setResourceValues(values)
     }
 
-    /// Forgets the sign-in, and removes what came from Drive from the phone.
+    /// Forgets the Mac, and removes its kits from the phone.
     func disconnect() async {
         soon?.cancel()
-        downloading?.cancel()
-        Keychain.token = nil
+        copying?.cancel()
+        Keychain.key = nil
+        UserDefaults.standard.removeObject(forKey: "mac")
         mirror?.close()
-        mirror = nil
-        (isConnected, trouble, synced, toDownload) = (false, nil, nil, 0)
+        (mirror, link) = (nil, nil)
+        (isConnected, trouble, synced, toCopy, missing) = (false, nil, nil, 0, [])
         filter = KitFilter()
         await read()
     }
 
-    /// Gets what is new in Drive, and sends the marks made here.
+    /// Gets what is new on the Mac and brings the marks together. Then it copies the samples that are not on the phone yet.
     func sync() async {
         guard !isSyncing else { return again = true }
         isSyncing = true
@@ -142,8 +145,23 @@ final class Library {
             trouble = error.localizedDescription
         }
         guard mirror === self.mirror else { return } // disconnected meanwhile
-        if trouble == nil { synced = .now }
-        (self.trouble, waiting) = (trouble, mirror.waiting)
+        (self.trouble, waiting, missing) = (trouble, mirror.waiting, mirror.missing)
+        guard trouble == nil else { return }
+        synced = .now
+        UserDefaults.standard.set(await link?.address, forKey: "mac")
+        if toCopy == 0 { copyAll(mirror) }
+    }
+
+    private func copyAll(_ mirror: Mirror) {
+        copying = Task {
+            let samples = await Mirror.lacking(kits)
+            guard !samples.isEmpty, !Task.isCancelled else { return }
+            toCopy = samples.count
+            do { try await mirror.copy(samples) { toCopy = $0 } } catch {
+                if mirror === self.mirror && !Task.isCancelled { trouble = error.localizedDescription } // the next sync goes on with it
+            }
+            if mirror === self.mirror { toCopy = 0 }
+        }
     }
 
     private func take(_ new: Marks, for kit: Kit) {
@@ -154,53 +172,8 @@ final class Library {
         }
     }
 
-    /// Is everything on its pads on the phone?
-    func has(_ kit: Kit) -> Bool { mirror?.has(kit) ?? true }
-
-    /// Downloads what is on its pads, if it isn't there yet.
+    /// Copies what is on its pads, if it isn't there yet.
     func fetch(_ kit: Kit) async throws { try await mirror?.fetch(kit) }
-
-    /// Downloads all the kits that the list shows, to go on without a connection.
-    func download() {
-        downloading?.cancel()
-        let wanted = shown().filter { !has($0) }
-        toDownload = wanted.count
-        downloading = Task {
-            for kit in wanted {
-                do { try await fetch(kit) } catch {
-                    if !Task.isCancelled { (problem, toDownload) = (error.localizedDescription, 0) }
-                    return
-                }
-                if Task.isCancelled { return }
-                toDownload -= 1
-            }
-        }
-    }
-
-    func stopDownload() {
-        downloading?.cancel()
-        toDownload = 0
-    }
-
-    func removeDownloads() {
-        stopDownload()
-        mirror?.removeSamples(of: kits)
-    }
-
-    func size() -> String { (mirror?.size() ?? 0).formatted(.byteCount(style: .file)) }
-
-    #if DEBUG
-    /// Drive with the made-up kits in it, for trying the app without an account (README).
-    private func pretend() async {
-        guard UserDefaults.standard.bool(forKey: "pretendDrive"), mirror == nil else { return }
-        let web = PretendDrive(delay: .milliseconds(150))
-        try? await MadeUpKits.write(to: Self.madeUp)
-        _ = try? await web.add(Self.madeUp)
-        self.web = web
-        try? FileManager.default.removeItem(at: Self.drive)
-        connect(GoogleTokens(refresh: "r"))
-    }
-    #endif
 
     // MARK: - What the list shows
 
@@ -233,7 +206,7 @@ final class Library {
 
     func marks(of kit: Kit.ID) -> Marks { marks[kit] ?? Marks() }
 
-    /// Changes the marks of a kit, in its folder too, and a moment later in Drive.
+    /// Changes the marks of a kit, in its folder too, and a moment later on the Mac.
     func mark(_ kit: Kit, _ change: (inout Marks) -> Void) {
         var new = marks(of: kit.id)
         change(&new)

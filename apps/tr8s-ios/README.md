@@ -3,8 +3,8 @@
 An iPhone companion to the [TR-8S Kit Loader](../tr8s/README.md): swipe through sample kits while a pattern plays, and
 sort them into favourites, reviewed and hidden. It never talks to the TR-8S.
 
-Your kits come from Google Drive. Without a connection to it, the app has ten **made-up kits**, worked out from sines and noise at the
-first start.
+Your kits come from the Kit Loader on your Mac, over Wi-Fi. Until the two are connected, the app has ten **made-up kits**, worked out from
+sines and noise at the first start.
 
 ## What it does
 
@@ -19,10 +19,8 @@ first start.
   take the mark off. In the list, swipe a kit to the right for Favourite, to the left for the other two.
 - Keeps all that in the kit's `tr8s-kit.json`, as the Kit Loader does, and leaves anything else in it alone. The Kit Loader shows
   reviewed kits as before, with a tick.
-
 - Finds kits by name, folder or tag with the search field.
-- Gets a kit's samples when you open it, and those of the next three, and keeps them on the phone. **Download the kits shown**, in the
-  menu with the cloud, gets all that the list shows, to go on without a connection. **Remove downloads** makes room again.
+- Copies all the kits to the phone, so you can listen anywhere.
 
 It stops when you leave the kit, lock the phone or unplug the headphones.
 
@@ -41,37 +39,41 @@ The tests run on the Mac, without a simulator, from the repo root:
 npm run test:tr8s-ios
 ```
 
-## Google Drive
+Those of the sync need the Kit Loader's Python (`apps/tr8s/.venv`: setup in its README).
 
-What has to be there:
+## Syncing with the Mac
 
-1. The kit folders are synced with Google Drive by its Mac app. The Kit Loader writes `tr8s-kits.json`, the list of kits, into each
-   folder of its Build list that has kits. The phone finds the library by that file. With several, it uses the newest and stays with it.
-2. The app needs an ID of its own at Google. For yourself, [Personal mode](https://support.google.com/cloud/answer/15544987) is enough:
-   application type iOS, bundle ID `com.bcmodular.kitaudition` (or yours, if you changed it), signed in with the account that has the
-   kits. Enable the Google Drive API in that project. Put the client ID in `apps/tr8s-ios/Local.xcconfig`, which is not committed:
+Click **iPhone…** at the top of the Kit Loader. On the phone, on the same Wi-Fi, choose **Connect to the Mac** in the menu with the
+laptop, and type the code that the Mac shows. You do this once. macOS may ask whether the Kit Loader may accept incoming connections, and
+the iPhone whether the app may find devices on the network: both are needed.
 
-   ```
-   GOOGLE_CLIENT_ID = 123-abc.apps.googleusercontent.com
-   ```
-3. Build the app, and choose **Connect Google Drive** in the menu with the cloud.
+From then on it syncs when you open the app, and a moment after you mark a kit, whenever the Kit Loader is open on the same Wi-Fi.
 
-The app asks for access to the whole Drive: Google's narrower permission is documented only for files the app made or you picked one by
-one. It writes, and moves to Drive's trash, only `tr8s-kit.json` in kit folders (`Drive.swift` refuses anything else). The sign-in is
-kept in the phone's keychain.
+- **The first sync copies all samples** that are on pads, and then those that Shuffle can use. Keep the app open until it is done; you can
+  listen meanwhile. If it is cut off, the next sync goes on with it. Later ones copy only what is new. A sample that was replaced under
+  the same name is not noticed: disconnect and connect again for that.
+- **Marks go both ways.** What you changed on one side only counts, also when you took something off. If you changed the same mark on both,
+  the phone's counts. Each tag and each shuffled pad is a mark of its own.
+- **Without the Mac**, marks wait on the phone. The menu says how many kits have such marks. Those of a kit that was renamed or moved on the
+  Mac meanwhile stay on the phone, and the menu names it.
 
-Marks are saved on the phone first and sent a moment later, or when there is a connection again. When a kit was marked on the Mac and on
-the phone meanwhile, both changes count; for the same mark, the phone's. The Mac app shows new marks when you come back to its window
-after a minute or more.
+The code is never sent; both sides make a key from it, and sign everything with that. Nobody without it can read or change your kits,
+but the samples are not encrypted on their way: who can listen in on your Wi-Fi could record them. The Mac gives out only the samples of the
+kits in its Build list, and changes only their `tr8s-kit.json`. It opens nothing to the network before you first click **iPhone…**.
 
-To try all this without an account, start a debug build in the simulator with `-pretendDrive YES`: a Drive in memory, with the made-up kits.
+To try this in the simulator without the Kit Loader, start its server on any folder of kits, and type the code it prints:
+
+```bash
+apps/tr8s/.venv/bin/python -B apps/tr8s-ios/tools/pretend_mac.py <folder> --advertise
+```
 
 ## Code layout
 
 | Folder | What is in it |
 | --- | --- |
-| `Core/` | A Swift package without a window: kits, marks, patterns, rendering a loop, handing it to the audio thread; Google Drive (`Drive`, `GoogleAccount`) and the phone's copy of the library (`Mirror`) |
+| `Core/` | A Swift package without a window: kits, marks, patterns, rendering a loop, handing it to the audio thread; finding and asking the Mac (`MacFinder`, `MacLink`), and the phone's copy of its kits (`Mirror`) |
 | `App/` | The SwiftUI app: `Library` (kits, marks and what the list shows), `Player` (the sound), and the views |
+| `tools/pretend_mac.py` | The Kit Loader's phone server without its window: the tests of the sync run against it |
 | `tools/make_data.py` | Writes the patterns, and what the tests compare the sound with, from the Kit Loader's own code |
 
 A library is a folder of kit folders with a `tr8s-kits.json` that says which sample goes on which pad:
@@ -80,7 +82,7 @@ A library is a folder of kit folders with a `tr8s-kits.json` that says which sam
 {"kits": [{"folder": "Dusty/Warm Tape", "pads": {"BD": "Kick.wav", "SD": "Snare.wav"}, "spares": {"BD": ["Kick 2.wav"]}}]}
 ```
 
-`spares` are the samples that Shuffle may put on a pad. The list is there so the Kit Loader's rules for placing samples stay in one place. The Kit Loader writes it (`apps/tr8s/src/kits/phone_list.py`).
+`spares` are the samples that Shuffle may put on a pad. The list is there so the Kit Loader's rules for placing samples stay in one place. The Kit Loader makes it (`apps/tr8s/src/kits/phone_list.py`).
 
 ## Not built yet
 

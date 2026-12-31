@@ -18,7 +18,7 @@ apps/h12/            H12 target switcher: H12 check, target switching, clock for
 apps/wing/           Wing Rack chat control over its native protocol (OSC as fallback); Setup applied on the desk, the rest not yet tried (docs/wing-spec.md)
 apps/s1/             S-1 editor: reads and sends CCs, reads program changes and the backup drive (steps 1–2 built: docs/s1-design.md)
 apps/tr8s/           TR-8S Kit Loader: Python and Tk, not Electron; based on Luka Margiani's TR8orS Kit Loader (apps/tr8s/README.md)
-apps/tr8s-ios/       Kit Audition, the TR-8S Kit Loader's iPhone companion: Swift; kits from Google Drive (apps/tr8s-ios/README.md)
+apps/tr8s-ios/       Kit Audition, the TR-8S Kit Loader's iPhone companion: Swift; kits from the Kit Loader over Wi-Fi (apps/tr8s-ios/README.md)
 apps/song-manager/   Song Manager: only the Reaper bridge so far, no app window (apps/song-manager/README.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
 packages/osc/        OSC 1.0 encode and decode, shared by apps/wing and apps/h12
@@ -132,7 +132,7 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
 - The window has two views: Build (`window/build_view.py`: kit folders, the kit's samples, pads) and Library (`window/library_view.py`:
   finished kits, outputs, the map of kit slots, sending). They pass a kit as a `PadKit` (`kits/pad_kit.py`). `app.py` has the
   `App` class, made of mixins (README › Code layout): give a method a name no other part has.
-- Tags, favourites, hidden and reviewed kits, and what Shuffle put on a kit's pads (`kits/shuffled.py`) are in `tr8s-kit.json` in the user's kit folders, or beside their packs (`kits/kit_marks.py`): the only file the app writes there. The folders of the Build list also get `tr8s-kits.json`, the iPhone app's list (`kits/phone_list.py`).
+- Tags, favourites, hidden and reviewed kits, and what Shuffle put on a kit's pads (`kits/shuffled.py`) are in `tr8s-kit.json` in the user's kit folders, or beside their packs (`kits/kit_marks.py`): the only file the app writes there. Hold `kit_marks.LOCK` from reading that file until writing it: the iPhone's marks come in on another thread.
 - Help goes beside the pointer or under a **?** (`window/tips.py`), never permanently in a window; what is happening now stays visible.
 - A sound stream's callback never ends its stream (`CallbackStop`): that froze the app on 2026-12-30 (`sound/output.py`).
   Closing one can hang inside macOS too: open and close streams only through `Output.open` / `Output.close`, which never keep the
@@ -145,8 +145,9 @@ open and tests on the hardware as work goes along, so keep the app runnable betw
   `render` there, run `apps/tr8s/.venv/bin/python -B apps/tr8s-ios/tools/make_data.py`.
 - `Core/` is a Swift package without a window, tested on the Mac; `App/` is SwiftUI. `Marks.swift` follows the rules of
   `apps/tr8s/src/kits/kit_marks.py` and `shuffled.py`, and `tr8s-kit.json` is the only file the app may ever write in a kit folder of the user's.
-- Google Drive: `Drive.swift` may only write kits' `tr8s-kit.json`; keep that check. The client ID is in `Local.xcconfig`, never committed.
-  `PretendDrive` stands in for Google in the tests and with `-pretendDrive YES`.
+- It syncs with the Kit Loader over Wi-Fi: `apps/tr8s/src/kits/phone_server.py` and `merge.py`, `Core/`'s `MacLink` and `Mirror`. Only samples of
+  listed kits may be read and only `tr8s-kit.json` written, each request signed. The Swift tests run against that server itself
+  (`tools/pretend_mac.py`); after changing either side, run both suites. Tests bind to 127.0.0.1 and don't advertise: else macOS asks.
 - `LoopSource.fill` runs on the audio thread: no waiting for locks, no memory taken or freed there.
 
 ## Conventions

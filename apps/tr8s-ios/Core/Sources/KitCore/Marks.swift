@@ -2,7 +2,7 @@ import Foundation
 
 /// The tags of a kit, whether it is a favourite, hidden or reviewed, and what Shuffle put on its pads: in the small file the TR-8S Kit Loader keeps in each kit
 /// folder. It follows the rules of apps/tr8s/src/kits/kit_marks.py and shuffled.py. Whatever else is in the file stays.
-public struct Marks: Sendable, Equatable, Codable {
+public struct Marks: Sendable, Equatable {
     static let file = "tr8s-kit.json"
 
     public var tags: [String] = []
@@ -81,5 +81,26 @@ public struct Marks: Sendable, Equatable, Codable {
         guard let content = try? JSONSerialization.jsonObject(with: Data(contentsOf: url)) as? [String: Any]
         else { throw NotMarks() }
         return content
+    }
+}
+
+/// As in the file: only what is there.
+extension Marks: Codable {
+    private enum Key: CodingKey { case tags, favourite, hidden, reviewed, pads }
+
+    public init(from decoder: Decoder) throws {
+        let content = try decoder.container(keyedBy: Key.self)
+        tags = try content.decodeIfPresent([String].self, forKey: .tags) ?? []
+        pads = try content.decodeIfPresent([String: String].self, forKey: .pads) ?? [:]
+        hidden = try content.decodeIfPresent(Bool.self, forKey: .hidden) ?? false
+        reviewed = try content.decodeIfPresent(Bool.self, forKey: .reviewed) ?? false
+        if try content.decodeIfPresent(Bool.self, forKey: .favourite) ?? false { star(true) }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var content = encoder.container(keyedBy: Key.self)
+        if !tags.isEmpty { try content.encode(tags, forKey: .tags) }
+        if !pads.isEmpty { try content.encode(pads, forKey: .pads) }
+        for (key, on) in [(Key.favourite, favourite), (.hidden, hidden), (.reviewed, reviewed)] where on { try content.encode(true, forKey: key) }
     }
 }

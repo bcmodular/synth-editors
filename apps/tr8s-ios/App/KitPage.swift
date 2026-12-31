@@ -9,7 +9,7 @@ struct KitPage: View {
     let kit: Kit
     /// Is this the kit on the screen? Only its lights go on.
     let isShown: Bool
-    /// Why its samples could not be downloaded.
+    /// Why its samples could not be copied.
     let trouble: String?
     let retry: () -> Void
 
@@ -42,7 +42,7 @@ struct KitPage: View {
             }
             .font(.footnote)
         } else {
-            ProgressView("Downloading…").font(.footnote)
+            ProgressView("Copying from the Mac…").font(.footnote)
         }
     }
 

@@ -1,22 +1,23 @@
 import Foundation
 
-/// What sends a request: the network, or in tests a stand-in.
+/// What sends a request to the Mac: the network, or in a test something that fails on purpose.
 public protocol Web: Sendable {
-    func send(_ request: URLRequest) async throws -> (Data, Int)
+    /// The answer, its status and its signature.
+    func send(_ request: URLRequest) async throws -> (Data, Int, String)
 }
 
 public struct Network: Web {
-    public init() {}
+    private let session: URLSession
 
-    public func send(_ request: URLRequest) async throws -> (Data, Int) {
-        let (data, response) = try await URLSession.shared.data(for: request)
-        return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+    public init() {
+        let settings = URLSessionConfiguration.ephemeral // keeps nothing on the phone
+        settings.httpMaximumConnectionsPerHost = 4
+        session = URLSession(configuration: settings)
     }
-}
 
-extension URLRequest {
-    init(_ method: String, _ url: URL, _ query: [String: String] = [:]) {
-        self.init(url: query.isEmpty ? url : url.appending(queryItems: query.map { URLQueryItem(name: $0, value: $1) }))
-        httpMethod = method
+    public func send(_ request: URLRequest) async throws -> (Data, Int, String) {
+        let (data, response) = try await session.data(for: request)
+        let answer = response as? HTTPURLResponse
+        return (data, answer?.statusCode ?? 0, answer?.value(forHTTPHeaderField: "X-Signature") ?? "")
     }
 }

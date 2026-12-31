@@ -43,7 +43,7 @@ packages/
   audio/          USB audio input, and the scopes' pure pieces (meters, spectrum, spectrogram)
   editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
   window-state/   Main processes: the window's position and size kept between runs (every app)
-  wing-net/       Main processes: the Wing's ports and finding it on the network (apps/wing, apps/h12)
+  wing-net/       Main processes: the Wing's ports and finding it on the network (apps/wing)
   ui/             What the editors' windows share: fit zoom, value drag, the knob, dialogs, the library browser, undo history, small hooks
 ```
 
@@ -156,14 +156,15 @@ from the last backup, or unknown. Design and build order: [docs/s1-design.md](do
 
 ## H12 target switcher — built, on test on the hardware
 
-`apps/h12`. Requirements: [docs/h12-spec.md](docs/h12-spec.md); the two AJAZZ decks, Wing playback and Reaper lanes:
+`apps/h12`. Requirements: [docs/h12-spec.md](docs/h12-spec.md); the two AJAZZ decks:
 [docs/h12-deck.md](docs/h12-deck.md); what has and hasn't been tried: [docs/h12-test-checklist.md](docs/h12-test-checklist.md);
 findings on the real H12: [apps/h12/README.md](apps/h12/README.md).
 
 - Built: the check, target switching, the clock forwarder, sync modes, the clock guard, the dump with its rule
-  check, both decks, the Editor key, and the Playback and All keys (Wing channels and Reaper lanes).
-- To do: most of the checklist on the hardware; the Playback keys on the real Wing; capture on the deck; the keys
-  kept for Reaper (arm, plugins); restore from a dump.
+  check, both decks, the Launch App key, and the OXI's routes to the Mac.
+- To do: most of the checklist on the hardware; the keys kept for Reaper (arm, plugins); restore
+  from a dump.
+- Parked: Playback on the decks (Wing channels and Reaper lanes), removed on 2026-12-31 before it was tried.
 
 ## Wing chat control
 

@@ -5,13 +5,13 @@ CME H12MIDI Pro over SysEx. Requirements: [docs/h12-spec.md](../../docs/h12-spec
 
 The app has a **read-only check** of the H12, **target switching**, **sync modes**, the **OXI's routes to the Mac** and the
 **clock guard** (the only parts that write to the H12), a **MIDI monitor**, a **clock forwarder** for the Launchkey's arpeggiator, and a
-read-only **dump and rule check**. Two **AJAZZ decks** are its hardware switch: they choose the synth, open its
-editor, and switch its channel on the Wing Rack and its tracks in Reaper between live and recorded. It has five tabs:
+read-only **dump and rule check**. Two **AJAZZ decks** are its hardware switch: they choose the synth and open its
+editor. It has five tabs:
 
 - **Deck** (shown at first): the two AJAZZ decks' keys and strips, drawn as the decks show them; a click does what a
   press on a deck does. Under them only problems and a line saying what the last press did.
 - **Sync**: every device's sync mode at once, All External, and Start/Stop from the Nome II.
-- **OXI**: whether OXI 1 and OXI 2 go to the Mac too, and Audition drums;
+- **OXI**: whether OXI 1 and OXI 2 go to the Mac too, and Audition drums.
 - **MIDI monitor**: the log, and **Enable**, the H12's copy to the Mac.
 - **Device status**: the H12 check with the backup (**Back up now**, **Restore**), the AJAZZ decks' connection and
   brightness (**Recheck decks** looks for them again, **Swap decks** swaps their sides), the Launchkey clock, and the
@@ -82,10 +82,7 @@ connected, and sets their brightness.
 The left one chooses the synth (and its strip shows what the keys play) and the right one has the
 chosen synth's keys: channel, pedal, sync, **Keys → here** (the Launchkey and pedal move only then) and **Launch App**,
 which opens the TB-3, JV-2080, SP-404 or S-1 editor, or the maker's app for the TD-3-MO, TR-8S and OXI, on the
-Iiyama screen and moves the pointer there (the SP-404 has Roland's app on a second **Launch App** key, marked maker's). Its bottom row
-has **Playback**, which switches the synth's channel on the Wing Rack between the synth and its recording from the
-DAW, and **All**, for every recorded channel (not yet tried on the Wing). The same press switches the synth's tracks
-in Reaper between their MIDI lane and their Audio lane, over Reaper's web remote. **Swap decks** on the
+Iiyama screen and moves the pointer there (the SP-404 has Roland's app on a second **Launch App** key, marked maker's). **Swap decks** on the
 Device status tab swaps the decks; one deck alone keeps its side, and the other's keys are in the window. The layout, the protocol and the first-time checks are in
 [docs/h12-deck.md](../../docs/h12-deck.md).
 

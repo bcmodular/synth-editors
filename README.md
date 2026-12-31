@@ -82,14 +82,14 @@ apps/wing/           Wing chat control (Electron; plain-language routing, rig fi
 apps/tr8s/           TR-8S Kit Loader (Python and Tk; its own MIT license, setup and self-test)
 apps/song-manager/   Song Manager: the Reaper bridge (no app window yet)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
-packages/osc/        OSC messages and bundles, for the Wing and H12 apps
+packages/osc/        OSC messages and bundles; the Wing app uses its argument type
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 packages/cc-learn/   CC assignments and takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces
 packages/ui/         What the editors' windows share: fit zoom, value drag, the knob, dialogs, the library browser, undo history, small hooks
 packages/editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
 packages/window-state/   Main processes: the window's position and size kept between runs
-packages/wing-net/       Main processes: the Wing's ports and finding it on the network (apps/wing, apps/h12)
+packages/wing-net/       Main processes: the Wing's ports and finding it on the network (apps/wing)
 ```
 
 ## Credits

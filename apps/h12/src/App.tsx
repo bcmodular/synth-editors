@@ -16,7 +16,6 @@ import { useHub } from "./hub/useHub";
 import { useMidi } from "./midi/useMidi";
 import { OxiNotice, OxiPanel } from "./oxi/OxiPanel";
 import { useOxi, type Oxi } from "./oxi/useOxi";
-import { usePlayback } from "./playback/usePlayback";
 import { MonitorPanel } from "./monitor/MonitorPanel";
 import { useMonitor } from "./monitor/useMonitor";
 import { DeviceStatusTab } from "./status/DeviceStatusTab";
@@ -63,8 +62,7 @@ function whyNot(t: Targets): string | undefined {
 function useDeckWiring(targets: Targets, sync: Sync, oxi: Oxi) {
   const press = useRef<(role: FaceRole, index: number) => void>(() => undefined);
   const decks = useDecks(useCallback((role: FaceRole, index: number) => press.current(role, index), []));
-  const wing = usePlayback();
-  const model = useDeckModel(targets, sync, oxi, wing);
+  const model = useDeckModel(targets, sync, oxi);
   press.current = model.press;
   useDeckFaces(decks, model.faces, model.ready);
   return { model, decks };

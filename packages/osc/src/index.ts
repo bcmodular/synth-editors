@@ -1,5 +1,5 @@
 // OSC 1.0 messages and bundles as the X32 and the Wing use them (big-endian, every field padded to 4 bytes). The Wing
-// takes no bundles: don't send it one. Shared by apps/wing and apps/h12 (its Wing playback keys). No
+// takes no bundles: don't send it one. apps/wing uses its argument type; nothing sends OSC now. No
 // imports, so the fake desks can load it under plain Node.
 
 export type OscArg =

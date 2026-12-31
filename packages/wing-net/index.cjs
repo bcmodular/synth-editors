@@ -1,4 +1,4 @@
-// For the main processes that reach the Wing Rack (apps/wing, and apps/h12 for its Playback keys): the desk's ports
+// For the main processes that reach the Wing Rack (apps/wing): the desk's ports
 // and finding it on the network. The text "WING?" goes to UDP port 2222 of every broadcast address, and every Wing
 // answers "WING,<address>,<name>,<model>,<serial>,<firmware>". What an answer says is the caller's business.
 const dgram = require("node:dgram");

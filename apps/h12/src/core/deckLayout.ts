@@ -8,8 +8,6 @@ import MAKERS_APPS from "../../electron/makersApps.json";
 import { portName } from "./ports";
 import { MODES, SYNC_DEVICES, type SyncDevice, type SyncMode, type SyncState } from "./sync";
 import type { Target } from "./targets";
-import type { LanesOutcome } from "./reaperLanes";
-import type { Recording } from "./wingPlayback";
 
 export const KEYS = 15;
 export const COLUMNS = 5;
@@ -84,7 +82,7 @@ export function parseDeck(entries: readonly DeckEntry[], targets: readonly Targe
   return { slots: parsed as DeckDevice[] };
 }
 
-// What the decks draw from: the H12 as read back, the Wing's recordings, and the synth chosen on the left deck.
+// What the decks draw from: the H12 as read back, and the synth chosen on the left deck.
 export interface DeckState {
   ready: boolean; // the H12 is connected and readable
   busy: boolean; // a write is under way
@@ -94,12 +92,10 @@ export interface DeckState {
   drums?: boolean; // Audition drums (core/oxi.ts): the OXI's drums go to the Mac, not the TR-8S; none until read
   pedalCc: number;
   last?: Readonly<Record<string, string>>; // per device with variants: the label of the variant it was last on
-  playback?: readonly Recording[]; // the Wing's channels with a recording to play; none while the Wing isn't found
-  reaper?: LanesOutcome; // how the last switch to a recording or back went in Reaper (core/reaperLanes.ts)
   chosen?: string; // the device the right deck shows (its label), if chosen; else the one played
 }
 
-export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "keys" | "playback" | "drums" | "blank";
+export type KeyKind = "device" | "off" | "step" | "now" | "sync" | "pedal" | "pad" | "editor" | "keys" | "drums" | "blank";
 
 export interface KeyView {
   kind: KeyKind;
@@ -196,7 +192,6 @@ export type DeckAction =
   | { kind: "editor"; editor: string } // open a device's editor, or its maker's app, on the editor screen
   | { kind: "choose"; device: string } // the device the right deck shows (writes nothing)
   | { kind: "pick"; device: string; variant: string } // the variant Keys → here goes to (writes nothing)
-  | { kind: "playback"; channel: number | null; on: boolean } // a Wing channel (null: all) to its recording
   | { kind: "none" };
 
 export const NONE: DeckAction = { kind: "none" };

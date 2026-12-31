@@ -7,8 +7,8 @@ Sections A and B were checked against the code on 22 Dec. Sections C to E come f
 which were only spot-checked, so treat single items there as leads.
 
 Already done since the review: the docs pass, `packages/osc`, `packages/ui`, `packages/window-state` (now in every
-app), the one editor list, and A1 and A2 (22 Dec): finding the Wing is in `packages/wing-net` for both apps, and the
-H12's tests take the Wing's fake desk as `@synth-editors/wing/fake`, a declared dependency. Each app keeps its own
+app), the one editor list, and A1 and A2 (22 Dec): finding the Wing is in `packages/wing-net`, and the
+H12's tests took the Wing's fake desk as `@synth-editors/wing/fake` (the H12 app no longer uses the Wing since 2026-12-31). Each app keeps its own
 few lines that pass packets between the desk and its page. A3 (27 Dec): the library browser, the library
 folder and tree helpers, the undo history and the edit queue are in `packages/ui`; TB-3 and JV-2080 keep their kinds
 of file, their snapshot of the session and their drag types. A5 (27 Dec): one knob in `packages/ui` for
@@ -52,7 +52,7 @@ None of these can be done from the code; each needs you at the device.
 | D2 | SP-404 | Phases 3 and 4, the scopes and the firmware reply | Do before the release in C2 | |
 | D3 | JV-2080 | 9 unticked checks, plus the USER writes and the 9 Dec work | Do: USER writes change the JV's memory | |
 | D4 | S-1 | Everything: nothing has been tried on the S-1 | Do before C4 goes further | |
-| D5 | H12 | Most of `docs/h12-test-checklist.md`, including section 10 (two decks, Editor, Playback); Wing playback has never run on the desk | Do | |
+| D5 | H12 | Most of `docs/h12-test-checklist.md`, including section 10 (two decks, Editor) | Do | |
 | D6 | Wing | Everything: never tried on a real Wing | Do first of all, since the Wing is assumed to replace the X32 | |
 | D7 | X32 | 23 of 25 checklist boxes | Dropped: the app was removed on 2026-12-31 | |
 | D8 | All apps | Window memory was added to seven apps on 21 Dec; only the TB-3 editor was opened by hand. The late-display handling is untried in SP-404 and Wing | Notice in passing | |
@@ -63,12 +63,12 @@ None of these can be done from the code; each needs you at the device.
 |---|---|---|---|
 | E1 | JV-2080 | Items 4 to 9 in `docs/jv2080-remaining.md` | |
 | E2 | SP-404 | Whether to go ahead with the firmware patch for pad sends (`docs/sp404-sends-research.md`) | |
-| E3 | H12 | Whether capture gets its own key or Playback cycles through three states | |
+| E3 | H12 | Whether capture gets its own key or Playback cycles through three states | Parked: Playback was removed on 2026-12-31 |
 | E4 | Wing | Native protocol or OSC as the default | Native only: OSC removed on 2026-12-31 |
 | E5 | Docs | User guides for the JV-2080 and S-1: each has a README now, but only SP-404 has a guide | |
 
 ## Suggested order
 
-1. D6 and D5: the Wing and the H12's Wing playback on the real desk. Everything in C5 and C6 waits on what they show.
+1. D6: the Wing on the real desk. Everything in C5 and C6 waits on what they show.
 2. D4, then C4: the S-1 on its hardware, then its remaining steps (with A4 and B2).
 3. D3: the JV-2080 checks, now with the Performance tab's undo and mode strip.

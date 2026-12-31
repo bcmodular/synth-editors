@@ -48,12 +48,11 @@ pressed.
     no sync key; the left strip says Custom.
     The TR-8S has **Audition drums** after them, lit while the OXI's drums go to the Mac instead of to it
     (docs/h12-spec.md › OXI to the Mac).
-  - **Row 3:** its recording on the Wing (see **Playback**); the keys between are kept for its Reaper track (arm for
-    recording).
+  - **Row 3** is empty: kept for its Reaper track (arm for recording) and for **Playback**, parked.
 - **The strips** of three small screens on the right of each deck (display only, `src/core/deckStrip.ts`). Left:
   what the keys play, large (`ch 8`, or the SP-404's mode with its channel below; DAW), its sync mode, and the H12
-  (Ready, Writing, Waiting, or Problem: see the app). Right: what the chosen synth's channel on the Wing hears, what went wrong in
-  Reaper (see **Playback**), and **OXI drums: To Mac** while Audition drums is on, whichever synth is chosen.
+  (Ready, Writing, Waiting, or Problem: see the app). Right: only **OXI drums: To Mac**, while Audition drums is on, whichever
+  synth is chosen.
 - **On a device key** the maker's logo and the name sit at the same heights on every key (`src/deck/keyImage.ts`,
   `LOGO_AT` and `NAME_AT`), so logos line up with logos and names with names; the OXI's logo is centred.
 - **The window's Deck tab** draws the same pictures as the decks (`src/deck/pictures.ts`), upright, with the strips
@@ -61,7 +60,7 @@ pressed.
 - Keys that write to the H12 are grey until it has been read; the device keys don't show the channel (the strip
   does). A pressed key shows a dashed frame until its write is done and the H12 read back, then lights (the H12 tile
   says Writing meanwhile). Presses during a write are ignored, except those that write nothing to the H12 (choosing,
-  Editor, Playback).
+  Launch App).
 - **Which is which:** WebHID doesn't show serial numbers, so the main process hands the decks over
   (`electron/deckRoles.cjs`): the page asks for the left or right one, then for a deck, and `select-hid-device`
   picks it by serial. The left deck's serial is kept in `deck-roles.json` in the app's settings folder (never in the
@@ -87,68 +86,33 @@ pressed.
 
   Keep logos out of the README screenshots: move `local/` aside before `npm run readme:shots`.
 
-## Playback
+## Playback (parked)
 
-Each synth is recorded dry and its track comes back from the DAW as the alternate input of its channel on the Wing
-Rack (docs/wing-spec.md, "Recording"). The right deck switches channels between the synth and its
-recording (built 2026-12-18 against the Wing app's fake desk; not yet tried on the Wing):
+Built on 2026-12-18 and removed on 2026-12-31, before it was tried on the Wing or with Reaper's tracks from the deck.
+The code is in the git history: commit `dc2a551` is the last with it (`electron/wing.cjs`, `electron/reaper.cjs`,
+`src/core/wingPlayback.ts`, `src/core/reaperLanes.ts`, `src/playback/`, `src/reaper.json`, `reaper/synth-lanes.lua`,
+`e2e/playback.e2e.ts`, and this section in full). Copies of the script in Reaper's own Scripts folder were left alone.
 
-- **Playback**, bottom left: the chosen synth's channel. Lit, with "recording" under it, while the channel plays its
-  recording; "live" while it hears the synth. The strip's first screen says the same (Live, or Playback and where
-  the track comes from).
-- **All**, bottom right: every recorded channel to its recording, the ones without a key included (the TR-8S's
-  separate outputs, the mic). While any plays, it is lit and puts them all back to live.
-- A synth's channel is the one on the Wing with the synth's name (the key's label in deck.json), and it has a
-  recording when it has an alternate input: both are read from the desk, so the keys appear once the Wing app's
-  Setup has been applied, and there is no Playback key for a synth without one (the OXI). With no Wing on the
-  network both keys are blank.
-- The app finds the Wing by broadcast (the text "WING?" to UDP port 2222) and talks OSC to it (`electron/wing.cjs`
-  moves the bytes, `src/core/wingPlayback.ts` is the logic, `src/playback/usePlayback.ts` keeps asking), so the Wing
-  app and Mixing Station can be open as well. It asks for the switches every 2 s, so a change made on the desk or
-  in the Wing app shows on the deck. It writes only a channel's own switch (`in/set/altsrc`) and, for a channel set
-  to follow the desk's global Main/Alt switch, `in/set/srcauto` to 0 first, as the Wing app does. Neither key waits
-  for the H12.
-- macOS asks once whether the app may find devices on the local network; without that, the keys stay blank.
-- `e2e/playback.e2e.ts` runs it against `apps/wing/e2e/fakeWing.ts` (`H12_WING_HOST` names a desk, for the tests).
+Each synth is recorded dry, and its track comes back from the DAW as the alternate input of its channel on the Wing Rack
+(docs/wing-spec.md, "Recording"). What it did, on the right deck:
 
-### The Reaper side
+- **Playback**, bottom left: the chosen synth's channel to its recording and back. **All**, bottom right: every recorded
+  channel, or all of them back to live while any plays. The strip said which the channel heard. A synth's channel was
+  the one on the Wing with its name; without an alternate input there was no key.
+- **On the Wing** it wrote only a channel's own switch (`in/set/altsrc`), after `in/set/srcauto` to 0 for a channel
+  following the desk's Main/Alt switch.
+- **In Reaper**, the same press chose which fixed item lane of the synth's tracks played, MIDI or Audio, with a script
+  run over Reaper's web remote (Preferences → Control/OSC/web). A synth's tracks were those whose hardware output is its
+  USB output.
 
-The same press switches the synth's tracks in Reaper, so its MIDI stops and its recording plays as the Wing channel
-turns to it (built 2026-12-18; the script and the request tried on Reaper 7.86, the deck's keys only against a fake
-web remote).
+To bring it back:
 
-- **One track per synth, or several, with fixed item lanes** (Reaper 7; manual section 8.12): a lane named MIDI and
-  a lane named Audio on the same track. The track's MIDI hardware output goes to the synth's H12 port, its audio
-  hardware output to the synth's USB output (the channel's alternate input on the Wing), with its master send off.
-  Only one lane plays, so choosing the lane is the switch.
-- **Three states per synth**; the deck uses the first and the last:
-
-  | State | Lane playing | Track records | Wing channel |
-  |---|---|---|---|
-  | write | MIDI | MIDI (input: force MIDI) | live |
-  | capture | MIDI | audio (input: force mono or stereo, as its hardware output is) | live |
-  | playback | Audio | nothing (disarmed) | playback |
-
-  Recording → Record into lane puts the audio in the Audio lane while the MIDI lane plays.
-- **The script** (`apps/h12/reaper/synth-lanes.lua`): sets which lane plays and the record mode. A synth's tracks
-  are those whose audio hardware output is its USB output, so they can be named after the patch, and several
-  tracks for one synth switch together. "all" is every track with a hardware output and both lanes. For running
-  by hand, a copy named `Synth lanes - USB 25 - capture.lua` (or `- all -`) is its own action.
-- **From the deck:** over Reaper's web remote (Preferences → Control/OSC/web → Web browser interface), which can
-  pass arguments where OSC can only run an action. One request stores "27 playback", runs the script and reads
-  back what it did (`src/core/reaperLanes.ts`; `electron/reaper.cjs` sends it). Playback asks for the channel's
-  USB output, which the Wing reports as its alternate input; All asks for "all". Back to live is "write".
-- **`src/reaper.json`** has where the web remote listens (this Mac, port 8080) and the script's action ID (in
-  Reaper's action list: right-click the script → Copy selected action command ID). The ID belongs to
-  `Scripts/synth-editors/Synth lanes.lua` on this Mac; loading the script from another path gives another.
-- **When it doesn't take in Reaper**, the Wing has still switched, and the right strip's second screen says why:
-  No answer (Reaper or its web remote isn't running), No script (the action ID is wrong), No tracks (none with both
-  lanes sends to that USB output). It clears at the next switch that works.
-- **Not on the deck yet:** capture. To decide: its own key, or Playback cycling through the three.
-- **To check in Reaper:** the record-mode numbers for force mono, stereo and MIDI (12, 13, 15: from memory), and
-  whether the record input's source (the MIDI device, or the USB input) has to be set as well as its format each
-  time. If lanes turn out awkward, the fallback is a MIDI track and an audio track per synth in a folder, one
-  muted.
+- **Use the Wing's native protocol, not OSC**: share `apps/wing/src/core/native/` as a package and run its client in the
+  page, with the main process only passing bytes. The Wing app dropped OSC on 2026-12-31, its fake desk too.
+- **Decide on capture** (the MIDI lane plays while the Audio lane records): its own key, or Playback cycling through three.
+- **Check in Reaper:** the record-mode numbers for force mono, stereo and MIDI (12, 13, 15: from memory), and whether the
+  record input's source has to be set as well as its format. If lanes turn out awkward: a MIDI track and an audio track
+  per synth in a folder, one muted.
 
 ## Editors
 

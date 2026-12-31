@@ -21,14 +21,14 @@ apps/tr8s/           TR-8S Kit Loader: Python and Tk, not Electron; based on Luk
 apps/tr8s-ios/       Kit Audition, the TR-8S Kit Loader's iPhone companion: Swift; kits from the Kit Loader over Wi-Fi (apps/tr8s-ios/README.md)
 apps/song-manager/   Song Manager: only the Reaper bridge so far, no app window (apps/song-manager/README.md)
 packages/midi/       Web MIDI access, port listing, SysEx helpers
-packages/osc/        OSC 1.0 encode and decode, for apps/h12 (apps/wing takes only its argument type, in its fake desk)
+packages/osc/        OSC 1.0 encode and decode; only its argument type is used now (apps/wing)
 packages/launchpad/  Launchpad Pro Mk1 Programmer layout, LEDs, input parsing
 packages/cc-learn/   CC assignments, takeover modes
 packages/audio/      USB audio input and the scopes' pure pieces (meters, spectrum, spectrogram)
 packages/ui/         What the editors' windows share: fit zoom, value drag, the knob, dialogs, the library browser, undo history, small hooks (each app styles them)
 packages/editor-window/  Editors' main processes: one instance per profile, the window shown on a named screen
 packages/window-state/   Every app's main process: the window's position and size kept between runs
-packages/wing-net/       The Wing's ports and finding it on the network, for the main processes of apps/wing and apps/h12
+packages/wing-net/       The Wing's ports and finding it on the network, for apps/wing's main process
 ```
 
 ## Commands
@@ -42,7 +42,7 @@ npm run typecheck
 npm run test:e2e                                  # Playwright against a fake TB-3
 npm run test:e2e:sp404                            # Playwright against a fake SP-404
 npm run test:e2e:jv2080                           # Playwright against a fake JV-2080
-npm run test:e2e:h12                              # Playwright against a fake H12, fake decks, a fake Wing and Reaper
+npm run test:e2e:h12                              # Playwright against a fake H12, fake decks
 npm run test:e2e:wing                             # Playwright against a fake Wing (e2e/fakeWing.ts)
 npm run test:e2e:s1                               # Playwright against a fake S-1 and a fake backup drive
 TB3_PORT="H12MIDI-Pro Port 6" npm run test:tb3    # Playwright against the real TB-3 (restores its sound afterwards)
@@ -97,10 +97,8 @@ matter most. For UI behaviour, give the user a short "what to try" list instead.
   The left chooses the synth and the right has its keys, Keys → here and Launch App; a press goes through the same calls
   as a click. The main process tells them apart by serial (`electron/deckRoles.cjs`); one alone keeps its side.
   `e2e/fakeDeck.ts` stands in for them (one deck is the left).
-- The right deck's Playback and All keys switch channels on the Wing Rack to their recordings and back, over OSC
-  (`electron/wing.cjs`, `src/core/wingPlayback.ts`; docs/h12-deck.md › Playback). Nothing else is written to the Wing.
-  The same press switches the synth's tracks in Reaper between their MIDI and Audio lanes, over its web remote
-  (`electron/reaper.cjs`, `src/core/reaperLanes.ts`, `reaper/synth-lanes.lua`; address and action ID in `src/reaper.json`).
+- Playback on the decks (a synth's Wing channel and Reaper tracks to its recording and back) was removed on 2026-12-31,
+  before it was tried on the hardware: the design, and the commit it can be restored from, are in docs/h12-deck.md › Playback.
 - The right deck's Launch App key opens the synth's editor on the Iiyama (`electron/editors.cjs`): the editors take a single-instance
   lock and `--show-on=<screen>` through `packages/editor-window`. For the makers' own apps (`electron/makersApps.json`) a
   helper with the Accessibility permission moves the window (`native/WindowPlacer.swift`; any change to it loses the permission).

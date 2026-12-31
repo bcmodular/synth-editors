@@ -6,8 +6,8 @@
 // shows what the keys play (channel, sync mode) and the H12.
 // Right, for DAW: Keys → here, and Launch App, for Reaper. For the chosen device: row 1 Keys → here second from the left, always (with ▼ ▲ either side of it, and the
 // channel or mode it goes to on it, for a device with variants), Pedal, Launch App (a device with an editor, ours or its maker's); row 2 its
-// sync modes, Audition drums after the TR-8S's, and its maker's app at the end for a device with both; row 3 its recording on the Wing (core/wingPlayback.ts): Playback bottom left switches its channel between
-// the synth and its track from the DAW, All bottom right does every recorded channel. Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
+// sync modes, Audition drums after the TR-8S's, and its maker's app at the end for a device with both; row 3
+// is empty (docs/h12-deck.md › Playback, parked). Keys → here moves the Launchkey and the pedal to the device. ▼ ▲ on a
 // device the keys don't play pick where Keys → here goes, and write nothing.
 
 import {
@@ -16,8 +16,6 @@ import {
 } from "./deckLayout";
 import { stripTiles, type StripTile } from "./deckStrip";
 import { TR8S_OUT } from "./oxi";
-import type { LanesOutcome } from "./reaperLanes";
-import { recordingFor, type Recording } from "./wingPlayback";
 
 export type DeckRole = "left" | "right";
 
@@ -28,8 +26,6 @@ const EDITOR = 4;
 const SYNC_FROM = 5; // row 2 on the right
 const DRUMS = 8; // after the sync modes, for the TR-8S
 const MAKERS_APP = 9; // the end of row 2, past the sync modes: under Editor
-const PLAYBACK = 10; // row 3 on the right
-const ALL = KEYS - 1;
 const KEYS_HERE = 1; // second from the left at the top, for every device (between ▼ and ▲ when it has them)
 
 const blanks = (): KeyView[] => Array.from({ length: KEYS }, () => BLANK);
@@ -118,27 +114,6 @@ function variantKeys(d: DeckDevice, s: DeckState): KeyView[] {
   return [down!, deviceKeysKey(d, s, now!.label), up!];
 }
 
-// The chosen synth's recording, if the Wing has one for it.
-const recordingOf = (d: DeckDevice | undefined, s: DeckState): Recording | undefined =>
-  (d && s.playback ? recordingFor(s.playback, d.label) : undefined);
-const anyPlaying = (s: DeckState) => !!s.playback?.some((r) => r.playing);
-
-// Playback: lit while the synth's channel plays its recording. It doesn't touch the H12, so it works whatever the
-// H12 is doing.
-function playbackKey(d: DeckDevice, r: Recording): KeyView {
-  const hint = r.playing ? `the Wing plays its recording (${r.from}); press for the synth` : `press to hear its recording (${r.from}) on the Wing`;
-  return { kind: "playback", label: "Playback", sub: r.playing ? "recording" : "live", hint,
-    name: `${d.label} plays its recording`, lit: r.playing, enabled: true };
-}
-
-// All: every recorded channel to its recording, or, while any plays, all of them back to live.
-function allKey(s: DeckState): KeyView {
-  const any = anyPlaying(s);
-  const hint = any ? "every channel on the Wing back to its live input" : "every recorded channel on the Wing to its recording";
-  return { kind: "playback", label: "All", sub: any ? "→ live" : "→ playback", hint,
-    name: any ? "All channels back to live" : "All recordings play", lit: any, enabled: true };
-}
-
 const isTr8s = (d: DeckDevice) => d.variants[0]!.target.output === TR8S_OUT;
 
 // Audition drums: lit while the OXI's drums go to the Mac (for the TR-8S Kit Loader) instead of to the TR-8S.
@@ -157,8 +132,6 @@ function putDeviceKeys(keys: KeyView[], d: DeckDevice, s: DeckState): void {
   if (d.makersApp) keys[MAKERS_APP] = makersAppKey(d);
   syncKeys(d, s).forEach((k, i) => (keys[SYNC_FROM + i] = k));
   if (isTr8s(d)) keys[DRUMS] = drumsKey(s);
-  const r = recordingOf(d, s);
-  if (r) keys[PLAYBACK] = playbackKey(d, r);
 }
 
 // The keys for DAW: where a device's are.
@@ -170,7 +143,6 @@ function putDawKeys(keys: KeyView[], s: DeckState): void {
 export function rightKeys(slots: readonly DeckDevice[], s: DeckState): KeyView[] {
   const keys = blanks();
   const d = chosenDevice(slots, s);
-  if (s.playback?.length) keys[ALL] = allKey(s); // there with no synth chosen too
   if (showsDaw(s)) putDawKeys(keys, s);
   if (d) putDeviceKeys(keys, d, s);
   return keys;
@@ -212,17 +184,8 @@ function pressFor(d: DeckDevice, s: DeckState, index: number): DeckAction {
 // Keys → here on DAW's page: the keys off every synth.
 const pressDaw = (s: DeckState, index: number): DeckAction => (index === KEYS_HERE && !s.off ? { kind: "off" } : NONE);
 
-// The Wing's keys, which don't wait for the H12.
-function pressPlayback(d: DeckDevice | undefined, s: DeckState, index: number): DeckAction | undefined {
-  const r = index === PLAYBACK ? recordingOf(d, s) : undefined;
-  if (r) return { kind: "playback", channel: r.channel, on: !r.playing };
-  return index === ALL && s.playback?.length ? { kind: "playback", channel: null, on: !anyPlaying(s) } : undefined;
-}
-
 export function pressRight(slots: readonly DeckDevice[], s: DeckState, index: number): DeckAction {
   const d = chosenDevice(slots, s);
-  const playback = pressPlayback(d, s, index);
-  if (playback) return playback;
   const opens = appOn(d, s, index);
   if (opens) return { kind: "editor", editor: opens };
   if (!pressable(s, index)) return NONE;
@@ -232,30 +195,14 @@ export function pressRight(slots: readonly DeckDevice[], s: DeckState, index: nu
 
 const EMPTY: StripTile = { big: "", tone: "dim" };
 
-// What the chosen synth's channel on the Wing hears: the synth, or its recording.
-function wingTile(slots: readonly DeckDevice[], s: DeckState): StripTile {
-  const r = recordingOf(chosenDevice(slots, s), s);
-  if (!r) return EMPTY;
-  return r.playing ? { top: "Wing", big: "Playback", bottom: r.from, tone: "warn" } : { top: "Wing", big: "Live", tone: "plain" };
-}
-
-// Reaper, only when the last switch didn't take there: the Wing has switched, but the tracks haven't.
-const REAPER_PROBLEMS: Partial<Record<LanesOutcome, StripTile>> = {
-  "no-answer": { top: "Reaper", big: "No answer", bottom: "web remote", tone: "warn" },
-  "not-run": { top: "Reaper", big: "No script", bottom: "action ID", tone: "warn" },
-  "no-tracks": { top: "Reaper", big: "No tracks", bottom: "with lanes", tone: "warn" },
-  problem: { top: "Reaper", big: "Problem", tone: "warn" },
-};
-const reaperTile = (s: DeckState): StripTile => (s.reaper && REAPER_PROBLEMS[s.reaper]) || EMPTY;
-
 // Audition drums, whichever synth is chosen: the TR-8S gets nothing from the OXI until it's off.
 const drumsTile = (s: DeckState): StripTile =>
   (s.drums ? { top: "OXI drums", big: "To Mac", bottom: "not TR-8S", tone: "warn" } : EMPTY);
 
-// The strips: on the left, with the synths, what the keys play, its sync mode and the H12; on the right, what the
-// chosen synth's channel on the Wing hears, Reaper if the last switch went wrong there, and Audition drums while it's on.
+// The strips: on the left, with the synths, what the keys play, its sync mode and the H12; on the right,
+// only Audition drums while it's on.
 export const pairTiles = (slots: readonly DeckDevice[], s: DeckState, h12: StripTile): Record<DeckRole, StripTile[]> =>
-  ({ left: stripTiles(slots, s, h12), right: [wingTile(slots, s), reaperTile(s), drumsTile(s)] });
+  ({ left: stripTiles(slots, s, h12), right: [EMPTY, EMPTY, drumsTile(s)] });
 
 export const pairKeys = (slots: readonly DeckDevice[], s: DeckState): Record<DeckRole, KeyView[]> =>
   ({ left: leftKeys(slots, s), right: rightKeys(slots, s) });

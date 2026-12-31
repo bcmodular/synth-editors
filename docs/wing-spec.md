@@ -140,8 +140,8 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   (`in/set/srcauto` 1, "Global" on the desk; the others are "Individual"). The app doesn't write it: a channel it
   switches is taken off it first (`srcauto` 0), so the channel's own switch decides. A channel that still follows
   it is shown by the global switch's position. Both addresses are from the Bitfocus Companion Wing module, whose
-  authors checked `/io/altsw` on a Rack with firmware 3.1. The H12 app's right deck has the same switches
-  (docs/h12-deck.md › Playback).
+  authors checked `/io/altsw` on a Rack with firmware 3.1. The H12 app's right deck had the same switches
+  until 2026-12-31 (docs/h12-deck.md › Playback, parked).
 - **Signal check** (`core/pathCheck.ts`, the chat's `check_path`): follows a source to a bus or the main mix from
   the cache and lists what stops it: no input, mutes and mute groups, the fader and DCAs (post-fader sends), the
   send, the bus, and where the bus goes.

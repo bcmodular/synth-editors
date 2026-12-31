@@ -115,6 +115,28 @@ struct ShuffleTests {
         #expect(kit == self.kit)
     }
 
+    @Test func itStaysInTheFolder() throws {
+        let folder = try Folder()
+        try folder.put(#"{"reviewed": true, "pads": {"BD": "Kick", "MT": "gone", "LT": 3}}"#)
+        var marks = Marks(of: folder.url)
+        var kit = kit
+        kit.restore(marks)
+        #expect(kit == self.kit) // nothing of that is another sample of the kit
+        kit.shuffle(.LT)
+        kit.note(.LT, in: &marks)
+        try marks.write(to: folder.url)
+        #expect(try folder.content() == ["reviewed": true, "pads": ["BD": "Kick", "MT": "gone", "LT": "Tom 3"]])
+        var again = self.kit
+        again.restore(Marks(of: folder.url))
+        #expect(again == kit && again.isShuffled)
+        kit.unshuffle()
+        kit.note(.LT, in: &marks)
+        #expect(marks.pads["LT"] == nil)
+        marks.forgetShuffle()
+        try marks.write(to: folder.url)
+        #expect(try folder.content() == ["reviewed": true])
+    }
+
     @Test func aPadWithoutSparesStays() {
         var kit = kit
         #expect(kit.another(for: .BD) == nil && kit.another(for: .SD) == nil)

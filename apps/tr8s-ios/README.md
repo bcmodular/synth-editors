@@ -13,8 +13,8 @@ and noise at the first start, and no way yet to get your own on the phone.
 - Shows one kit at a time. Swipe, or use the arrows, for the next one: the pattern goes on from the same place in the bar.
 - Plays the Kit Loader's nine patterns. A pattern's button starts it, and stops it when it already plays.
 - Lights up each pad as it sounds. Press a pad to hear its sample, also over a pattern.
-- Shuffles a pad: its arrows bring the next of the kit's samples that suits it and is on no other pad. The kit's own files stay as
-  they are, and a shuffle is forgotten when the app is closed.
+- Shuffles a pad: its arrows bring the next of the kit's samples that suits it and is on no other pad. The kit stays that way, here and in
+  the Kit Loader, until **Undo shuffle**.
 - Marks a kit as favourite, reviewed or hidden, and gives it tags. **Reviewed** and **Hide** go on to the next kit; pressed again, they
   take the mark off. In the list, swipe a kit to the right for Favourite, to the left for the other two.
 - Keeps all that in the kit's `tr8s-kit.json`, as the Kit Loader does, and leaves anything else in it alone. The Kit Loader shows
@@ -55,4 +55,4 @@ A library is a folder of kit folders with a `kits.json` that says which sample g
 
 ## Not built yet
 
-Your own kits (over Google Drive, kept on the phone), keeping a shuffle, search, and playing on with the phone locked.
+Your own kits (over Google Drive, kept on the phone), search, and playing on with the phone locked.

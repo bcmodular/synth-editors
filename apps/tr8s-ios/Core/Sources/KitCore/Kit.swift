@@ -41,6 +41,19 @@ public struct Kit: Sendable, Identifiable, Hashable {
     /// Every pad as it came.
     public mutating func unshuffle() { pads = own }
 
+    /// Puts back what Shuffle left on the pads. A sample that is not in the kit any more doesn't count.
+    public mutating func restore(_ marks: Marks) {
+        let samples = Set(own.values).union(spares.values.joined())
+        for (name, sample) in marks.pads {
+            if let pad = Pad(rawValue: name), samples.contains(sample) { pads[pad] = sample }
+        }
+    }
+
+    /// Notes what is on this pad now, to be kept; as it came, there is nothing to keep.
+    public func note(_ pad: Pad, in marks: inout Marks) {
+        marks.pads[pad.rawValue] = pads[pad] == own[pad] ? nil : pads[pad]
+    }
+
     /// Its samples by file, ready to play, taken from `known` where they are there already. Those that can't be read are left out.
     public func load(_ known: [URL: Audio] = [:]) -> [URL: Audio] {
         var sounds: [URL: Audio] = [:]

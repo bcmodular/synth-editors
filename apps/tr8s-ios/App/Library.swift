@@ -32,8 +32,14 @@ final class Library {
     @concurrent
     private static func read(_ folder: URL) async throws -> ([Kit], [Kit.ID: Marks]) {
         try await MadeUpKits.write(to: folder)
-        let kits = try KitList.read(folder)
-        return (kits, Dictionary(kits.map { ($0.id, Marks(of: $0.url)) }) { first, _ in first })
+        var kits = try KitList.read(folder)
+        var marks: [Kit.ID: Marks] = [:]
+        for i in kits.indices {
+            let mine = Marks(of: kits[i].url)
+            kits[i].restore(mine)
+            marks[kits[i].id] = mine
+        }
+        return (kits, marks)
     }
 
     // MARK: - What the list shows
@@ -79,13 +85,19 @@ final class Library {
         }
     }
 
-    // MARK: - Shuffle: kept until the app is closed
+    // MARK: - Shuffle
 
     func kit(_ id: Kit.ID) -> Kit? { kits.first { $0.id == id } }
 
-    func shuffle(_ pad: Pad, of kit: Kit) { change(kit) { $0.shuffle(pad) } }
+    func shuffle(_ pad: Pad, of kit: Kit) {
+        change(kit) { $0.shuffle(pad) }
+        if let now = self.kit(kit.id) { mark(now) { now.note(pad, in: &$0) } }
+    }
 
-    func unshuffle(_ kit: Kit) { change(kit) { $0.unshuffle() } }
+    func unshuffle(_ kit: Kit) {
+        change(kit) { $0.unshuffle() }
+        mark(kit) { $0.forgetShuffle() }
+    }
 
     private func change(_ kit: Kit, _ change: (inout Kit) -> Void) {
         guard let place = kits.firstIndex(where: { $0.id == kit.id }) else { return }

@@ -1,7 +1,7 @@
 import Foundation
 
-/// The tags of a kit, and whether it is a favourite, hidden or reviewed: in the small file the TR-8S Kit Loader keeps in each kit
-/// folder. It follows the rules of apps/tr8s/src/kits/kit_marks.py. Whatever else is in the file stays.
+/// The tags of a kit, whether it is a favourite, hidden or reviewed, and what Shuffle put on its pads: in the small file the TR-8S Kit Loader keeps in each kit
+/// folder. It follows the rules of apps/tr8s/src/kits/kit_marks.py and shuffled.py. Whatever else is in the file stays.
 public struct Marks: Sendable, Equatable {
     static let file = "tr8s-kit.json"
 
@@ -11,8 +11,12 @@ public struct Marks: Sendable, Equatable {
     public private(set) var hidden = false
     /// Listened to: done with, in this app.
     public var reviewed = false
+    /// The samples of the pads that Shuffle changed, by the pad's name.
+    var pads: [String: String] = [:]
 
     public init() {}
+
+    public mutating func forgetShuffle() { pads = [:] }
 
     public mutating func star(_ on: Bool) {
         favourite = on
@@ -35,6 +39,7 @@ public struct Marks: Sendable, Equatable {
         for case let tag as String in content["tags"] as? [Any] ?? [] where !tag.allSatisfy(\.isWhitespace) {
             if !tags.contains(tag) { tags.append(tag) }
         }
+        pads = (content["pads"] as? [String: Any] ?? [:]).compactMapValues { $0 as? String }
         hidden = content["hidden"] as? Bool == true
         reviewed = content["reviewed"] as? Bool == true
         if content["favourite"] as? Bool == true { star(true) }
@@ -44,6 +49,7 @@ public struct Marks: Sendable, Equatable {
     public func write(to folder: URL) throws {
         var content = try Self.content(folder)
         content["tags"] = tags.isEmpty ? nil : tags
+        content["pads"] = pads.isEmpty ? nil : pads
         for (key, on) in ["favourite": favourite, "hidden": hidden, "reviewed": reviewed] {
             content[key] = on ? true : nil
         }

@@ -151,8 +151,8 @@ class Patterns:
             self.render_groove()
 
     def render_groove(self):
-        key = self.pattern, self.bpm, [id(made[2]) for made in self.sounds.values()], list(self.sounds)
+        key = self.pattern, self.bpm, [id(made[2]) for made in self.sounds.values()], list(self.sounds), self.chokes
         if key != self.rendered:
             self.rendered = key
             self.groove.set(*groove.render(groove.PATTERNS[self.pattern], {p: m[2] for p, m in self.sounds.items()},
-                                           self.bpm))
+                                           self.bpm, self.chokes))

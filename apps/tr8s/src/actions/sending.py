@@ -1,11 +1,12 @@
 """Getting a kit to the TR-8S over USB: does it fit, and putting it in a kit slot (part of App)."""
+from dataclasses import replace
 from tkinter import messagebox
 
 from config import APP
 from kits import library as lib
 from kits.slot import KIT_MAX, SLOT_MAX
 from kits.stored import entry
-from tr8s import backup, songs, t8k
+from tr8s import backup, kit_setup, songs, t8k
 from window.device import base_params, on_device, read_device
 from window.memory import details, unused_tones
 
@@ -93,8 +94,9 @@ class Sending:
             with dev.locked(f'Kit Loader: sending {name}'):
                 ids = [self.send_pad(dev, i, (pad, s), sent) for i, (pad, s) in enumerate(zip(pads, kit.slots))]
                 self.progress.show(f'Writing {name} into kit slot {songs.place(slot)}…', 1)
-                params = self.settings_for(kit, dev.get_data('kit', slot), self.is_update(kit, state['kits'][slot]))
-                dev.write_kit(slot, t8k.kit_body(name, ids, kit.meta['colors'], params))
+                params = self.settings_for(kit, dev.get_data('kit', slot), self.is_update(kit, state['kits'][slot]),
+                                           self.sent.set_up(slot, kit.source))
+                dev.write_kit(slot, replace(kit, name=name).data(ids, params))
             return self.now_there(dev, state, slot, sent['tones'])
         if on_device(self, self.root, work, 'Sending the kit') is None:
             read_device(self, self.root)  # show what did reach the TR-8S
@@ -151,10 +153,14 @@ class Sending:
         return there['name'].strip().upper() == kit.tr8s_name().upper()
 
     @staticmethod
-    def settings_for(kit, there, update):
+    def settings_for(kit, there, update, set_up):
         """The kit data to fill in. A kit without settings of its own keeps those it was given on the TR-8S since it was
-        sent there, or else starts from the base kit."""
-        return kit.settings(backup.own_settings(there) if update else base_params() or there)
+        sent there, or else starts from the base kit. set_up: did it have the default setup when it was sent? One from before
+        that was in the app gets it now."""
+        if kit.meta.get('kit') or not update:
+            return kit.settings(base_params() or there)
+        there = backup.own_settings(there)
+        return kit.on_top(there if set_up else kit_setup.apply(there, kit_setup.DEFAULTS))
 
     def keep_copy(self, dev, slot):
         """Copy the kit in the slot to the songs before it is replaced, if it is not on this computer yet. The one

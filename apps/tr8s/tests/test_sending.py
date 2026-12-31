@@ -12,7 +12,7 @@ import config
 import kit_files
 from kits import slot
 from kits import library as lib
-from tr8s import t8k
+from tr8s import kit_setup, t8k
 from tr8s import tr8s_usb as usb
 from window import device, look
 
@@ -114,8 +114,9 @@ def check_base_kit():
     ui.set_base(b'short')
     assert errors and device.base_params() == bytes(based)
     body = t8k.kit_body('new', [624] * 11, [0] * 11, ui.on_pads().settings(device.base_params()))
+    started = kit_setup.start(bytes(based))
     kit_wide = [i for i in range(16, t8k.INST_OFS) if not t8k.COLOR_OFS <= i < t8k.COLOR_OFS + 11]
-    assert all(body[i] == based[i] for i in kit_wide)  # outputs, effects...: everything outside the pads and colors
+    assert all(body[i] == started[i] for i in kit_wide)  # everything outside the pads and colors
     return own_kit
 
 

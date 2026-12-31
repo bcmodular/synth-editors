@@ -1,4 +1,4 @@
-"""The base kit: the kit whose settings (effects, tune, decay…) kits without settings of their own start from (part of App)."""
+"""The base kit: the kit whose settings (tune, decay, finer settings) kits without settings of their own start from (part of App)."""
 import os
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -32,7 +32,7 @@ class BaseKit:
             return messagebox.showerror(APP, f'Could not save the base kit:\n{ex}')
         name = params[:16].decode('ascii', 'replace').strip(' \0')
         self.show_strip()
-        messagebox.showinfo(APP, f'New kits now start from the settings of "{name}": outputs, effects, tune, decay… A kit '
+        messagebox.showinfo(APP, f'New kits now start from the settings of "{name}": tune, decay, outputs… A kit '
                                  'with settings of its own keeps those.')
 
     def base_from_file(self):

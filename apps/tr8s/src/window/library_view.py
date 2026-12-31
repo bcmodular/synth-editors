@@ -9,21 +9,22 @@ import config
 from config import APP, PROJ_EXT
 from actions.listening import BUILD
 from kits import keep, pad_kit, trash
-from tr8s import t8k
 from window.add_window import add_kit
-from window.device import base_params, read_device
+from window.device import read_device
 from window.kit_list import KitList, MY_KITS
 from window.kit_strip import KitStrip
 from window.look import ACCENT, BG, DIM, F, LINE, px
+from window.setup_bar import PARTS
 from window.slot_map import HELP, SlotMap
 from window.tips import mark
 from window.widgets import ButtonBar, wrap
 
 KIT_TIPS = dict(edit='Put the kit on the pads in the Build view.', add='Put a copy of this kit with your own.',
-                outputs='Kick to output 1, snare to 2, clap to 3, hats to 4, and the rest to the mix.',
+                outputs='Kick to output 1, snare to 2, clap to 3, hats to 4, and the rest to the mix. Pads with an output of their own send '
+                        'nothing to the reverb and delay.',
                 send='Save the kit in the selected kit slot of the TR-8S, over USB.')
 MAP_TIPS = dict(read='Read what is on the TR-8S. Connect it by USB, not in Storage mode. Nothing on it changes.',
-                base='The kit whose effects, tune and decay new kits start from.')
+                base='The kit whose tune, decay and finer settings new kits start from.')
 
 
 class LibraryView:
@@ -33,10 +34,11 @@ class LibraryView:
         panes = tk.PanedWindow(parent, orient='horizontal', bg=LINE, sashwidth=5, bd=0)
         panes.pack(fill='both', expand=True, padx=(10, 0))
         right = ttk.Frame(panes, padding=(8, 0, 10, 0))
-        self.changed = {}  # outputs picked here for kits that are not the user's own: {where the kit is: outputs}
+        self.changed = {}  # what was set here for kits that are not the user's own: {where the kit is: {part (setup_bar.PARTS): value}}
         self.add_kit_bar(right)
-        self.strip = KitStrip(right, self.play, self.set_pad_output)
-        self.strip.pack(fill='x', pady=(px(6), px(8)))
+        self.strip = KitStrip(right, play=self.play, assign=self.set_pad_output, delay=self.toggle_delay, pick_fx=self.pad_fx_menu)
+        self.strip.pack(fill='x', pady=(px(6), px(6)))
+        self.add_setup_bar(right)
         self.map_bar = ButtonBar(right, BG)
         self.map_bar.pack(fill='x', pady=(0, px(4)))
         self.map_bar.add('KIT SLOTS ON THE TR-8S', fg=DIM, font='small_bold')
@@ -93,8 +95,7 @@ class LibraryView:
         except Exception as ex:  # any damaged file
             self.say(f'This kit could not be read: {ex}')
             return False
-        if self.place_of(kit) in self.changed:
-            kit.meta['outputs'] = self.changed[self.place_of(kit)]
+        kit.meta.update(self.changed.get(self.place_of(kit), {}))
         song = not isinstance(source, str) and self.library.shelf.songs.get(source.path)
         if song:
             self.stored.add_song(song, kit.slots)
@@ -131,42 +132,6 @@ class LibraryView:
         self.show_strip()
         self.show_memory()
 
-    def show_strip(self):
-        self.strip.show(self.picked, self.picked.outputs(base_params()) if self.picked else [0] * len(t8k.SLOTS))
-
-    # ---- its outputs ----
-
-    def set_pad_output(self, i, output):
-        """Send pad i of the picked kit to MIX (0) or ASSIGN 1-6."""
-        if self.picked:
-            outputs = list(self.picked.outputs(base_params()))
-            outputs[i] = output
-            self.set_outputs(outputs)
-
-    def set_outputs(self, outputs):
-        kit = self.picked
-        if not kit:
-            return
-        kit.meta['outputs'] = outputs
-        if kit.kept and kit.kept == self.kept:  # also open in Build: adding it again must not undo this
-            self.meta['outputs'] = outputs
-        if self.is_mine(kit):
-            self.save_outputs(kit)
-        else:
-            self.changed[self.place_of(kit)] = outputs
-        self.show_strip()
-        if self.on_tr8s() and self.audition.kit == kit.name:
-            self.there = None  # it has the outputs of before
-            self.hear_kit(kit)
-
-    def save_outputs(self, kit):
-        try:
-            kit.write(kit.source)
-        except (OSError, ValueError) as ex:
-            messagebox.showerror(APP, f'The outputs could not be saved:\n{ex}')
-        self.library.fill()
-        self.slot_map.show()
-
     # ---- what can be done with it ----
 
     def edit_picked(self):
@@ -174,8 +139,7 @@ class LibraryView:
         if not kit:
             return
         if self.edit_kit(kit.source):
-            if kit.meta.get('outputs'):
-                self.meta['outputs'] = kit.meta['outputs']
+            self.meta.update({part: kit.meta[part] for part in PARTS if kit.meta.get(part)})
             self.show_view(BUILD)
 
     def add_picked(self):

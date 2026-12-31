@@ -5,9 +5,10 @@ import tkinter as tk
 from tkinter import messagebox
 
 from config import APP
-from sound import live
+from sound import groove, live
 from sound.dsp import resample
 from tr8s import backup, t8k
+from window.device import base_params
 from window.look import F
 
 
@@ -17,6 +18,7 @@ BUILD, LIBRARY = 'build', 'library'  # the two views of the window
 
 class Listening:
     heard = None  # the pads (Slot) of the kit that is heard; None: those in Build
+    chokes = groove.CHOKES  # which pads cut another one in that kit
     here = False  # while the TR-8S is borrowed: is only this computer heard?
     along = False  # while the TR-8S is heard: does this computer play the kit's samples along with it?
     whole = None  # the pads (Slot) of the kit whose samples the TR-8S plays as well, from its own memory
@@ -50,6 +52,7 @@ class Listening:
         """Hear a kit (PadKit) in the pattern that plays, or `start` it: each pad where its sound is. The TR-8S is borrowed
         when it is needed; while nothing plays it is left alone."""
         self.heard = kit.slots
+        self.cut_hats(kit)
         if not (start or self.in_use()):
             self.along = False
             self.say('' if self.view == BUILD else f'Press Space, or a pattern, to hear {kit.name}.')
@@ -62,6 +65,12 @@ class Listening:
         self.update_groove()
         self.light_pattern()
 
+    def cut_hats(self, kit):
+        """Does the closed hat cut the open one in this kit? Then it does here too."""
+        self.chokes = groove.CHOKES if kit.setup(base_params())['cut'] else {}
+        if self.live:
+            self.live.sampler.chokes = self.chokes
+
     def needs_tr8s(self, kit):
         """Are there sounds of this kit on the TR-8S? Built-in ones, or all of it."""
         return kit.built_in() or self.sent_slot(kit) is not None or self.stored.tones(kit.sampled()) is not None
@@ -70,7 +79,7 @@ class Listening:
         """The copy of a song kit (songs.Song) that this is, if the TR-8S has it in its own slot, just like this; or None."""
         if not isinstance(kit.source, backup.Kit):
             return None
-        if self.is_replaced(kit) or self.place_of(kit) in self.changed:  # changed: it has other outputs here
+        if self.is_replaced(kit) or self.place_of(kit) in self.changed:  # changed: it is set up in another way here
             return None
         shelf = self.library.shelf
         song = shelf.songs.get(kit.source.path)

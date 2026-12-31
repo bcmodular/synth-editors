@@ -10,7 +10,7 @@ from simulated import SimulatedTr8s, usb
 from usb_kits import SLOT, changes, fill_pads, send
 from actions import audition
 from kits import pad_kit
-from tr8s import backup, t8k
+from tr8s import backup, kit_setup, t8k
 
 
 def check_arrived(dev, kit):
@@ -59,7 +59,8 @@ def check_from_backup():
     kit = pad_kit.load(stock)
     kit.meta['outputs'] = list(range(len(t8k.OUTPUTS))) + [0]
     send(kit)
-    assert dev.kits[SLOT] == t8k.with_outputs(stock.body, kit.meta['outputs']) != stock.body
+    moved = kit_setup.without_sends(t8k.with_outputs(stock.body, kit.meta['outputs']), range(1, 10))
+    assert dev.kits[SLOT] == moved != stock.body
     assert t8k.kit_outputs(dev.kits[SLOT]) == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0]
     send(pad_kit.load(mine))
     ids = t8k.kit_tones(dev.kits[SLOT])

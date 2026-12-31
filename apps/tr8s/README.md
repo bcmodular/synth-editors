@@ -14,9 +14,9 @@ separate from his: please don't report its problems to him. It adds:
 - sorting samples by what their names say, and a saved index for large libraries;
 - a base kit for new kits;
 - a Build view for making kits and a Library view for the finished ones and the TR-8S's kit slots;
-- tags and favourites for kit folders, hiding the ones you don't want, and an output for each instrument.
+- tags and favourites for kit folders, hiding the ones you don't want, an output for each instrument, and a kit's setup (delay sends, effects, CTRL knobs).
 
-> **Only partly tested with a TR-8S.** Reading it, auditioning kits, and sending kits with their outputs work. Deleting samples and optimizing
+> **Only partly tested with a TR-8S.** Reading it, auditioning kits, and sending kits with their outputs work. The kit setup is not yet tried there. Deleting samples and optimizing
 > come from the original, which was tested on one, but have not been tried in this version. Make a backup on the TR-8S
 > (**UTILITY → Backup**) and copy its SD card before you send, delete or optimize anything.
 
@@ -88,6 +88,7 @@ is full.
   It also shows how much the picked kit would add.
 - **Kit folders.** Add the folders with your drum kits once, then search them, and filter them by tag and favourite.
 - **Outputs.** Pick MIX, a mono output (ASSIGN 1–6) or a stereo one (ASSIGN A–C) for each instrument, or set all of them with one button.
+- **Kit setup.** Whether the closed hat cuts the open one, what the CTRL knobs do, the master effect, and each pad's effect and delay.
 - **Clean-up tools** for the TR-8S:
   - list every user sample and which kits use it;
   - delete selected samples, with a warning that names each affected kit;
@@ -360,6 +361,33 @@ Its 11 instruments are in a row: click one to hear it. The button under each one
 `pad_kit.py`). For your own kits this is saved right away; for the others it is kept until you close the app, or for good
 with **Add to My kits…**.
 
+Under that are the pad's **effect** (INST FX) and its **Delay** button: on or off, a send of 224 or 0. A pad with an output of
+its own sends nothing to the reverb and delay, which would still come out of the mix; back in the mix it has its delay again.
+
+The row below is for the whole kit:
+
+| Button | What it does |
+|---|---|
+| **CH cuts OH** | The closed hat cuts the open one off, on the TR-8S and in the patterns here. |
+| **CTRL knobs ▾** | What the CTRL knobs of the instruments turn. **User**, another one for each pad, is only offered for a kit that has it. |
+| **Master FX ▾** | The effect of the MASTER FX knob, or **Off**. |
+| **Default setup** | All of it as below. |
+
+A new kit made from samples has the default setup, and starts dry:
+
+| | Default |
+|---|---|
+| Hats | CH cuts OH |
+| CTRL knobs | Inst FX: each pad's own effect |
+| Pad effects | Comp+Drv on BD, SD and the toms; LPF/HPF on RS and HC; HPF on the hats and cymbals |
+| Master FX | LPF/HPF, on |
+| Delay | On for every pad in the mix but BD; the type is Delay, its level 0 |
+| Reverb | No sends; the type is Hall 1, its level 0 |
+
+Filters, boosts and effects with a dry/wet balance start where they do nothing, until you turn their knob. Others, such as
+Saturator, are heard at once. A kit with settings of its own (from a backup, a song, a pack or a `.t8k`) is only changed where
+you pick something. Picking an effect gives it its first values; finer settings are for the TR-8S or TR-EDITOR.
+
 | Button | What it does |
 |---|---|
 | **Edit in Build** | Puts the kit on the pads in Build. |
@@ -453,8 +481,9 @@ A small window shows how far it is. Until it is done, the rest of the app takes 
 
 Afterwards it says how many samples no kit uses any more, and offers to open the memory window.
 
-A kit made from samples starts from the settings (effects, tune, decay…) of the **base kit**. Send it again to the slot it is
-in, and it keeps what you changed about those settings on the TR-8S. A kit from a backup, a song or a `.t8k` has settings of
+A kit made from samples starts from the settings (tune, decay, finer settings…) of the **base kit**, with the
+[default setup](#the-picked-kit). Send it again to the slot it is
+in, and it keeps what you changed about those settings on the TR-8S, but for what you picked for it here. A kit from a backup, a song or a `.t8k` has settings of
 its own. **Base kit ▾**, above the map, chooses the base kit; at first it is one the app copies when it reads the TR-8S.
 
 ## TR-8S memory: the rules that matter
@@ -613,7 +642,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 | `build_view.py`, `library_view.py` | The two views |
 | `tree_list.py`, `browser.py`, `kit_list.py` | What the two lists share; the kit folders in Build; the kits in Library |
 | `kit_samples.py`, `tag_box.py`, `tag_colors.py` | The list of samples in a kit; the tags above it; the color of each tag |
-| `kit_strip.py`, `slot_map.py` | In Library: the picked kit with its outputs; the map of kit slots |
+| `kit_strip.py`, `setup_bar.py`, `slot_map.py` | In Library: the picked kit, pad by pad; its outputs and setup; the map of kit slots |
 | `editor.py`, `memory.py`, `rules.py`, `add_window.py` | The windows: the sample editor, the TR-8S memory, the rules, adding a kit to the library |
 | `device.py` | Reading a connected TR-8S and picking one of its kits |
 | `look.py`, `widgets.py`, `tips.py`, `waves.py` | Colors and fonts; shared controls; the help beside the pointer; drawing waveforms |
@@ -644,6 +673,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 |---|---|
 | `tr8s_usb.py`, `tr8s_notes.py` | Talking to it over USB MIDI (SysEx); its notes and channel |
 | `t8k.py`, `pack.py`, `backup.py` | Reading `.t8k` kit files; reading packs; reading backups, and the factory set |
+| `kit_setup.py` | A kit's setup in its data: delay sends, effects, CTRL knobs, hats |
 | `songs.py`, `song_check.py` | Copies of its song kits; looking for changed ones in the background |
 
 | Elsewhere | |

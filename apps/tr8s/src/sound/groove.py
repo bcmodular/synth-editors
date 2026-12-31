@@ -156,10 +156,10 @@ PATTERNS = [
 ]
 
 
-def render(pattern, sounds, bpm=None):
+def render(pattern, sounds, bpm=None, chokes=CHOKES):
     """(first, loop): the pattern as float32 stereo at 44.1 kHz. `sounds` maps pads to (frames, 2) audio; pads that are
-    missing are silent. In `loop` the sounds still ringing at the end carry on over its start; `first` is the same
-    without them, for the first time round."""
+    missing are silent. chokes: {pad: the one that cuts it}. In `loop` the sounds still ringing at the end carry on over its
+    start; `first` is the same without them, for the first time round."""
     step = RATE * 60 / (bpm or pattern.bpm) / 4
     size = round(step * STEPS)
     first, tails = np.zeros((size, 2), 'float32'), np.zeros((size, 2), 'float32')
@@ -170,7 +170,7 @@ def render(pattern, sounds, bpm=None):
     fade = np.linspace(1, 0, int(RATE * CUT_MS / 1000), dtype='float32')[:, None]
     for pad, sound in sounds.items():
         hits = times(pad)
-        stops = [t for t, _ in hits] + ([t for t, _ in times(CHOKES[pad])] if pad in CHOKES else [])
+        stops = [t for t, _ in hits] + ([t for t, _ in times(chokes[pad])] if pad in chokes else [])
         for at, level in hits:
             room = min((t - at) % size or size for t in stops)  # until its next hit, or the pad that cuts it
             a = sound[:room] * (level * HEADROOM)

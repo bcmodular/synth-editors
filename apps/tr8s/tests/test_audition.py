@@ -13,7 +13,7 @@ import app
 from actions import audition
 from kits import pad_kit
 from sound import live
-from tr8s import backup, songs, t8k
+from tr8s import backup, kit_setup, songs, t8k
 from tr8s import tr8s_usb as usb
 from window import device
 real_device, real_pick = usb.TR8S, device.pick_kit
@@ -238,7 +238,8 @@ def check_both_build(kits, notes, dev):
 def check_heard_outputs(kits, dev):
     # another output is heard at once, and never changes the backup
     ui.set_pad_output(2, 3)
-    assert dev.kit == t8k.with_outputs(kits[0].body, [*t8k.kit_outputs(kits[0].body)[:2], 3, *t8k.kit_outputs(kits[0].body)[3:]])
+    outputs = t8k.kit_outputs(kits[0].body)
+    assert dev.kit == kit_setup.without_sends(t8k.with_outputs(kits[0].body, [*outputs[:2], 3, *outputs[3:]]), [2])
     assert ui.library.backup(kits[0].path)[0].body == kits[0].body
     ui.changed.clear()
     ui.forget_picked()

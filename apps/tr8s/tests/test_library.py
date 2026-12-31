@@ -157,7 +157,7 @@ def check_outputs(project):
     body = t8k.kit_body('x', [27] * 11, kit=pad_kit.load(project).settings(device.base_params()))
     assert t8k.kit_outputs(body) == want and body[0x16C:0x177] == bytes(want)
     plain = pad_kit.PadKit('x', [], {'kit': body})
-    assert plain.outputs() == want and plain.settings() is body
+    assert plain.outputs() == want and plain.settings() == body
 
 
 def check_slot_map(project):

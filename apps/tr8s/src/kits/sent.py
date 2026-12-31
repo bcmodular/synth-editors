@@ -29,8 +29,13 @@ class Sent:
 
     def add(self, path, kit):
         """The kit in this file was sent. kit: what the TR-8S says is in the slot now ({id, name, tones})."""
-        self.slots[kit['id']] = dict(path=path, mark=self.mark(path), name=kit['name'], tones=kit['tones'])
+        self.slots[kit['id']] = dict(path=path, mark=self.mark(path), name=kit['name'], tones=kit['tones'], set_up=True)
         self.save()
+
+    def set_up(self, slot, path):
+        """Did this kit get its setup (tr8s/kit_setup.py) when it was sent to this slot? Older versions did not send one."""
+        was = self.slots.get(slot, {})
+        return was.get('path') == path and was.get('set_up', False)
 
     def moved(self, old, new):
         """A kit's file has another name now."""

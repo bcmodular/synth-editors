@@ -47,6 +47,7 @@ class Sampler:
 
     def __init__(self):
         self.sounds, self.notes, self.voices = {}, deque(), []
+        self.chokes = groove.CHOKES  # the pads that cut another one
         self.struck = deque(maxlen=64)  # the pads that were hit, for the window
         self.passed = lambda pad, velocity, at: None  # gets every note too, velocity 0 when it ends (Relay.put)
         self.since, self.heard = time.monotonic(), 0  # when the last block was made; when the last note came in
@@ -74,7 +75,7 @@ class Sampler:
     def begin(self, pad, velocity, at):
         self.struck.append(pad)
         for v in self.voices:
-            if pad in (v.pad, groove.CHOKES.get(v.pad)):
+            if pad in (v.pad, self.chokes.get(v.pad)):
                 v.cut(at)
         audio = self.sounds.get(pad)
         if audio is not None:

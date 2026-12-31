@@ -14,7 +14,7 @@ from config import PROJ_EXT
 from kits import keep
 from kits.slot import SLOT_KEYS, Slot
 from sound.dsp import RATE, resample
-from tr8s import backup, pack, songs, t8k
+from tr8s import backup, kit_setup, pack, songs, t8k
 
 # where each instrument goes with "Default assignments" (places in t8k.OUTPUTS), in the order of t8k.SLOTS
 DEFAULT_OUTPUTS = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 0]
@@ -22,7 +22,7 @@ DEFAULT_OUTPUTS = [1, 2, 0, 0, 0, 0, 3, 4, 4, 0, 0]
 
 @dataclass(eq=False)
 class PadKit:
-    """meta: colors, and what the kit brought along: kit (its data on the TR-8S), devid, base, outputs (when set here), tags (of its kit folder),
+    """meta: colors, and what the kit brought along: kit (its data on the TR-8S), devid, base, outputs and setup (kit_setup; both only what was set here), tags (of its kit folder),
     packed (library.KitFolder.path, for a kit of a pack) and origin (that path of the kit a draft began with, once others were loaded into it).
     files: the kit folder it was made from. kept: where it is in the library (keep.Kept). source: what it was read from.
     locked: the pads of a draft that stay when a kit is loaded."""
@@ -65,8 +65,31 @@ class PadKit:
 
     def settings(self, base=None):
         """The kit data for the TR-8S, before its name, colors and sounds are filled in; None without any."""
-        params = self.meta.get('kit') or base
-        return t8k.with_outputs(params, self.meta['outputs']) if params and self.meta.get('outputs') else params
+        own = self.meta.get('kit')
+        return self.on_top(own or kit_setup.start(base)) if own or base else None
+
+    def on_top(self, params):
+        """This kit data with what was set here: the outputs, and the setup. A pad that goes to an output of its own sends nothing
+        to the reverb and delay, which would still come out of the mix; but in a kit with settings of its own only if it was
+        moved there."""
+        was = t8k.kit_outputs(params)
+        now = self.meta.get('outputs') or was
+        if now != was:
+            params = t8k.with_outputs(params, now)
+        setup = {**(self.meta.get('setup') or {}), 'delay': self.delays(was, now)}
+        apart = [i for i, output in enumerate(now) if output and (output != was[i] or not self.meta.get('kit'))]
+        return kit_setup.without_sends(kit_setup.apply(params, setup), apart)
+
+    def delays(self, was, now):
+        """{pad: is its delay on?} of the pads in the mix, where that was set here. One that comes back to the mix gets what a
+        new kit has. was, now: the outputs."""
+        usual = {} if self.meta.get('kit') else {pad: kit_setup.DEFAULTS['delay'][pad] for i, pad in enumerate(t8k.SLOTS) if was[i]}
+        picked = (self.meta.get('setup') or {}).get('delay', {})
+        return {pad: on for pad, on in {**usual, **picked}.items() if not now[t8k.SLOTS.index(pad)]}
+
+    def setup(self, base=None):
+        """How the kit is set up (kit_setup.read). base: as for outputs."""
+        return kit_setup.read(self.settings(base or bytes(t8k.KIT_SIZE)))
 
     def sounds(self):
         """What goes to the TR-8S for each pad: (name, audio, rate), or (name, number, None) for a sound that is there."""
@@ -79,7 +102,12 @@ class PadKit:
         if there:
             samples = iter(there)
             tones = [tone if s.audio is None else next(samples) for s, tone in zip(self.slots, tones)]
-        return t8k.kit_body(self.name, tones, self.meta['colors'], self.settings(base))
+        return self.data(tones, self.settings(base))
+
+    def data(self, tones, settings):
+        """The kit data for the TR-8S. tones: the number of each pad's sound there."""
+        body = t8k.kit_body(self.name, tones, self.meta['colors'], settings)
+        return kit_setup.with_delay_of(body, settings)  # a sample on a pad for the first time brings a record without one
 
     # A project is a zip: project.json (settings, every pad parameter) + the untouched source audio as .npy,
     # so it reopens exactly as left even if the original sample files move or were never files (opened kits).
@@ -88,6 +116,7 @@ class PadKit:
         """quick: larger, for a file that is written again and again."""
         b64 = lambda b: base64.b64encode(b).decode() if b else None
         doc = dict(version=2, name=self.name, colors=self.meta['colors'], outputs=self.meta.get('outputs'),
+                   setup=self.meta.get('setup'),
                    kit=b64(self.meta.get('kit')), devid=b64(self.meta.get('devid')), base=self.meta.get('base'),
                    kept=self.kept, kit_files=self.files,  # the kit folder it came from: for Shuffle
                    slots=[{k: getattr(s, k) for k in SLOT_KEYS} for s in self.slots])
@@ -147,7 +176,7 @@ def read_project(path):
                  for i, d in enumerate(doc['slots'])]
     unb64 = lambda s: base64.b64decode(s) if s else None
     meta = dict(colors=doc['colors'], kit=unb64(doc.get('kit')), devid=unb64(doc.get('devid')), base=doc.get('base'),
-                outputs=doc.get('outputs'), tags=doc.get('tags'), origin=doc.get('origin'))
+                outputs=doc.get('outputs'), setup=doc.get('setup'), tags=doc.get('tags'), origin=doc.get('origin'))
     files = doc.get('kit_files') and [config.sample_now(p) for p in doc['kit_files']]
     return PadKit(doc['name'], slots, {k: v for k, v in meta.items() if v is not None}, files,
                   keep.of_doc(doc) if doc.get('kept') else None, path, frozenset(doc.get('locked', ())))

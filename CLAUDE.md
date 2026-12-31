@@ -137,6 +137,8 @@ matter most. For UI behaviour, give the user a short "what to try" list instead.
 - The window has two views: Build (`window/build_view.py`: kit folders, the kit's samples, pads) and Library (`window/library_view.py`:
   finished kits, outputs, the map of kit slots, sending). They pass a kit as a `PadKit` (`kits/pad_kit.py`). `app.py` has the
   `App` class, made of mixins (README › Code layout): give a method a name no other part has.
+- A kit's setup (delay sends, effects, CTRL knobs, hats) is written by `tr8s/kit_setup.py` alone. New sample kits get its defaults; a kit
+  with settings of its own only changes where the user picks something, and a new setting must change its own bytes only.
 - Tags, favourites, hidden and reviewed kits, and what Shuffle put on a kit's pads (`kits/shuffled.py`) are in `tr8s-kit.json` in the user's kit folders, or beside their packs (`kits/kit_marks.py`): the only file the app writes there. Hold `kit_marks.LOCK` from reading that file until writing it: the iPhone's marks come in on another thread.
 - A source kit's own file only gets marks and shuffles. Any other change to the pads goes through `change()` (`actions/drafting.py`), which
   makes them a draft; `remember()` alone is for what replaces the pads.

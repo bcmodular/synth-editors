@@ -44,6 +44,7 @@ from window.library_view import LibraryView
 from window.look import ACCENT, DIM, F, FIELD, LINE, PANEL, TEXT, TOOLBAR, WARN, ZOOMS, px, theme
 from window.memory import details
 from window.rules import RULE_OF_THUMB, rules
+from window.setup_bar import KitSetup
 from window.tips import Tip
 from window.widgets import bind_touchpad, button, ButtonBar, Legend
 
@@ -52,7 +53,7 @@ PAD_KEYS = dict(m='toggle_mute', M='toggle_mute', l='toggle_lock', L='toggle_loc
 
 
 class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKit, Auditioning, SongChecking, Listening,
-          Flashing, Shortcuts, LibraryFolder, Phone, Undoing, Drafting):
+          Flashing, Shortcuts, LibraryFolder, Phone, Undoing, Drafting, KitSetup):
     def __init__(self, root):
         cfg = self.load_settings()
         if cfg.get('library'):

@@ -63,6 +63,8 @@ def info(package):
                 LSApplicationCategoryType=build['mac']['category'], LSMinimumSystemVersion='13.0',
                 NSHighResolutionCapable=True,
                 NSRemovableVolumesUsageDescription='To read the sample folders you add from other drives.',
+                NSLocalNetworkUsageDescription='So that Kit Audition on your iPhone finds this Mac.',
+                NSBonjourServices=['_tr8skits._tcp'],
                 NSDocumentsFolderUsageDescription='To keep your kits and projects.')
 
 

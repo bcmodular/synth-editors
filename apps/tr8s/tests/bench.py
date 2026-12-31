@@ -35,6 +35,7 @@ rng = np.random.default_rng(0)
 config.SETTINGS, config.MEMORY = os.path.join(tmp, 'settings.json'), os.path.join(tmp, 'live.json')  # never the user's
 config.UPLOADS = os.path.join(tmp, 'uploads.json')
 config.LIBRARY = os.path.join(tmp, 'library_index.jsonl')
+config.PHONE = os.path.join(tmp, 'phone.json')
 config.SENT = os.path.join(tmp, 'sent.json')
 config.SONGS_STATE, config.FACTORY = os.path.join(tmp, 'songs.json'), os.path.join(tmp, 'factory.json')
 config.SONGS_DIR = os.path.join(tmp, 'songs')

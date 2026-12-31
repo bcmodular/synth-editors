@@ -3,6 +3,7 @@ folder, so they go where it goes.
 Those of the kits in a pack (.t8p) are in such a file beside the pack."""
 import json
 import os
+import threading
 import unicodedata
 from typing import NamedTuple
 
@@ -10,6 +11,7 @@ from tr8s import pack
 
 PACKED = 'packs'  # in the file: {pack: {kit: its marks}}
 PADS = 'pads'  # in the file: {pad: sample}
+LOCK = threading.RLock()  # held from reading a file until it is written: the phone's marks come in on another thread
 FILE = 'tr8s-kit.json'  # not a hidden file: those are easily lost in copying and cleaning up
 
 
@@ -38,6 +40,11 @@ def _content(folder):
     return content
 
 
+def check(folder):
+    """OSError or ValueError: the folder's file cannot be read, so it must not be written either."""
+    _content(folder)
+
+
 def _in_pack(path):
     """(folder, pack, kit) for a kit in a pack (library.KitFolder.path); None for a kit folder."""
     file, kit = os.path.split(path)
@@ -56,13 +63,14 @@ def read(path):
     try:
         if packed:
             folder, file, kit = packed
-            return _marks(_inner(_inner(_inner(_content(folder), PACKED), file), kit))
-        return _marks(_content(path))
+            return marks_in(_inner(_inner(_inner(_content(folder), PACKED), file), kit))
+        return marks_in(_content(path))
     except (OSError, ValueError):
         return Marks()
 
 
-def _marks(content):
+def marks_in(content):
+    """The Marks in what a file says."""
     tags = content.get('tags')
     tags = [t for t in tags if isinstance(t, str) and t.strip()] if isinstance(tags, list) else []
     marks = Marks(tuple(dict.fromkeys(tags)), hidden=content.get('hidden') is True, reviewed=content.get('reviewed') is True)
@@ -72,25 +80,36 @@ def _marks(content):
 def write(path, marks):
     """Save the Marks of a kit folder, or of a kit in a pack. Anything else in the file stays."""
     packed = _in_pack(path)
-    if not packed:
-        return _save(path, _marked(_content(path), marks))
-    folder, file, kit = packed
-    content = _content(folder)
-    packs = _inner(content, PACKED)
-    kits = _inner(packs, file)
-    _save(folder, _with(content, PACKED, _with(packs, file, _with(kits, kit, _marked(_inner(kits, kit), marks)))))
+    with LOCK:
+        if not packed:
+            return _save(path, _marked(_content(path), marks))
+        folder, file, kit = packed
+        content = _content(folder)
+        packs = _inner(content, PACKED)
+        kits = _inner(packs, file)
+        _save(folder, _with(content, PACKED, _with(packs, file, _with(kits, kit, _marked(_inner(kits, kit), marks)))))
 
 
 def pads(folder):
     """{pad: sample} that Shuffle left in a kit folder (kits/shuffled.py); none if its file cannot be read."""
     try:
-        return {k: unicodedata.normalize('NFC', v) for k, v in _inner(_content(folder), PADS).items() if isinstance(v, str)}
+        return pads_in(_content(folder))
     except (OSError, ValueError):
         return {}
 
 
+def pads_in(content):
+    return {k: unicodedata.normalize('NFC', v) for k, v in _inner(content, PADS).items() if isinstance(v, str)}
+
+
+def content(marks, pads):
+    """What a file with only these says."""
+    return _with(_marked({}, marks), PADS, pads)
+
+
 def write_pads(folder, pads):
-    _save(folder, _with(_content(folder), PADS, pads))
+    with LOCK:
+        _save(folder, _with(_content(folder), PADS, pads))
 
 
 def _with(content, key, inner):

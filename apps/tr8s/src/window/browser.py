@@ -4,7 +4,6 @@ import os
 import queue
 import re
 import threading
-import time
 import tkinter as tk
 from collections import Counter
 from tkinter import filedialog, messagebox, ttk
@@ -14,7 +13,7 @@ from tkinterdnd2 import DND_FILES
 import config
 from config import APP, MAC
 from actions.shortcuts import plain
-from kits import kit_marks, phone_list
+from kits import kit_marks
 from kits import library as lib
 from tr8s import pack
 from window.look import BG, DIM, F, px
@@ -24,7 +23,6 @@ from window.widgets import ask_text, button, ButtonBar
 
 STAR = '★'
 REVIEWED = '✓'
-AWAY = 60  # s
 ALSO = 'd:also'  # the row that says how many hidden kits match the search
 
 
@@ -99,7 +97,7 @@ Packs from Roland (.t8p) in a folder show their kits"""
                     self.index.update(roots, lambda n: setattr(self, 'read', n), lambda: self.scan != mine)
                     found = self.index.library(roots)
                     out.put(found)
-                    phone_list.write(found)
+                    self.app.phone.show(found)
             except lib.Cancelled:
                 pass
             except Exception as ex:  # shown in the window: a thread's own errors would go unseen
@@ -108,17 +106,12 @@ Packs from Roland (.t8p) in a folder show their kits"""
             gc.enable()
             out.put(None)
 
-        self.read, self.marked, self.scanned = 0, {}, time.monotonic()
+        self.read, self.marked = 0, {}
         thread = threading.Thread(target=work, daemon=True)
         thread.start()
         if self.WAIT:
             thread.join()
         self.follow(mine, out)
-
-    def look_again(self):
-        """Back in this window after a while: the phone may have marked kits meanwhile."""
-        if time.monotonic() - self.scanned > AWAY and not self.app.pattern_on():
-            self.rescan()
 
     def follow(self, mine, out):
         """Show what scan `mine` finds, until it ends or a newer one replaces it."""
@@ -316,9 +309,10 @@ Packs from Roland (.t8p) in a folder show their kits"""
         """Change the Marks of the selected kits, in their folders and in the list."""
         failed = []
         for kit in self.selected():
-            marks = change(kit_marks.read(kit.path))  # as it is now: the phone may have changed it
             try:
-                kit_marks.write(kit.path, marks)
+                with kit_marks.LOCK:
+                    marks = change(kit_marks.read(kit.path))  # as it is now: the phone may have changed it
+                    kit_marks.write(kit.path, marks)
                 self.marked[kit.path] = marks
             except (OSError, ValueError) as ex:
                 failed.append(f'{kit.name}: {ex}')
@@ -326,6 +320,13 @@ Packs from Roland (.t8p) in a folder show their kits"""
         self.show_marked()
         if failed:
             messagebox.showerror(APP, f'Could not save this in {kit_marks.FILE} in the kit folder:\n' + '\n'.join(failed[:5]))
+
+    def marked_on_phone(self, folders):
+        """The iPhone app changed the marks of these kits: show them. The list stays where it is, unless kits leave it."""
+        self.marked.update({f: kit_marks.read(f) for f in folders})
+        before, self.lib = self.lib, self.with_marks(self.lib)
+        if self.lib != before:
+            self.refill()
 
     def show_marked(self):
         """Only the rows of the selected kits change: the list stays where it is. When they leave it, the next kit is

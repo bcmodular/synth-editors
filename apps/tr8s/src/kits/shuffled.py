@@ -51,8 +51,10 @@ def keep(loaded, files, i, sample):
     """Keep that pad i now has this sample; as the app places it, there is nothing to keep. Returns the new Loaded."""
     if os.path.commonpath([loaded.path, sample]) != loaded.path:
         return loaded
-    pads = {k: v for k, v in kit_marks.pads(loaded.path).items() if k != t8k.SLOTS[i]}
-    if sounds.place(files).get(i) != sample:
-        pads[t8k.SLOTS[i]] = inside(loaded.path, sample)
-    kit_marks.write_pads(loaded.path, pads)
+    own = sounds.place(files).get(i)
+    with kit_marks.LOCK:
+        pads = {k: v for k, v in kit_marks.pads(loaded.path).items() if k != t8k.SLOTS[i]}
+        if own != sample:
+            pads[t8k.SLOTS[i]] = inside(loaded.path, sample)
+        kit_marks.write_pads(loaded.path, pads)
     return loaded._replace(pads=pads)

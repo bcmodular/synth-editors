@@ -25,6 +25,7 @@ from actions.library_folder import LibraryFolder
 from actions.listening import BUILD, LIBRARY, Listening
 from actions.pads import KEYS, Pads
 from actions.patterns import Patterns
+from actions.phone import Phone
 from actions.sending import Sending
 from actions.shortcuts import Shortcuts
 from actions.trying import Trying
@@ -47,7 +48,7 @@ VIEWS = {BUILD: 'Build', LIBRARY: 'Library'}
 
 
 class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKit, Auditioning, SongChecking, Listening,
-          Flashing, Shortcuts, LibraryFolder):
+          Flashing, Shortcuts, LibraryFolder, Phone):
     def __init__(self, root):
         cfg = self.load_settings()
         if cfg.get('library'):
@@ -75,6 +76,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.lag = cfg.get('lag', 0)  # ms that the TR-8S plays after this computer, when both do
         self.cols, self.pads, self.sel = 0, [], 0
         self.touch = 0  # trackpad pixels not yet scrolled
+        self.start_phone()
         self.set_up_window(cfg.get('geometry', '1560x900'))
         self.add_top()
         self.frames = {view: ttk.Frame(root) for view in VIEWS}
@@ -85,6 +87,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         self.refresh()
         self.dirty = False
         self.let_go_of_sound()
+        self.follow_phone()
 
     def let_go_of_sound(self):
         preview.out.let_go()
@@ -116,7 +119,6 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
         bind_touchpad(root.bind_all, self.touchpad)
         root.drop_target_register(DND_FILES)
         root.dnd_bind('<<Drop>>', self.drop_files)
-        root.bind('<FocusIn>', lambda e: e.widget is root and self.browser.look_again(), add='+')
         root.bind_all('<Key>', self.key)
         self.add_shortcuts()
 
@@ -142,6 +144,8 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
                                            command=lambda z=z: self.set_zoom(z))
         bar.add('Size', lambda: self.size_menu.tk_popup(root.winfo_pointerx(), root.winfo_pointery()), key='size',
                 gap=px(20))
+        bar.add('iPhone…', self.phone_window, key='phone')
+        bar.explain(phone='Listen to these kits on an iPhone, with Kit Audition.')
         bar.explain(build='Make a kit from samples (⌘1).' if MAC else 'Make a kit from samples (Ctrl+1).')
         self.add_pattern_bar(box)
 
@@ -247,6 +251,7 @@ class App(BuildView, LibraryView, Pads, Patterns, Trying, Files, Sending, BaseKi
             return
         self.end_audition()
         self.stop_songs()
+        self.phone.stop()
         with contextlib.suppress(OSError):  # settings are a convenience; never block closing
             self.save_settings()
         self.set_midi(None)

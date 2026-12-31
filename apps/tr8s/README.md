@@ -169,10 +169,12 @@ From left to right: your kit folders, the samples in the kit on the pads, and th
   A kit is a favourite or hidden, not both.
 - **Reviewed**, the **R** key or in the right-click menu, puts a ✓ behind the selected kits: you have listened to them. They stay
   in this list, but [Kit Audition](../tr8s-ios/README.md), the iPhone app, leaves them out.
+- **iPhone…**, at the top, connects Kit Audition over Wi-Fi. It copies these kits, and marks and shuffles go both ways while this app is
+  open. Kits in packs stay here.
 - **The row of filters** has **★** and every tag, with how many kits have them. With several tags on, you see the kits that
   have any of them; with ★ as well, only the favourites among those. **All** turns the filters off.
 - Tags, favourites, shuffles and what is hidden or reviewed are saved in `tr8s-kit.json` in the kit's own folder, so they go along when you copy or move it. It is
-  the only file the app writes there. In the folder you added, it also keeps `tr8s-kits.json`, the list of kits for the iPhone app.
+  the only file the app writes there.
 - **What counts as a kit:** a folder with 5 to 40 single hits that is called a kit, or has a kick, a snare or clap, and a
   hat. Kits repeated for several samplers are listed once. If at least three quarters of the folders with samples in a
   folder you added are kits, the app takes it for a collection of kits, and lists the others too, such as one with only
@@ -467,15 +469,15 @@ during an upload, delete or optimize.
 | `*.tr8proj` | A kit in the library, or a draft: kit name, colors, every pad's settings and a copy of its untouched sample, so it opens without the original files. |
 | `*.t8k` | A TR-8S kit file, the same format the TR-8S exports. |
 | `*.t8p` | A pack of patterns and their kits, from Roland or exported from a TR-8S. |
-| `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, kit folders), the last TR-8S read, which kits were sent to which slot, which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
-| `tr8s-kits.json` | In a folder of the Build list: its kits and which sample goes on which pad, for [Kit Audition](../tr8s-ios/README.md). Written again when that changes. |
+| `%APPDATA%\TR-8S Kit Loader\` | The app's own data: settings (window size, zoom, kit folders), the last TR-8S read, which kits were sent to which slot, the key of a connected iPhone (`phone.json`), which library files were uploaded, and the kit settings copied from your TR-8S. Delete this folder to reset the app. |
 | `tr8s-kit.json` | In a kit folder: its tags, and whether it is a favourite, hidden or reviewed, and the samples that Shuffle put on its pads. Beside packs: the same for the kits in them, without the shuffles. |
 | `Documents\TR-8S Kit Loader\` | The kits in the library. **Library folder…** moves this folder and the ones below. Older versions also wrote kit files in `For SD card`, which the app doesn't use any more. Older versions sorted them into groups; the app moves those kits here when it starts. |
 | `Documents\TR-8S Kit Loader\Drafts\` | Drafts. |
 | `Documents\TR-8S Kit Loader\Songs\` | Copies of the song kits on the TR-8S (`.tr8song`): one file for each version of a kit, with its samples. |
 | `Documents\TR-8S Kit Loader\Kit samples\` | The samples of kits you opened, as WAV files. |
 
-Nothing is sent anywhere except to your TR-8S over USB. The app never connects to the internet.
+Nothing is sent anywhere except to your TR-8S over USB, and to your iPhone over Wi-Fi if you connect one. The app never connects to the
+internet.
 
 ## Keyboard and mouse
 
@@ -592,6 +594,7 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 | `pads.py`, `patterns.py`, `flashing.py` | The pads on screen; playing patterns; the light in a pad's header when it sounds |
 | `trying.py`, `files.py`, `shortcuts.py` | Loading samples, kit folders and Shuffle; opening and saving; the keys |
 | `library_folder.py` | Choosing the library's folder, and moving it there |
+| `phone.py` | Connecting the iPhone app, and showing the marks it makes |
 | `sending.py`, `base_kit.py` | Kits to the TR-8S over USB; the kit whose settings new ones start from |
 | `audition.py`, `listening.py` | Hearing kits on the TR-8S in slot 128; whether a kit is heard there, on the computer or on both |
 
@@ -599,7 +602,8 @@ The app's code is in `src/`, and its tests in `tests/`. `src/app.py` is the wind
 |---|---|
 | `pad_kit.py`, `slot.py` | A kit as the app works on it, whatever it was read from; one pad and its settings |
 | `library.py`, `sounds.py` | The saved index of the kit folders, and memory accounting; what a sample is, from its name, and which pad it suits |
-| `keep.py`, `relocate.py`, `kit_marks.py`, `shuffled.py`, `phone_list.py`, `sent.py`, `trash.py` | The library's files; copying them to another folder; tags, favourites and hidden kits; what Shuffle left on a kit's pads; the list for the iPhone app; which kits were sent where; the Trash |
+| `keep.py`, `relocate.py`, `kit_marks.py`, `shuffled.py`, `sent.py`, `trash.py` | The library's files; copying them to another folder; tags, favourites and hidden kits; what Shuffle left on a kit's pads; which kits were sent where; the Trash |
+| `phone_server.py`, `phone_list.py`, `merge.py` | The iPhone app: answering it over Wi-Fi; the list of kits; putting together marks made on both sides |
 
 | `src/sound/` | Sound on the computer |
 |---|---|

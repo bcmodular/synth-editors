@@ -53,7 +53,7 @@
       "strip": "ch 7",
       "name": "TB-3",
       "colour": "green",
-      "socket": "LCL 7-8",
+      "socket": "SC 11-12",
       "track": "USB 39-40",
       "notes": ""
     },
@@ -223,7 +223,7 @@
     "outputs": [
       "XLR out 3"
     ],
-    "notes": "Unnamed, and Setup switches a spare channel's input off. Free sockets: LCL 1-4 and SC 11-16. Ch 20-22 leave room for another sampler beside the SP-404 and the tablet."
+    "notes": "Unnamed, and Setup switches a spare channel's input off. Free sockets: LCL 1-4, LCL 7-8 and SC 13-16. Ch 20-22 leave room for another sampler beside the SP-404 and the tablet."
   },
   "buses": [
     {

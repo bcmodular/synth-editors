@@ -18,7 +18,7 @@ export const put = (values: Values, param: Param, value: number | string) =>
 
 const INPUTS: InputKind[] = ["ch", "aux"];
 // Input sockets whose width (mono or a stereo pair) setup sets.
-const SOCKET_GROUPS = ["LCL", "AUX", "USB"];
+const SOCKET_GROUPS = ["LCL", "AUX", "SC", "USB"]; // SC: StageConnect, the Midas DN4816-I
 
 export const numbers = (count: number) => Array.from({ length: count }, (_, i) => i + 1);
 

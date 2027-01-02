@@ -29,14 +29,14 @@ test("checks without writing, then applies every area and matches", async () => 
   await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });
   expect(r.fake!.get("/ch/9/name")).toBe("TR-8S");
   expect(r.fake!.get("/ch/9/clink")).toBe(0);
-  expect(r.fake!.get("/io/in/LCL/1/mode")).toBe("ST");
+  expect(r.fake!.get("/io/in/SC/1/mode")).toBe("ST");
   expect(r.fake!.get("/ch/7/in/conn/in")).toBe(7);
   expect(r.fake!.get("/ch/1/send/5/mode")).toBe("PRE");
   expect(r.fake!.get("/io/in/LCL/23/mode")).toBe("ST"); // the TR-8S's outs 5-6, as a pair
   expect(r.fake!.writes.filter((w) => w.address.endsWith("/icon"))).toEqual([]);
   expect([r.fake!.get("/io/out/LCL/1/grp"), r.fake!.get("/io/out/LCL/2/in"), r.fake!.get("/cfg/mon/2/lvl"), r.fake!.get("/cfg/solo/mon")]).toEqual(["MON", 4, -20, "PH+SPK"]);
   expect(r.fake!.get("/bus/4/preins/ins")).toBe("FX4");
-  expect([r.fake!.get("/io/out/USB/33/grp"), r.fake!.get("/io/out/USB/34/in")]).toEqual(["LCL", 2]);
+  expect([r.fake!.get("/io/out/USB/33/grp"), r.fake!.get("/io/out/USB/34/in")]).toEqual(["SC", 2]); // the track records from the Midas too
   expect([r.fake!.get("/ch/9/in/conn/altgrp"), r.fake!.get("/ch/9/in/conn/altin")]).toEqual(["USB", 33]);
   expect(r.fake!.get("/io/out/USB/1/grp")).toBe("MAIN");
   expect(r.fake!.writes.filter((w) => w.address.endsWith("/altsrc"))).toEqual([]);

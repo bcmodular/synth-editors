@@ -58,9 +58,9 @@
       "strip": "ch 9",
       "name": "TR-8S",
       "colour": "red",
-      "socket": "LCL 1-2",
+      "socket": "SC 1-2",
       "track": "USB 33-34",
-      "notes": "Its MIX OUT. Assignable outs 1-4 are on LCL 3-6 (ch 10-13) and outs 5-6 on LCL 23-24 (ch 14)."
+      "notes": "Its MIX OUT, on inputs 1-2 of the Midas DN4816-I (StageConnect, SC on the desk) since 2027-01-02. Assignable outs 1-4 are still on LCL 3-6 (ch 10-13) and outs 5-6 on LCL 23-24 (ch 14) until they move to the Midas too."
     },
     {
       "strip": "ch 10",

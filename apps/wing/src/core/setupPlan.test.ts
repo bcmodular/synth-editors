@@ -17,8 +17,8 @@ describe("desiredTargets", () => {
   });
 
   it("puts each source's socket on its channel, as a pair or alone", () => {
-    expect(valueAt("/io/in/LCL/1/mode")).toBe("ST");
-    expect(valueAt("/ch/9/in/conn/grp")).toBe("LCL");
+    expect(valueAt("/io/in/SC/1/mode")).toBe("ST");
+    expect(valueAt("/ch/9/in/conn/grp")).toBe("SC"); // the Midas, over StageConnect
     expect(valueAt("/ch/9/in/conn/in")).toBe(1);
     expect(valueAt("/io/in/LCL/21/mode")).toBe("M");
     expect(valueAt("/ch/19/in/conn/grp")).toBe("USB");

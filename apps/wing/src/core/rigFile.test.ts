@@ -15,7 +15,7 @@ describe("parseRigFile", () => {
   it("reads the studio's rig file", () => {
     const rig = parseRigFile(studio);
     expect(rig.sources).toHaveLength(31);
-    expect(rig.sources.find((s) => s.name === "TR-8S")).toMatchObject({ strip: { kind: "ch", n: 9 }, socket: { group: "LCL", n: 1, stereo: true }, colour: 9 });
+    expect(rig.sources.find((s) => s.name === "TR-8S")).toMatchObject({ strip: { kind: "ch", n: 9 }, socket: { group: "SC", n: 1, stereo: true }, colour: 9 });
     expect(rig.sources.find((s) => s.name === "DAW 18")!.socket).toEqual({ group: "USB", n: 18, stereo: false });
     expect(rig.buses.map((b) => [b.bus, b.name, b.main, b.outputs])).toEqual([
       [1, "Reverb 1", true, []], [2, "Reverb 2", true, []], [3, "Reverb 3", true, []], [4, "Delay", true, []],

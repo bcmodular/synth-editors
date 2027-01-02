@@ -21,7 +21,7 @@ describe("desiredTargets", () => {
     expect(valueAt("/ch/9/in/conn/grp")).toBe("SC"); // the Midas, over StageConnect
     expect(valueAt("/ch/9/in/conn/in")).toBe(1);
     expect(valueAt("/io/in/LCL/21/mode")).toBe("M");
-    expect(valueAt("/ch/19/in/conn/grp")).toBe("USB");
+    expect(valueAt("/ch/25/in/conn/grp")).toBe("USB");
     expect(valueAt("/io/in/USB/1/mode")).toBe("ST");
   });
 
@@ -29,7 +29,8 @@ describe("desiredTargets", () => {
     expect(valueAt("/ch/9/name")).toBe("TR-8S");
     expect(valueAt("/ch/9/col")).toBe(9);
     expect(valueAt("/ch/9/clink")).toBe(0); // or the desk shows the socket's blank name
-    expect(valueAt("/ch/6/name")).toBe(""); // spare
+    expect(valueAt("/ch/15/name")).toBe(""); // spare
+    expect([valueAt("/ch/15/in/conn/grp"), valueAt("/ch/15/in/conn/altgrp")]).toEqual(["OFF", "OFF"]); // or it doubles whatever was there before
     expect(valueAt("/bus/5/name")).toBe("To SP-404");
     expect(valueAt("/bus/7/name")).toBe("");
   });
@@ -49,10 +50,9 @@ describe("desiredTargets", () => {
   });
 
   it("keeps a sampler's own channel out of the bus that feeds it: that would loop", () => {
-    expect([valueAt("/ch/15/send/5/on"), valueAt("/ch/16/send/6/on")]).toEqual([0, 0]);
+    expect([valueAt("/ch/17/send/5/on"), valueAt("/ch/18/send/6/on"), valueAt("/ch/19/send/6/on")]).toEqual([0, 0, 0]);
   });
 
-  // The studio's own pedal has no return socket for now, so this is the entry it had.
   it("puts the pedal in an FX slot: the External effect, sent from its XLR out and returned on its socket", () => {
     const pedal = { slot: 16, name: "King Rat", send: "XLR out 4", return: "LCL 23" };
     const targets = desiredTargets(parseRigFile({ ...studioFile, inserts: [pedal] }), studio().get);
@@ -98,7 +98,7 @@ describe("desiredTargets", () => {
     expect([valueAt("/io/out/USB/27/grp"), valueAt("/io/out/USB/27/in"), valueAt("/io/out/USB/28/in")]).toEqual(["LCL", 17, 18]);
     expect([valueAt("/ch/4/in/conn/altgrp"), valueAt("/ch/4/in/conn/altin"), valueAt("/io/in/USB/27/mode")]).toEqual(["USB", 27, "ST"]);
     expect([valueAt("/io/out/USB/48/in"), valueAt("/ch/13/in/conn/altin"), valueAt("/io/in/USB/48/mode")]).toEqual([6, 48, "M"]);
-    expect(valueAt("/ch/19/in/conn/altgrp")).toBeUndefined(); // a DAW return has no track
+    expect(valueAt("/ch/25/in/conn/altgrp")).toBeUndefined(); // a DAW return has no track
     expect(targets.filter((t) => t.param.address.endsWith("/in/set/altsrc"))).toEqual([]); // the switch is the listener's
   });
 
@@ -122,7 +122,7 @@ describe("planSetup", () => {
     const desk = studio();
     const plan = planSetup(desiredTargets(rig, desk.get), desk.get, rig.manual);
     expect(plan.changes.length).toBeGreaterThan(50);
-    expect(plan.byArea.channels.map((c) => c.what)).toContain('ch 16 named "Tablet"');
+    expect(plan.byArea.channels.map((c) => c.what)).toContain('ch 18 named "Tablet"');
     expect(plan.byArea.channels.map((c) => c.what)).not.toContain('ch 1 named "Volca Kick"'); // already so
     expect(plan.manual).toEqual(rig.manual);
     for (const c of plan.changes) desk.set(c.param.address, c.value);

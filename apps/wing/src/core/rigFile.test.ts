@@ -14,18 +14,18 @@ const minimal = () => ({
 describe("parseRigFile", () => {
   it("reads the studio's rig file", () => {
     const rig = parseRigFile(studio);
-    expect(rig.sources).toHaveLength(31);
+    expect(rig.sources).toHaveLength(27);
     expect(rig.sources.find((s) => s.name === "TR-8S")).toMatchObject({ strip: { kind: "ch", n: 9 }, socket: { group: "SC", n: 1, stereo: true }, colour: 9 });
-    expect(rig.sources.find((s) => s.name === "DAW 18")!.socket).toEqual({ group: "USB", n: 18, stereo: false });
+    expect(rig.sources.find((s) => s.name === "DAW 12")!.socket).toEqual({ group: "USB", n: 12, stereo: false });
     expect(rig.buses.map((b) => [b.bus, b.name, b.main, b.outputs])).toEqual([
       [1, "Reverb 1", true, []], [2, "Reverb 2", true, []], [3, "Reverb 3", true, []], [4, "Delay", true, []],
       [5, "To SP-404", false, [5, 6]], [6, "To tablet", false, [7, 8]],
     ]);
     expect(rig.buses[4]).toMatchObject({ tap: "pre", levelDb: 0 });
-    expect(rig.buses.map((b) => b.notFrom)).toEqual([[], [], [], [], [{ kind: "ch", n: 15 }], [{ kind: "ch", n: 16 }]]); // each sampler's own channel
+    expect(rig.buses.map((b) => b.notFrom)).toEqual([[], [], [], [], [{ kind: "ch", n: 17 }], [{ kind: "ch", n: 18 }, { kind: "ch", n: 19 }]]); // each sampler's own channels
     expect(rig.fx).toEqual([{ slot: 1, bus: 1 }, { slot: 2, bus: 2 }, { slot: 3, bus: 3 }, { slot: 4, bus: 4 }]);
-    expect(rig.spareChannels.map((s) => s.n)).toEqual([6, 33, 34, 35, 36, 37, 38, 39, 40]);
-    expect(rig.externals).toEqual([]); // the pedal has no return socket until the Midas arrives
+    expect(rig.spareChannels.map((s) => s.n)).toEqual([15, 16, 20, 21, 22, 33, 34, 35, 36, 37, 38, 39, 40]);
+    expect(rig.externals.map((e) => [e.slot, e.name])).toEqual([[16, "King Rat"]]);
     expect(rig.spareBuses).toEqual([7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
   });
 

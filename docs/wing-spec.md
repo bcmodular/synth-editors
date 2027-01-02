@@ -119,7 +119,7 @@ back) and `core/operator.ts` (Apply, Cancel, Undo). Nothing is planned until the
   the notice sends that to the Setup tab, which asks for a snapshot first. The guard is paused while Setup applies.
 - **Set up from the rig file** (`core/rigFile.ts`, `core/setupPlan.ts`, the Setup panel): reads
   `apps/wing/rig/studio.json`, checks the desk against it (reads only) and applies the ticked areas: each input
-  socket's width (mono or a stereo pair) and the channel that takes it, names and colours (spare strips unnamed),
+  socket's width (mono or a stereo pair) and the channel that takes it, names and colours (spare strips unnamed, and a spare channel's input and alternate input switched off, so it can't double a source that has moved),
   each bus's tap point and send switch on every input (on, so that the level alone brings a send in; off from the
   device the bus feeds, the bus's `notFrom`; never a send's level), its master and whether it goes to the main mix,
   the XLR outs fed by a bus,

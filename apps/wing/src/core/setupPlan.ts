@@ -4,7 +4,7 @@
 
 import { BOTH_MONITOR_PATHS, config, fader, fx, input, inputSocket, insert, insertPoints, mainSend, MONITOR_PATHS, output, send, SPEAKER_LEVEL, strip, STRIP_COUNT, type InputKind, type Param, type Strip } from "./addresses";
 import { sameValue, showValue, type Write } from "./applier";
-import { busSide, EXTERNAL_MODEL, fxSendSide, insertName, MONITOR_FIRST, OUTPUT_FROM_BUS, OUTPUT_FROM_FX_SEND, OUTPUT_FROM_MAIN, OUTPUT_FROM_MONITOR, TAP_MODE } from "./enums";
+import { busSide, EXTERNAL_MODEL, fxSendSide, insertName, MONITOR_FIRST, NO_SOURCE, OUTPUT_FROM_BUS, OUTPUT_FROM_FX_SEND, OUTPUT_FROM_MAIN, OUTPUT_FROM_MONITOR, TAP_MODE } from "./enums";
 import { formatDb, LEVEL_TOLERANCE_DB } from "./levels";
 import { stripLabel, type Lookup } from "./rig";
 import type { RigBus, RigExternal, RigFile, RigFx, RigMonitor, RigSource, RigUsbMix } from "./rigFile";
@@ -78,6 +78,16 @@ function channelTargets(rig: RigFile): Target[] {
   // A channel shows its source's name and colour unless told to show its own (seen on the Rack: named, yet blank).
   const own = rig.sources.map((s) => at("channels", NAMES)(input(s.strip).looksFromSource, 0, `${stripLabel(s.strip)} shows its own name and colour`));
   return [...rig.sources.flatMap((s) => looks("channels", s.strip, s)), ...own, ...spare];
+}
+
+// A spare channel listens to nothing: left on the socket of the source that used to be there, it would double the
+// channel that source has moved to, and on its old track it would double the recording.
+function spareInputTargets(s: Strip): Target[] {
+  const conn = input(s);
+  return [
+    at("inputs")(conn.group, NO_SOURCE, `${stripLabel(s)} input off (spare)`),
+    at("recording")(conn.altGroup, NO_SOURCE, `${stripLabel(s)} alternate input off (spare)`),
+  ];
 }
 
 const INPUT_KINDS: InputKind[] = ["ch", "aux"];
@@ -199,7 +209,7 @@ function externalTargets(e: RigExternal): Target[] {
 export function desiredTargets(rig: RigFile, get: Lookup): Target[] {
   const spareBuses = rig.spareBuses.flatMap((n) => looks("buses", strip("bus", n), { name: "", colour: null }));
   return [
-    ...rig.sources.flatMap(socketTargets), ...channelTargets(rig), ...rig.buses.flatMap(busTargets), ...spareBuses,
+    ...rig.sources.flatMap(socketTargets), ...rig.spareChannels.flatMap(spareInputTargets), ...channelTargets(rig), ...rig.buses.flatMap(busTargets), ...spareBuses,
     ...rig.buses.flatMap(outputTargets), ...rig.monitors.flatMap(monitorTargets), ...mainOutTargets(rig.mainOutputs),
     ...rig.sources.flatMap(trackTargets), ...rig.usbMixes.flatMap(mixTargets),
     ...rig.fx.flatMap((f) => fxTargets(f, get)), ...rig.externals.flatMap(externalTargets),

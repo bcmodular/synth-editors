@@ -20,7 +20,7 @@ async function checked(): Promise<WingApp> {
 test("checks without writing, then applies every area and matches", async () => {
   const r = await checked();
   expect(r.fake!.writes).toEqual([]);
-  await expect(panel(r.page).locator('.area[data-area="channels"]')).toContainText('ch 16 named "Tablet"');
+  await expect(panel(r.page).locator('.area[data-area="channels"]')).toContainText('ch 18 named "Tablet"');
   await expect(panel(r.page).locator(".manual")).toContainText("Choose each effect by ear");
   const apply = panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ });
   await expect(apply).toBeDisabled(); // until a snapshot is saved on the desk
@@ -32,7 +32,8 @@ test("checks without writing, then applies every area and matches", async () => 
   expect(r.fake!.get("/io/in/SC/1/mode")).toBe("ST");
   expect(r.fake!.get("/ch/7/in/conn/in")).toBe(7);
   expect(r.fake!.get("/ch/1/send/5/mode")).toBe("PRE");
-  expect(r.fake!.get("/io/in/LCL/23/mode")).toBe("ST"); // the TR-8S's outs 5-6, as a pair
+  expect(r.fake!.get("/io/in/SC/7/mode")).toBe("ST"); // the TR-8S's outs 5-6, as a pair
+  expect([r.fake!.get("/fx/16/mdl"), r.fake!.get("/io/in/LCL/23/name")]).toEqual(["EXT", "King Rat"]);
   expect(r.fake!.writes.filter((w) => w.address.endsWith("/icon"))).toEqual([]);
   expect([r.fake!.get("/io/out/LCL/1/grp"), r.fake!.get("/io/out/LCL/2/in"), r.fake!.get("/cfg/mon/2/lvl"), r.fake!.get("/cfg/solo/mon")]).toEqual(["MON", 4, -20, "PH+SPK"]);
   expect(r.fake!.get("/bus/4/preins/ins")).toBe("FX4");
@@ -52,6 +53,6 @@ test("applies only the areas left ticked", async () => {
   await panel(r.page).getByLabel("I've saved a snapshot on the desk").check();
   await panel(r.page).getByRole("button", { name: /^Apply \d+ changes$/ }).click();
   await expect(panel(r.page).locator(".result")).toContainText("all read back", { timeout: 30_000 });
-  expect(r.fake!.get("/ch/16/name")).toBe("Tablet");
+  expect(r.fake!.get("/ch/18/name")).toBe("Tablet");
   expect(r.fake!.writes.every((w) => /^\/ch\/\d+\/(name|col|clink)$/.test(w.address))).toBe(true);
 });
